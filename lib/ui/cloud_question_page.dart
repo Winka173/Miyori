@@ -1,0 +1,310 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/cloud_account.dart';
+import '../core/cloud_questions.dart';
+import 'design.dart';
+import 'forms.dart';
+import 'plans.dart' show pickCalendarZone;
+import 'strings.dart';
+
+class CloudQuestionPage extends StatefulWidget {
+  const CloudQuestionPage(
+    this.account, {
+    required this.promptForId,
+    required this.promptForDay,
+    super.key,
+  });
+  final CloudAccount account;
+  final String Function(int) promptForId;
+  final String Function(String) promptForDay;
+
+  @override
+  State<CloudQuestionPage> createState() => _CloudQuestionPageState();
+}
+
+class _CloudQuestionPageState extends State<CloudQuestionPage> {
+  CloudQuestions get questions => widget.account.questions;
+  String? _selected;
+  bool _changingZone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    questions.viewers++;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(widget.account.refresh());
+    });
+  }
+
+  @override
+  void dispose() {
+    questions.viewers--;
+    super.dispose();
+  }
+
+  Future<void> _edit(String day) async {
+    final couple = questions.coupleId;
+    if (couple == null) return;
+    final choice = await showDialog<({String answer, bool submit})>(
+      context: context,
+      builder: (_) => _WriteSharedAnswer(questions.draft(day)?.body ?? ''),
+    );
+    if (choice == null || !mounted || questions.coupleId != couple) return;
+    await protect(
+      context,
+      () => questions.save(day, choice.answer, submit: choice.submit),
+    );
+  }
+
+  Future<void> _changeZone() async {
+    final couple = questions.coupleId;
+    if (couple == null) return;
+    setState(() => _changingZone = true);
+    await protect(context, () async {
+      final chosen = await pickCalendarZone(
+        context,
+        questions.timezone ?? 'UTC',
+        allowDeviceTime: false,
+      );
+      if (chosen == null ||
+          !mounted ||
+          questions.coupleId != couple ||
+          chosen == questions.timezone) {
+        return;
+      }
+      await questions.changeTimezone(chosen);
+    });
+    if (mounted) setState(() => _changingZone = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: questions,
+    builder: (context, _) {
+      final world = WorldScope.of(context);
+      final today = questions.today;
+      final date = _selected ?? today?.date;
+      final day = date == today?.date
+          ? today
+          : questions.history
+                .where((question) => question.date == date)
+                .firstOrNull;
+      final draft = date == null ? null : questions.draft(date);
+      final history =
+          <String>{
+              ...questions.history.map((question) => question.date),
+              ...questions.draftDays,
+            }.where((item) => item != today?.date).toList()
+            ..sort((a, b) => b.compareTo(a));
+      final sending = date != null && date == questions.sending;
+      return Frame(
+        title: 'Answer together',
+        localizeTitle: true,
+        actions: [
+          IconButton(
+            tooltip: context.miyoriLabel('Sync shared questions'),
+            onPressed: questions.available ? widget.account.refresh : null,
+            icon: const Icon(Icons.refresh),
+          ),
+          if (questions.available && questions.timezone != null)
+            IconButton(
+              tooltip: context.miyoriLabel('Question time zone'),
+              onPressed: _changingZone ? null : _changeZone,
+              icon: const Icon(Icons.schedule_outlined),
+            ),
+        ],
+        children: [
+          if (!questions.available)
+            const Empty(
+              'Shared questions are unavailable',
+              'Pair with your partner to answer together.',
+              Icons.cloud_off_outlined,
+              localize: true,
+            )
+          else ...[
+            if (questions.loading) const LinearProgressIndicator(),
+            if (questions.problem case final problem?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: LocalizedText(problem),
+                ),
+              ),
+            if (date != null) ...[
+              Scene(
+                height: 190,
+                artwork: SceneArtwork.galaxy,
+                pair: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayDate(context, date),
+                      style: const TextStyle(color: petal),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      context.miyoriLabel(
+                        day == null
+                            ? widget.promptForDay(date)
+                            : widget.promptForId(day.prompt),
+                      ),
+                      style: Theme.of(context).textTheme.headlineMedium!
+                          .copyWith(color: paper),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (day?.mine case final answer?) ...[
+                Section(world.myName),
+                Panel(child: Text(answer)),
+                if (day?.partner case final partner?) ...[
+                  Section(world.partnerName),
+                  Panel(child: Text(partner)),
+                ] else
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: LocalizedText(
+                      'Answer sent. Waiting for your partner.',
+                    ),
+                  ),
+              ] else ...[
+                if (day?.partnerSubmitted == true)
+                  const LocalizedText(
+                    'Your partner answered. Send yours to open both answers.',
+                  ),
+                if (draft?.queued == true)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: LocalizedText(
+                        sending
+                            ? 'Sending your answer…'
+                            : 'Your answer is queued to send.',
+                      ),
+                    ),
+                  ),
+                if (draft == null || !draft.queued)
+                  FilledButton(
+                    onPressed: sending ? null : () => _edit(date),
+                    child: LocalizedText(
+                      draft == null ? 'Write my answer' : 'Open my draft',
+                    ),
+                  ),
+              ],
+              if (draft != null) ...[
+                if (draft.problem case final problem?)
+                  Semantics(liveRegion: true, child: LocalizedText(problem)),
+                if (day?.mine != null || draft.queued)
+                  Panel(child: Text(draft.body)),
+                if (!sending)
+                  TextButton(
+                    onPressed: () => protect(context, () async {
+                      if (await confirm(
+                        context,
+                        'Discard your draft?',
+                        'This clears the draft saved on this device.',
+                        'Discard draft',
+                      )) {
+                        await questions.discard(date);
+                      }
+                    }),
+                    child: const LocalizedText('Discard draft'),
+                  ),
+              ],
+            ],
+            if (_selected != null)
+              TextButton(
+                onPressed: () => setState(() => _selected = null),
+                child: const LocalizedText('Back to today'),
+              ),
+            if (history.isNotEmpty) ...[
+              const Section('Past questions', localize: true),
+              for (final day in history)
+                ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text(displayDate(context, day)),
+                  onTap: () => setState(() => _selected = day),
+                ),
+            ],
+            if (questions.hasOlder)
+              TextButton(
+                onPressed: questions.loading ? null : questions.older,
+                child: const LocalizedText('Older answers'),
+              ),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _WriteSharedAnswer extends StatefulWidget {
+  const _WriteSharedAnswer(this.initial);
+  final String initial;
+
+  @override
+  State<_WriteSharedAnswer> createState() => _WriteSharedAnswerState();
+}
+
+class _WriteSharedAnswerState extends State<_WriteSharedAnswer> {
+  late final _answer = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  void _finish(bool submit) =>
+      Navigator.pop(context, (answer: _answer.text.trim(), submit: submit));
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = _answer.text.trim().isEmpty;
+    return AlertDialog(
+      title: const LocalizedText('Your answer'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const LocalizedText(
+              'You can edit a draft. Sent answers open after both of you reply.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _answer,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 1200,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: context.miyoriLabel('Your answer'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const LocalizedText('Cancel'),
+        ),
+        TextButton(
+          onPressed: empty ? null : () => _finish(false),
+          child: const LocalizedText('Save draft'),
+        ),
+        FilledButton(
+          onPressed: empty ? null : () => _finish(true),
+          child: const LocalizedText('Send answer'),
+        ),
+      ],
+    );
+  }
+}

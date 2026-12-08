@@ -1,0 +1,37 @@
+:root {
+  color-scheme: light dark;
+  font: 100%/1.55 system-ui, sans-serif;
+  color: #34233b;
+  background: #fff7f3;
+}
+body { margin: 0; }
+main { width: min(100% - 2rem, 38rem); margin: 3rem auto; position: relative; }
+.brand { color: #a41251; font: 700 1.35rem Georgia, serif; }
+.language { position: absolute; inset-inline-end: 0; inset-block-start: 0; color: inherit; padding: .35rem 0; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 7vw, 3.4rem); margin: .65rem 0; }
+form { display: grid; gap: .7rem; margin: 1.15rem 0; }
+[hidden] { display: none; }
+input, select, button {
+  font: inherit;
+  border-radius: .65rem;
+  border: 1px solid #927782;
+  padding: .65rem .85rem;
+  min-block-size: 2.85rem;
+  box-sizing: border-box;
+}
+button { cursor: pointer; color: #fff; background: #94174e; border-color: #94174e; }
+button:disabled { opacity: .65; cursor: wait; }
+button.secondary { background: transparent; color: inherit; }
+button.danger { background: #a12135; border-color: #a12135; }
+.confirmation { display: flex; gap: .6rem; align-items: center; }
+.confirmation input { inline-size: 1.25rem; }
+:focus-visible { outline: 3px solid #a12b70; outline-offset: 3px; }
+#status:empty { display: none; }
+#status { background: #f7e4f0; border-radius: .65rem; padding: .75rem 1rem; }
+@media (prefers-color-scheme: dark) {
+  :root { color: #fae9f4; background: #241827; }
+  .brand { color: #ffc3de; }
+  #status { background: #43283d; }
+  :focus-visible { outline-color: #ffc3de; }
+}

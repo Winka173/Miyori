@@ -1,0 +1,258 @@
+import 'calendar.dart';
+import 'destination.dart';
+import 'domain.dart';
+import 'memories.dart';
+import 'model.dart';
+
+enum ReminderCategory {
+  anniversary,
+  milestone,
+  calendar,
+  goal,
+  checkin,
+  letter,
+  capsule,
+  memories,
+}
+
+class DeviceReminder {
+  const DeviceReminder(this.key, this.category, this.at, this.destination);
+  final String key;
+  final ReminderCategory category;
+  final DateTime at;
+  final AppDestination destination;
+
+  String message({bool vietnamese = false}) => switch ((category, vietnamese)) {
+    (ReminderCategory.anniversary, false) => 'An anniversary reminder',
+    (ReminderCategory.anniversary, true) => 'Lời nhắc ngày kỷ niệm',
+    (ReminderCategory.milestone, false) =>
+      'A relationship milestone is coming up',
+    (ReminderCategory.milestone, true) => 'Sắp đến một cột mốc của hai ta',
+    (ReminderCategory.calendar, false) => 'An event is coming up',
+    (ReminderCategory.calendar, true) => 'Sắp đến một sự kiện',
+    (ReminderCategory.goal, false) => 'A plan is coming up',
+    (ReminderCategory.goal, true) => 'Sắp đến ngày đã hẹn',
+    (ReminderCategory.checkin, false) => 'A moment to check in',
+    (ReminderCategory.checkin, true) => 'Dành một phút check-in',
+    (ReminderCategory.letter, false) => 'A letter is ready to open',
+    (ReminderCategory.letter, true) => 'Đã đến lúc mở thư',
+    (ReminderCategory.capsule, false) => 'A capsule is ready to open',
+    (ReminderCategory.capsule, true) => 'Đã đến lúc mở hộp thời gian',
+    (ReminderCategory.memories, false) => 'A memory from this day',
+    (ReminderCategory.memories, true) => 'Một kỷ niệm ngày này năm trước',
+  };
+}
+
+class ReminderPreferences {
+  ReminderPreferences(Json values)
+    : enabled = values['notifications'] == true,
+      showCategory = values['notificationPreview'] != 'generic',
+      allowed = Set<String>.from(
+        values['reminderCategories'] as List? ??
+            [
+              'anniversary',
+              'milestone',
+              'calendar',
+              'goal',
+              'letter',
+              'capsule',
+            ],
+      ),
+      checkinMinute = (values['checkinMinute'] as int? ?? 19 * 60).clamp(
+        0,
+        1439,
+      ),
+      quiet = values['quietHours'] == true,
+      quietStart = (values['quietStart'] as int? ?? 22 * 60).clamp(0, 1439),
+      quietEnd = (values['quietEnd'] as int? ?? 8 * 60).clamp(0, 1439);
+  final bool enabled, showCategory, quiet;
+  final Set<String> allowed;
+  final int checkinMinute, quietStart, quietEnd;
+
+  DateTime nextAllowed(DateTime at) {
+    if (!quiet || quietStart == quietEnd) return at;
+    final minute = at.hour * 60 + at.minute;
+    final goesPastMidnight = quietStart > quietEnd;
+    final blocked = goesPastMidnight
+        ? minute >= quietStart || minute < quietEnd
+        : minute >= quietStart && minute < quietEnd;
+    if (!blocked) return at;
+    return DateTime(
+      at.year,
+      at.month,
+      at.day + (goesPastMidnight && minute >= quietStart ? 1 : 0),
+      quietEnd ~/ 60,
+      quietEnd % 60,
+    );
+  }
+}
+
+int? milestoneReminderLead(World world, Entry milestone) {
+  final value = world.preferences['milestoneLead/${milestone.id}'];
+  return value is int && value >= 0 && value <= 365 ? value : null;
+}
+
+DateTime _morningBefore(DateTime date, int lead) =>
+    DateTime(date.year, date.month, date.day - lead, 9);
+
+List<DeviceReminder> deviceReminders(World world, DateTime now) {
+  final prefs = ReminderPreferences(world.preferences);
+  final space = world.space;
+  if (!prefs.enabled || space == null) return [];
+  final items = <DeviceReminder>[];
+  void add(
+    String key,
+    ReminderCategory category,
+    DateTime at,
+    Destination route, [
+    Entry? entry,
+    String? occurrence,
+  ]) {
+    if (!prefs.allowed.contains(category.name)) return;
+    final scheduled = prefs.nextAllowed(at);
+    if (!scheduled.isAfter(now)) return;
+    items.add(
+      DeviceReminder(
+        key,
+        category,
+        scheduled,
+        AppDestination(
+          route,
+          target: entry?.id,
+          space: space.id,
+          occurrence: occurrence,
+        ),
+      ),
+    );
+  }
+
+  final start = DateTime.tryParse(world.relationshipStart);
+  if (start != null) {
+    final lead = (world.preferences['anniversaryLead'] as int? ?? 0).clamp(
+      0,
+      365,
+    );
+    var date = Together(start, now).anniversary;
+    if (!prefs.nextAllowed(_morningBefore(date, lead)).isAfter(now)) {
+      date = inYear(start, date.year + 1);
+    }
+    add(
+      'anniversary/${dayKey(date)}',
+      ReminderCategory.anniversary,
+      _morningBefore(date, lead),
+      Destination.counter,
+    );
+  }
+  for (final milestone in world.list('milestone')) {
+    final lead = milestoneReminderLead(world, milestone);
+    final date = parseCalendarDay(milestone.date);
+    if (lead == null || date == null || milestone.data['celebrated'] == true) {
+      continue;
+    }
+    add(
+      'milestone/${milestone.id}',
+      ReminderCategory.milestone,
+      _morningBefore(date, lead),
+      Destination.milestone,
+      milestone,
+    );
+  }
+  if (prefs.allowed.contains('memories') &&
+      world.preferences['appLock'] != true) {
+    final dates = <DateTime>{};
+    for (final memory in world.list('memory')) {
+      final original = DateTime.tryParse(memory.date);
+      if (original == null) continue;
+      for (final year in [now.year, now.year + 1]) {
+        final day = inYear(original, year);
+        if (canResurfaceMemory(world, memory, day)) dates.add(day);
+      }
+    }
+    final upcoming = dates.map((date) => _morningBefore(date, 0)).where((date) {
+      final scheduled = prefs.nextAllowed(date);
+      return scheduled.isAfter(now) && dayKey(scheduled) == dayKey(date);
+    }).toList()..sort();
+    if (upcoming.isNotEmpty) {
+      final day = upcoming.first;
+      add(
+        'memory-day/${dayKey(day)}',
+        ReminderCategory.memories,
+        day,
+        Destination.onThisDay,
+      );
+    }
+  }
+  for (final event in world.list('goal')) {
+    final date = DateTime.tryParse(event.data['reminder'] as String? ?? '');
+    if (date == null || !GoalStatus.of(event).canPlan) continue;
+    add(
+      event.id,
+      ReminderCategory.goal,
+      DateTime(date.year, date.month, date.day, 9),
+      Destination.goal,
+      event,
+    );
+  }
+  for (final event in world.list('event')) {
+    final reminder = parseCalendarDay(event.data['reminder']);
+    final start = parseCalendarDay(event.date);
+    if (reminder == null || start == null) continue;
+    final offset = reminder.difference(start);
+    final first = civil(now).subtract(offset + const Duration(days: 1));
+    final last = first.add(const Duration(days: 367));
+    final slots = eventRepeat(event) == 'None'
+        ? [?eventOccurrence(event, event.date)]
+        : calendarOccurrences([event], first, last);
+    for (final slot in slots) {
+      final day = slot.day.add(offset);
+      add(
+        '${event.id}/${slot.key}',
+        ReminderCategory.calendar,
+        slot.reminderOn(day),
+        Destination.event,
+        event,
+        slot.key,
+      );
+    }
+  }
+  for (final entry in [
+    ...world.list('letter').where((e) => !e.isPrivate),
+    ...world.list('capsule'),
+  ]) {
+    final at = entry.releaseAt;
+    if (at == null || entry.data['sealed'] == true) continue;
+    final letter = entry.kind == 'letter';
+    add(
+      entry.id,
+      letter ? ReminderCategory.letter : ReminderCategory.capsule,
+      at.toLocal(),
+      letter ? Destination.letter : Destination.capsule,
+      entry,
+    );
+  }
+  final completed = world
+      .list('checkin')
+      .where((e) => e.owner == world.me)
+      .map((e) => e.date)
+      .toSet();
+  if (prefs.allowed.contains(ReminderCategory.checkin.name)) {
+    for (var offset = 0; offset < 14; offset++) {
+      final day = DateTime(
+        now.year,
+        now.month,
+        now.day + offset,
+        prefs.checkinMinute ~/ 60,
+        prefs.checkinMinute % 60,
+      );
+      if (completed.contains(dayKey(day))) continue;
+      add(
+        'checkin/${dayKey(day)}',
+        ReminderCategory.checkin,
+        day,
+        Destination.checkin,
+      );
+    }
+  }
+  items.sort((a, b) => a.at.compareTo(b.at));
+  return items.take(48).toList();
+}

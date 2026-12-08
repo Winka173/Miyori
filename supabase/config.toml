@@ -1,0 +1,53 @@
+project_id = "miyori-v3-local"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:54323"
+additional_redirect_urls = ["miyori://auth/callback"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 300
+
+[auth.email.template.magic_link]
+subject = "Your Miyori sign-in code"
+content_path = "./supabase/templates/email-code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Miyori sign-in code"
+content_path = "./supabase/templates/email-code.html"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[functions.dispatch-miyori-push]
+verify_jwt = false
+
+[functions.miyori-photos]
+verify_jwt = false
+
+[functions.delete-miyori-account]
+verify_jwt = false

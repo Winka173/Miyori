@@ -1,0 +1,52 @@
+<resources>
+    <string name="widget_brand">Miyori</string>
+    <string name="widget_hidden">Open your little world</string>
+    <string name="widget_ping">Open Love Ping</string>
+    <plurals name="widget_days">
+        <item quantity="one">%d day together</item>
+        <item quantity="other">%d days together</item>
+    </plurals>
+    <string name="miyori_counter_widget">Love Counter</string>
+    <string name="miyori_checkin_widget">Daily check-in</string>
+    <string name="miyori_calendar_widget">Calendar</string>
+    <string name="miyori_ping_widget">Love Ping</string>
+    <string name="miyori_memories_widget">Memories</string>
+    <string name="miyori_goals_widget">Bucket list</string>
+    <string name="miyori_tree_widget">Relationship Tree</string>
+    <string name="miyori_avatar_widget">Couple avatars</string>
+    <string name="widget_checkin_done">Checked in today</string>
+    <string name="widget_checkin_pending">Check in today</string>
+    <string name="widget_open">Open Miyori</string>
+    <string name="widget_compose">Open Love Ping</string>
+    <string name="widget_no_event">No upcoming event</string>
+    <string name="widget_identity">Our little world</string>
+    <string name="widget_memory_count">%d shared memories</string>
+    <string name="widget_goal_count">%d active goals</string>
+    <string name="widget_tree_count">%d shared moments</string>
+    <string name="widget_next_anniversary">Next anniversary · %s</string>
+    <string name="widget_partner_checked">Your partner checked in</string>
+    <string name="widget_partner_pending">No shared check-in from your partner</string>
+    <string name="widget_customize">Widget settings</string>
+    <string name="widget_customize_summary">These choices apply to this widget. Miyori’s privacy settings apply to all widgets.</string>
+    <string name="widget_keep_private">Hide names, titles and pictures</string>
+    <string name="widget_keep_compact">Use compact layout</string>
+    <string name="widget_save">Save widget</string>
+
+    <string name="miyori_age_widget">Years, months and days</string>
+    <string name="miyori_anniversary_widget">Anniversary countdown</string>
+    <string name="miyori_question_widget">Daily question</string>
+    <string name="miyori_galaxy_widget">Our Galaxy</string>
+    <string name="widget_calendar_age_value">%1$dy %2$dm %3$dd together</string>
+    <string name="widget_anniversary_today">Our anniversary is today</string>
+    <plurals name="widget_anniversary_days">
+        <item quantity="one">%d day to our anniversary</item>
+        <item quantity="other">%d days to our anniversary</item>
+    </plurals>
+    <string name="widget_question_answered">Today’s answer is saved</string>
+    <string name="widget_question_open">Open today’s question</string>
+    <plurals name="widget_galaxy_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+</resources>
+

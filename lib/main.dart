@@ -1,0 +1,624 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:app_links/app_links.dart';
+import 'package:cryptography/cryptography.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:quick_actions/quick_actions.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'core/app_lock.dart';
+import 'core/cloud_account.dart';
+import 'core/cloud_link.dart';
+import 'core/device.dart';
+import 'core/destination.dart';
+import 'core/model.dart';
+import 'core/premium.dart';
+import 'core/storage.dart';
+import 'ui/app_lock.dart';
+import 'ui/booth.dart';
+import 'ui/cloud_booth_page.dart';
+import 'ui/cloud_space.dart';
+import 'ui/wishlist.dart';
+import 'ui/shared_notes.dart';
+import 'ui/playlist.dart';
+import 'ui/expenses.dart';
+import 'ui/connect.dart';
+import 'ui/couple_journal.dart';
+import 'ui/daily_question.dart';
+import 'ui/design.dart';
+import 'ui/home.dart';
+import 'ui/inbox.dart';
+import 'ui/incoming_share.dart';
+import 'ui/journal.dart';
+import 'ui/paywall.dart';
+import 'ui/plans.dart';
+import 'ui/platform_settings.dart';
+import 'ui/post.dart';
+import 'ui/transfer.dart';
+import 'ui/together.dart';
+import 'ui/world_views.dart';
+import 'ui/strings.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const Bootstrap());
+}
+
+class Bootstrap extends StatefulWidget {
+  const Bootstrap({super.key});
+  @override
+  State<Bootstrap> createState() => _BootstrapState();
+}
+
+class _BootstrapState extends State<Bootstrap> {
+  World? world;
+  CloudAccount? cloud;
+  bool error = false;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(start());
+  }
+
+  Future<void> start() async {
+    try {
+      const secure = FlutterSecureStorage();
+      await secure.delete(key: 'miyori/supabase');
+      var encoded = await secure.read(key: 'miyori/vault');
+      if (encoded == null) {
+        encoded = base64Encode(newKey());
+        await secure.write(key: 'miyori/vault', value: encoded);
+      }
+      final support = await getApplicationSupportDirectory();
+      final vault = await Vault.open(
+        databaseFactory,
+        support.path,
+        SecretKey(base64Decode(encoded)),
+      );
+      final model = World(vault);
+      await model.initialize();
+      if (!mounted) return;
+      setState(() => world = model);
+      if (CloudAccount.configured) unawaited(startCloud(model));
+    } catch (_) {
+      if (mounted) setState(() => error = true);
+    }
+  }
+
+  Future<void> startCloud(World model) async {
+    try {
+      final account = await CloudAccount.open(model);
+      if (mounted) {
+        setState(() => cloud = account);
+      } else {
+        account?.dispose();
+      }
+    } catch (_) {
+      // Cloud initialization is optional. Keep encrypted local access available.
+    }
+  }
+
+  @override
+  void dispose() {
+    cloud?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = world;
+    if (model != null) return Miyori(world: model, cloud: cloud);
+    return MaterialApp(
+      title: 'Miyori',
+      theme: miyoriTheme(Brightness.light),
+      darkTheme: miyoriTheme(Brightness.dark),
+      home: Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Miyori',
+                style: TextStyle(fontFamily: 'Fraunces', fontSize: 44),
+              ),
+              const SizedBox(height: 16),
+              if (error) ...[
+                const Text('The local space could not be opened.'),
+                TextButton(
+                  onPressed: () {
+                    setState(() => error = false);
+                    unawaited(start());
+                  },
+                  child: const Text('Try again'),
+                ),
+              ] else
+                const SizedBox.square(
+                  dimension: 28,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Miyori extends StatefulWidget {
+  const Miyori({
+    super.key,
+    required this.world,
+    this.cloud,
+    this.platform = true,
+    this.authenticate,
+  });
+  final World world;
+  final CloudAccount? cloud;
+  final bool platform;
+  final DeviceAuthentication? authenticate;
+  @override
+  State<Miyori> createState() => _MiyoriState();
+}
+
+class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
+  final navigator = GlobalKey<NavigatorState>();
+  late final AppLock lock = AppLock(world, authenticate: widget.authenticate);
+  ({String link, bool trusted})? deferredDestination;
+  bool? _nativeShield;
+  final premium = Premium();
+  final device = DeviceServices();
+  StreamSubscription<Uri>? links;
+  String? lastLink;
+  ({bool available, String language})? shortcutsPublished;
+  bool shortcutBusy = false;
+  late bool _hadSpace;
+  final sharedFiles = IncomingContent();
+  final shortcuts = const QuickActions();
+  DateTime? lastLinkTime;
+  World get world => widget.world;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    lock.addListener(_accessChanged);
+    widget.cloud?.addListener(_cloudChanged);
+    _hadSpace = world.exists;
+    if (!widget.platform) return;
+    world.addListener(refreshDevice);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(launch());
+    });
+  }
+
+  @override
+  void didUpdateWidget(Miyori oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.cloud, widget.cloud)) return;
+    oldWidget.cloud?.removeListener(_cloudChanged);
+    widget.cloud?.addListener(_cloudChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cloudChanged();
+    });
+  }
+
+  void _cloudChanged() {
+    if (widget.cloud?.takePushOpen() == true) {
+      openDestination(const AppDestination(Destination.activity).link);
+    }
+  }
+
+  Future<void> launch() async {
+    try {
+      final appLinks = AppLinks();
+      links = appLinks.uriLinkStream.listen(
+        (uri) => openDestination(uri.toString()),
+      );
+      final uri = await appLinks.getInitialLink();
+      if (uri != null) openDestination(uri.toString());
+    } catch (_) {}
+    if (Platform.isAndroid) {
+      try {
+        final uri = await const MethodChannel('miyori/links')
+            .invokeMethod<String>('takeLaunchLink');
+        if (uri != null) openDestination(uri);
+      } catch (_) {}
+    }
+    try {
+      await shortcuts.initialize(openDestination);
+      await updateShortcuts();
+    } catch (_) {}
+    try {
+      final initial = await device.initialize(
+        (route) => openDestination(route, trusted: true),
+      );
+      if (initial != null) openDestination(initial, trusted: true);
+    } catch (_) {}
+    if (Platform.isAndroid || Platform.isIOS) {
+      sharedFiles.listen(
+        navigator,
+        canReview: () => lock.active && !lock.locked,
+      );
+    }
+    unawaited(premium.initialize());
+    refreshDevice();
+  }
+
+  void refreshDevice() {
+    final hasSpace = world.exists;
+    if (_hadSpace && !hasSpace) unawaited(sharedFiles.clear());
+    _hadSpace = hasSpace;
+    unawaited(device.update(world));
+    unawaited(updateShortcuts());
+    unawaited(_updateShield());
+    if (hasSpace) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) sharedFiles.review(heldOnly: true);
+      });
+    }
+  }
+
+  Future<void> _updateShield() async {
+    if (!widget.platform || (!Platform.isAndroid && !Platform.isIOS)) return;
+    final enabled = lock.enabled;
+    if (enabled == _nativeShield) return;
+    _nativeShield = enabled;
+    try {
+      await const MethodChannel('miyori/privacy')
+          .invokeMethod<void>('protect', enabled);
+    } catch (_) {
+      if (_nativeShield == enabled) _nativeShield = null;
+    }
+  }
+
+  void _accessChanged() {
+    unawaited(_updateShield());
+    widget.cloud?.presence.unlocked(lock.active && !lock.locked);
+    if (lock.coversContent) FocusManager.instance.primaryFocus?.unfocus();
+    if (!lock.active || lock.locked) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !lock.active || lock.locked) return;
+      final next = deferredDestination;
+      deferredDestination = null;
+      if (next != null) openDestination(next.link, trusted: next.trusted);
+      sharedFiles.review();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Future<void> updateShortcuts() async {
+    final available = world.exists;
+    final language =
+        world.language ??
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final signature = (available: available, language: language);
+    if (shortcutBusy || shortcutsPublished == signature) return;
+    shortcutBusy = true;
+    final vi = language == 'vi';
+    try {
+      if (available) {
+        final count = Platform.isIOS
+            ? 4
+            : await const MethodChannel('miyori/launcher')
+                      .invokeMethod<int>('shortcutLimit') ??
+                  0;
+        final options = <ShortcutItem>[
+          ShortcutItem(
+            type: const AppDestination(Destination.checkin).link,
+            localizedTitle: vi ? 'Check-in hôm nay' : 'Daily check-in',
+          ),
+          ShortcutItem(
+            type: const AppDestination(Destination.ping).link,
+            localizedTitle: vi ? 'Gửi lời yêu thương' : 'Love Ping',
+          ),
+          ShortcutItem(
+            type: const AppDestination(Destination.memories).link,
+            localizedTitle: vi ? 'Kỷ niệm' : 'Memories',
+          ),
+          ShortcutItem(
+            type: const AppDestination(Destination.calendar).link,
+            localizedTitle: vi ? 'Lịch của hai đứa' : 'Calendar',
+          ),
+          ShortcutItem(
+            type: const AppDestination(Destination.booth).link,
+            localizedTitle: 'Photobooth',
+          ),
+          ShortcutItem(
+            type: const AppDestination(Destination.goals).link,
+            localizedTitle: vi ? 'Điều muốn làm cùng nhau' : 'Bucket list',
+          ),
+        ];
+        await shortcuts.setShortcutItems(options.take(count).toList());
+      } else {
+        await shortcuts.clearShortcutItems();
+      }
+      shortcutsPublished = signature;
+    } catch (_) {
+      // Launchers can omit quick actions.
+    } finally {
+      shortcutBusy = false;
+    }
+    if (mounted &&
+        (available != world.exists ||
+            language !=
+                (world.language ??
+                    WidgetsBinding
+                        .instance
+                        .platformDispatcher
+                        .locale
+                        .languageCode))) {
+      unawaited(updateShortcuts());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    lock.visibility(state);
+    widget.cloud?.foreground(state == AppLifecycleState.resumed);
+    if (widget.platform && state == AppLifecycleState.resumed) {
+      world.refreshDate();
+      unawaited(premium.refresh());
+      unawaited(device.reloadTimezone().then((_) => refreshDevice()));
+    }
+  }
+
+  void openDestination(String raw, {bool trusted = false}) {
+    final destination = AppDestination.parse(raw);
+    final invite = CloudLink.inviteCode(raw);
+    if ((destination == null && invite == null) || !mounted) return;
+    if (lock.locked || !lock.active) {
+      deferredDestination = (link: raw, trusted: trusted);
+      return;
+    }
+    final now = DateTime.now();
+    final link = destination?.link ?? raw;
+    if (link == lastLink &&
+        lastLinkTime != null &&
+        now.difference(lastLinkTime!).inSeconds < 2) {
+      return;
+    }
+    lastLink = link;
+    lastLinkTime = now;
+    void push() {
+      final nav = navigator.currentState;
+      if (!mounted || nav == null) return;
+      if (lock.locked || !lock.active) {
+        lastLink = null;
+        deferredDestination = (link: raw, trusted: trusted);
+        return;
+      }
+      if (invite != null) {
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => CloudSpaceView(inviteCode: invite),
+          ),
+        );
+        return;
+      }
+      if (destination == null) return;
+      final selection = destination.target;
+      final item = selection == null ? null : world.entry(selection);
+      final unavailable =
+          destination.space != null && destination.space != world.space?.id ||
+          selection != null &&
+              destination.kind != Destination.cloudBooth &&
+              (item == null ||
+                  item.deleted ||
+                  item.isPrivate && !trusted ||
+                  !destination.recordKinds.contains(item.kind));
+      final Widget screen;
+      if (unavailable) {
+        screen = const Frame(
+          title: 'Item unavailable',
+          children: [
+            Empty(
+              'This item is unavailable',
+              'It may have been removed or stored on another device. You can open a shared package from Settings.',
+              Icons.link_off,
+            ),
+          ],
+        );
+      } else if (!world.exists && destination.kind != Destination.transfer) {
+        screen = const Frame(
+          title: 'Set up your space',
+          children: [
+            Empty(
+              'Make a space first',
+              'Create your space or restore a backup to use this shortcut.',
+              Icons.home_outlined,
+            ),
+          ],
+        );
+      } else {
+        screen = switch (destination.kind) {
+          Destination.world => Home(device: device, openLink: openDestination),
+          Destination.transfer => const TransferView(),
+          Destination.activity => Inbox(
+            open: openDestination,
+            showImported: true,
+          ),
+          Destination.counter => const RelationshipTimeline(),
+          Destination.ping => const LovePing(),
+          Destination.booth =>
+            item == null ? const Booth() : BoothSession(item.id),
+          Destination.cloudBooth => CloudBoothLinkPage(selection!),
+          Destination.checkin => const Checkins(),
+          Destination.checkinEntry => CheckinDetail(item!.id),
+          Destination.memories => const Memories(),
+          Destination.onThisDay => const Memories(onThisDay: true),
+          Destination.journal => const CoupleJournal(),
+          Destination.journalEntry => JournalEntryView(item!.id),
+          Destination.together => const TogetherDirectory(),
+          Destination.questions => const DailyQuestion(),
+          Destination.dates => const DatePlanner(),
+          Destination.widgets => const WidgetSettings(),
+          Destination.us => WorldDirectory(device: device),
+          Destination.memory => MemoryDetail(item!.id),
+          Destination.calendar => const CalendarView(),
+          Destination.event => EventDetail(
+            item!.id,
+            destination.occurrence ?? item.date,
+          ),
+          Destination.goals => const Goals(),
+          Destination.goal => GoalDetail(item!.id),
+          Destination.capsules => const Capsules(),
+          Destination.capsule => CapsuleDetail(item!.id),
+          Destination.letters => const Letters(),
+          Destination.letter => LetterDetail(item!.id),
+          Destination.galaxy => const Galaxy(),
+          Destination.tree => const TreeView(),
+          Destination.avatar => const Avatars(),
+          Destination.star => Galaxy(initialStar: item!.id),
+          Destination.milestone => MilestoneDetail(item!.id),
+          Destination.wishlistItem => WishDetail(item!.id),
+          Destination.sharedNote => SharedNoteDetail(item!.id),
+          Destination.playlist => PlaylistDetail(item!.id),
+          Destination.expense => ExpenseDetail(item!.id),
+        };
+      }
+      nav.push(MaterialPageRoute<void>(builder: (_) => screen));
+    }
+
+    if (navigator.currentState == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => push());
+      WidgetsBinding.instance.scheduleFrame();
+    } else {
+      push();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    world.removeListener(refreshDevice);
+    widget.cloud?.removeListener(_cloudChanged);
+    links?.cancel();
+    sharedFiles.dispose();
+    lock.removeListener(_accessChanged);
+    lock.dispose();
+    premium.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => WorldScope(
+    world: world,
+    child: CloudScope(
+      account: widget.cloud,
+      child: PremiumScope(
+        premium: premium,
+        child: Builder(
+          builder: (context) {
+            final active = WorldScope.of(context);
+            final palette = MiyoriPalette.parse(active.preferences['palette']);
+            return AppLockScope(
+              lock: lock,
+              child: MaterialApp(
+                title: 'Miyori',
+                navigatorKey: navigator,
+                restorationScopeId: 'miyori',
+                debugShowCheckedModeBanner: false,
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                supportedLocales: const [Locale('en'), Locale('vi')],
+                locale: switch (active.preferences['language']) {
+                  'vi' => const Locale('vi'),
+                  'en' => const Locale('en'),
+                  _ => null,
+                },
+                builder: (context, child) =>
+                    PrivacyGate(lock: lock, child: child!),
+                theme: miyoriTheme(Brightness.light, palette: palette),
+                darkTheme: miyoriTheme(Brightness.dark, palette: palette),
+                themeMode: switch (active.preferences['theme']) {
+                  'Dark' => ThemeMode.dark,
+                  'Light' => ThemeMode.light,
+                  _ => ThemeMode.system,
+                },
+                home: active.exists
+                    ? Shell(device: device, openLink: openDestination)
+                    : const Welcome(),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key, required this.device, required this.openLink});
+  final DeviceServices device;
+  final void Function(String) openLink;
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with RestorationMixin {
+  final selected = RestorableInt(0);
+
+  @override
+  String get restorationId => 'primary_navigation';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
+      registerForRestoration(selected, 'selected_v2');
+
+  @override
+  void dispose() {
+    selected.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: IndexedStack(
+      index: selected.value.clamp(0, 4),
+      children: [
+        Home(device: widget.device, openLink: widget.openLink),
+        const CoupleJournal(),
+        const TogetherDirectory(),
+        const WidgetSettings(),
+        WorldDirectory(device: widget.device),
+      ],
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: selected.value.clamp(0, 4),
+      onDestinationSelected: (index) {
+        tapFeedback();
+        setState(() => selected.value = index);
+      },
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home),
+          label: MiyoriStrings.of(context).home,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.menu_book_outlined),
+          selectedIcon: const Icon(Icons.menu_book),
+          label: context.miyoriLabel('Journal'),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.handshake_outlined),
+          selectedIcon: const Icon(Icons.handshake),
+          label: context.miyoriLabel('Together'),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.widgets_outlined),
+          selectedIcon: const Icon(Icons.widgets),
+          label: context.miyoriLabel('Widgets'),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.people_outline),
+          selectedIcon: const Icon(Icons.people),
+          label: context.miyoriLabel('Us'),
+        ),
+      ],
+    ),
+  );
+}

@@ -1,0 +1,1058 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:camera/camera.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/composition.dart';
+import '../core/domain.dart';
+import 'design.dart';
+import 'cloud_booth_page.dart';
+import 'cloud_space.dart' show CloudScope;
+import 'strings.dart';
+import 'forms.dart';
+import 'journal.dart';
+import 'print_editor.dart';
+import 'transfer.dart';
+
+class Booth extends StatefulWidget {
+  const Booth({super.key});
+  @override
+  State<Booth> createState() => _BoothState();
+}
+
+class _BoothState extends State<Booth> {
+  String mode = 'Matching Pose';
+  final custom = TextEditingController();
+  DateTime? moment;
+  int frameCount = 8;
+  String? _inviteOperation;
+  Object? _inviteSettings;
+  bool _inviting = false;
+  @override
+  void dispose() {
+    custom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final booth = CloudScope.maybeOf(context)?.booth;
+    final now = DateTime.now();
+    final daily = photoChallenges[fingerprintDay(now) % photoChallenges.length];
+    final weekly =
+        photoChallenges[(fingerprintDay(now) ~/ 7) % photoChallenges.length];
+    final sessions = [...world.list('booth'), ...world.list('booth_local')];
+    Future<void> create({required bool remote}) async {
+      const phase = SessionPhase.firstCapturing;
+      await protect(context, () async {
+        final session = await world.save(remote ? 'booth' : 'booth_local', {
+          'title': mode,
+          'instruction': custom.text,
+          if (mode == 'Same Moment' && moment != null)
+            'moment': moment!.toUtc().toIso8601String(),
+          'phase': phase.name,
+          'frames': frameCount,
+          'expires': now.toUtc().add(const Duration(days: 7)).toIso8601String(),
+          'first': <String>[],
+          'second': <String>[],
+        }, personal: !remote);
+        if (context.mounted) await page(context, BoothSession(session.id));
+      });
+    }
+
+    return Frame(
+      title: 'Photobooth',
+      actions: [
+        IconButton(
+          tooltip: 'Photobooth timeline',
+          icon: const Icon(Icons.photo_library_outlined),
+          onPressed: () =>
+              page(context, const Memories(initialCategory: 'Photobooth')),
+        ),
+      ],
+      children: [
+        Scene(
+          height: 170,
+          artwork: SceneArtwork.booth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Two frames of mind',
+                style: Theme.of(context).textTheme.headlineLarge!
+                    .copyWith(color: paper),
+              ),
+              const Text(
+                'Shoot together or exchange frames across devices.',
+                style: TextStyle(color: paper),
+              ),
+            ],
+          ),
+        ),
+        const Section('Set up the booth'),
+        DropdownButtonFormField(
+          key: ValueKey(mode),
+          initialValue: mode,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Shooting mode'),
+          items: boothModes.keys
+              .map(
+                (value) => DropdownMenuItem(value: value, child: Text(value)),
+              )
+              .toList(),
+          onChanged: (value) => setState(() => mode = value ?? mode),
+        ),
+        if (mode == 'Custom Pose')
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: TextField(
+              controller: custom,
+              decoration: const InputDecoration(labelText: 'Pose instruction'),
+              maxLength: 150,
+            ),
+          ),
+        if (mode == 'Same Moment')
+          OutlinedButton.icon(
+            icon: const Icon(Icons.schedule),
+            label: Text(
+              moment == null
+                  ? 'Agree on a shoot time'
+                  : 'Shoot at ${TimeOfDay.fromDateTime(moment!).format(context)} on ${displayDate(context, dayKey(moment!))}',
+            ),
+            onPressed: () async {
+              final day = await selectDate(
+                context,
+                future: true,
+                initial: moment,
+              );
+              if (day == null || !context.mounted) return;
+              final time = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay.fromDateTime(moment ?? now),
+              );
+              if (time != null && mounted) {
+                setState(
+                  () => moment = DateTime(
+                    day.year,
+                    day.month,
+                    day.day,
+                    time.hour,
+                    time.minute,
+                  ),
+                );
+              }
+            },
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final n in [2, 4, 6, 8])
+              ChoiceChip(
+                label: Text('$n frames'),
+                selected: n == frameCount,
+                onSelected: (_) => setState(() => frameCount = n),
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (booth?.available == true)
+              FilledButton.icon(
+                icon: const Icon(Icons.group_add_outlined),
+                label: const LocalizedText('Invite partner to Photobooth'),
+                onPressed: _inviting
+                    ? null
+                    : () async {
+                        final scope = booth!.generation;
+                        final template = await pickCloudBoothTemplate(context);
+                        if (template == null ||
+                            !context.mounted ||
+                            booth.generation != scope ||
+                            _inviting) {
+                          return;
+                        }
+                        final frames = frameCount;
+                        final shootingMode = mode;
+                        final instruction = shootingMode == 'Custom Pose'
+                            ? custom.text.trim()
+                            : '';
+                        final shootTime = shootingMode == 'Same Moment'
+                            ? moment
+                            : null;
+                        final settings = (
+                          scope,
+                          frames,
+                          template,
+                          shootingMode,
+                          instruction,
+                          shootTime,
+                        );
+                        if (_inviteSettings != settings) {
+                          _inviteSettings = settings;
+                          _inviteOperation = uuid.v4();
+                        }
+                        setState(() => _inviting = true);
+                        await protect(context, () async {
+                          if (shootingMode == 'Custom Pose' &&
+                              instruction.isEmpty) {
+                            throw const FormatException(
+                              'Add a custom pose instruction.',
+                            );
+                          }
+                          final id = await booth.invite(
+                            operation: _inviteOperation!,
+                            frames: frames,
+                            template: template,
+                            mode: shootingMode,
+                            pose: instruction,
+                            moment: shootTime,
+                          );
+                          _inviteSettings = null;
+                          if (context.mounted) {
+                            await page(context, CloudBoothPage(booth, id));
+                          }
+                        });
+                        if (mounted) setState(() => _inviting = false);
+                      },
+              ),
+            if (booth?.available == true)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.cloud_outlined),
+                label: const LocalizedText('Shared Photobooth sessions'),
+                onPressed: () => page(context, const CloudBoothList()),
+              ),
+            FilledButton.icon(
+              icon: const Icon(Icons.group_outlined),
+              label: const LocalizedText('Exchange a shoot package'),
+              onPressed: () => create(remote: true),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: const LocalizedText('Shoot on this device'),
+              onPressed: () => create(remote: false),
+            ),
+          ],
+        ),
+        const Text(
+          'For two devices, shoot your frames first and share an encrypted package. Your partner opens it in Miyori, adds matching frames and can send the updated package back.',
+        ),
+        TextButton.icon(
+          onPressed: () => importBackup(context),
+          icon: const Icon(Icons.file_open_outlined),
+          label: const LocalizedText('Open a shoot package'),
+        ),
+        const Section(
+          'Pose ideas',
+          subtitle: 'Try one today, or plan a shoot for later.',
+        ),
+        ListTile(
+          leading: const Icon(Icons.wb_sunny_outlined),
+          title: Text(daily),
+          subtitle: const LocalizedText('Daily challenge'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = daily;
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.date_range_outlined),
+          title: Text(weekly),
+          subtitle: const LocalizedText('Weekly challenge'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = weekly;
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.casino_outlined),
+          title: const LocalizedText('Surprise me with a pose'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text =
+                photoChallenges[Random().nextInt(photoChallenges.length)];
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.theaters_outlined),
+          title: const LocalizedText('Anniversary photobooth'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = 'Recreate a pose from the year you met.';
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.collections_outlined),
+          title: const LocalizedText('Pose collections'),
+          onTap: () => page(
+            context,
+            Frame(
+              title: 'Pose collections',
+              children: [
+                for (final collection in boothModes.entries)
+                  ExpansionTile(
+                    title: Text(collection.key),
+                    children: collection.value
+                        .map(
+                          (pose) => ListTile(
+                            title: Text(pose),
+                            onTap: () {
+                              setState(() {
+                                mode = 'Custom Pose';
+                                custom.text = pose;
+                              });
+                              Navigator.pop(context);
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.history_outlined),
+          title: const LocalizedText('Recreate an old photo'),
+          onTap: () => page(
+            context,
+            Frame(
+              title: 'Find a reference photo',
+              children: [
+                for (final memory
+                    in world.list('memory').where((e) => e.media.isNotEmpty))
+                  ListTile(
+                    title: Text(memory.title),
+                    onTap: () =>
+                        page(context, Recreate(memory, memory.media.first)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const Section('Your sessions'),
+        if (sessions.isEmpty)
+          const Empty(
+            'The booth is ready',
+            'Take the first frame whenever you’re ready.',
+            Icons.camera_outlined,
+          ),
+        for (final item in sessions)
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(item.title),
+            subtitle: Text(
+              phaseLabel(
+                SessionPhase.values.byName(item.data['phase'] as String),
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => page(context, BoothSession(item.id)),
+          ),
+      ],
+    );
+  }
+}
+
+int fingerprintDay(DateTime date) =>
+    civil(date).difference(DateTime.utc(2020)).inDays;
+
+String phaseLabel(SessionPhase phase) => switch (phase) {
+  SessionPhase.created => 'Created',
+  SessionPhase.waiting => 'Waiting for partner',
+  SessionPhase.joined => 'Partner joined',
+  SessionPhase.firstCapturing => 'First partner shooting',
+  SessionPhase.firstSubmitted => 'First frames ready',
+  SessionPhase.secondCapturing => 'Second partner shooting',
+  SessionPhase.bothCompleted => 'All frames ready',
+  SessionPhase.processing => 'Editing the print',
+  SessionPhase.completed => 'Print ready',
+  SessionPhase.expired => 'Expired',
+  SessionPhase.cancelled => 'Cancelled',
+};
+
+class BoothSession extends StatefulWidget {
+  const BoothSession(this.id, {super.key});
+  final String id;
+  @override
+  State<BoothSession> createState() => _BoothSessionState();
+}
+
+class _BoothSessionState extends State<BoothSession> {
+  bool working = false;
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final item = world.entry(widget.id);
+    if (item == null || item.deleted) {
+      return const Frame(title: 'Photobooth session', children: []);
+    }
+    final local = item.kind == 'booth_local';
+    final host = item.owner == world.me;
+    final phase = SessionPhase.values.byName(item.data['phase'] as String);
+    final first = List<String>.from(item.data['first'] as List? ?? []);
+    final second = List<String>.from(item.data['second'] as List? ?? []);
+    final total = item.data['frames'] as int;
+    final limit = local ? total : total ~/ 2;
+    final shooting =
+        local && phase == SessionPhase.firstCapturing ||
+        phase == SessionPhase.firstCapturing && host ||
+        phase == SessionPhase.secondCapturing && !host;
+    final isSecond = phase == SessionPhase.secondCapturing;
+    final frames = isSecond ? second : first;
+    final timeout =
+        DateTime.parse(item.data['expires'] as String)
+            .isBefore(DateTime.now()) &&
+        !phase.terminal &&
+        !local;
+    final awaiting = working;
+    final poses = boothModes[item.title] ?? boothModes['Free Style']!;
+    final result = item.data['result'];
+    final linked = result is String
+        ? [...world.list('memory'), ...world.list('memory', trash: true)]
+              .where(
+                (memory) =>
+                    memory.data['booth'] == item.id ||
+                    (memory.data['category'] == 'Photobooth' &&
+                        memory.media.contains(result)),
+              )
+              .firstOrNull
+        : null;
+
+    Future<void> step(SessionPhase next) async {
+      if (!local && !phase.allows(next, isHost: host)) return;
+      await protect(context, () async {
+        await world.update(item, {'phase': next.name});
+      });
+    }
+
+    Future<void> take(int index, {bool gallery = false}) async {
+      if (working) return;
+      setState(() => working = true);
+      await protect(context, () async {
+        final reference = isSecond && index < first.length
+            ? first[index]
+            : null;
+        if (reference != null) await world.getMedia(item, reference);
+        if (!context.mounted) return;
+        final photo = gallery
+            ? await pickMedia(context, compress: true)
+            : await page<String>(
+                context,
+                CameraFrame(
+                  instruction: item.title == 'Custom Pose'
+                      ? (item.data['instruction'] as String? ?? poses.first)
+                      : poses[index % poses.length],
+                  reference: reference == null
+                      ? null
+                      : world.vault.file(reference),
+                  mirror: item.title == 'Mirror Pose',
+                ),
+              );
+        if (photo == null) return;
+        final latest = world.entry(widget.id);
+        if (latest == null || latest.data['phase'] != phase.name) return;
+        final nextFrames = [...frames];
+        if (index < nextFrames.length) {
+          nextFrames[index] = photo;
+        } else {
+          nextFrames.add(photo);
+        }
+        await world.update(latest, {
+          isSecond ? 'second' : 'first': nextFrames,
+          'media': isSecond
+              ? [...first, ...nextFrames]
+              : [...nextFrames, ...second],
+        });
+      });
+      if (mounted) setState(() => working = false);
+    }
+
+    final next = switch (phase) {
+      SessionPhase.created when host => SessionPhase.waiting,
+      SessionPhase.waiting when !host => SessionPhase.joined,
+      SessionPhase.joined when host => SessionPhase.firstCapturing,
+      SessionPhase.firstCapturing when shooting && frames.length == limit =>
+        local ? SessionPhase.bothCompleted : SessionPhase.firstSubmitted,
+      SessionPhase.firstSubmitted when !host => SessionPhase.secondCapturing,
+      SessionPhase.secondCapturing when shooting && frames.length == limit =>
+        SessionPhase.bothCompleted,
+      SessionPhase.bothCompleted => SessionPhase.processing,
+      _ => null,
+    };
+    return Frame(
+      title: item.title,
+      children: [
+        Section(
+          timeout ? 'Expired' : phaseLabel(phase),
+          subtitle: local ? 'On this device' : 'Shared by package',
+        ),
+        if (DateTime.tryParse(item.data['moment'] as String? ?? '')
+            case final DateTime planned)
+          Text(
+            'Agreed time in your timezone: ${displayDate(context, dayKey(planned.toLocal()))} · ${TimeOfDay.fromDateTime(planned.toLocal()).format(context)}',
+          ),
+        if (!timeout && shooting) ...[
+          for (var i = 0; i < frames.length; i++)
+            Panel(
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 62,
+                    child: MediaTile(item, frames[i]),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('Frame ${i + 1}')),
+                  IconButton(
+                    tooltip: 'Retake frame ${i + 1}',
+                    onPressed: working ? null : () => take(i),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                  IconButton(
+                    tooltip: 'Replace frame ${i + 1}',
+                    onPressed: working ? null : () => take(i, gallery: true),
+                    icon: const Icon(Icons.photo_library_outlined),
+                  ),
+                ],
+              ),
+            ),
+          if (frames.length < limit) ...[
+            if (isSecond && frames.length < first.length)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: AspectRatio(
+                  aspectRatio: 1.5,
+                  child: MediaTile(
+                    item,
+                    first[frames.length],
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: working ? null : () => take(frames.length),
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: Text('Capture frame ${frames.length + 1} of $limit'),
+            ),
+            OutlinedButton.icon(
+              onPressed: working
+                  ? null
+                  : () => take(frames.length, gallery: true),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const LocalizedText('Use an existing photo'),
+            ),
+          ],
+          if (frames.isNotEmpty)
+            TextButton(
+              onPressed: working
+                  ? null
+                  : () => protect(context, () async {
+                      await world.update(item, {
+                        isSecond ? 'second' : 'first': <String>[],
+                        'media': isSecond ? first : second,
+                      });
+                    }),
+              child: const LocalizedText('Retake this set'),
+            ),
+        ],
+        if (!timeout && next != null)
+          FilledButton.tonal(
+            onPressed: awaiting ? null : () => step(next),
+            child: Text(switch (next) {
+              SessionPhase.joined => 'Join this session',
+              SessionPhase.firstCapturing => 'Start shooting',
+              SessionPhase.firstSubmitted => 'Submit first set',
+              SessionPhase.secondCapturing => 'Shoot matching frames',
+              SessionPhase.bothCompleted => 'Confirm frames',
+              SessionPhase.processing => 'Open print editor',
+              _ => phaseLabel(next),
+            }),
+          ),
+        if (phase == SessionPhase.processing && !timeout)
+          FilledButton.icon(
+            icon: const Icon(Icons.tune),
+            label: const LocalizedText('Edit and export the print'),
+            onPressed: awaiting ? null : () => page(context, PrintEditor(item)),
+          ),
+        if (phase == SessionPhase.completed &&
+            item.data['result'] is String) ...[
+          AspectRatio(
+            aspectRatio: .8,
+            child: MediaTile(
+              item,
+              item.data['result'] as String,
+              fit: BoxFit.contain,
+              full: true,
+            ),
+          ),
+          FilledButton.icon(
+            icon: const Icon(Icons.photo_album_outlined),
+            label: Text(
+              linked == null ? 'Keep in Memories' : 'Open saved memory',
+            ),
+            onPressed: () => page(
+              context,
+              linked != null
+                  ? MemoryDetail(linked.id, trash: linked.deleted)
+                  : memoryEditor(
+                      id: world.singleton('booth-memory', item.id),
+                      personal: item.isPrivate,
+                      initial: {
+                        'title': item.title,
+                        'category': 'Photobooth',
+                        'media': [item.data['result']],
+                        'booth': item.id,
+                      },
+                    ),
+            ),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.tune),
+            label: const LocalizedText('Reopen print studio'),
+            onPressed: () => page(context, PrintEditor(item)),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.ios_share),
+            label: const LocalizedText('Share print'),
+            onPressed: () => protect(context, () async {
+              final name = item.data['result'] as String;
+              await world.getMedia(item, name);
+              if (context.mounted) {
+                await shareFile(context, world.vault.file(name).path);
+              }
+            }),
+          ),
+        ],
+        if (timeout)
+          TextButton(
+            onPressed: awaiting ? null : () => step(SessionPhase.expired),
+            child: const LocalizedText('Mark expired'),
+          ),
+        if (host && !phase.terminal && !timeout)
+          TextButton(
+            onPressed: awaiting
+                ? null
+                : () async {
+                    if (await confirm(
+                      context,
+                      'Cancel this session?',
+                      'The submitted frames remain in the session history.',
+                      'Cancel session',
+                    )) {
+                      await step(SessionPhase.cancelled);
+                    }
+                  },
+            child: const LocalizedText('Cancel session'),
+          ),
+        if (!local &&
+            [
+              SessionPhase.firstSubmitted,
+              SessionPhase.bothCompleted,
+              SessionPhase.processing,
+              SessionPhase.completed,
+            ].contains(phase))
+          OutlinedButton.icon(
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => page(context, TransferView(selection: [item])),
+            label: const LocalizedText('Share this shoot package'),
+          ),
+      ],
+    );
+  }
+}
+
+class CameraFrame extends StatefulWidget {
+  const CameraFrame({
+    super.key,
+    required this.instruction,
+    this.reference,
+    this.mirror = false,
+    this.returnTemporary = false,
+  });
+  final String instruction;
+  final File? reference;
+  final bool mirror;
+  final bool returnTemporary;
+  @override
+  State<CameraFrame> createState() => _CameraFrameState();
+}
+
+class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
+  CameraController? camera;
+  List<CameraDescription> cameras = [];
+  int current = 0, timer = 3, remaining = 0;
+  bool ghost = true, grid = true, flash = false, busy = false;
+  String? error;
+  int initialization = 0;
+  Future<void>? suspendedCamera;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(initialize());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    initialization++;
+    camera?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final previous = camera;
+    if ((state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.paused) &&
+        previous != null) {
+      initialization++;
+      camera = null;
+      suspendedCamera = previous.dispose();
+      if (mounted) setState(() {});
+    } else if (state == AppLifecycleState.resumed && suspendedCamera != null) {
+      unawaited(initialize());
+    }
+  }
+
+  Future<void> initialize({bool advance = false}) async {
+    final attempt = ++initialization;
+    try {
+      final previous = camera;
+      final suspended = suspendedCamera;
+      suspendedCamera = null;
+      camera = null;
+      await suspended;
+      await previous?.dispose();
+      if (cameras.isEmpty) {
+        cameras = await availableCameras();
+        final front = cameras.indexWhere(
+          (choice) => choice.lensDirection == CameraLensDirection.front,
+        );
+        current = max(0, front);
+      } else if (advance) {
+        current = (current + 1) % cameras.length;
+      }
+      if (cameras.isEmpty) {
+        throw const FormatException(
+          'No camera found. Choose an existing photo in the session.',
+        );
+      }
+      if (!mounted || attempt != initialization) return;
+      final candidate = CameraController(
+        cameras[current],
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
+      setState(() {
+        error = null;
+        flash = false;
+      });
+      try {
+        await candidate.initialize();
+        if (!mounted || attempt != initialization) {
+          await candidate.dispose();
+          return;
+        }
+        setState(() => camera = candidate);
+      } catch (_) {
+        await candidate.dispose();
+        rethrow;
+      }
+    } catch (_) {
+      if (mounted && attempt == initialization) {
+        setState(
+          () => error =
+              'Camera unavailable. Check permissions or use an existing photo.',
+        );
+      }
+    }
+  }
+
+  Future<void> shoot() async {
+    final world = WorldScope.of(context);
+    final controller = camera;
+    if (busy || controller == null) return;
+    setState(() => busy = true);
+    try {
+      for (var value = timer; value > 0; value--) {
+        if (!mounted || camera != controller) return;
+        setState(() => remaining = value);
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      if (!mounted || camera != controller) return;
+      setState(() => remaining = 0);
+      final capture = await controller.takePicture();
+      if (widget.returnTemporary) {
+        if (mounted) {
+          Navigator.pop(context, capture.path);
+        } else {
+          await File(capture.path)
+              .delete()
+              .catchError((Object _) => File(capture.path));
+        }
+        return;
+      }
+      final image = await world.vault.importFile(capture.path, compress: true);
+      if (mounted) Navigator.pop(context, image);
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not take the photo. Try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          remaining = 0;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = camera;
+    return Scaffold(
+      backgroundColor: const Color(0xff161122),
+      appBar: AppBar(
+        title: const LocalizedText('Viewfinder'),
+        actions: [
+          IconButton(
+            tooltip: 'Switch camera',
+            onPressed: cameras.length < 2 || busy
+                ? null
+                : () => initialize(advance: true),
+            icon: const Icon(Icons.cameraswitch_outlined),
+          ),
+          if (controller != null &&
+              controller.description.lensDirection == CameraLensDirection.back)
+            IconButton(
+              tooltip: flash ? 'Turn flash off' : 'Turn flash on',
+              icon: Icon(flash ? Icons.flash_on : Icons.flash_off),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      try {
+                        await controller.setFlashMode(
+                          flash ? FlashMode.off : FlashMode.always,
+                        );
+                        if (mounted) setState(() => flash = !flash);
+                      } catch (_) {
+                        if (context.mounted) {
+                          note(context, 'Flash is unavailable on this camera.');
+                        }
+                      }
+                    },
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
+                fit: StackFit.expand,
+                children: [
+                  if (controller != null && controller.value.isInitialized)
+                    Center(child: CameraPreview(controller))
+                  else if (error == null)
+                    const Center(child: CircularProgressIndicator()),
+                  if (ghost &&
+                      widget.reference != null &&
+                      widget.reference!.existsSync())
+                    Opacity(
+                      opacity: .30,
+                      child: Transform.flip(
+                        flipX: widget.mirror,
+                        child: Image.file(
+                          widget.reference!,
+                          fit: BoxFit.contain,
+                          cacheWidth: 720,
+                        ),
+                      ),
+                    ),
+                  if (grid && controller != null)
+                    IgnorePointer(child: CustomPaint(painter: GuidePainter())),
+                  if (remaining > 0)
+                    Center(
+                      child: Text(
+                        '$remaining',
+                        style: const TextStyle(
+                          fontSize: 82,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  if (error != null)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          error!,
+                          style: const TextStyle(color: Colors.white),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Text(
+                widget.instruction,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => setState(() => timer = timer == 3 ? 0 : 3),
+                  child: Text(timer == 0 ? 'Timer off' : '3-second timer'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => grid = !grid),
+                  child: Text(grid ? 'Guides on' : 'Guides off'),
+                ),
+                if (widget.reference != null)
+                  TextButton(
+                    onPressed: () => setState(() => ghost = !ghost),
+                    child: Text(ghost ? 'Overlay on' : 'Overlay off'),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: FilledButton.icon(
+                onPressed: busy || controller == null ? null : shoot,
+                icon: const Icon(Icons.camera),
+                label: const LocalizedText('Take photo'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class GuidePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: .64)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final center = Offset(size.width / 2, size.height * .40);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center,
+        width: size.width * .39,
+        height: size.height * .35,
+      ),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width * .19, size.height * .84)
+        ..quadraticBezierTo(
+          size.width * .24,
+          size.height * .61,
+          size.width * .44,
+          size.height * .62,
+        )
+        ..lineTo(size.width * .56, size.height * .62)
+        ..quadraticBezierTo(
+          size.width * .76,
+          size.height * .61,
+          size.width * .81,
+          size.height * .84,
+        ),
+      paint,
+    );
+    canvas.drawLine(
+      center.translate(-size.width * .28, 0),
+      center.translate(size.width * .28, 0),
+      paint,
+    );
+    canvas.drawCircle(Offset(size.width * .23, size.height * .55), 16, paint);
+    canvas.drawCircle(Offset(size.width * .77, size.height * .55), 16, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant GuidePainter oldDelegate) => false;
+}
+
+class Recreate extends StatefulWidget {
+  const Recreate(this.memory, this.name, {super.key});
+  final Entry memory;
+  final String name;
+  @override
+  State<Recreate> createState() => _RecreateState();
+}
+
+class _RecreateState extends State<Recreate> {
+  String? after;
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final name = after;
+    return Frame(
+      title: 'Before and after',
+      children: [
+        const Section('Original'),
+        AspectRatio(
+          aspectRatio: 1.2,
+          child: MediaTile(widget.memory, widget.name, fit: BoxFit.contain),
+        ),
+        if (name != null) ...[
+          const Section('Recreated'),
+          AspectRatio(
+            aspectRatio: 1.2,
+            child: Image.file(world.vault.file(name), fit: BoxFit.contain),
+          ),
+          FilledButton(
+            onPressed: () => page(
+              context,
+              memoryEditor(
+                initial: {
+                  'title': 'Then and now',
+                  'category': 'Photobooth',
+                  'media': [widget.name, name],
+                },
+              ),
+            ),
+            child: const LocalizedText('Save comparison'),
+          ),
+        ],
+        OutlinedButton(
+          onPressed: () => protect(context, () async {
+            await world.getMedia(widget.memory, widget.name);
+            if (!context.mounted) return;
+            final photo = await page<String>(
+              context,
+              CameraFrame(
+                instruction: 'Line up with the original',
+                reference: world.vault.file(widget.name),
+              ),
+            );
+            if (mounted && photo != null) setState(() => after = photo);
+          }),
+          child: const LocalizedText('Recreate with ghost overlay'),
+        ),
+      ],
+    );
+  }
+}

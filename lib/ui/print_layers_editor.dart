@@ -1,0 +1,513 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/domain.dart';
+import '../core/print_layers.dart';
+import 'design.dart';
+import 'strings.dart';
+
+class PrintLayersEditor extends StatefulWidget {
+  const PrintLayersEditor({
+    super.key,
+    required this.backdrop,
+    required this.printSize,
+    required this.layers,
+    required this.onChange,
+  });
+
+  final Uint8List backdrop;
+  final Size printSize;
+  final List<PrintLayer> layers;
+  final void Function(List<PrintLayer> layers, bool checkpoint) onChange;
+
+  @override
+  State<PrintLayersEditor> createState() => _PrintLayersEditorState();
+}
+
+class _PrintLayersEditorState extends State<PrintLayersEditor> {
+  late final _layers = [...widget.layers];
+  late int? _selected = _layers.isEmpty ? null : _layers.length - 1;
+  PrintLayer? _gestureOriginal;
+  Offset? _gestureAnchor;
+  bool _firstUpdate = true;
+
+  void _replace(PrintLayer layer, {bool checkpoint = true}) {
+    final index = _selected!;
+    setState(() => _layers[index] = layer);
+    widget.onChange(List.of(_layers), checkpoint);
+  }
+
+  void _append(PrintLayer layer) {
+    if (_layers.length >= maxPrintLayers) return;
+    setState(() {
+      _layers.add(layer);
+      _selected = _layers.length - 1;
+    });
+    widget.onChange(List.of(_layers), true);
+  }
+
+  void _reorder(int direction) {
+    final from = _selected!;
+    final to = from + direction;
+    setState(() {
+      _layers.insert(to, _layers.removeAt(from));
+      _selected = to;
+    });
+    widget.onChange(List.of(_layers), true);
+  }
+
+  void _remove() {
+    final index = _selected!;
+    setState(() {
+      _layers.removeAt(index);
+      _selected = _layers.isEmpty ? null : min(index, _layers.length - 1);
+    });
+    widget.onChange(List.of(_layers), true);
+  }
+
+  Future<String?> _editText([String initial = '']) async {
+    var value = initial;
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: LocalizedText(
+          initial.isEmpty ? 'Add a text layer' : 'Edit layer text',
+        ),
+        content: TextFormField(
+          initialValue: initial,
+          maxLength: 100,
+          maxLines: 3,
+          autofocus: true,
+          decoration: InputDecoration(labelText: context.miyoriLabel('Text')),
+          onChanged: (text) => value = text,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const LocalizedText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, value.trim()),
+            child: const LocalizedText('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _add(String kind) async {
+    final text = switch (kind) {
+      'Sticker' => await showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const LocalizedText('Choose a sticker'),
+          children: [
+            for (final entry in const {
+              '✦': 'Sparkle',
+              '✿': 'Flower',
+              '☾': 'Moon',
+              '♡': 'Heart',
+              '❄': 'Snowflake',
+              '⌁': 'Ribbon',
+            }.entries)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, entry.key),
+                child: Text(
+                  '${entry.key}   ${context.miyoriLabel(entry.value)}',
+                ),
+              ),
+          ],
+        ),
+      ),
+      'Date stamp' => dayKey(DateTime.now()),
+      _ => await _editText(),
+    };
+    if (!mounted || text == null || text.isEmpty) return;
+    _append(PrintLayer(text, scale: kind == 'Sticker' ? .12 : .065));
+  }
+
+  void _start(ScaleStartDetails details, Size viewport) {
+    final size = widget.printSize;
+    final point = Offset(
+      details.localFocalPoint.dx * size.width / viewport.width,
+      details.localFocalPoint.dy * size.height / viewport.height,
+    );
+    final hit = hitPrintLayer(point, size, _layers);
+    setState(() => _selected = hit);
+    if (hit == null || _layers[hit].locked) {
+      _gestureOriginal = null;
+      return;
+    }
+    _gestureOriginal = _layers[hit];
+    _gestureAnchor = details.localFocalPoint;
+    _firstUpdate = true;
+  }
+
+  void _transform(ScaleUpdateDetails details, Size viewport) {
+    final start = _gestureOriginal;
+    final anchor = _gestureAnchor;
+    if (start == null || anchor == null) return;
+    final delta = details.localFocalPoint - anchor;
+    double snap(double value) =>
+        (value - .5).abs() < .016 ? .5 : value.clamp(.03, .97);
+    final rotation = (start.rotation + details.rotation + pi) % (2 * pi) - pi;
+    _replace(
+      start.copyWith(
+        x: snap(start.x + delta.dx / viewport.width),
+        y: snap(start.y + delta.dy / viewport.height),
+        scale: (start.scale * details.scale).clamp(.025, .23),
+        rotation: rotation,
+      ),
+      checkpoint: _firstUpdate,
+    );
+    _firstUpdate = false;
+  }
+
+  Widget _control(
+    String name,
+    double value,
+    double low,
+    double high,
+    ValueChanged<double> change,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.miyoriLabel(name)),
+        Slider(
+          value: value,
+          min: low,
+          max: high,
+          divisions: 40,
+          semanticFormatterCallback: (value) =>
+              '$name ${((value - low) * 100 / (high - low)).round()} percent',
+          onChangeStart: (_) {
+            _activeSlider = name;
+            _sliderCheckpoint = true;
+          },
+          onChanged: (value) {
+            if (_activeSlider != name) _sliderCheckpoint = true;
+            change(value);
+          },
+          onChangeEnd: (_) => _activeSlider = null,
+        ),
+      ],
+    );
+  }
+
+  String? _activeSlider;
+  bool _sliderCheckpoint = true;
+
+  void _slide(PrintLayer layer) {
+    _replace(layer, checkpoint: _sliderCheckpoint);
+    _sliderCheckpoint = false;
+  }
+
+  void _moveFromTap(TapUpDetails details, Size viewport) {
+    final size = widget.printSize;
+    setState(
+      () => _selected = hitPrintLayer(
+        Offset(
+          details.localPosition.dx * size.width / viewport.width,
+          details.localPosition.dy * size.height / viewport.height,
+        ),
+        size,
+        _layers,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _selected;
+    final layer = index == null ? null : _layers[index];
+    final editable = layer != null && !layer.locked;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const LocalizedText('Print layers'),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: context.miyoriLabel('Add layer'),
+            icon: const Icon(Icons.add),
+            enabled: _layers.length < maxPrintLayers,
+            onSelected: _add,
+            itemBuilder: (_) => [
+              for (final kind in ['Text', 'Sticker', 'Date stamp'])
+                PopupMenuItem(value: kind, child: LocalizedText(kind)),
+            ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: min(MediaQuery.sizeOf(context).height * .4, 420),
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: widget.printSize.aspectRatio,
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final viewport = Size(bounds.maxWidth, bounds.maxHeight);
+                      return GestureDetector(
+                        key: const ValueKey('print-layer-canvas'),
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: (details) => _moveFromTap(details, viewport),
+                        onScaleStart: (details) => _start(details, viewport),
+                        onScaleUpdate: (details) =>
+                            _transform(details, viewport),
+                        onScaleEnd: (_) => _gestureOriginal = null,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.memory(
+                              widget.backdrop,
+                              fit: BoxFit.fill,
+                              excludeFromSemantics: true,
+                            ),
+                            CustomPaint(
+                              painter: _LayersPainter(
+                                widget.printSize,
+                                List.of(_layers),
+                                index,
+                                theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  14,
+                  20,
+                  16 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                children: [
+                  if (_layers.isEmpty)
+                    const LocalizedText('Add text, a sticker or a date stamp.'),
+                  if (_layers.isNotEmpty)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final i in List.generate(
+                          _layers.length,
+                          (i) => i,
+                        ).reversed)
+                          ChoiceChip(
+                            selected: index == i,
+                            avatar: _layers[i].locked
+                                ? const Icon(Icons.lock_outline, size: 18)
+                                : null,
+                            label: Text(
+                              _layers[i].text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onSelected: (_) => setState(() => _selected = i),
+                          ),
+                      ],
+                    ),
+                  if (layer != null) ...[
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        IconButton(
+                          tooltip: layer.locked ? 'Unlock layer' : 'Lock layer',
+                          onPressed: () =>
+                              _replace(layer.copyWith(locked: !layer.locked)),
+                          icon: Icon(
+                            layer.locked ? Icons.lock_open : Icons.lock_outline,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: context.miyoriLabel('Bring layer forward'),
+                          onPressed: editable && index! < _layers.length - 1
+                              ? () => _reorder(1)
+                              : null,
+                          icon: const Icon(Icons.arrow_upward),
+                        ),
+                        IconButton(
+                          tooltip: context.miyoriLabel('Send layer backward'),
+                          onPressed: editable && index! > 0
+                              ? () => _reorder(-1)
+                              : null,
+                          icon: const Icon(Icons.arrow_downward),
+                        ),
+                        IconButton(
+                          tooltip: context.miyoriLabel('Duplicate layer'),
+                          onPressed: _layers.length == maxPrintLayers
+                              ? null
+                              : () => _append(
+                                  layer.copyWith(
+                                    x: (layer.x + .036).clamp(.03, .97),
+                                    y: (layer.y + .025).clamp(.03, .97),
+                                    locked: false,
+                                  ),
+                                ),
+                          icon: const Icon(Icons.copy_outlined),
+                        ),
+                        IconButton(
+                          tooltip: context.miyoriLabel('Delete layer'),
+                          onPressed: editable ? _remove : null,
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
+                    if (editable) ...[
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final text = await _editText(layer.text);
+                          if (mounted && text != null && text.isNotEmpty) {
+                            _replace(layer.copyWith(text: text));
+                          }
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const LocalizedText('Edit layer text'),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final color in const {
+                            'White': Colors.white,
+                            'Ink': ink,
+                            'Apricot': apricot,
+                            'Mint': mint,
+                            'Lavender': lavender,
+                          }.entries)
+                            ChoiceChip(
+                              avatar: CircleAvatar(
+                                backgroundColor: color.value,
+                              ),
+                              label: LocalizedText(color.key),
+                              selected: layer.color == color.value,
+                              onSelected: (_) =>
+                                  _replace(layer.copyWith(color: color.value)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final font in printLayerFonts)
+                            ChoiceChip(
+                              label: Text(
+                                font,
+                                style: TextStyle(fontFamily: font),
+                              ),
+                              selected: layer.font == font,
+                              onSelected: (_) =>
+                                  _replace(layer.copyWith(font: font)),
+                            ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final align in const {
+                            TextAlign.left: 'Left',
+                            TextAlign.center: 'Center',
+                            TextAlign.right: 'Right',
+                          }.entries)
+                            ChoiceChip(
+                              label: LocalizedText(align.value),
+                              selected: layer.align == align.key,
+                              onSelected: (_) =>
+                                  _replace(layer.copyWith(align: align.key)),
+                            ),
+                        ],
+                      ),
+                      SwitchListTile(
+                        title: const LocalizedText('Text shadow'),
+                        contentPadding: EdgeInsets.zero,
+                        value: layer.shadow,
+                        onChanged: (value) =>
+                            _replace(layer.copyWith(shadow: value)),
+                      ),
+                      _control(
+                        'Horizontal position',
+                        layer.x,
+                        .03,
+                        .97,
+                        (v) => _slide(layer.copyWith(x: v)),
+                      ),
+                      _control(
+                        'Vertical position',
+                        layer.y,
+                        .03,
+                        .97,
+                        (v) => _slide(layer.copyWith(y: v)),
+                      ),
+                      _control(
+                        'Size',
+                        layer.scale,
+                        .025,
+                        .23,
+                        (v) => _slide(layer.copyWith(scale: v)),
+                      ),
+                      _control(
+                        'Rotation',
+                        layer.rotation,
+                        -pi,
+                        pi,
+                        (v) => _slide(layer.copyWith(rotation: v)),
+                      ),
+                      _control(
+                        'Opacity',
+                        layer.opacity,
+                        .15,
+                        1,
+                        (v) => _slide(layer.copyWith(opacity: v)),
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LayersPainter extends CustomPainter {
+  const _LayersPainter(this.printSize, this.layers, this.selected, this.guide);
+  final Size printSize;
+  final List<PrintLayer> layers;
+  final int? selected;
+  final Color guide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / printSize.width, size.height / printSize.height);
+    paintPrintLayers(
+      canvas,
+      printSize,
+      layers,
+      selected: selected,
+      guide: guide,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LayersPainter old) =>
+      old.layers != layers ||
+      old.selected != selected ||
+      old.guide != guide ||
+      old.printSize != printSize;
+}

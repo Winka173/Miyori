@@ -1,0 +1,43 @@
+<resources>
+    <string name="miyori_counter_widget">Ngày bên nhau</string>
+    <string name="miyori_checkin_widget">Check-in hôm nay</string>
+    <string name="miyori_calendar_widget">Lịch của hai đứa</string>
+    <string name="miyori_ping_widget">Lời yêu thương</string>
+    <string name="miyori_memories_widget">Kỷ niệm</string>
+    <string name="miyori_goals_widget">Điều muốn làm cùng nhau</string>
+    <string name="miyori_tree_widget">Cây tình yêu</string>
+    <string name="miyori_avatar_widget">Avatar cặp đôi</string>
+    <string name="widget_checkin_done">Đã check-in hôm nay</string>
+    <string name="widget_checkin_pending">Check-in hôm nay</string>
+    <string name="widget_open">Mở Miyori</string>
+    <string name="widget_compose">Mở lời yêu thương</string>
+    <string name="widget_no_event">Chưa có sự kiện sắp tới</string>
+    <string name="widget_identity">Thế giới nhỏ của hai đứa</string>
+    <string name="widget_memory_count">%d kỷ niệm chung</string>
+    <string name="widget_goal_count">%d mục tiêu đang làm</string>
+    <string name="widget_tree_count">%d khoảnh khắc chung</string>
+    <string name="widget_next_anniversary">Kỷ niệm sắp tới · %s</string>
+    <string name="widget_partner_checked">Người ấy đã check-in</string>
+    <string name="widget_partner_pending">Chưa có check-in được người ấy chia sẻ</string>
+    <string name="widget_customize">Cài đặt widget</string>
+    <string name="widget_customize_summary">Các lựa chọn này áp dụng cho widget này. Cài đặt quyền riêng tư trong Miyori áp dụng cho mọi widget.</string>
+    <string name="widget_keep_private">Ẩn tên, tiêu đề và hình ảnh</string>
+    <string name="widget_keep_compact">Dùng bố cục gọn</string>
+    <string name="widget_save">Lưu widget</string>
+    <plurals name="widget_days"><item quantity="other">%d ngày bên nhau</item></plurals>
+
+    <string name="miyori_age_widget">Số năm, tháng và ngày</string>
+    <string name="miyori_anniversary_widget">Đếm đến ngày kỷ niệm</string>
+    <string name="miyori_question_widget">Câu hỏi hôm nay</string>
+    <string name="miyori_galaxy_widget">Thiên hà của hai ta</string>
+    <string name="widget_calendar_age_value">%1$d năm %2$d tháng %3$d ngày bên nhau</string>
+    <string name="widget_anniversary_today">Hôm nay là ngày kỷ niệm</string>
+    <plurals name="widget_anniversary_days">
+        <item quantity="other">Còn %d ngày đến ngày kỷ niệm</item>
+    </plurals>
+    <string name="widget_question_answered">Đã lưu câu trả lời hôm nay</string>
+    <string name="widget_question_open">Mở câu hỏi hôm nay</string>
+    <plurals name="widget_galaxy_stars">
+        <item quantity="other">%d ngôi sao</item>
+    </plurals>
+</resources>

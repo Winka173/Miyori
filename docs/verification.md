@@ -1,0 +1,40 @@
+# Release verification
+
+## Automated checks
+
+- `dart format lib test` and `flutter analyze --no-pub` passed.
+- `flutter test --no-pub` passed 38 tests. V2 coverage checks privacy and replay of Journal imports, bounded Doodle payloads, snapshot privacy for the four added widgets, contrast in eight palettes and regression of the five-tab navigation. Other scenarios verify accent-insensitive Vietnamese search at 375 logical pixels and 140% text size, album persistence and privacy, leap-day reminders, six-entry widget rotation, launcher badge counts, milestone timing, editing, DST-aware calendar events and two-device offline print exchange.
+- Other coverage includes leap dates, check-in date and visibility, disabled store access, local originals and thumbnails, restored sealed media, wrong passphrases, tampering, truncation, duplicate imports, conflicting edits and deletions, partner disconnect, typed routes, widget privacy, quiet hours, and draft erasure protection.
+- Static configuration checks parsed 10 Apple property lists, 20 Android XML files, six Swift files and the Runner, WidgetKit and Share Extension targets. iOS compilation and signing require Xcode.
+
+## Android builds
+
+- Debug APK built with the x86_64 Flutter runtime and was installed on an Android API 36 emulator.
+- The release packages include ARMv7, ARM64 and x86-64. The archive integrity check confirmed that each architecture had the compiled app and Flutter engine. All ten 64-bit native libraries passed the 16 KiB ELF segment-alignment check in both packages. The APK manifest omits direct internet, microphone and broad storage permissions.
+- `miyori-qa.apk` (71.3 MiB) was signed with the local Android debug key. APK v2/v3 signature verification and 16 KiB ZIP alignment passed. This copy is for installation and testing outside the stores. SHA-256 `52E57B0017E0E2AE40CCAEF8E29C8DA1740BF2342A2349CA0A99F75C52348CED`.
+- `app-release.aab` (70.7 MiB) remains unsigned. SHA-256 `EFB377F1D0FBB3A52BF1498CA98DEA56A3E4892D916628F6BAE2AE8783283D86`.
+
+## Android API 36 emulator
+
+- Installed the x64 debug build and opened the existing local space without a server account.
+- Opened `miyori://open/v1/transfer` in the foreground.
+- Used the actual Android system document picker to save an encrypted `.miyori` file in Downloads. Checked the file header, reopened it through the picker, entered its passphrase, confirmed the import and observed that all six matching entries were unchanged and no conflict was added.
+- Delivered an Android text share intent. Miyori opened a Memory editor with the text prefilled and personal visibility selected.
+- A later pass installed the rebuilt APK. The Windows host recorded a crash in the QEMU emulator process during repeated runs, including a retry using software graphics. Widget pinning and the full editor restart test remain pending on a stable device.
+- The current QA APK installed and reached the Home screen from a cold launch with the existing offline space. The Windows QEMU process then crashed during the Calendar smoke run. The Calendar and Print Studio checks in the automated suite passed.
+- A new run on API 36 with Lavapipe installed the rebuilt app, enabled app lock with the Android system PIN, returned from the launcher to the lock screen, cancelled a credential prompt and confirmed the gate remained in place. A queued Android text share opened as a personal Memory after successful PIN verification.
+- In the same run, opened Bucket List by deep link, created a goal, found it on the board, recorded its completion and saw the related Memory, Calendar, Galaxy and Tree actions. The Windows event log recorded another QEMU crash while opening Galaxy. The completed device checks are separate from the rest of the Galaxy acceptance.
+- The final three-architecture QA APK installed and Android launched its main activity. The Windows emulator process exited before the final UI inspection completed. ARMv7 and ARM64 device behavior still needs hardware verification.
+- An API 36 session on December 8 reached the Home screen and tested the persistent Android share inbox. A text share stayed queued while the app lock was on, survived termination and a cold launch with a new process ID, and appeared in the personal Memory editor after PIN verification. The resulting Memory appeared in the scrapbook.
+- The same session pinned the Calendar widget through the Android launcher, reopened its configuration, enabled compact and private display, and confirmed both switches were retained. It also saved a timed Calendar event from 19:00 to 20:00 in Asia/Bangkok and opened the native share flow for its calendar file. Importing the file into an external calendar still needs provider QA.
+- The final signed QA APK installed and opened Home on a fresh API 36 emulator instance. Changing the app language to Vietnamese updated the greeting, navigation and settings labels.
+- The December 8 milestone build showed Vietnamese Home controls, saved the one-week preset at the expected date, retained a one-week reminder setting and opened a Calendar event editor prefilled with the milestone name and date.
+- A backup of the Android fixture was saved through the system Downloads picker and reimported. All six matching records were unchanged, with zero conflicts. A fresh app state rejected an incorrect passphrase and remained on the welcome screen. The latest APK installed and cold-launched to the welcome screen after a data reset. The Windows QEMU process crashed during later fresh-restore retries through the document picker. Automated tests verified correct-passphrase restore with original identity and sealed media.
+- Installed the Android palette and widget build and reviewed a native Home screenshot at 1080 × 2400. Confirmed the new artwork, distinct check-in and question colors, and intact four-tab navigation. Fixed an English singular label and duplicate counter semantics identified during that review. The final signed APK installed and Android reported a successful cold launch. QEMU exited during later inspection. The palette selection and persistence were verified in Flutter's widget test.
+- In a read-only Android API 36 instance, opened Memories through its deep link, viewed an attached photo full screen, created an album and saved a memory to it. Selected two images in Android Photo Picker, saved them privately, reopened Miyori after force-stop, and confirmed both attachments and personal visibility remained. Opened the On This Day route and saw its empty state. Recorded a short clip with the emulated camera, saved and played the original, muted it, and opened Android Sharesheet with the MP4 attached. The share was dismissed from the chooser. Physical cameras, wider codec coverage, a large seeded library and TalkBack still need device acceptance.
+- The V2 QA APK upgraded and cold-launched on API 36 with the existing local fixture. The Home screen showed Momo and Miri and five tabs. A Diary record and a Doodle rendered from strokes saved with personal visibility. A date idea remained in the Date Jar and prefilled the Calendar title and notes. The launcher installed the new Years, Months and Days widget, displayed the fixture duration and opened the Counter timeline from the widget. QEMU exited during further Settings navigation. A follow-up API 36 session changed the language to Vietnamese and applied Matcha Together in Theme Studio. The English and Vietnamese Home and the English Journal screenshots were visually inspected. [Native QA images](../build/miyori-v2-qa)
+
+## Outstanding release checks
+
+Android still needs physical-device testing for Drive, fresh-install restoration, the camera and codec matrix, native notifications, complete Vietnamese copy and TalkBack. Google Play release needs signing, product configuration and end-to-end purchase and restore. Local data and encrypted transfer work independently of the store and require no hosted infrastructure. Xcode compilation, iOS signing and iOS device acceptance are deferred. See the [original feature matrix](features.md), [V2 matrix](v2-status.md) and [native checklist](release.md).
+

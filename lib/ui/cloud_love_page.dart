@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../core/calendar.dart';
+import '../core/cloud_account.dart';
+import '../core/cloud_love.dart';
+import '../core/cloud_presence.dart';
+import 'design.dart';
+import 'forms.dart';
+import 'plans.dart' show pickCalendarZone;
+import 'strings.dart';
+
+class CloudLovePage extends StatefulWidget {
+  const CloudLovePage(this.account, {required this.localHistory, super.key});
+  final CloudAccount account;
+  final Widget localHistory;
+
+  @override
+  State<CloudLovePage> createState() => _CloudLovePageState();
+}
+
+class _CloudLovePageState extends State<CloudLovePage> {
+  CloudLove get love => widget.account.love;
+  CloudPresence get presence => widget.account.presence;
+  LoveSignal? _chosen, _last;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    love.viewers++;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(widget.account.refresh());
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.isCurrentOf(context) ?? true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) presence.visibleOn(this, visible);
+    });
+  }
+
+  @override
+  void dispose() {
+    presence.visibleOn(this, false);
+    love.viewers--;
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await protect(context, action);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _send(
+    LoveSignal signal, {
+    String? reply,
+    DateTime? when,
+    String? zone,
+  }) async {
+    await love.add(signal, reply: reply, deliverAt: when, zone: zone);
+    if (!mounted) return;
+    tapFeedback();
+    setState(() {
+      _last = signal;
+      _chosen = null;
+    });
+  }
+
+  Future<void> _schedule(LoveSignal signal) async {
+    final couple = love.coupleId;
+    if (couple == null) return;
+    initializeCalendarZones();
+    final zone = await pickCalendarZone(
+      context,
+      tz.local.name,
+      allowDeviceTime: false,
+    );
+    if (zone == null || !mounted || love.coupleId != couple) return;
+    final now = tz.TZDateTime.now(tz.getLocation(zone));
+    final firstDay = DateTime(now.year, now.month, now.day);
+    final day = await showDatePicker(
+      context: context,
+      initialDate: firstDay,
+      firstDate: firstDay,
+      lastDate: DateTime(now.year, now.month, now.day + 30),
+    );
+    if (day == null || !mounted || love.coupleId != couple) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
+    );
+    if (time == null || !mounted || love.coupleId != couple) return;
+    final when = calendarInstant(day, time.hour * 60 + time.minute, zone);
+    await _send(signal, when: when, zone: zone);
+  }
+
+  String _moment(BuildContext context, DateTime instant, String? zone) {
+    if (zone == null) return displayLocalMoment(context, instant);
+    initializeCalendarZones();
+    final location = tz.timeZoneDatabase.locations[zone];
+    if (location == null) return displayLocalMoment(context, instant);
+    final date = tz.TZDateTime.from(instant, location);
+    final formatted = MaterialLocalizations.of(context).formatShortDate(date);
+    return '$formatted · ${TimeOfDay.fromDateTime(date).format(context)} · ${zone.replaceAll('_', ' ')}';
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: love,
+    builder: (context, _) {
+      final replied = love.recent
+          .where((ping) => ping.mine)
+          .map((ping) => ping.reply)
+          .toSet();
+      final chosen = _chosen;
+      return Frame(
+        title: 'Love Ping',
+        localizeTitle: true,
+        actions: [
+          IconButton(
+            onPressed: love.available ? widget.account.refresh : null,
+            icon: const Icon(Icons.refresh),
+            tooltip: context.miyoriLabel('Sync love pings'),
+          ),
+        ],
+        children: [
+          Scene(
+            height: 155,
+            artwork: SceneArtwork.sweetheart,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.miyoriLabel('A little signal'),
+                  style: Theme.of(context).textTheme.headlineLarge
+                      ?.copyWith(color: paper),
+                ),
+                Semantics(
+                  liveRegion: true,
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    child: Text(
+                      _last == null
+                          ? context.miyoriLabel(
+                              'Send a small reminder that you care.',
+                            )
+                          : '${_last!.symbol}  ${context.miyoriLabel(_last!.title)}',
+                      key: ValueKey(_last),
+                      style: const TextStyle(color: paper),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (love.available) ...[
+            const SizedBox(height: 16),
+            _PresenceCard(presence),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 5,
+              children: [
+                for (final signal in LoveSignal.values)
+                  ChoiceChip(
+                    label: LocalizedText(signal.action),
+                    avatar: ExcludeSemantics(child: Text(signal.symbol)),
+                    selected: signal == chosen,
+                    onSelected: _busy
+                        ? null
+                        : (selected) => setState(
+                            () => _chosen = selected ? signal : null,
+                          ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: chosen == null || _busy
+                      ? null
+                      : () => _run(() => _send(chosen)),
+                  icon: const Icon(Icons.send_outlined),
+                  label: const LocalizedText('Send ping'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: chosen == null || _busy
+                      ? null
+                      : () => _run(() => _schedule(chosen)),
+                  icon: const Icon(Icons.schedule),
+                  label: const LocalizedText('Schedule a ping'),
+                ),
+              ],
+            ),
+            if (love.problem case final problem?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: LocalizedText(problem),
+                ),
+              ),
+            if (love.pending.isNotEmpty) ...[
+              const Section('Pings waiting to sync', localize: true),
+              for (final item in love.pending)
+                ListTile(
+                  title: LocalizedText(item.signal.title),
+                  subtitle: Semantics(
+                    liveRegion: true,
+                    child: LocalizedText(
+                      item.problem ??
+                          (love.sending == item.id
+                              ? 'Sending your ping…'
+                              : 'Your ping is queued.'),
+                    ),
+                  ),
+                  trailing: love.sending == item.id
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : PopupMenuButton<String>(
+                          tooltip: context.miyoriLabel('Queued ping options'),
+                          itemBuilder: (_) => [
+                            if (item.problem != null)
+                              const PopupMenuItem(
+                                value: 'retry',
+                                child: LocalizedText('Try again'),
+                              ),
+                            const PopupMenuItem(
+                              value: 'discard',
+                              child: LocalizedText('Discard ping'),
+                            ),
+                          ],
+                          onSelected: (action) => _run(() async {
+                            if (action == 'retry') {
+                              await love.retry(item);
+                            } else {
+                              await love.discard(item);
+                            }
+                          }),
+                        ),
+                ),
+            ],
+            if (love.scheduled.isNotEmpty) ...[
+              const Section('Scheduled pings', localize: true),
+              for (final ping in love.scheduled)
+                ListTile(
+                  leading: const Icon(Icons.schedule_outlined),
+                  title: LocalizedText(ping.signal.title),
+                  subtitle: Text(_moment(context, ping.instant, ping.zone)),
+                  trailing: IconButton(
+                    tooltip: context.miyoriLabel('Cancel scheduled ping'),
+                    icon: const Icon(Icons.close),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            if (await confirm(
+                              context,
+                              'Cancel this scheduled ping?',
+                              'Your partner will not receive it.',
+                              'Cancel scheduled ping',
+                            )) {
+                              await love.cancel(ping);
+                            }
+                          }),
+                  ),
+                ),
+            ],
+            const Section('Ping history', localize: true),
+            if (love.loading) const LinearProgressIndicator(),
+            if (love.recent.isEmpty && !love.loading && love.problem == null)
+              const LocalizedText('The pings you exchange will appear here.'),
+            for (final ping in love.recent)
+              ListTile(
+                leading: ExcludeSemantics(
+                  child: Text(
+                    ping.signal.symbol,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                title: LocalizedText(ping.signal.title),
+                subtitle: Text(
+                  [
+                    context.miyoriLabel(
+                      ping.mine ? 'Sent to your partner' : 'From your partner',
+                    ),
+                    if (ping.reply != null) context.miyoriLabel('Reply'),
+                    _moment(context, ping.instant, null),
+                  ].join(' · '),
+                ),
+                trailing: ping.mine || replied.contains(ping.id)
+                    ? null
+                    : IconButton(
+                        tooltip: context.miyoriLabel('Reply with a hug'),
+                        icon: const Icon(Icons.reply),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(
+                                () => _send(LoveSignal.hug, reply: ping.id),
+                              ),
+                      ),
+              ),
+            if (love.hasOlder)
+              TextButton(
+                onPressed: love.loading ? null : love.older,
+                child: const LocalizedText('Older pings'),
+              ),
+          ] else
+            const Empty(
+              'Love Ping is unavailable.',
+              'Pair with your partner to send a ping.',
+              Icons.cloud_off_outlined,
+              localize: true,
+            ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => page(context, widget.localHistory),
+            icon: const Icon(Icons.phone_android_outlined),
+            label: const LocalizedText('Pings on this device'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _PresenceCard extends StatefulWidget {
+  const _PresenceCard(this.presence);
+  final CloudPresence presence;
+
+  @override
+  State<_PresenceCard> createState() => _PresenceCardState();
+}
+
+class _PresenceCardState extends State<_PresenceCard> {
+  bool _editing = false, _saving = false;
+
+  Future<void> _share(PartnerStatus? choice) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    await protect(context, () async {
+      await widget.presence.set(choice);
+      if (mounted) setState(() => _editing = false);
+    });
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.presence,
+    builder: (context, _) {
+      final presence = widget.presence;
+      final mine = presence.mine;
+      final partner = presence.partner;
+      return Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LocalizedText(
+              'Partner status',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 5),
+            Semantics(
+              liveRegion: true,
+              child: partner == null
+                  ? const LocalizedText(
+                      'Choose a status to share while Love Ping is open. Both of you can turn this on.',
+                    )
+                  : Text(
+                      '${context.miyoriLabel('From your partner')} · ${context.miyoriLabel(partner.label)}',
+                    ),
+            ),
+            if (presence.problem case final message?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: LocalizedText(message),
+                ),
+              ),
+            if (mine != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${context.miyoriLabel('Your status')} · ${context.miyoriLabel(mine.label)}',
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: !presence.ready || _saving
+                      ? null
+                      : () => setState(() => _editing = !_editing),
+                  child: LocalizedText(
+                    mine == null ? 'Choose a status' : 'Change status',
+                  ),
+                ),
+                if (mine != null)
+                  TextButton(
+                    onPressed: !presence.ready || _saving
+                        ? null
+                        : () => _share(null),
+                    child: const LocalizedText('Stop sharing status'),
+                  ),
+              ],
+            ),
+            if (_editing && presence.ready)
+              Wrap(
+                spacing: 8,
+                runSpacing: 5,
+                children: [
+                  for (final choice in PartnerStatus.values)
+                    ChoiceChip(
+                      label: LocalizedText(choice.label),
+                      selected: mine == choice,
+                      onSelected: _saving
+                          ? null
+                          : (selected) {
+                              if (selected) unawaited(_share(choice));
+                            },
+                    ),
+                ],
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}

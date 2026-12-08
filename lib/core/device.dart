@@ -1,0 +1,302 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../ui/avatar_art.dart';
+import 'calendar.dart';
+import 'destination.dart';
+import 'domain.dart';
+import 'inbox.dart';
+import 'model.dart';
+import 'reminders.dart';
+import 'widget_snapshot.dart';
+
+class DeviceServices {
+  final notifications = FlutterLocalNotificationsPlugin();
+  static const widgetChannel = MethodChannel('miyori/widgets');
+  String? _reminderSignature, _widgetState;
+  (int, bool)? _badgeState;
+  static const _activityNotification = 1200;
+  Future<void>? _updating;
+  bool _needsRefresh = false;
+  bool initialized = false;
+  final _memoryArt = <String, String>{};
+  String? _avatarArtKey, _avatarArt;
+
+  Future<String?> initialize(void Function(String) callback) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return null;
+    initializeCalendarZones();
+    await reloadTimezone();
+    await notifications.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings(
+          '@drawable/ic_miyori_notification',
+        ),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+      onDidReceiveNotificationResponse: (response) {
+        final value = response.payload;
+        if (value != null) callback(value);
+      },
+    );
+    initialized = true;
+    final launch = await notifications.getNotificationAppLaunchDetails();
+    return launch?.didNotificationLaunchApp == true
+        ? launch?.notificationResponse?.payload
+        : null;
+  }
+
+  Future<void> reloadTimezone() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+      _reminderSignature = null;
+    } catch (_) {}
+  }
+
+  Future<bool> permissionGranted() async {
+    if (!initialized) return false;
+    if (Platform.isAndroid) {
+      final android = notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await android?.areNotificationsEnabled() ?? false;
+    }
+    final ios = notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final permission = await ios?.checkPermissions();
+    return permission?.isEnabled == true ||
+        permission?.isProvisionalEnabled == true;
+  }
+
+  Future<bool> requestPermission() async {
+    if (!initialized) return false;
+    if (Platform.isAndroid) {
+      return await notifications
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.requestNotificationsPermission() ??
+          false;
+    }
+    return await notifications
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, sound: true) ??
+        false;
+  }
+
+  Future<void> update(World world) {
+    if (!Platform.isIOS && !Platform.isAndroid) return Future.value();
+    _needsRefresh = true;
+    return _updating ??= _refresh(world).whenComplete(() => _updating = null);
+  }
+
+  Future<void> _refresh(World world) async {
+    while (_needsRefresh) {
+      _needsRefresh = false;
+      final now = DateTime.now();
+      await _widgets(world, now);
+      if (!initialized) continue;
+      try {
+        final enabled = await permissionGranted();
+        final next = enabled ? deviceReminders(world, now) : <DeviceReminder>[];
+        final preferences = ReminderPreferences(world.preferences);
+        final vietnamese = (world.language ?? Platform.localeName).startsWith(
+          'vi',
+        );
+        if (Platform.isAndroid) {
+          await _activityBadge(world, enabled, vietnamese);
+        }
+        final sounds = world.preferences['notificationSound'] == true;
+        final vibrate = world.preferences['notificationVibrate'] == true;
+        final signature = jsonEncode([
+          tz.local.name,
+          preferences.showCategory,
+          sounds,
+          vibrate,
+          vietnamese,
+          for (final item in next)
+            [item.key, item.at.toIso8601String(), item.destination.link],
+        ]);
+        if (signature == _reminderSignature) continue;
+        await notifications.cancelAllPendingNotifications();
+        if (!enabled) await notifications.cancelAll();
+        for (var index = 0; index < next.length; index++) {
+          final reminder = next[index];
+          await notifications.zonedSchedule(
+            id: index + 1,
+            scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
+            notificationDetails: NotificationDetails(
+              android: AndroidNotificationDetails(
+                'miyori_local_${sounds ? 'sound' : 'quiet'}_${vibrate ? 'vibrate' : 'still'}',
+                vietnamese ? 'Lời nhắc Miyori' : 'Miyori reminders',
+                playSound: sounds,
+                enableVibration: vibrate,
+                channelShowBadge: false,
+                visibility: NotificationVisibility.private,
+              ),
+              iOS: DarwinNotificationDetails(presentSound: sounds),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            title: 'Miyori',
+            body: preferences.showCategory
+                ? reminder.message(vietnamese: vietnamese)
+                : vietnamese
+                ? 'Có một lời nhắc mới.'
+                : 'You have a reminder.',
+            payload: reminder.destination.link,
+          );
+        }
+        _reminderSignature = signature;
+      } catch (_) {
+        // Device delivery remains optional when permissions or scheduling fail.
+      }
+    }
+  }
+
+  Future<void> _activityBadge(
+    World world,
+    bool allowed,
+    bool vietnamese,
+  ) async {
+    final count = launcherUnread(world, allowed: allowed);
+    final state = (count, vietnamese);
+    if (state == _badgeState) return;
+    try {
+      if (count == 0) {
+        await notifications.cancel(id: _activityNotification);
+      } else {
+        await notifications.show(
+          id: _activityNotification,
+          title: 'Miyori',
+          body: vietnamese
+              ? 'Có cập nhật đã nhập.'
+              : 'Imported updates are available.',
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              'miyori_imported_activity',
+              vietnamese ? 'Cập nhật đã nhập' : 'Imported activity',
+              importance: Importance.low,
+              priority: Priority.low,
+              playSound: false,
+              enableVibration: false,
+              showWhen: false,
+              visibility: NotificationVisibility.secret,
+              number: count,
+            ),
+          ),
+          payload: AppDestination(
+            Destination.activity,
+            space: world.space?.id,
+          ).link,
+        );
+      }
+      _badgeState = state;
+    } catch (_) {
+      // Reminders remain independent from the launcher's activity indicator.
+    }
+  }
+
+  Future<void> _widgets(World world, DateTime now) async {
+    final pictures = await _widgetPictures(world, now);
+    final snapshot = jsonEncode(widgetSnapshot(world, now, pictures: pictures));
+    if (snapshot == _widgetState) return;
+    try {
+      await widgetChannel.invokeMethod<void>('update', {'snapshot': snapshot});
+      _widgetState = snapshot;
+    } catch (_) {
+      // A widget refresh can be retried without changing reminders.
+    }
+  }
+
+  Future<Map<String, String>> _widgetPictures(World world, DateTime now) async {
+    if (!widgetVisualsAllowed(world)) {
+      _memoryArt.clear();
+      _avatarArtKey = _avatarArt = null;
+      return {};
+    }
+    final entries =
+        Platform.isAndroid && world.preferences['widgetMemoryRotate'] == true
+        ? widgetMemoryRotation(widgetMemories(world))
+        : [?widgetMemory(world, now)];
+    final sources = {
+      for (final entry in entries) entry.id: ?entry.media.firstOrNull,
+    };
+    final names = sources.values.toSet();
+    _memoryArt.removeWhere((name, _) => !names.contains(name));
+    for (final name in names) {
+      if (_memoryArt.containsKey(name)) continue;
+      try {
+        final thumb = world.vault.thumbnail(name);
+        if (!await thumb.exists()) continue;
+        final decoded = await ui.instantiateImageCodec(
+          await thumb.readAsBytes(),
+          targetWidth: 128,
+          allowUpscaling: false,
+        );
+        try {
+          final image = await _encodeWidgetImage(
+            (await decoded.getNextFrame()).image,
+            maxBytes: 72 * 1024,
+          );
+          if (image != null) _memoryArt[name] = image;
+        } finally {
+          decoded.dispose();
+        }
+      } catch (_) {
+        // Missing or corrupt previews leave the text widget usable.
+      }
+    }
+    final mine = Json.from(world.profile?.data['avatar'] as Map? ?? {});
+    final theirs = Json.from(
+      world.partner?.data['avatar'] as Map? ?? {'clothes': 1, 'skin': 2},
+    );
+    final pose = world.preferences['widgetAvatarPose'] as String? ?? 'Hugging';
+    final style = jsonEncode([mine, theirs, pose]);
+    if (style != _avatarArtKey) {
+      try {
+        _avatarArt = await _encodeWidgetImage(
+          await renderAvatarImage(mine, theirs, pose, size: 144),
+        );
+        _avatarArtKey = _avatarArt == null ? null : style;
+      } catch (_) {
+        _avatarArt = _avatarArtKey = null;
+      }
+    }
+    return {
+      for (final entry in sources.entries)
+        'memory/${entry.key}': ?_memoryArt[entry.value],
+      if (_avatarArt case final String image) 'avatar': image,
+    };
+  }
+
+  Future<String?> _encodeWidgetImage(
+    ui.Image image, {
+    int maxBytes = 100 * 1024,
+  }) async {
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null || data.lengthInBytes > maxBytes) return null;
+      return base64Encode(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+    } finally {
+      image.dispose();
+    }
+  }
+}

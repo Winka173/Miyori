@@ -1,0 +1,228 @@
+import 'calendar.dart';
+import 'domain.dart';
+import 'destination.dart';
+import 'model.dart';
+import 'tree_growth.dart';
+
+enum WidgetSurface {
+  counter('Love Counter', Destination.counter),
+  checkin('Daily check-in', Destination.checkin),
+  calendar('Calendar', Destination.calendar),
+  ping('Love Ping', Destination.ping),
+  memories('Memories', Destination.memories),
+  goals('Bucket list', Destination.goals),
+  tree('Relationship Tree', Destination.tree),
+  avatar('Couple avatars', Destination.avatar),
+  calendarAge('Years, months and days', Destination.counter, androidOnly: true),
+  anniversary('Anniversary countdown', Destination.counter, androidOnly: true),
+  question('Question of the day', Destination.questions, androidOnly: true),
+  galaxy('Our Galaxy', Destination.galaxy, androidOnly: true);
+
+  const WidgetSurface(this.title, this.destination, {this.androidOnly = false});
+  final String title;
+  final Destination destination;
+  final bool androidOnly;
+}
+
+const memoryWidgetRotationLimit = 6;
+final _rotationEpoch = DateTime.utc(2026, 1, 1);
+
+List<Entry> widgetMemories(World world) {
+  final memories = world.list('memory').where((entry) => !entry.isPrivate);
+  final albumId = world.preferences['widgetMemoryAlbum'];
+  if (albumId is! String || albumId.isEmpty) return memories.toList();
+  final album = world.entry(albumId);
+  if (album == null ||
+      album.deleted ||
+      album.isPrivate ||
+      album.kind != 'album') {
+    return [];
+  }
+  final values = album.data['members'];
+  if (values is! List) return [];
+  final members = values.whereType<String>().toSet();
+  return memories.where((entry) => members.contains(entry.id)).toList();
+}
+
+Entry? widgetMemory(World world, DateTime now) => _highlight(
+  widgetMemories(world),
+  world.preferences['widgetMemoryRotate'] == true,
+  now,
+);
+
+List<Entry> widgetMemoryRotation(List<Entry> memories) {
+  final pictured = memories
+      .where((entry) => entry.media.isNotEmpty)
+      .take(memoryWidgetRotationLimit)
+      .toList();
+  return pictured.isEmpty
+      ? memories.take(memoryWidgetRotationLimit).toList()
+      : pictured;
+}
+
+Entry? _highlight(List<Entry> memories, bool rotate, DateTime now) {
+  if (memories.isEmpty || !rotate) return memories.firstOrNull;
+  final rotation = widgetMemoryRotation(memories);
+  final day = civil(now).difference(_rotationEpoch).inDays;
+  return rotation[day % rotation.length];
+}
+
+bool widgetVisualsAllowed(World world) =>
+    world.exists &&
+    world.preferences['widget'] == true &&
+    world.preferences['widgetVisuals'] == true &&
+    world.preferences['appLock'] != true;
+
+Json widgetSnapshot(
+  World world,
+  DateTime now, {
+  Map<String, String> pictures = const {},
+}) {
+  if (world.preferences['widget'] != true || !world.exists) return {};
+  final exposeDetails =
+      world.preferences['widgetDetail'] == true &&
+      world.preferences['appLock'] != true;
+  final space = world.space!;
+  final date = dayKey(now);
+  final start = DateTime.tryParse(space.date);
+  final memories = widgetMemories(world);
+  final rotate = world.preferences['widgetMemoryRotate'] == true;
+  final memory = _highlight(memories, rotate, now);
+  final visuals = widgetVisualsAllowed(world);
+  final avatarImage = visuals ? pictures['avatar'] : null;
+  final goals = world
+      .list('goal')
+      .where((e) => !e.isPrivate && GoalStatus.of(e).canPlan)
+      .toList();
+  final highlightedGoal =
+      goals
+          .where((e) => world.preferences['favorite/${e.id}'] == true)
+          .firstOrNull ??
+      goals.firstOrNull;
+  final events = calendarOccurrences(
+    world.list('event').where((e) => !e.isPrivate),
+    now,
+    civil(now).add(const Duration(days: 366)),
+  ).take(4).toList();
+  final event = events.firstOrNull;
+  final checkins = world.list('checkin').where((e) => e.date == date);
+  final checked = checkins.any((e) => e.owner == world.me);
+  final questionDay = dayKey(now.toUtc());
+  final answered = world
+      .list('daily_answer')
+      .any((e) => e.owner == world.me && e.date == questionDay);
+  String link(Destination kind, [Entry? item]) =>
+      AppDestination(kind, target: item?.id, space: space.id).link;
+  String eventLink(CalendarOccurrence item) => AppDestination(
+    Destination.event,
+    target: item.event.id,
+    space: space.id,
+    occurrence: item.key,
+  ).link;
+  Json memoryRow(Entry? entry) {
+    final image = visuals && entry != null
+        ? pictures['memory/${entry.id}'] ??
+              (entry.id == memory?.id ? pictures['memories'] : null)
+        : null;
+    return {
+      if (exposeDetails && entry != null) 'text': entry.title,
+      'picture': ?image,
+      'link': (exposeDetails || image != null) && entry != null
+          ? link(Destination.memory, entry)
+          : link(Destination.memories),
+    };
+  }
+
+  return {
+    'version': 1,
+    'day': date,
+    'language': ?world.language,
+    'counter': {
+      if (start != null) 'start': dayKey(start),
+      if (start != null)
+        'anniversary': dayKey(Together(start, now).anniversary),
+      'link': link(Destination.counter),
+    },
+    'checkin': {
+      'checked': checked,
+      if (exposeDetails && world.exchangePeer != null)
+        'partnerChecked': checkins.any(
+          (e) => e.owner != world.me && !e.isPrivate,
+        ),
+      'link': link(Destination.checkin),
+    },
+    'calendar': {
+      if (event != null) 'date': dayKey(event.day),
+      if (exposeDetails && event != null) 'text': event.title,
+      'link': exposeDetails && event != null
+          ? eventLink(event)
+          : link(Destination.calendar),
+      'upcoming': [
+        for (final item in events)
+          {
+            'date': dayKey(item.day),
+            if (exposeDetails) 'text': item.title,
+            'link': exposeDetails
+                ? eventLink(item)
+                : link(Destination.calendar),
+          },
+      ],
+    },
+    'ping': {'link': link(Destination.ping)},
+    'memories': {
+      'count': memories.length,
+      ...memoryRow(memory),
+      if (rotate && (exposeDetails || visuals) && memories.length > 1)
+        'rotation': [
+          for (final entry in widgetMemoryRotation(memories)) memoryRow(entry),
+        ],
+    },
+    'goals': {
+      'count': goals.length,
+      if (exposeDetails && highlightedGoal != null)
+        'text': highlightedGoal.title,
+      'link': exposeDetails && highlightedGoal != null
+          ? link(Destination.goal, highlightedGoal)
+          : link(Destination.goals),
+    },
+    'tree': {
+      'count': readGrowth(world.preferences['treeGrowth']).length,
+      'link': link(Destination.tree),
+    },
+    'avatar': {
+      if (exposeDetails) 'text': '${world.myName} & ${world.partnerName}',
+      'picture': ?avatarImage,
+      'link': link(Destination.avatar),
+    },
+    'calendarAge': {
+      if (start != null) 'start': dayKey(start),
+      'link': link(Destination.counter),
+    },
+    'anniversary': {
+      if (start != null) 'start': dayKey(start),
+      'link': link(Destination.counter),
+    },
+    'question': {
+      if (exposeDetails) 'checked': answered,
+      'date': questionDay,
+      'link': link(Destination.questions),
+    },
+    'galaxy': {
+      'count':
+          world.timeline
+              .where(
+                (entry) =>
+                    entry.kind != 'milestone' ||
+                    entry.date.compareTo(date) <= 0,
+              )
+              .length +
+          world
+              .list('star')
+              .where(
+                (entry) => !entry.isPrivate && entry.data['source'] == null,
+              )
+              .length,
+      'link': link(Destination.galaxy),
+    },
+  };
+}

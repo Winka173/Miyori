@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+  <title>Xóa tài khoản Miyori</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./deletion.js"></script>
+</head>
+<body>
+  <main>
+    <p class="brand">Miyori</p>
+    <a class="language" href="./index.html" lang="en" hreflang="en">English</a>
+    <h1>Xóa tài khoản</h1>
+    <p>Thao tác này sẽ xóa hồ sơ Miyori, không gian đám mây, nội dung đã chia sẻ, ảnh, bản in Photobooth và thông báo. Người ấy sẽ mất quyền truy cập các không gian này. Nội dung đã lưu trên thiết bị và tệp đã xuất có thể vẫn còn. Quản lý gói đăng ký đang hoạt động trong cửa hàng ứng dụng.</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <noscript><p>Cần bật JavaScript để xác minh tài khoản và gửi yêu cầu xóa.</p></noscript>
+    <form id="send" hidden>
+      <label for="email">Email dùng cho tài khoản Miyori</label>
+      <input type="email" id="email" autocomplete="email" required maxlength="254">
+      <button>Gửi mã qua email</button>
+    </form>
+    <form id="verify" hidden>
+      <label for="email-code">Mã xác minh qua email</label>
+      <input id="email-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button>Xác minh mã email</button>
+      <button id="restart" class="secondary" type="button">Đổi email hoặc lấy mã mới</button>
+    </form>
+    <form id="factor" hidden>
+      <label for="authenticator">Ứng dụng xác thực</label>
+      <select id="authenticator"></select>
+      <label for="factor-code">Mã từ ứng dụng xác thực</label>
+      <input id="factor-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button>Xác minh mã</button>
+    </form>
+    <form id="confirm" hidden>
+      <label class="confirmation"><input type="checkbox" required> Tôi hiểu rằng tài khoản sẽ bị xóa vĩnh viễn.</label>
+      <button class="danger">Xóa tài khoản vĩnh viễn</button>
+    </form>
+    <section id="tracking" hidden>
+      <h2>Kiểm tra yêu cầu đã gửi</h2>
+      <p>Lưu mã biên nhận để tra cứu tình trạng sau.</p>
+      <form id="check">
+        <label for="receipt">Mã biên nhận</label>
+        <input id="receipt" type="text" autocapitalize="none" spellcheck="false" required maxlength="36">
+        <button class="secondary">Kiểm tra tình trạng xóa</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
