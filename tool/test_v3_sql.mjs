@@ -70,6 +70,8 @@ await sql.exec(await readFile(new URL('../supabase/migrations/202612080015_miyor
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080016_miyori_v3_account_deletion.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080017_miyori_v3_playlist.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080018_miyori_v3_expenses.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612080019_miyori_v3_firsts.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612080020_miyori_v3_coupons.sql', import.meta.url), 'utf8'));
 
 async function identity(user) {
   await sql.exec('reset role');
@@ -260,6 +262,26 @@ try {
   await identity(a);
   const expenseRow = (await rpc('pull_plans',[next.id,0,100])).records.find((record) => record.kind === 'expense');
   assert.equal(expenseRow.payload.amount,'18.75');
+  const firstMoment = {title:'The park at dusk',body:'Our first meeting',date:'2026-12-08',firstType:'meeting'};
+  await assert.rejects(rpc('push_plan',[next.id,key(160),key(161),0,'first_moment',{...firstMoment,source:key(162)},false]),{code:'22023'});
+  assert.equal((await rpc('push_plan',[next.id,key(160),key(161),0,'first_moment',firstMoment,false])).status,'applied');
+  const coupon = {title:'A slow coffee',body:'Pick a morning',status:'available',expiry:''};
+  const writeCoupon = (op,base,status,patch={}) =>
+    rpc('push_plan',[next.id,key(163),key(op),base,'coupon',{...coupon,status,...patch},false]);
+  await assert.rejects(writeCoupon(164,0,'requested'),{code:'42501'});
+  await assert.rejects(writeCoupon(164,0,'available',{expiry:'1900-01-01'}),{code:'42501'});
+  assert.equal((await writeCoupon(164,0,'available')).status,'applied');
+  await assert.rejects(writeCoupon(165,1,'requested'),{code:'42501'});
+  await identity(b);
+  await assert.rejects(writeCoupon(165,1,'requested',{title:'Changed offer'}),{code:'42501'});
+  assert.equal((await writeCoupon(165,1,'requested')).status,'applied');
+  assert.equal((await writeCoupon(165,1,'requested')).status,'duplicate');
+  await assert.rejects(writeCoupon(166,2,'redeemed'),{code:'42501'});
+  await identity(a);
+  assert.equal((await writeCoupon(167,1,'archived')).status,'conflict');
+  assert.equal((await writeCoupon(167,2,'redeemed')).status,'applied');
+  assert.equal((await writeCoupon(168,3,'archived')).status,'applied');
+  await assert.rejects(writeCoupon(169,4,'available'),{code:'42501'});
   await rpc('question_timezone', [next.id,'Asia/Ho_Chi_Minh']);
   const today = await rpc('question_list', [next.id]);
   assert.equal(today.timezone, 'Asia/Ho_Chi_Minh');

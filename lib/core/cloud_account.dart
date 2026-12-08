@@ -17,6 +17,7 @@ import 'cloud_link.dart';
 import 'cloud_photos.dart';
 import 'cloud_presence.dart';
 import 'cloud_questions.dart';
+import 'coupons.dart';
 import 'domain.dart';
 import 'model.dart';
 
@@ -790,6 +791,9 @@ class CloudAccount extends ChangeNotifier {
                 !entry.isPrivate &&
                 entry.releaseAt == null &&
                 ledger.row(entry.id) == null &&
+                (kind != couponKind ||
+                    couponStatus(entry.data, DateTime.now().toUtc()) ==
+                        CouponStatus.available) &&
                 cloudPlanPayload(kind, entry.data) != null,
           );
     }

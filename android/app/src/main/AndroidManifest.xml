@@ -150,6 +150,24 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
     </receiver>
+    <receiver android:name=".FirstsWidget" android:exported="false" android:label="@string/miyori_firsts_widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+    </receiver>
+    <receiver android:name=".CouponWidget" android:exported="false" android:label="@string/miyori_coupon_widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+    </receiver>
+    <receiver android:name=".CouponExpiryWidget" android:exported="false" android:label="@string/miyori_coupon_expiry_widget">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+    </receiver>
   </application>
   <queries>
     <intent>

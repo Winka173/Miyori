@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/device.dart';
+import '../core/coupons.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/reminders.dart';
@@ -159,6 +160,11 @@ class WidgetSettings extends StatelessWidget {
                 WidgetSurface.question =>
                   'Opens the daily question and can show your completion',
                 WidgetSurface.galaxy => 'Number of shared stars in your Galaxy',
+                WidgetSurface.firsts => 'The moment you selected in Our Firsts',
+                WidgetSurface.coupon =>
+                  'The title and status of your selected coupon',
+                WidgetSurface.couponExpiry =>
+                  'Days until your selected coupon expires',
               }),
             ),
       ],
@@ -221,8 +227,21 @@ class _WidgetPreview extends StatelessWidget {
                 WidgetSurface.galaxy => MiyoriStrings.of(
                   context,
                 ).widgetStars(count),
+                WidgetSurface.firsts => 'Open Our Firsts',
+                WidgetSurface.coupon ||
+                WidgetSurface.couponExpiry => 'Open Love Coupons',
               };
     final more = [
+      if (surface == WidgetSurface.coupon ||
+          surface == WidgetSurface.couponExpiry)
+        if (row?['status'] case final String status)
+          if (couponStatus({'status': status, 'expiry': row?['date']}, date)
+              case final value?)
+            context.miyoriLabel(value.label),
+      if (surface == WidgetSurface.couponExpiry && row?['date'] is String)
+        displayDate(context, row!['date'] as String),
+      if (surface == WidgetSurface.firsts && row?['date'] is String)
+        displayDate(context, row!['date'] as String),
       if (row?['anniversary'] case final String anniversary)
         'Next anniversary · ${displayDate(context, anniversary)}',
       if (row?['partnerChecked'] case final bool checked)
@@ -431,6 +450,7 @@ class NotificationSettings extends StatelessWidget {
               ReminderCategory.letter => 'Scheduled letters',
               ReminderCategory.capsule => 'Time Capsule',
               ReminderCategory.memories => 'On this day',
+              ReminderCategory.coupon => 'Coupon expiry',
             }),
             value: prefs.allowed.contains(category.name),
             onChanged: prefs.enabled

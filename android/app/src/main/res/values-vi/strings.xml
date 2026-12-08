@@ -30,6 +30,20 @@
     <string name="miyori_anniversary_widget">Đếm đến ngày kỷ niệm</string>
     <string name="miyori_question_widget">Câu hỏi hôm nay</string>
     <string name="miyori_galaxy_widget">Thiên hà của hai ta</string>
+    <string name="miyori_firsts_widget">Những lần đầu của hai ta</string>
+    <string name="widget_firsts_open">Mở Những lần đầu</string>
+    <string name="miyori_coupon_widget">Phiếu yêu thương</string>
+    <string name="miyori_coupon_expiry_widget">Hạn dùng phiếu yêu thương</string>
+    <string name="widget_coupon_open">Mở Phiếu yêu thương</string>
+    <string name="widget_coupon_expired">Đã hết hạn</string>
+    <string name="widget_coupon_available">Có thể dùng</string>
+    <string name="widget_coupon_requested">Đang chờ xác nhận</string>
+    <string name="widget_coupon_redeemed">Đã sử dụng</string>
+    <string name="widget_coupon_archived">Đã lưu trữ</string>
+    <string name="widget_coupon_today">Hết hạn hôm nay</string>
+    <plurals name="widget_coupon_days">
+        <item quantity="other">Còn %d ngày</item>
+    </plurals>
     <string name="widget_calendar_age_value">%1$d năm %2$d tháng %3$d ngày bên nhau</string>
     <string name="widget_anniversary_today">Hôm nay là ngày kỷ niệm</string>
     <plurals name="widget_anniversary_days">

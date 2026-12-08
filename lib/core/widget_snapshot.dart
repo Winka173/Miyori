@@ -1,6 +1,8 @@
 import 'calendar.dart';
+import 'coupons.dart';
 import 'domain.dart';
 import 'destination.dart';
+import 'firsts.dart';
 import 'model.dart';
 import 'tree_growth.dart';
 
@@ -16,7 +18,10 @@ enum WidgetSurface {
   calendarAge('Years, months and days', Destination.counter, androidOnly: true),
   anniversary('Anniversary countdown', Destination.counter, androidOnly: true),
   question('Question of the day', Destination.questions, androidOnly: true),
-  galaxy('Our Galaxy', Destination.galaxy, androidOnly: true);
+  galaxy('Our Galaxy', Destination.galaxy, androidOnly: true),
+  firsts('Our Firsts', Destination.firsts, androidOnly: true),
+  coupon('Love Coupons', Destination.coupons, androidOnly: true),
+  couponExpiry('Coupon expiry', Destination.coupons, androidOnly: true);
 
   const WidgetSurface(this.title, this.destination, {this.androidOnly = false});
   final String title;
@@ -111,6 +116,29 @@ Json widgetSnapshot(
   final answered = world
       .list('daily_answer')
       .any((e) => e.owner == world.me && e.date == questionDay);
+  final firstId = world.preferences['widgetFirstMoment'];
+  final first = exposeDetails && firstId is String
+      ? world.entry(firstId)
+      : null;
+  final sourceId = first?.data['source'];
+  final source = sourceId is String ? world.entry(sourceId) : null;
+  final visibleFirst =
+      first != null &&
+      first.kind == firstMomentKind &&
+      !first.deleted &&
+      !first.isPrivate &&
+      (sourceId == null ||
+          (source != null && !source.deleted && !source.isPrivate));
+  final couponId = world.preferences['widgetCoupon'];
+  final coupon = exposeDetails && couponId is String
+      ? world.entry(couponId)
+      : null;
+  final visibleCoupon =
+      coupon != null &&
+      coupon.kind == couponKind &&
+      !coupon.deleted &&
+      !coupon.isPrivate &&
+      validCoupon(coupon.data);
   String link(Destination kind, [Entry? item]) =>
       AppDestination(kind, target: item?.id, space: space.id).link;
   String eventLink(CalendarOccurrence item) => AppDestination(
@@ -133,6 +161,15 @@ Json widgetSnapshot(
     };
   }
 
+  final couponRow = {
+    if (visibleCoupon) 'text': coupon.title,
+    if (visibleCoupon) 'status': coupon.data['status'],
+    if (visibleCoupon && coupon.data['expiry'] != '')
+      'date': coupon.data['expiry'],
+    'link': visibleCoupon
+        ? link(Destination.coupon, coupon)
+        : link(Destination.coupons),
+  };
   return {
     'version': 1,
     'day': date,
@@ -207,6 +244,15 @@ Json widgetSnapshot(
       'date': questionDay,
       'link': link(Destination.questions),
     },
+    'firsts': {
+      if (visibleFirst) 'text': first.title,
+      if (visibleFirst) 'date': first.date,
+      'link': visibleFirst
+          ? link(Destination.firstMoment, first)
+          : link(Destination.firsts),
+    },
+    'coupon': couponRow,
+    'couponExpiry': couponRow,
     'galaxy': {
       'count':
           world.timeline

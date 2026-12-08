@@ -5,8 +5,10 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miyori/core/calendar.dart';
 import 'package:miyori/core/couple_journal.dart';
+import 'package:miyori/core/coupons.dart';
 import 'package:miyori/core/destination.dart';
 import 'package:miyori/core/domain.dart';
+import 'package:miyori/core/firsts.dart';
 import 'package:miyori/core/inbox.dart';
 import 'package:miyori/core/memories.dart';
 import 'package:miyori/core/model.dart';
@@ -19,6 +21,67 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+
+  test(
+    'selected First and Coupon widgets honor privacy and coupon expiry',
+    () async {
+      final world = await fixture();
+      final now = DateTime(2026, 12, 8, 8);
+      final source = await world.save('memory', {'title': 'Original record'});
+      final first = await world.save(firstMomentKind, {
+        'title': 'First trip',
+        'body': 'The train ride',
+        'date': '2026-02-28',
+        'firstType': 'trip',
+        'source': source.id,
+        'sourceKind': 'memory',
+      });
+      expect(firstMomentCloudPayload(first.data), isNull);
+      final draft = await world.save(couponKind, {
+        'title': 'Two coffees',
+        'body': 'No rush',
+        'status': 'draft',
+        'expiry': '2200-02-20',
+      }, personal: true);
+      final coupon = await world.save(
+        couponKind,
+        {'status': 'available'},
+        id: draft.id,
+        merge: true,
+        personal: false,
+        expectedOperation: draft.operation,
+      );
+      await world.setting('widget', true);
+      await world.setting('widgetDetail', true);
+      await world.setting('widgetFirstMoment', first.id);
+      await world.setting('widgetCoupon', coupon.id);
+      final details = widgetSnapshot(world, now);
+      expect(details['firsts']['text'], 'First trip');
+      expect(
+        AppDestination.parse(details['couponExpiry']['link'])?.target,
+        coupon.id,
+      );
+      await world.save(
+        'memory',
+        {},
+        id: source.id,
+        merge: true,
+        personal: true,
+      );
+      expect(widgetSnapshot(world, now)['firsts']['text'], isNull);
+      await world.setting('appLock', true);
+      expect(widgetSnapshot(world, now)['coupon']['text'], isNull);
+      await world.setting('notifications', true);
+      await world.setting('reminderCategories', ['coupon']);
+      await world.setting('couponReminder/${coupon.id}', true);
+      expect(deviceReminders(world, now).single.at, DateTime(2200, 2, 19, 9));
+      expect(deviceReminders(world, DateTime(2200, 2, 21)), isEmpty);
+      expect(
+        couponStatus(coupon.data, DateTime(2200, 2, 21)),
+        CouponStatus.expired,
+      );
+    },
+  );
 
   test('Doodle payload validates bounded strokes and widget additions respect lock', () async {
     final world = await fixture();

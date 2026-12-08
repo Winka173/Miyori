@@ -36,6 +36,21 @@
     <string name="miyori_anniversary_widget">Anniversary countdown</string>
     <string name="miyori_question_widget">Daily question</string>
     <string name="miyori_galaxy_widget">Our Galaxy</string>
+    <string name="miyori_firsts_widget">Our Firsts</string>
+    <string name="widget_firsts_open">Open Our Firsts</string>
+    <string name="miyori_coupon_widget">Love Coupons</string>
+    <string name="miyori_coupon_expiry_widget">Coupon expiry</string>
+    <string name="widget_coupon_open">Open Love Coupons</string>
+    <string name="widget_coupon_expired">Expired</string>
+    <string name="widget_coupon_available">Available</string>
+    <string name="widget_coupon_requested">Redemption requested</string>
+    <string name="widget_coupon_redeemed">Redeemed</string>
+    <string name="widget_coupon_archived">Archived</string>
+    <string name="widget_coupon_today">Expires today</string>
+    <plurals name="widget_coupon_days">
+        <item quantity="one">Expires in %d day</item>
+        <item quantity="other">Expires in %d days</item>
+    </plurals>
     <string name="widget_calendar_age_value">%1$dy %2$dm %3$dd together</string>
     <string name="widget_anniversary_today">Our anniversary is today</string>
     <plurals name="widget_anniversary_days">

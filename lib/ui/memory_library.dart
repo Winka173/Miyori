@@ -10,6 +10,7 @@ import 'cloud_photo_gallery.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'couple_journal.dart' show journalFromSource;
 import 'design.dart';
+import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart' show CheckinDetail;
 import 'plans.dart' show CalendarRecordAction, GoalDetail;

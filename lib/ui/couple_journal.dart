@@ -6,6 +6,7 @@ import '../core/memories.dart';
 import '../core/storage.dart';
 import 'design.dart';
 import 'doodle.dart';
+import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'strings.dart';
@@ -666,6 +667,12 @@ class JournalEntryView extends StatelessWidget {
             icon: const Icon(Icons.ios_share),
             label: const LocalizedText('Share encrypted entry'),
             onPressed: () => page(context, TransferView(selection: [item])),
+          ),
+        if (!trash)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.collections_bookmark_outlined),
+            label: const LocalizedText('Keep in Our Firsts'),
+            onPressed: () => openFirstFromSource(context, item),
           ),
         if (!trash &&
             own &&

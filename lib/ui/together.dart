@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
 import 'daily_question.dart';
+import 'coupons.dart';
 import 'design.dart';
 import 'doodle.dart';
 import 'expenses.dart';
+import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'plans.dart';
@@ -71,6 +73,12 @@ class TogetherDirectory extends StatelessWidget {
           ('Daily check-in', Icons.spa_outlined, const Checkins()),
           ('Love Ping', Icons.send_outlined, const LovePing()),
           ('Love Doodle', Icons.draw_outlined, const DoodleEditor()),
+          ('Love Coupons', Icons.local_activity_outlined, const LoveCoupons()),
+          (
+            'Our Firsts',
+            Icons.collections_bookmark_outlined,
+            const OurFirsts(),
+          ),
           (
             'Couple Playlist',
             Icons.library_music_outlined,

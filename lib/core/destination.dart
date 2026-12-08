@@ -40,6 +40,10 @@ enum Destination {
   sharedNote,
   playlist,
   expense,
+  firsts,
+  firstMoment,
+  coupons,
+  coupon,
 }
 
 const _targetKinds = {
@@ -56,6 +60,8 @@ const _targetKinds = {
   Destination.sharedNote: 'notes',
   Destination.playlist: 'playlist',
   Destination.expense: 'expense',
+  Destination.firstMoment: 'first_moment',
+  Destination.coupon: 'coupon',
 };
 const _boothKinds = {'booth', 'booth_local'};
 

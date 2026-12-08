@@ -961,6 +961,112 @@ const miyoriViLabels = <String, String>{
   'Milestone date': 'Ngày đánh dấu',
   'How you remember it': 'Bạn nhớ gì về ngày ấy?',
   'First meeting': 'Lần đầu gặp',
+  'Our Firsts': 'Những lần đầu của hai ta',
+  'Love Coupons': 'Phiếu yêu thương',
+  'A little something for you': 'Một món nhỏ dành cho người ấy',
+  'New coupon': 'Tạo phiếu',
+  'Edit coupon draft': 'Sửa phiếu nháp',
+  'Coupon title': 'Tên phiếu',
+  'What’s on offer?': 'Điều muốn dành tặng',
+  'Expires on': 'Hạn dùng',
+  'Choose a coupon': 'Chọn mẫu phiếu',
+  'Coffee on me': 'Một ly do mình pha',
+  'I’ll make your favourite drink. Choose a time that suits us both.':
+      'Mình sẽ pha món người ấy thích. Hai ta cùng chọn lúc rảnh nhé.',
+  'A walk together': 'Một buổi dạo cùng nhau',
+  'Let’s take a slow walk somewhere we both like.':
+      'Hai ta cùng đi dạo thong thả ở một nơi cả hai đều thích.',
+  'Your pick for movie night': 'Một tối xem phim người ấy chọn',
+  'Choose a film and we’ll find an evening we both have free.':
+      'Người ấy chọn phim, rồi mình hẹn một buổi tối cả hai đều rảnh.',
+  'Write your own coupon': 'Tự viết phiếu',
+  'Coupons': 'Các phiếu',
+  'Coupon draft': 'Bản nháp',
+  'Available': 'Có thể dùng',
+  'Redemption requested': 'Đang chờ xác nhận',
+  'Redeemed': 'Đã sử dụng',
+  'Expired': 'Đã hết hạn',
+  'From': 'Người tặng',
+  'To': 'Người nhận',
+  'No archived coupons': 'Chưa có phiếu lưu trữ',
+  'No coupons yet': 'Chưa có phiếu nào',
+  'Coupons you archive will appear here.': 'Phiếu đã lưu trữ sẽ hiện ở đây.',
+  'Write a small offer or import a coupon from your partner.':
+      'Tạo một phiếu để tặng hoặc nhập phiếu người ấy gửi.',
+  'Make this coupon available?': 'Chuẩn bị phiếu để gửi?',
+  'You can then send it to your partner. Both of you can choose whether and when to use it.': 'Sau đó có thể gửi phiếu cho người ấy. Hai người cùng quyết định có dùng phiếu hay không và dùng khi nào.',
+  'Make available': 'Chuẩn bị phiếu',
+  'Request to use this coupon?': 'Gửi yêu cầu dùng phiếu này?',
+  'Your partner can confirm or decline.':
+      'Người ấy có thể đồng ý hoặc từ chối.',
+  'Request redemption': 'Gửi yêu cầu dùng phiếu',
+  'Confirm redemption?': 'Xác nhận dùng phiếu?',
+  'Confirm when you have both agreed to use this coupon.':
+      'Xác nhận khi cả hai đã đồng ý dùng phiếu này.',
+  'Confirm redemption': 'Xác nhận dùng phiếu',
+  'Decline this request?': 'Từ chối yêu cầu này?',
+  'Withdraw your request?': 'Rút lại yêu cầu?',
+  'The coupon becomes available again.': 'Phiếu sẽ có thể dùng lại.',
+  'Decline request': 'Từ chối',
+  'Withdraw request': 'Rút yêu cầu',
+  'Send coupon to partner': 'Gửi phiếu cho người ấy',
+  'Send this coupon?': 'Gửi phiếu này?',
+  'Your partner can view it and request to use it.':
+      'Người ấy có thể xem và gửi yêu cầu dùng phiếu.',
+  'Send the encrypted response to your partner so they can review it.':
+      'Gửi phản hồi bằng tệp mã hóa để người ấy xem và xác nhận.',
+  'Archive this coupon?': 'Lưu trữ phiếu này?',
+  'You can still find it in Archived.':
+      'Có thể xem lại phiếu trong mục Đã lưu trữ.',
+  'Archive coupon': 'Lưu trữ phiếu',
+  'Coupon expiry': 'Hạn dùng phiếu yêu thương',
+  'Remind me before expiry': 'Nhắc trước khi hết hạn',
+  'At 9:00 AM the day before expiry, subject to quiet hours.':
+      'Nhắc lúc 9 giờ sáng ngày trước hạn dùng, có tính đến giờ yên tĩnh.',
+  'Enable Coupon expiry reminders in Settings to receive this reminder.':
+      'Bật nhắc hạn dùng phiếu trong Cài đặt để nhận thông báo.',
+  'Show on home-screen coupon widgets': 'Hiện trên tiện ích phiếu yêu thương',
+  'Allow selected titles in Widget Studio to show this coupon.':
+      'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện phiếu này.',
+  'The title and status of your selected coupon':
+      'Tên và trạng thái của phiếu đã chọn',
+  'Days until your selected coupon expires':
+      'Số ngày còn lại của phiếu đã chọn',
+  'Open Love Coupons': 'Mở Phiếu yêu thương',
+  'This coupon cannot change to the requested status.': 'Không thể đổi trạng thái phiếu. Hãy mở lại phiếu để xem trạng thái mới nhất.',
+  'Open the original coupon before importing its response.':
+      'Hãy mở phiếu gốc trước khi nhập phản hồi.',
+  'This coupon response no longer matches the saved coupon.':
+      'Phản hồi này không còn khớp với phiếu đã lưu.',
+  'How it all began': 'Chuyện hai ta bắt đầu thế nào',
+  'Add a first': 'Thêm một lần đầu',
+  'An important first': 'Một lần đầu đáng nhớ',
+  'Link a saved moment': 'Liên kết khoảnh khắc đã lưu',
+  'Keep in Our Firsts': 'Lưu vào Những lần đầu',
+  'No firsts saved yet': 'Chưa lưu lần đầu nào',
+  'Add a date and a note, or link a moment you already saved.':
+      'Chọn ngày và viết vài dòng, hoặc liên kết một khoảnh khắc đã lưu.',
+  'Nothing saved here yet': 'Chưa có mục nào',
+  'Date of this first': 'Ngày diễn ra',
+  'Edit this first': 'Sửa lần đầu này',
+  'Remove this first': 'Xóa lần đầu này',
+  'Remove this first?': 'Xóa lần đầu này?',
+  'The linked moment stays in its original collection.':
+      'Khoảnh khắc được liên kết vẫn nằm trong bộ sưu tập ban đầu.',
+  'Open linked moment': 'Mở khoảnh khắc đã liên kết',
+  'The linked moment is unavailable on this device.':
+      'Không tìm thấy khoảnh khắc đã liên kết trên thiết bị này.',
+  'Check the date and shorten the title or notes.':
+      'Hãy kiểm tra ngày và rút ngắn tiêu đề hoặc ghi chú.',
+  'Show in Our Firsts widget': 'Hiện trên tiện ích Những lần đầu',
+  'Allow selected titles in Widget Studio to show this moment.': 'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện khoảnh khắc này.',
+  'The moment you selected in Our Firsts':
+      'Khoảnh khắc đã chọn trong Những lần đầu',
+  'Open Our Firsts': 'Mở Những lần đầu',
+  'Share this first to cloud': 'Chia sẻ lần đầu này lên đám mây',
+  'Share this first?': 'Chia sẻ lần đầu này?',
+  'Your partner can see and edit its title, date and notes.':
+      'Người ấy có thể xem và sửa tiêu đề, ngày và ghi chú.',
   'First date': 'Buổi hẹn đầu tiên',
   'First kiss': 'Nụ hôn đầu',
   'First trip': 'Chuyến đi đầu tiên',

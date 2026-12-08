@@ -14,6 +14,7 @@ import 'connect.dart';
 import 'couple_journal.dart';
 import 'daily_question.dart';
 import 'design.dart';
+import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'inbox.dart';
@@ -785,6 +786,11 @@ class MilestoneDetail extends StatelessWidget {
             ),
           ),
         CalendarRecordAction(item),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.collections_bookmark_outlined),
+          label: const LocalizedText('Keep in Our Firsts'),
+          onPressed: () => openFirstFromSource(context, item),
+        ),
         if (reached && !item.isPrivate)
           OutlinedButton.icon(
             icon: const Icon(Icons.auto_awesome_outlined),

@@ -8,8 +8,10 @@ import 'package:path/path.dart' as p;
 
 import 'backup_crypto.dart';
 import 'couple_journal.dart';
+import 'coupons.dart';
 import 'domain.dart';
 import 'expenses.dart';
+import 'firsts.dart';
 import 'playlist.dart';
 import 'storage.dart';
 
@@ -25,6 +27,8 @@ const transferableKinds = {
   'notes',
   'playlist',
   'expense',
+  firstMomentKind,
+  couponKind,
   'checkin',
   'letter',
   'capsule',
@@ -61,6 +65,8 @@ bool isRecordId(String value) => _id.hasMatch(value);
 bool canTransfer(Entry entry) =>
     transferableKinds.contains(entry.kind) &&
     !entry.isPrivate &&
+    (entry.kind != couponKind ||
+        !entry.deleted && entry.data['status'] != 'draft') &&
     entry.data['sealed'] != true;
 
 class PackageData {
@@ -363,6 +369,10 @@ bool _validPayload(Entry e) {
   final data = e.data;
   if (data['sealed'] == true) return true; // Previously redacted legacy rows.
   switch (e.kind) {
+    case couponKind:
+      return !e.deleted && e.media.isEmpty && validCoupon(data);
+    case firstMomentKind:
+      return validFirstMoment(data);
     case 'expense':
       return e.media.isEmpty && validExpense(data);
     case 'journal':

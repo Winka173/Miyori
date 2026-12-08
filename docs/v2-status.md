@@ -16,15 +16,17 @@ The V2 prompt extends the original Master Prompt, complete feature spec and plat
 | Shared Notes and Checklist | Implemented | Drafts, note search, device pinning, archive, checklist completion and order, and manual encrypted exchange. Stable task IDs preserve completion when items are reordered or renamed. V3 synchronizes selected shared notes and presents conflicting revisions. |
 | Couple Playlist | Implemented | Together and the music date idea open private-by-default playlists. Users add and edit tracks, artists and notes, reorder tracks, and choose when to open an HTTPS music link. Eligible lists support encrypted file exchange and opt-in V3 synchronization. |
 | Couple Expenses | Implemented | Together and Date Planner open a private-by-default expense editor. The ledger supports corrections, 20 currencies, currency-specific precision, payer and category, grouped totals, filtering and CSV export through the Android document picker. A user can explicitly share an expense using a package or V3 synchronization. |
-| Remaining supporting features | Open | Coupons, Love Languages, Firsts collection, Wrapped, Challenges and Journeys, Gifts, Passport, Fortune Cookie, Wallpapers and Books remain separate V2 work items. The existing Counter milestones and other working original features remain available. |
-| Widget Studio | Partial | Android has 12 native content designs with compact and expanded layouts. The gallery shows real saved previews and requests installation through the launcher. The Years, Months and Days widget was pinned and opened the counter on Android API 36. Catalog expansion, 50 distinct templates, saved design presets and further native acceptance remain. |
+| Our Firsts | Implemented | Create a first meeting, date, trip or custom first with a date, photos and notes. Link an existing milestone, Memory or Journal entry and open it from the collection. Linked photos use the original record. Select a shared first for the Android widget. |
+| Love Coupons | Implemented | Custom and bundled coupon drafts, optional expiry, request, withdrawal, consent, decline and archive. Supports image cards, encrypted requests and replies, local expiry reminders and two Android widget surfaces. |
+| Remaining supporting features | Open | Love Languages, Wrapped, Challenges and Journeys, Gifts, Passport, Fortune Cookie, Wallpapers and Books remain separate V2 work items. The existing Counter milestones and other working original features remain available. |
+| Widget Studio | Partial | Android has 15 native content designs with compact and expanded layouts. The gallery shows real saved previews and requests installation through the launcher. The Years, Months and Days widget was pinned and opened the counter on Android API 36. Catalog expansion, 50 distinct templates, saved design presets and further native acceptance remain. |
 | Localization and accessibility | Partial | The new navigation, themes, planner catalog, Journal actions and native widget strings include Vietnamese. Existing contrast tests cover all palette foregrounds in both modes. Full copy review, text scaling and TalkBack coverage remain. |
 | Offline exchange and billing | Partial | Journal content extends the authenticated file workflow. Private entries are eligible for full-device backup and excluded from partner transfer. Plus Lifetime remains the applicable optional purchase. Play signatures, product configuration and live license tests require external setup. |
 
 ## Data and privacy
 
 - Journal and local date ideas use the existing encrypted `entries` table and stable UUID/revision lineage. The logical kinds are `journal` and `date_idea`. Journal uses `data.entryType` to distinguish subtypes, `date` for grouping, `createdAt` and `timeZone` metadata, and the existing `media` array for local attachment references. Drafts use the encrypted settings table. Existing rows and media stay at their original IDs and paths.
-- Selective packages accept eligible shared Journal, Wishlist, Notes, Playlist and Expense records. Playlist track IDs and order remain stable across imports. Expenses store canonical decimal amounts and sum exact minor units by currency. Date ideas, the Date Jar and appearance preferences are local and can be restored from a device backup. New packages containing the new kinds require a build that understands them. The app reads earlier supported archives through the same validation path.
+- Selective packages accept eligible shared Journal, Wishlist, Notes, Playlist, Expense, Firsts and Coupon records. A linked First includes its reference. Include the original eligible Memory or Journal entry in the same package to make its photos available on the receiving device. Coupons use the current record revision, with the recipient sending back a response and the issuer sharing the confirmation. Date ideas, the Date Jar and appearance preferences are local and can be restored from a device backup.
 - Doodles store normalized coordinates and a local PNG preview. Package validation bounds path counts, coordinate ranges, colors and widths before records are applied. Journal links reuse existing attachment IDs and do not copy source originals. App lock remains a device-authentication UI gate. SQLite row payloads and backups have their existing encryption boundaries.
 - No runtime image-generation calls, backend, cloud database, tracking SDK or paid runtime SDK were added. Transfer depends on explicit OS sharing or a user-selected file provider. Billing uses the existing native store integration, with developer fees and commissions separate from infrastructure.
 
@@ -40,8 +42,10 @@ The V2 prompt extends the original Master Prompt, complete feature spec and plat
 | Bucket List | Active goals |
 | Tree and Galaxy | Local growth and shared-star summary |
 | Couple Avatar | Opt-in names and local illustration |
+| Our Firsts | Selected shared moment title and date |
+| Love Coupon and Coupon Expiry | Selected shared coupon, state and expiry date |
 
-The 12 Android content designs share two native size layouts. V2 adds four content providers, without counting their color or size variants as original templates. Existing iOS widget code remains in place and iOS acceptance is deferred.
+The 15 Android content designs share two native size layouts. The count excludes color and size variants. iOS widget acceptance is deferred.
 
 ## Design, research and dependencies
 

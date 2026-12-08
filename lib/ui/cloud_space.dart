@@ -14,7 +14,9 @@ import 'cloud_counter_card.dart';
 import 'cloud_photo_gallery.dart';
 import 'cloud_security.dart';
 import 'design.dart';
+import 'coupons.dart' show LoveCouponDetail;
 import 'expenses.dart' show ExpenseDetail;
+import 'firsts.dart' show FirstMomentDetail;
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
 import 'plans.dart' show EventDetail, GoalDetail;
@@ -337,6 +339,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   'notes' => SharedNoteDetail(plan.id),
                   'playlist' => PlaylistDetail(plan.id),
                   'expense' => ExpenseDetail(plan.id),
+                  'first_moment' => FirstMomentDetail(plan.id),
+                  'coupon' => LoveCouponDetail(plan.id),
                   _ => MilestoneDetail(plan.id),
                 }),
               ),

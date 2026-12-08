@@ -106,6 +106,7 @@ abstract class MiyoriWidget(
     }
 
     private fun redacted(row: JSONObject, today: LocalDate): JSONObject {
+        if (section in arrayOf("firsts", "coupon", "couponExpiry")) return JSONObject()
         val copy = JSONObject(row, if (section == "question") arrayOf("date")
             else arrayOf("count", "checked", "start", "date"))
         if (section == "calendar") {
@@ -167,6 +168,12 @@ abstract class MiyoriWidget(
             "goals" -> if (row.has("text"))
                 listOf(context.getString(R.string.widget_goal_count, row.optInt("count")) to null)
                 else emptyList()
+            "firsts" -> date(row, "date")?.let { listOf(dateLabel(context, it) to null) } ?: emptyList()
+            "coupon", "couponExpiry" -> {
+                val status = couponStatus(context, row, today) ?: return emptyList()
+                val expiry = date(row, "date")
+                listOf(status to null) + if (expiry != null) listOf(dateLabel(context, expiry) to null) else emptyList()
+            }
             else -> emptyList()
         }
     }
@@ -194,6 +201,20 @@ abstract class MiyoriWidget(
                     R.string.widget_question_answered else R.string.widget_question_open
             )
             "galaxy" -> context.resources.getQuantityString(R.plurals.widget_galaxy_stars, count, count)
+            "firsts" -> detail ?: context.getString(R.string.widget_firsts_open)
+            "coupon" -> detail ?: context.getString(R.string.widget_coupon_open)
+            "couponExpiry" -> {
+                if (detail == null) return context.getString(R.string.widget_coupon_open)
+                val status = row.optString("status")
+                val expiry = date(row, "date")
+                if (expiry == null || (status != "available" && status != "requested")) return detail
+                val days = ChronoUnit.DAYS.between(today, expiry).toInt()
+                when {
+                    days < 0 -> context.getString(R.string.widget_coupon_expired)
+                    days == 0 -> context.getString(R.string.widget_coupon_today)
+                    else -> context.resources.getQuantityString(R.plurals.widget_coupon_days, days, days)
+                }
+            }
             "counter" -> {
                 val start = date(row, "start") ?: return context.getString(R.string.widget_open)
                 val days = ChronoUnit.DAYS.between(start, today).toInt().coerceAtLeast(0)
@@ -216,6 +237,20 @@ abstract class MiyoriWidget(
     private fun date(row: JSONObject, key: String): LocalDate? =
         runCatching { LocalDate.parse(row.optString(key)) }.getOrNull()
 
+    private fun couponStatus(context: Context, row: JSONObject, today: LocalDate): String? {
+        val status = row.optString("status")
+        val expired = date(row, "date")?.isBefore(today) == true
+        val resource = when {
+            expired && (status == "available" || status == "requested") -> R.string.widget_coupon_expired
+            status == "available" -> R.string.widget_coupon_available
+            status == "requested" -> R.string.widget_coupon_requested
+            status == "redeemed" -> R.string.widget_coupon_redeemed
+            status == "archived" -> R.string.widget_coupon_archived
+            else -> return null
+        }
+        return context.getString(resource)
+    }
+
     private fun calendarAge(start: LocalDate, today: LocalDate): Triple<Int, Int, Int> {
         if (today < start) return Triple(0, 0, 0)
         var years = today.year - start.year
@@ -235,7 +270,8 @@ abstract class MiyoriWidget(
         val providers: List<MiyoriWidget> = listOf(
             TogetherWidget(), CheckinWidget(), CalendarWidget(), PingWidget(),
             MemoriesWidget(), GoalsWidget(), TreeWidget(), AvatarWidget(),
-            CalendarAgeWidget(), AnniversaryWidget(), QuestionWidget(), GalaxyWidget(),
+            CalendarAgeWidget(), AnniversaryWidget(), QuestionWidget(), GalaxyWidget(), FirstsWidget(),
+            CouponWidget(), CouponExpiryWidget(),
         )
     }
 }
@@ -252,4 +288,7 @@ class CalendarAgeWidget : MiyoriWidget("calendarAge", R.string.miyori_age_widget
 class AnniversaryWidget : MiyoriWidget("anniversary", R.string.miyori_anniversary_widget, "counter")
 class QuestionWidget : MiyoriWidget("question", R.string.miyori_question_widget, "questions")
 class GalaxyWidget : MiyoriWidget("galaxy", R.string.miyori_galaxy_widget, "galaxy")
+class FirstsWidget : MiyoriWidget("firsts", R.string.miyori_firsts_widget, "firsts")
+class CouponWidget : MiyoriWidget("coupon", R.string.miyori_coupon_widget, "coupons")
+class CouponExpiryWidget : MiyoriWidget("couponExpiry", R.string.miyori_coupon_expiry_widget, "coupons")
 

@@ -1,4 +1,5 @@
 import 'calendar.dart';
+import 'coupons.dart';
 import 'destination.dart';
 import 'domain.dart';
 import 'memories.dart';
@@ -13,6 +14,7 @@ enum ReminderCategory {
   letter,
   capsule,
   memories,
+  coupon,
 }
 
 class DeviceReminder {
@@ -40,6 +42,8 @@ class DeviceReminder {
     (ReminderCategory.capsule, true) => 'Đã đến lúc mở hộp thời gian',
     (ReminderCategory.memories, false) => 'A memory from this day',
     (ReminderCategory.memories, true) => 'Một kỷ niệm ngày này năm trước',
+    (ReminderCategory.coupon, false) => 'A love coupon expires soon',
+    (ReminderCategory.coupon, true) => 'Một phiếu yêu thương sắp hết hạn',
   };
 }
 
@@ -155,6 +159,22 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       _morningBefore(date, lead),
       Destination.milestone,
       milestone,
+    );
+  }
+  for (final coupon in world.list(couponKind)) {
+    final expiry = parseCalendarDay(coupon.data['expiry']);
+    final state = couponStatus(coupon.data, now);
+    if (expiry == null ||
+        world.preferences['couponReminder/${coupon.id}'] != true ||
+        state != CouponStatus.available && state != CouponStatus.requested) {
+      continue;
+    }
+    add(
+      'coupon/${coupon.id}',
+      ReminderCategory.coupon,
+      _morningBefore(expiry, 1),
+      Destination.coupon,
+      coupon,
     );
   }
   if (prefs.allowed.contains('memories') &&

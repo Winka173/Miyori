@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'calendar.dart';
+import 'coupons.dart';
 import 'domain.dart';
 import 'expenses.dart';
+import 'firsts.dart';
 import 'playlist.dart';
 import 'shared_notes.dart';
 import 'storage.dart';
@@ -17,6 +19,8 @@ const cloudPlanKinds = {
   'notes',
   'playlist',
   'expense',
+  firstMomentKind,
+  couponKind,
 };
 
 const _common = {'title', 'body', 'date', 'category', 'location', 'reminder'};
@@ -51,6 +55,8 @@ const _extra = {
 };
 
 Json? cloudPlanPayload(String kind, Json data) {
+  if (kind == couponKind) return validCoupon(data, cloud: true) ? data : null;
+  if (kind == firstMomentKind) return firstMomentCloudPayload(data);
   if (kind == 'expense') return validExpense(data) ? data : null;
   if (kind == 'playlist') return validPlaylist(data) ? data : null;
   if (kind == 'counter') {

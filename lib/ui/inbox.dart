@@ -228,6 +228,8 @@ class _InboxState extends State<Inbox> {
                   'notes' => Destination.sharedNote,
                   'playlist' => Destination.playlist,
                   'expense' => Destination.expense,
+                  'first_moment' => Destination.firstMoment,
+                  'coupon' => Destination.coupon,
                   _ => null,
                 };
                 if (destination != null && record != null && !record.deleted) {

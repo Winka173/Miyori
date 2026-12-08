@@ -6,6 +6,7 @@ import 'package:image/image.dart' as image;
 import 'package:miyori/core/backup.dart';
 import 'package:miyori/core/backup_crypto.dart';
 import 'package:miyori/core/composition.dart';
+import 'package:miyori/core/coupons.dart';
 import 'package:miyori/core/destination.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/model.dart';
@@ -17,6 +18,70 @@ const password = 'orchid lantern summer 534';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+
+  test(
+    'offline coupon requires a recipient request and an issuer confirmation',
+    () async {
+      final root = await Directory.systemTemp.createTemp('miyori-coupon-');
+      addTearDown(() => root.delete(recursive: true));
+      final issuer = await _world(root, 'issuer');
+      final recipient = await _world(root, 'recipient');
+      await issuer.localSpace('An', 'Minh', DateTime(2024));
+      await recipient.localSpace('Minh', 'An', DateTime(2024));
+      final draft = await issuer.save(couponKind, {
+        'title': 'Coffee together',
+        'body': 'Pick a morning',
+        'expiry': '',
+        'status': 'draft',
+      }, personal: true);
+      expect(canTransfer(draft), isFalse);
+      Future<Entry> move(World editor, CouponStatus state, {bool? personal}) {
+        final previous = editor.entry(draft.id)!;
+        return editor.save(
+          couponKind,
+          {'status': state.name},
+          id: draft.id,
+          merge: true,
+          personal: personal,
+          expectedOperation: previous.operation,
+        );
+      }
+
+      final available = await move(
+        issuer,
+        CouponStatus.available,
+        personal: false,
+      );
+      await expectLater(
+        move(issuer, CouponStatus.requested),
+        throwsFormatException,
+      );
+      final offer = await _package(root, issuer, [available]);
+      expect((await _import(recipient, root, offer)).applied, 1);
+      final request = await move(recipient, CouponStatus.requested);
+      await expectLater(
+        move(recipient, CouponStatus.redeemed),
+        throwsFormatException,
+      );
+      final reply = await _package(root, recipient, [request]);
+      expect((await _import(issuer, root, reply)).applied, 1);
+      expect((await _import(issuer, root, reply)).unchanged, 1);
+      final redeemed = await move(issuer, CouponStatus.redeemed);
+      expect(
+        (await _import(
+          recipient,
+          root,
+          await _package(root, issuer, [redeemed]),
+        )).applied,
+        1,
+      );
+      expect(
+        couponStatus(recipient.entry(draft.id)!.data, DateTime.now()),
+        CouponStatus.redeemed,
+      );
+      expect((await _import(recipient, root, offer)).unchanged, 1);
+    },
+  );
 
   test('eligible Journal entries and ordered playlists transfer without duplicates', () async {
     final root = await Directory.systemTemp.createTemp(

@@ -218,6 +218,11 @@ class MemoryDetail extends StatelessWidget {
         if (!trash) ...[
           CalendarRecordAction(item),
           OutlinedButton.icon(
+            icon: const Icon(Icons.collections_bookmark_outlined),
+            label: const LocalizedText('Keep in Our Firsts'),
+            onPressed: () => openFirstFromSource(context, item),
+          ),
+          OutlinedButton.icon(
             icon: const Icon(Icons.edit_note),
             label: const LocalizedText('Reflect in Journal'),
             onPressed: () => journalFromSource(context, item),

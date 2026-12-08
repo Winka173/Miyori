@@ -590,6 +590,7 @@ try {
       ['playlist', {title:'Our songs',tracks}, {tracks:[...tracks].reverse()}],
       ['expense', {title:'Coffee',amount:'50000',currency:'VND',category:'Food and drinks',
         payer:'Ari',body:'After our walk',date:'2026-12-08'}, {amount:'65000'}],
+      ['first_moment', {title:'The park at dusk',body:'Our first meeting',date:'2026-12-08',firstType:'meeting'}, {body:'Under the old oak tree'}],
     ]) {
       const args = {room,entity:randomUUID(),op:randomUUID(),base:0,kind,values_json:payload,removed:false};
       await assert.rejects(rpc(outsider, 'push_plan', args), {code:'42501'});
@@ -599,7 +600,24 @@ try {
       const saved = (await rpc(first, 'pull_plans', {room,after_cursor:0})).records.find((record) => record.id === args.entity);
       assert.deepEqual(saved.payload,changed.values_json);
     }
-    console.log('Gift ideas, checklists, playlists and expenses passed authenticated two-device edits and outsider denial.');
+    const coupon = {title:'Slow coffee',body:'Pick a morning',expiry:'',status:'available'};
+    const couponArgs = {room,entity:randomUUID(),kind:'coupon',removed:false};
+    const issue = {...couponArgs,op:randomUUID(),base:0,values_json:coupon};
+    await assert.rejects(rpc(outsider,'push_plan',issue),{code:'42501'});
+    assert.equal((await rpc(first,'push_plan',issue)).status,'applied');
+    const request = {...couponArgs,op:randomUUID(),base:1,values_json:{...coupon,status:'requested'}};
+    await assert.rejects(rpc(first,'push_plan',request),{code:'42501'});
+    assert.equal((await rpc(linked,'push_plan',request)).status,'applied');
+    const redeem = {...couponArgs,op:randomUUID(),base:2,values_json:{...coupon,status:'redeemed'}};
+    await assert.rejects(rpc(linked,'push_plan',redeem),{code:'42501'});
+    const concurrent = await Promise.all([
+      rpc(first,'push_plan',redeem),
+      rpc(first,'push_plan',{...redeem,op:randomUUID()}),
+    ]);
+    assert.deepEqual(concurrent.map(x=>x.status).sort(),['applied','conflict']);
+    const final = (await rpc(linked,'pull_plans',{room,after_cursor:0})).records.find(row=>row.id===couponArgs.entity);
+    assert.equal(final.payload.status,'redeemed');
+    console.log('Firsts and shared records passed authenticated edits. Coupon passed issuer/recipient permissions, outsider denial and simultaneous redemption.');
   }
   if (input.MIYORI_TEST_SHARED_QUESTIONS === '1') {
     await sharedQuestionScenario(first, linked, outsider, room);

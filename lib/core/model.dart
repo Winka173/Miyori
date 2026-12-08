@@ -7,6 +7,7 @@ import 'package:uuid/enums.dart';
 
 import 'backup.dart';
 import 'cloud_plans.dart';
+import 'coupons.dart';
 import 'domain.dart';
 import 'storage.dart';
 import 'tree_growth.dart';
@@ -198,6 +199,27 @@ class World extends ChangeNotifier {
   }) => _serial(() async {
     final plans = _cloudPlans;
     final shared = id == null ? null : plans?.row(id)?.entry;
+    final existing = shared ?? (id == null ? null : _items[id]);
+    if (createOnly && existing != null) return existing;
+    if (kind == couponKind) {
+      final values = {if (merge) ...?existing?.data, ...data};
+      final now = shared == null ? DateTime.now() : DateTime.now().toUtc();
+      final valid = existing == null
+          ? validCoupon(values) &&
+                values['status'] == 'draft' &&
+                personal == true
+          : couponCanChange(
+              existing.data,
+              values,
+              issuer: existing.owner == me,
+              now: now,
+            );
+      if (!valid || deleted || releaseAt != null) {
+        throw const FormatException(
+          'This coupon cannot change to the requested status.',
+        );
+      }
+    }
     if (shared != null) {
       if (shared.kind != kind || personal == true || releaseAt != null) {
         throw const FormatException('This cloud plan must stay shared.');
@@ -209,8 +231,6 @@ class World extends ChangeNotifier {
         expectedOperation: expectedOperation,
       );
     }
-    final existing = id == null ? null : _items[id];
-    if (createOnly && existing != null) return existing;
     if (expectedOperation != null && existing?.operation != expectedOperation) {
       throw const FormatException(
         'This entry changed. Reopen it to edit the latest version.',
@@ -387,6 +407,13 @@ class World extends ChangeNotifier {
       });
       final local = _items[incoming.id];
       if (local == null) {
+        if (!backup &&
+            incoming.kind == couponKind &&
+            !validCouponImport(null, incoming, archive.author!)) {
+          throw const FormatException(
+            'Open the original coupon before importing its response.',
+          );
+        }
         changed.add(incoming);
         continue;
       }
@@ -399,6 +426,13 @@ class World extends ChangeNotifier {
           local.ancestors.contains(incoming.operation) ||
           conflicts[incoming.id]?.operation == incoming.operation) {
         continue;
+      }
+      if (!backup &&
+          incoming.kind == couponKind &&
+          !validCouponImport(local, incoming, archive.author!)) {
+        throw const FormatException(
+          'This coupon response no longer matches the saved coupon.',
+        );
       }
       if (incoming.ancestors.contains(local.operation)) {
         changed.add(incoming);
