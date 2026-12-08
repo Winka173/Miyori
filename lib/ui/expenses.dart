@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -99,7 +100,14 @@ class _CoupleExpensesState extends State<CoupleExpenses> {
       final file = File('${temp.path}/miyori-expenses-${uuid.v4()}.csv');
       try {
         await file.writeAsString('\uFEFF${expensesCsv(items)}', flush: true);
-        if (mounted) await shareFile(context, file.path);
+        if (!mounted) return;
+        if (Platform.isAndroid) {
+          final saved = await const MethodChannel('miyori/documents')
+              .invokeMethod<bool>('saveExpenses', {'path': file.path});
+          if (mounted && saved == true) note(context, 'Expense CSV saved.');
+        } else {
+          await shareFile(context, file.path);
+        }
       } finally {
         if (await file.exists()) await file.delete();
       }

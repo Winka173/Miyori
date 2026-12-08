@@ -99,8 +99,9 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/documents")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "save" -> saveDocument(call.argument<String>("path"), false, result)
-                    "saveCloudExport" -> saveDocument(call.argument<String>("path"), true, result)
+                    "save" -> saveDocument(call.argument<String>("path"), DocumentType.Package, result)
+                    "saveCloudExport" -> saveDocument(call.argument<String>("path"), DocumentType.Cloud, result)
+                    "saveExpenses" -> saveDocument(call.argument<String>("path"), DocumentType.Expenses, result)
                     else -> result.notImplemented()
                 }
             }
@@ -183,28 +184,33 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
-    private fun saveDocument(path: String?, cloudExport: Boolean, result: MethodChannel.Result) {
+    private enum class DocumentType(val mimeType: String) {
+        Package("application/octet-stream"), Cloud("application/zip"), Expenses("text/csv")
+    }
+
+    private fun saveDocument(path: String?, documentType: DocumentType, result: MethodChannel.Result) {
         if (documentExport != null) {
             result.error("export_busy", "A document picker is already open.", null)
             return
         }
         val source = path?.let { File(it).canonicalFile }
         val root = cacheDir.canonicalPath + File.separator
-        val validFormat = if (cloudExport) {
-            source?.path?.startsWith(root + "miyori-cloud-export-") == true &&
+        val validFormat = when (documentType) {
+            DocumentType.Package -> source?.extension == "miyori"
+            DocumentType.Cloud -> source?.path?.startsWith(root + "miyori-cloud-export-") == true &&
                 Regex("miyori-cloud-\\d{4}-\\d{2}-\\d{2}\\.zip").matches(source.name)
-        } else {
-            source?.extension == "miyori"
+            DocumentType.Expenses -> source != null && source.parentFile?.canonicalPath == cacheDir.canonicalPath &&
+                source.name.matches(Regex("miyori-expenses-[0-9a-f-]{36}\\.csv"))
         }
         if (source == null || !source.path.startsWith(root) ||
             !validFormat || !source.isFile) {
-            result.error("invalid_package", "The encrypted package is unavailable.", null)
+            result.error("invalid_package", "The export file is unavailable.", null)
             return
         }
         documentExport = source to result
         val chooser = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = if (cloudExport) "application/zip" else "application/octet-stream"
+            type = documentType.mimeType
             putExtra(Intent.EXTRA_TITLE, source.name)
         }
         try {
@@ -234,7 +240,7 @@ class MainActivity : FlutterFragmentActivity() {
             runOnUiThread {
                 documentExport = null
                 if (saved.isSuccess) result.success(true)
-                else result.error("save_failed", "The provider could not save this package.", null)
+                else result.error("save_failed", "The provider could not save this file.", null)
             }
         }.start()
     }

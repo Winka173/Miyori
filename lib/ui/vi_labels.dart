@@ -178,6 +178,7 @@ const miyoriViLabels = <String, String>{
   'Check the date and shorten the expense details.':
       'Hãy kiểm tra ngày và rút ngắn thông tin khoản chi.',
   'Export CSV': 'Xuất CSV',
+  'Expense CSV saved.': 'Đã lưu tệp CSV chi phí.',
   'Export shown expenses?': 'Xuất các khoản chi đang hiển thị?',
   'The CSV contains the dates, amounts, names and notes shown in this view. Choose where to send or save it.': 'Tệp CSV gồm ngày, số tiền, tên và ghi chú đang hiển thị. Hãy chọn nơi gửi hoặc lưu tệp.',
   'Share expense to cloud': 'Chia sẻ khoản chi lên đám mây',

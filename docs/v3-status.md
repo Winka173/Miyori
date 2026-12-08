@@ -158,7 +158,7 @@ Before enabling sensitive cloud records, bind device public keys to a user-verif
 - Android API 36 completed a two-frame Matching Pose shoot using its camera and the authenticated partner API. It applied a paper color, published a verified JPEG proof, approved it alongside the other account and reopened the completed print from local Memories.
 - Set `MIYORI_TEST_DELETION_EDGE_URL` and its matching `MIYORI_TEST_DELETION_CRON_SECRET` along with the disposable database container to test OTP freshness, TOTP enforcement, receipt access, immediate revocation, real Storage removal and hard Auth deletion. The test advances the queue clock with a database fixture. Chrome at 375 px verified the English and Vietnamese web flows through receipt lookup after deletion and page reload. Android API 36 requested and verified the code, confirmed deletion and reopened the completed receipt after a force-stop.
 - The Android QA APK created a private Playlist, reordered two tracks and retained their order after a cold launch. A partner sync test verified the order and denied the record to an unrelated account.
-- Android API 36 saved USD and VND expenses, retained both totals on relaunch and reopened an expense from the currency filter. Local tests checked exact arithmetic and CSV quoting.
+- Android API 36 saved USD and VND expenses, retained both totals on relaunch, reopened an expense from the currency filter and saved the filtered CSV through Android Documents. The saved CSV contained the VND amount and excluded the USD entry. Local tests checked exact arithmetic and CSV quoting.
 - The isolated pg_cron worker released a due Love Ping and created one inbox event. FCM delivery awaits provider configuration.
 - A logical PostgreSQL dump from the disposable local stack was restored into a separate local database with Cron objects omitted. Counts matched for Auth, couple records, daily answers, pings, check-ins, Storage metadata and RLS. The restored membership RPC accepted an active synthetic session. Object bytes and hosted restore still require a separate recovery rehearsal.
 - Android API 36 opened Love Ping from a cold link, sent a hug, displayed the authenticated partner's reply and hid the partner's live status after opting out. A shared counter date reached the authenticated partner and appeared as synced in the Android timeline.
@@ -171,8 +171,8 @@ Before enabling sensitive cloud records, bind device public keys to a user-verif
 
 | Build artifact | SHA-256 |
 | --- | --- |
-| `build/app/outputs/flutter-apk/miyori-v3-android-qa.apk` | `001E1281A79DE1C7F4B49C1A7DF0F48C577C9E6AA0220636B9E274AECC7EB951` |
-| `build/app/outputs/bundle/release/app-release.aab` | `01B5F3687303378B9C8A87E0C576B6ED9D978CCD2E7A785BC35B431C624A48CE` |
+| `build/app/outputs/flutter-apk/miyori-v3-android-qa.apk` | `FB5A0A97F7271E0C9C27EC425B842DF6F5D7A2DB2D96756D591D9E20774AA3A1` |
+| `build/app/outputs/bundle/release/app-release.aab` | `37DEC3FFDA84AB28B661C0DFAA28AE0D0772D7B9B013ECE5F1479FB2A1C39846` |
 
 ## Release readiness
 
