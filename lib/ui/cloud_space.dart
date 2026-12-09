@@ -20,6 +20,8 @@ import 'firsts.dart' show FirstMomentDetail;
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
 import 'plans.dart' show EventDetail, GoalDetail;
+import 'partner_care.dart' show PartnerCare;
+import 'passport.dart' show PassportDetail;
 import 'playlist.dart' show PlaylistDetail;
 import 'shared_notes.dart' show SharedNoteDetail;
 import 'strings.dart';
@@ -341,6 +343,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   'expense' => ExpenseDetail(plan.id),
                   'first_moment' => FirstMomentDetail(plan.id),
                   'coupon' => LoveCouponDetail(plan.id),
+                  'partner_care' => const PartnerCare(),
+                  'passport' => PassportDetail(plan.id),
                   _ => MilestoneDetail(plan.id),
                 }),
               ),

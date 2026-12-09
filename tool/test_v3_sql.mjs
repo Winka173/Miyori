@@ -72,6 +72,7 @@ await sql.exec(await readFile(new URL('../supabase/migrations/202612080017_miyor
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080018_miyori_v3_expenses.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080019_miyori_v3_firsts.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080020_miyori_v3_coupons.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612090021_miyori_v3_care_passport.sql', import.meta.url), 'utf8'));
 
 async function identity(user) {
   await sql.exec('reset role');
@@ -282,6 +283,27 @@ try {
   assert.equal((await writeCoupon(167,2,'redeemed')).status,'applied');
   assert.equal((await writeCoupon(168,3,'archived')).status,'applied');
   await assert.rejects(writeCoupon(169,4,'available'),{code:'42501'});
+  const care = {title:'About me',food:'Cơm tấm',receiving:'Sit together for tea'};
+  const careWrite = (op,base,values,removed=false) =>
+    rpc('push_plan',[next.id,key(170),key(op),base,'partner_care',values,removed]);
+  await assert.rejects(careWrite(171,0,{...care,allergies:'Peanuts'}),{code:'22023'});
+  assert.equal((await careWrite(171,0,care)).status,'applied');
+  await identity(b);
+  await assert.rejects(careWrite(172,1,{...care,food:'Changed'}),{code:'42501'});
+  await assert.rejects(careWrite(172,1,care,true),{code:'42501'});
+  assert.equal((await rpc('pull_plans',[next.id,0,100])).records.find(row=>row.id===key(170)).payload.food,'Cơm tấm');
+  await identity(a);
+  assert.equal((await careWrite(173,1,{title:'About me',food:'Cơm tấm'})).status,'applied');
+  assert.equal((await careWrite(174,2,care,true)).status,'applied');
+  const visit = {title:'Old station',city:'Đà Lạt',country:'Việt Nam',
+    date:'2026-12-08',body:'Evening train',stamp:'Mountain stamp'};
+  const visitWrite = (op,base,values) => rpc('push_plan',[next.id,key(175),key(op),base,'passport',values,false]);
+  await assert.rejects(visitWrite(176,0,{...visit,latitude:1}),{code:'22023'});
+  await assert.rejects(visitWrite(176,0,{...visit,date:'2026-02-30'}),{code:'22023'});
+  assert.equal((await visitWrite(176,0,visit)).status,'applied');
+  await identity(b);
+  assert.equal((await visitWrite(177,1,{...visit,stamp:'Sunrise stamp'})).status,'applied');
+  await identity(a);
   await rpc('question_timezone', [next.id,'Asia/Ho_Chi_Minh']);
   const today = await rpc('question_list', [next.id]);
   assert.equal(today.timezone, 'Asia/Ho_Chi_Minh');

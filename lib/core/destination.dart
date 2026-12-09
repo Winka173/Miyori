@@ -44,6 +44,11 @@ enum Destination {
   firstMoment,
   coupons,
   coupon,
+  partnerCare,
+  careDetails,
+  passport,
+  passportEntry,
+  fortune,
 }
 
 const _targetKinds = {
@@ -62,6 +67,8 @@ const _targetKinds = {
   Destination.expense: 'expense',
   Destination.firstMoment: 'first_moment',
   Destination.coupon: 'coupon',
+  Destination.careDetails: 'partner_care',
+  Destination.passportEntry: 'passport',
 };
 const _boothKinds = {'booth', 'booth_local'};
 

@@ -141,6 +141,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       'expense',
       'first_moment',
       'coupon',
+      'passport',
       'notes',
     };
     if (!kinds.contains(widget.kind) ||

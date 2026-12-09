@@ -962,6 +962,85 @@ const miyoriViLabels = <String, String>{
   'How you remember it': 'Bạn nhớ gì về ngày ấy?',
   'First meeting': 'Lần đầu gặp',
   'Our Firsts': 'Những lần đầu của hai ta',
+  'Love Languages and Profile': 'Cách yêu và hồ sơ của hai ta',
+  'The little things that make me feel loved':
+      'Những điều nhỏ khiến mình thấy được yêu',
+  'Keep what matters to you and choose what to share.':
+      'Lưu những điều quan trọng và chọn từng mục muốn chia sẻ.',
+  'Edit my profile': 'Sửa hồ sơ của mình',
+  'Favourite food': 'Món ăn yêu thích',
+  'Favourite colour': 'Màu yêu thích',
+  'Meaningful dates': 'Những ngày có ý nghĩa',
+  'Gift preferences': 'Quà muốn nhận',
+  'Allergies': 'Dị ứng',
+  'Boundaries': 'Ranh giới cá nhân',
+  'How I like to show affection': 'Cách mình thích thể hiện tình cảm',
+  'How I like to receive affection': 'Cách mình thích được quan tâm',
+  'My private profile': 'Hồ sơ riêng của mình',
+  'My shared profile': 'Hồ sơ mình chia sẻ',
+  'Partner profile': 'Hồ sơ người ấy',
+  'Your partner’s chosen details will show here.':
+      'Những điều người ấy chọn chia sẻ sẽ xuất hiện ở đây.',
+  'Your reflections': 'Điều muốn suy ngẫm',
+  'When did an everyday gesture make you feel understood?':
+      'Cử chỉ thường ngày nào từng khiến mình thấy được thấu hiểu?',
+  'What is one way you enjoy caring for your partner?':
+      'Mình thích quan tâm người ấy theo cách nào?',
+  'Choose details to share': 'Chọn từng mục để chia sẻ',
+  'Share profile to cloud': 'Chia sẻ hồ sơ lên đám mây',
+  'Share these profile details?': 'Chia sẻ những mục đã chọn?',
+  'Your paired account can read the details shown in My shared profile.':
+      'Người ấy có thể xem các mục hiện trong Hồ sơ mình chia sẻ.',
+  'Remove shared profile?': 'Gỡ hồ sơ đã chia sẻ?',
+  'Remove shared profile': 'Gỡ hồ sơ đã chia sẻ',
+  'Saved copies from past exports can remain with the recipient.':
+      'Những bản người ấy đã lưu từ tệp xuất trước đó có thể vẫn còn.',
+  'Only selected details enter your shared profile. Allergies and boundaries can travel in an encrypted file.': 'Hồ sơ chia sẻ chỉ gồm các mục đã chọn. Có thể gửi thông tin dị ứng và ranh giới cá nhân bằng tệp mã hóa.',
+  'Saving these choices updates what your partner can see in the cloud.':
+      'Lưu để cập nhật những mục người ấy có thể xem trên đám mây.',
+  'Save shared selection': 'Lưu các mục đã chọn',
+  'Keep each answer under 340 characters.':
+      'Mỗi mục có thể chứa tối đa 340 ký tự.',
+  'Only the profile owner can change these details.':
+      'Chỉ chủ hồ sơ mới sửa được những mục này.',
+  'Only the profile owner can send these details.':
+      'Chỉ chủ hồ sơ mới gửi được những mục này.',
+  'Couple Passport': 'Hộ chiếu hai ta',
+  'Stamp a visit': 'Thêm dấu ghé thăm',
+  'Edit visit': 'Sửa lần ghé thăm',
+  'Place name': 'Tên địa điểm',
+  'City or town': 'Thành phố hoặc thị trấn',
+  'Country or region': 'Quốc gia hoặc vùng lãnh thổ',
+  'Visit date': 'Ngày ghé thăm',
+  'Passport stamp': 'Dấu hộ chiếu',
+  'Sunrise stamp': 'Dấu bình minh',
+  'Mountain stamp': 'Dấu ngọn núi',
+  'Blossom stamp': 'Dấu bông hoa',
+  'City arch stamp': 'Dấu cổng thành',
+  'Places we’ve been together': 'Những nơi hai ta đã ghé',
+  'No stamps yet': 'Chưa có dấu ghé thăm',
+  'Add a place you visited and keep a note or photo from that day.':
+      'Lưu một nơi đã ghé và giữ lại ghi chú hoặc tấm ảnh của ngày ấy.',
+  'Stamp in Couple Passport': 'Đóng dấu vào Hộ chiếu hai ta',
+  'Remove visit': 'Xóa lần ghé thăm',
+  'Remove this visit?': 'Xóa lần ghé thăm này?',
+  'Share visit to cloud': 'Chia sẻ lần ghé thăm lên đám mây',
+  'Share this visit?': 'Chia sẻ lần ghé thăm này?',
+  'Your partner can see and edit the shared place, date and notes.':
+      'Người ấy có thể xem và sửa địa điểm, ngày và ghi chú đã chia sẻ.',
+  'Check the date and the place details.':
+      'Hãy kiểm tra ngày và thông tin địa điểm.',
+  'Love Fortune Cookie': 'Bánh lời nhắn',
+  'Messages': 'Lời nhắn',
+  'A note for today': 'Lời nhắn hôm nay',
+  'Open a small thought to share or keep to yourself.':
+      'Mở một lời nhắn để gửi cho người ấy hoặc giữ riêng cho mình.',
+  'Open today’s note': 'Mở lời nhắn hôm nay',
+  'Show today’s note': 'Xem lời nhắn hôm nay',
+  'Open another message': 'Mở lời nhắn khác',
+  'No saved messages yet': 'Chưa lưu lời nhắn',
+  'Save the messages you’d like to read again.':
+      'Lưu những lời nhắn muốn đọc lại.',
   'Love Coupons': 'Phiếu yêu thương',
   'A little something for you': 'Một món nhỏ dành cho người ấy',
   'New coupon': 'Tạo phiếu',

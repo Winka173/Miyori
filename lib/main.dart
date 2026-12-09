@@ -28,6 +28,9 @@ import 'ui/shared_notes.dart';
 import 'ui/playlist.dart';
 import 'ui/expenses.dart';
 import 'ui/firsts.dart';
+import 'ui/fortune_cookie.dart';
+import 'ui/partner_care.dart';
+import 'ui/passport.dart';
 import 'ui/coupons.dart';
 import 'ui/connect.dart';
 import 'ui/couple_journal.dart';
@@ -484,6 +487,11 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.firstMoment => FirstMomentDetail(item!.id),
           Destination.coupons => const LoveCoupons(),
           Destination.coupon => LoveCouponDetail(item!.id),
+          Destination.partnerCare ||
+          Destination.careDetails => const PartnerCare(),
+          Destination.passport => const CouplePassport(),
+          Destination.passportEntry => PassportDetail(item!.id),
+          Destination.fortune => const LoveFortuneCookie(),
         };
       }
       nav.push(MaterialPageRoute<void>(builder: (_) => screen));

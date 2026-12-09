@@ -230,6 +230,8 @@ class _InboxState extends State<Inbox> {
                   'expense' => Destination.expense,
                   'first_moment' => Destination.firstMoment,
                   'coupon' => Destination.coupon,
+                  'partner_care' => Destination.careDetails,
+                  'passport' => Destination.passportEntry,
                   _ => null,
                 };
                 if (destination != null && record != null && !record.deleted) {

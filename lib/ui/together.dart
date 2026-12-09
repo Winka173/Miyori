@@ -9,8 +9,11 @@ import 'design.dart';
 import 'doodle.dart';
 import 'expenses.dart';
 import 'firsts.dart';
+import 'fortune_cookie.dart';
 import 'forms.dart';
 import 'journal.dart';
+import 'partner_care.dart';
+import 'passport.dart';
 import 'plans.dart';
 import 'playlist.dart';
 import 'post.dart';
@@ -74,6 +77,21 @@ class TogetherDirectory extends StatelessWidget {
           ('Love Ping', Icons.send_outlined, const LovePing()),
           ('Love Doodle', Icons.draw_outlined, const DoodleEditor()),
           ('Love Coupons', Icons.local_activity_outlined, const LoveCoupons()),
+          (
+            'Love Languages and Profile',
+            Icons.volunteer_activism_outlined,
+            const PartnerCare(),
+          ),
+          (
+            'Love Fortune Cookie',
+            Icons.bakery_dining_outlined,
+            const LoveFortuneCookie(),
+          ),
+          (
+            'Couple Passport',
+            Icons.local_post_office_outlined,
+            const CouplePassport(),
+          ),
           (
             'Our Firsts',
             Icons.collections_bookmark_outlined,

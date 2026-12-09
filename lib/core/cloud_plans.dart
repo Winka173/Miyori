@@ -6,6 +6,8 @@ import 'coupons.dart';
 import 'domain.dart';
 import 'expenses.dart';
 import 'firsts.dart';
+import 'partner_care.dart';
+import 'passport.dart';
 import 'playlist.dart';
 import 'shared_notes.dart';
 import 'storage.dart';
@@ -21,6 +23,8 @@ const cloudPlanKinds = {
   'expense',
   firstMomentKind,
   couponKind,
+  partnerCareKind,
+  passportKind,
 };
 
 const _common = {'title', 'body', 'date', 'category', 'location', 'reminder'};
@@ -55,6 +59,10 @@ const _extra = {
 };
 
 Json? cloudPlanPayload(String kind, Json data) {
+  if (kind == partnerCareKind) {
+    return validPartnerCare(data, cloud: true) ? data : null;
+  }
+  if (kind == passportKind) return passportCloudPayload(data);
   if (kind == couponKind) return validCoupon(data, cloud: true) ? data : null;
   if (kind == firstMomentKind) return firstMomentCloudPayload(data);
   if (kind == 'expense') return validExpense(data) ? data : null;

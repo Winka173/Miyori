@@ -223,6 +223,11 @@ class MemoryDetail extends StatelessWidget {
             onPressed: () => openFirstFromSource(context, item),
           ),
           OutlinedButton.icon(
+            icon: const Icon(Icons.local_post_office_outlined),
+            label: const LocalizedText('Stamp in Couple Passport'),
+            onPressed: () => openPassportFromSource(context, item),
+          ),
+          OutlinedButton.icon(
             icon: const Icon(Icons.edit_note),
             label: const LocalizedText('Reflect in Journal'),
             onPressed: () => journalFromSource(context, item),

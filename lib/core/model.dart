@@ -9,6 +9,8 @@ import 'backup.dart';
 import 'cloud_plans.dart';
 import 'coupons.dart';
 import 'domain.dart';
+import 'partner_care.dart';
+import 'passport.dart';
 import 'storage.dart';
 import 'tree_growth.dart';
 
@@ -201,6 +203,25 @@ class World extends ChangeNotifier {
     final shared = id == null ? null : plans?.row(id)?.entry;
     final existing = shared ?? (id == null ? null : _items[id]);
     if (createOnly && existing != null) return existing;
+    if (kind == privateCareKind || kind == partnerCareKind) {
+      final values = {if (merge) ...?existing?.data, ...data};
+      final private = kind == privateCareKind;
+      if (existing != null && existing.owner != me ||
+          (personal ?? existing?.isPrivate ?? false) != private ||
+          !validPartnerCare(values, private: private, cloud: shared != null) ||
+          releaseAt != null) {
+        throw const FormatException(
+          'Only the profile owner can change these details.',
+        );
+      }
+    }
+    if (kind == passportKind &&
+        !validPassport({
+          if (merge) ...?existing?.data,
+          ...data,
+        }, cloud: shared != null)) {
+      throw const FormatException('Check the date and the place details.');
+    }
     if (kind == couponKind) {
       final values = {if (merge) ...?existing?.data, ...data};
       final now = shared == null ? DateTime.now() : DateTime.now().toUtc();
@@ -396,6 +417,13 @@ class World extends ChangeNotifier {
       (e) => !e.isPrivate || e.owner == newAuthor || archive.author == null,
     );
     for (final original in visible) {
+      if (!backup &&
+          original.kind == partnerCareKind &&
+          original.owner != archive.author) {
+        throw const FormatException(
+          'Only the profile owner can send these details.',
+        );
+      }
       if (!backup && !canTransfer(original)) {
         throw const FormatException('This transfer includes personal content.');
       }
@@ -533,6 +561,9 @@ class World extends ChangeNotifier {
       'homeFavorites',
       'dateJar',
       'favoriteDateIdeas',
+      'lastFortune',
+      'fortuneOpened',
+      'fortuneFavourites',
       'miles',
       'pings',
       'distanceHistory',

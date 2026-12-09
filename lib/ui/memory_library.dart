@@ -12,6 +12,7 @@ import 'couple_journal.dart' show journalFromSource;
 import 'design.dart';
 import 'firsts.dart';
 import 'forms.dart';
+import 'passport.dart';
 import 'journal.dart' show CheckinDetail;
 import 'plans.dart' show CalendarRecordAction, GoalDetail;
 import 'strings.dart';

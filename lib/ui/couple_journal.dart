@@ -9,6 +9,7 @@ import 'doodle.dart';
 import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
+import 'passport.dart';
 import 'strings.dart';
 import 'transfer.dart';
 
@@ -673,6 +674,12 @@ class JournalEntryView extends StatelessWidget {
             icon: const Icon(Icons.collections_bookmark_outlined),
             label: const LocalizedText('Keep in Our Firsts'),
             onPressed: () => openFirstFromSource(context, item),
+          ),
+        if (!trash)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.local_post_office_outlined),
+            label: const LocalizedText('Stamp in Couple Passport'),
+            onPressed: () => openPassportFromSource(context, item),
           ),
         if (!trash &&
             own &&

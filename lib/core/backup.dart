@@ -12,6 +12,8 @@ import 'coupons.dart';
 import 'domain.dart';
 import 'expenses.dart';
 import 'firsts.dart';
+import 'partner_care.dart';
+import 'passport.dart';
 import 'playlist.dart';
 import 'storage.dart';
 
@@ -29,6 +31,8 @@ const transferableKinds = {
   'expense',
   firstMomentKind,
   couponKind,
+  partnerCareKind,
+  passportKind,
   'checkin',
   'letter',
   'capsule',
@@ -42,6 +46,7 @@ const _supportedKinds = {
   ...transferableKinds,
   'space',
   'profile',
+  privateCareKind,
   'album',
   'date_idea',
   'availability',
@@ -369,6 +374,14 @@ bool _validPayload(Entry e) {
   final data = e.data;
   if (data['sealed'] == true) return true; // Previously redacted legacy rows.
   switch (e.kind) {
+    case privateCareKind:
+      return e.isPrivate &&
+          e.media.isEmpty &&
+          validPartnerCare(data, private: true);
+    case partnerCareKind:
+      return !e.isPrivate && e.media.isEmpty && validPartnerCare(data);
+    case passportKind:
+      return validPassport(data);
     case couponKind:
       return !e.deleted && e.media.isEmpty && validCoupon(data);
     case firstMomentKind:
