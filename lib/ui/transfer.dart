@@ -297,7 +297,7 @@ class _ExportPackageState extends State<_ExportPackage> {
     return [
       ...world.list(kind, includeCloud: false),
       ...world.list(kind, trash: true, includeCloud: false),
-    ].where(canTransfer).toList();
+    ].where((entry) => canSendTransfer(entry, world.me)).toList();
   }
 
   Future<void> export({required bool toFiles}) async {
@@ -316,7 +316,10 @@ class _ExportPackageState extends State<_ExportPackage> {
         final records = backup
             ? all.where((e) => !e.isPrivate || e.owner == world.me).toList()
             : all
-                  .where((e) => selected.contains(e.id) && canTransfer(e))
+                  .where(
+                    (e) =>
+                        selected.contains(e.id) && canSendTransfer(e, world.me),
+                  )
                   .toList();
         final file = await writePackage(
           vault: world.vault,
@@ -543,6 +546,7 @@ String _kindName(String value) => switch (value) {
   'coupon' => 'Love Coupons',
   'partner_care' => 'Partner profile',
   'passport' => 'Couple Passport',
+  'virtual_gift' => 'Virtual Gifts',
   'checkin' => 'Check-ins',
   'letter' => 'Letters',
   'capsule' => 'Capsules',

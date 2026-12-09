@@ -13,6 +13,7 @@ import 'partner_care.dart';
 import 'passport.dart';
 import 'storage.dart';
 import 'tree_growth.dart';
+import 'virtual_gifts.dart';
 
 typedef ImportResult = ({int applied, int unchanged, int conflicts});
 
@@ -203,6 +204,15 @@ class World extends ChangeNotifier {
     final shared = id == null ? null : plans?.row(id)?.entry;
     final existing = shared ?? (id == null ? null : _items[id]);
     if (createOnly && existing != null) return existing;
+    if (kind == virtualGiftKind) {
+      final values = {if (merge) ...?existing?.data, ...data};
+      if (existing != null && existing.owner != me ||
+          !validVirtualGift(values) ||
+          releaseAt != null ||
+          existing?.isPrivate == false && !deleted) {
+        throw const FormatException('Only the sender can change this gift.');
+      }
+    }
     if (kind == privateCareKind || kind == partnerCareKind) {
       final values = {if (merge) ...?existing?.data, ...data};
       final private = kind == privateCareKind;
@@ -418,10 +428,11 @@ class World extends ChangeNotifier {
     );
     for (final original in visible) {
       if (!backup &&
-          original.kind == partnerCareKind &&
+          (original.kind == partnerCareKind ||
+              original.kind == virtualGiftKind) &&
           original.owner != archive.author) {
         throw const FormatException(
-          'Only the profile owner can send these details.',
+          'Only the original author can send this item.',
         );
       }
       if (!backup && !canTransfer(original)) {

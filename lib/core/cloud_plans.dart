@@ -11,6 +11,7 @@ import 'passport.dart';
 import 'playlist.dart';
 import 'shared_notes.dart';
 import 'storage.dart';
+import 'virtual_gifts.dart';
 import 'wishlist.dart';
 
 const cloudPlanKinds = {
@@ -25,6 +26,7 @@ const cloudPlanKinds = {
   couponKind,
   partnerCareKind,
   passportKind,
+  virtualGiftKind,
 };
 
 const _common = {'title', 'body', 'date', 'category', 'location', 'reminder'};
@@ -59,6 +61,7 @@ const _extra = {
 };
 
 Json? cloudPlanPayload(String kind, Json data) {
+  if (kind == virtualGiftKind) return validVirtualGift(data) ? data : null;
   if (kind == partnerCareKind) {
     return validPartnerCare(data, cloud: true) ? data : null;
   }

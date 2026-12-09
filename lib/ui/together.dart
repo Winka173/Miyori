@@ -19,6 +19,7 @@ import 'playlist.dart';
 import 'post.dart';
 import 'shared_notes.dart';
 import 'strings.dart';
+import 'virtual_gifts.dart';
 import 'wishlist.dart';
 
 class TogetherDirectory extends StatelessWidget {
@@ -77,6 +78,7 @@ class TogetherDirectory extends StatelessWidget {
           ('Love Ping', Icons.send_outlined, const LovePing()),
           ('Love Doodle', Icons.draw_outlined, const DoodleEditor()),
           ('Love Coupons', Icons.local_activity_outlined, const LoveCoupons()),
+          ('Virtual Gifts', Icons.redeem_outlined, const VirtualGifts()),
           (
             'Love Languages and Profile',
             Icons.volunteer_activism_outlined,

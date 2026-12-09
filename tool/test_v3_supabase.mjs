@@ -631,6 +631,16 @@ try {
     const publishedCare=(await rpc(linked,'pull_plans',{room,after_cursor:0})).records.find(row=>row.id===careArgs.entity);
     assert.deepEqual(publishedCare.payload,updated);
     console.log('Partner profile rejected private fields and partner edits, and synchronized a reduced shared selection.');
+    const gift = {title:'Virtual gift',artwork:'Pressed flower card',body:'Cảm ơn em'};
+    const giftArgs = {room,entity:randomUUID(),kind:'virtual_gift',removed:false,values_json:gift};
+    await assert.rejects(rpc(first,'push_plan',{...giftArgs,op:randomUUID(),base:0,
+      values_json:{...gift,artwork:'Unknown template'}}),{code:'22023'});
+    assert.equal((await rpc(first,'push_plan',{...giftArgs,op:randomUUID(),base:0})).status,'applied');
+    const receivedGift=(await rpc(linked,'pull_plans',{room,after_cursor:0})).records.find(row=>row.id===giftArgs.entity);
+    assert.deepEqual(receivedGift.payload,gift);
+    await assert.rejects(rpc(linked,'push_plan',{...giftArgs,op:randomUUID(),base:1,removed:true}),{code:'42501'});
+    assert.equal((await rpc(first,'push_plan',{...giftArgs,op:randomUUID(),base:1,removed:true})).status,'applied');
+    console.log('Virtual gift was delivered to the paired account. The recipient could not remove it.');
     console.log('Firsts and shared records passed authenticated edits. Coupon passed issuer/recipient permissions, outsider denial and simultaneous redemption.');
   }
   if (input.MIYORI_TEST_SHARED_QUESTIONS === '1') {

@@ -49,6 +49,8 @@ enum Destination {
   passport,
   passportEntry,
   fortune,
+  gifts,
+  gift,
 }
 
 const _targetKinds = {
@@ -69,6 +71,7 @@ const _targetKinds = {
   Destination.coupon: 'coupon',
   Destination.careDetails: 'partner_care',
   Destination.passportEntry: 'passport',
+  Destination.gift: 'virtual_gift',
 };
 const _boothKinds = {'booth', 'booth_local'};
 

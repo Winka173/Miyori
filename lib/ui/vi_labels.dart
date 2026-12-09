@@ -1112,6 +1112,44 @@ const miyoriViLabels = <String, String>{
   'Days until your selected coupon expires':
       'Số ngày còn lại của phiếu đã chọn',
   'Open Love Coupons': 'Mở Phiếu yêu thương',
+  'Virtual Gifts': 'Quà yêu thương',
+  'Share image': 'Chia sẻ ảnh thiệp',
+  'Bouquet': 'Bó hoa nhỏ',
+  'Stitched heart': 'Trái tim thêu',
+  'Little teddy': 'Gấu bông',
+  'Pressed flower card': 'Thiệp hoa ép',
+  'Choose a gift': 'Chọn quà',
+  'Write a gift card': 'Viết thiệp tặng',
+  'Edit gift card': 'Sửa thiệp',
+  'Gift illustration': 'Hình minh họa',
+  'Optional gift message': 'Lời nhắn kèm quà',
+  'Gift messages can be up to 280 characters.':
+      'Lời nhắn dài tối đa 280 ký tự.',
+  'Import a gift file': 'Nhập tệp quà',
+  'My gift cards': 'Thiệp mình đã làm',
+  'Gift cards you make appear here.': 'Thiệp mình làm sẽ hiện ở đây.',
+  'Received gifts': 'Quà đã nhận',
+  'Open a gift from your partner to keep it here.':
+      'Mở quà người ấy gửi để lưu vào đây.',
+  'A gift from your partner': 'Quà từ người ấy',
+  'Ready to send': 'Sẵn sàng gửi',
+  'Remove gift card': 'Xóa thiệp',
+  'Remove gift card?': 'Xóa thiệp này?',
+  'Copies already exported may still be with your partner.':
+      'Người ấy có thể vẫn giữ bản đã xuất.',
+  'Wrap this gift?': 'Gói món quà này?',
+  'Wrap gift': 'Gói quà',
+  'Choose how to send the wrapped card. You can share a copy or send it through your cloud space.':
+      'Sau khi gói, có thể gửi bản sao hoặc gửi thiệp qua không gian chung.',
+  'Send gift to partner': 'Gửi quà cho người ấy',
+  'Send gift to partner?': 'Gửi quà cho người ấy?',
+  'The card and its message will appear in your partner’s gift collection.':
+      'Thiệp và lời nhắn sẽ hiện trong mục Quà đã nhận của người ấy.',
+  'Could not export the gift.': 'Chưa xuất được ảnh thiệp.',
+  'Only the sender can change this gift.':
+      'Chỉ người gửi mới có thể xóa thiệp đã gói.',
+  'Only the original author can send this item.':
+      'Chỉ người tạo mới có thể gửi mục này.',
   'This coupon cannot change to the requested status.': 'Không thể đổi trạng thái phiếu. Hãy mở lại phiếu để xem trạng thái mới nhất.',
   'Open the original coupon before importing its response.':
       'Hãy mở phiếu gốc trước khi nhập phản hồi.',

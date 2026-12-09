@@ -16,6 +16,7 @@ import 'partner_care.dart';
 import 'passport.dart';
 import 'playlist.dart';
 import 'storage.dart';
+import 'virtual_gifts.dart';
 
 enum PackagePurpose { backup, transfer }
 
@@ -33,6 +34,7 @@ const transferableKinds = {
   couponKind,
   partnerCareKind,
   passportKind,
+  virtualGiftKind,
   'checkin',
   'letter',
   'capsule',
@@ -72,7 +74,13 @@ bool canTransfer(Entry entry) =>
     !entry.isPrivate &&
     (entry.kind != couponKind ||
         !entry.deleted && entry.data['status'] != 'draft') &&
+    (entry.kind != virtualGiftKind || !entry.deleted) &&
     entry.data['sealed'] != true;
+
+bool canSendTransfer(Entry entry, String author) =>
+    canTransfer(entry) &&
+    ((entry.kind != partnerCareKind && entry.kind != virtualGiftKind) ||
+        entry.owner == author);
 
 class PackageData {
   const PackageData({
@@ -111,7 +119,7 @@ Future<File> writePackage({
   final isTransfer = purpose == PackagePurpose.transfer;
   if (entries.isEmpty ||
       (isTransfer &&
-          (entries.any((e) => !canTransfer(e)) ||
+          (entries.any((e) => !canSendTransfer(e, author)) ||
               conflicts.isNotEmpty ||
               preferences.isNotEmpty))) {
     throw const FormatException('Select eligible entries to export.');
@@ -374,6 +382,8 @@ bool _validPayload(Entry e) {
   final data = e.data;
   if (data['sealed'] == true) return true; // Previously redacted legacy rows.
   switch (e.kind) {
+    case virtualGiftKind:
+      return validVirtualGift(data);
     case privateCareKind:
       return e.isPrivate &&
           e.media.isEmpty &&

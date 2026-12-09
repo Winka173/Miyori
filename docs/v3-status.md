@@ -71,7 +71,8 @@ erDiagram
 | Love Languages and Partner Profile | The owner chooses each detail for publication and can revoke the shared record. The plan ledger checks active pairing and ownership. Allergy and boundary details can travel through an explicit encrypted file exchange. | Two-device profile acceptance. |
 | Couple Passport and Fortune Cookie | Text-only standalone visits use the shared ledger. Linked visits and photos use local storage and eligible encrypted transfer. Daily messages and favorites use local encrypted preferences. | Cloud photo and source linking for visits, wider device acceptance. |
 | Date Planner, Date Jar and Voice of Love | Date ideas and the Date Jar use local persistent records and open Calendar or Bucket List. | Complete V2 scope and shared record synchronization. |
-| Gifts, Wrapped, Challenges, Wallpapers, Books and Guided Journeys | Tracked in the [V2 matrix](v2-status.md). | Complete local implementation where absent, atomic transitions where applicable, shared records and verified recaps. |
+| Virtual Gifts | Sent cards use the revision ledger. An authenticated paired sender can publish a card and remove their own shared copy. The recipient can read it. The cloud stores the artwork reference and authored message. | Two-device Android acceptance. |
+| Wrapped, Challenges, Wallpapers, Books and Guided Journeys | Tracked in the [V2 matrix](v2-status.md). | Complete local implementation where absent, atomic transitions where applicable, shared records and verified recaps. |
 | Notifications and jobs | Durable inbox and read state for pairing, plan changes, shared questions and Love Ping. Server preferences, quiet hours, Android FCM registration and open handling, retry leases, FCM HTTP v1 Edge Function, and Cron definitions. | Provider and device delivery, token rotation, further event types, scheduled private content and native iOS configuration. |
 | Storage and quotas | Shared JPEG gallery for paired accounts. Explicit picker/preview consent, on-device rescaling and metadata removal, durable upload queue, authenticated downloads, deduplication, quota reservation and cleanup through the Storage API. Verified on the local Storage service and Edge handler. | Audio/video upload and byte-resumable transfers, linking media to collaborative records, enforcing verified paid-tier limits, full Storage backup/restore and staging tests. |
 | Widgets and native surfaces | Existing Android widgets remain. | Cloud snapshot privacy, authentication and separation acceptance, catalog expansion and iOS work. |
@@ -82,7 +83,7 @@ erDiagram
 
 ## Isolated development and staging
 
-1. Run the Supabase CLI and Docker against a scratch local stack using `supabase/config.toml`. Keep local, staging and production data separate. Apply the 21 numbered migrations in order. Validate existing migration history before applying to a linked project. The cloud namespace is `miyori_cloud` and its data is independent of the existing SQLite archive workflow.
+1. Run the Supabase CLI and Docker against a scratch local stack using `supabase/config.toml`. Keep local, staging and production data separate. Apply the 22 numbered migrations in order. Validate existing migration history before applying to a linked project. The cloud namespace is `miyori_cloud` and its data is independent of the existing SQLite archive workflow.
 2. Copy `miyori.v3.example.json` to `miyori.v3.local.json`. Set the Supabase URL and public publishable key and pass `--dart-define-from-file=miyori.v3.local.json` to Flutter. For Android local testing use `adb reverse tcp:54321 tcp:54321` and a **debug** build pointing to `http://127.0.0.1:54321`. Keep private keys and service credentials in the provider or Edge secret store.
 3. In Supabase Auth, configure the confirmation and magic-link subjects and copy the numeric email template. Use a 6-digit token with the local expiry or staging policy. Configure the approved SMTP credentials in Supabase. Enable Google and Apple providers with their corresponding OAuth credentials and registered Supabase callback. Add the exact Miyori callback to the redirect allowlist. Enable TOTP enrollment and verification, then test an already signed-in first-factor session after enrollment.
 4. For verified Android App Links use the same real host for `MIYORI_APP_LINK_HOST` and Gradle property `miyoriAppLinkHost`. Publish Digital Asset Links for `app.miyori.miyori` and the correct signing certificate, plus fallbacks for `/auth/callback` and `/invite/v3/`. Keep the in-app action explicit when a link opens. Leave custom-scheme callbacks for development where appropriate.
@@ -174,15 +175,17 @@ Before enabling sensitive cloud records, bind device public keys to a user-verif
 - Android API 36 created a checklist, completed an item, reordered it and published the note. The authenticated partner API returned the same task order and completion. Android also recovered a wishlist draft and saved it as a private gift with a user-initiated link action. The local backend suite checked a partner edit to a shared wishlist item and denied both record types to an outside account.
 - Android API 36 saved an encrypted cloud export through the system Documents picker. Libarchive opened its manifest with the passphrase. Dart tests verify paged data, included photo bytes, rejection of a wrong passphrase and cleanup after revocation.
 - The authenticated Supabase fixture verified editing and revoking a shared profile, blocked partner edits and rejected allergy and boundary fields. It applied a partner edit to an eligible Passport visit. The SQL fixtures checked invalid dates and disallowed source and location fields.
+- Virtual Gifts passed authenticated publication, recipient retrieval, sender-only removal and artwork validation. SQL checks covered missing fields, message limits, duplicate operations and no resurrection after removal. The offline transfer test verifies authorship, encrypted import and duplicate detection.
 - Android Studio Device Manager started the API 36 QA device. The signed APK saved a private care profile, selected one detail for sharing, withheld an unselected allergy, stamped and reopened a Passport visit, and opened the original Matching Pose Memory from a linked visit. A favorite message survived a cold launch and Android Sharesheet received the selected message.
-- `flutter analyze --no-pub` reported no issues and all 67 Flutter tests passed.
+- Android API 36 created and wrapped a teddy card, showed its exported image in the Android Sharesheet, saved an encrypted gift package through Android Documents and reopened the wrapped card after a cold launch.
+- `flutter analyze --no-pub` reported no issues and all 68 Flutter tests passed.
 - The latest APK and App Bundle contain ARMv7, ARM64 and x86-64 binaries. Both use guest defaults. The APK passed `apksigner verify` with the local QA signing key. The App Bundle is unsigned. Store release requires production configuration, distribution signing and staging acceptance.
 - The signed APK opened the Together destination from a cold Android intent and displayed Love Wishlist and Shared Notes on Android API 36.
 
 | Build artifact | SHA-256 |
 | --- | --- |
-| `build/app/outputs/flutter-apk/miyori-v3-android-qa.apk` | `B686A35E1941B8CC0C2C515CB7384A56ECD71E4F2B14008418170A52CCD9426C` |
-| `build/app/outputs/bundle/release/app-release.aab` | `01B80BB295620A517FFBF26A494D9CE5D5E979593A7E74DE209450F9139670D7` |
+| `build/app/outputs/flutter-apk/miyori-v3-android-qa.apk` | `2803A4D5365D73794A01BD6A21A4859D790FF7AC788FFEDDBD314ABAACDA007E` |
+| `build/app/outputs/bundle/release/app-release.aab` | `136C32DA1F7850D1D1B1A6DA05504E8058827300D7A8127FB1B4BBB2C725C0DB` |
 
 ## Release readiness
 

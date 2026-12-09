@@ -73,6 +73,7 @@ await sql.exec(await readFile(new URL('../supabase/migrations/202612080018_miyor
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080019_miyori_v3_firsts.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080020_miyori_v3_coupons.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612090021_miyori_v3_care_passport.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612090022_miyori_v3_virtual_gifts.sql', import.meta.url), 'utf8'));
 
 async function identity(user) {
   await sql.exec('reset role');
@@ -304,6 +305,20 @@ try {
   await identity(b);
   assert.equal((await visitWrite(177,1,{...visit,stamp:'Sunrise stamp'})).status,'applied');
   await identity(a);
+  const giftCard = {title:'Virtual gift',artwork:'Little teddy',body:'Nhớ em'};
+  const giftWrite = (op,base,values,removed=false) =>
+    rpc('push_plan',[next.id,key(178),key(op),base,'virtual_gift',values,removed]);
+  await assert.rejects(giftWrite(179,0,{artwork:giftCard.artwork,body:giftCard.body}),{code:'22023'});
+  await assert.rejects(giftWrite(179,0,{...giftCard,body:'a'.repeat(281)}),{code:'22023'});
+  assert.equal((await giftWrite(179,0,giftCard)).status,'applied');
+  assert.equal((await giftWrite(179,0,giftCard)).status,'duplicate');
+  await assert.rejects(giftWrite(180,1,{...giftCard,body:'Edited'}),{code:'42501'});
+  await identity(b);
+  assert.deepEqual((await rpc('pull_plans',[next.id,0,100])).records.find(row=>row.id===key(178)).payload,giftCard);
+  await assert.rejects(giftWrite(180,1,giftCard,true),{code:'42501'});
+  await identity(a);
+  assert.equal((await giftWrite(181,1,giftCard,true)).status,'applied');
+  assert.equal((await giftWrite(182,2,giftCard)).status,'conflict');
   await rpc('question_timezone', [next.id,'Asia/Ho_Chi_Minh']);
   const today = await rpc('question_list', [next.id]);
   assert.equal(today.timezone, 'Asia/Ho_Chi_Minh');

@@ -11,6 +11,7 @@ import 'package:miyori/core/destination.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
+import 'package:miyori/core/virtual_gifts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const password = 'orchid lantern summer 534';
@@ -82,6 +83,41 @@ void main() {
       expect((await _import(recipient, root, offer)).unchanged, 1);
     },
   );
+
+  test('a wrapped gift imports once and remains owned by its sender', () async {
+    final root = await Directory.systemTemp.createTemp('miyori-gift-');
+    addTearDown(() => root.delete(recursive: true));
+    final sender = await _world(root, 'sender');
+    final recipient = await _world(root, 'recipient');
+    await sender.localSpace('An', 'Minh', DateTime(2024));
+    await recipient.localSpace('Minh', 'An', DateTime(2024));
+    final gift = {
+      'title': virtualGiftTitle,
+      'body': 'Nhớ em',
+      'artwork': GiftArtwork.heart.label,
+    };
+    final draft = await sender.save(virtualGiftKind, gift, personal: true);
+    expect(canSendTransfer(draft, sender.me), isFalse);
+    final wrapped = await sender.save(
+      virtualGiftKind,
+      gift,
+      id: draft.id,
+      personal: false,
+      expectedOperation: draft.operation,
+    );
+    final archive = await _package(root, sender, [wrapped]);
+    expect(recipient.list(virtualGiftKind), isEmpty);
+    expect((await _import(recipient, root, archive)).applied, 1);
+    final received = recipient.entry(wrapped.id)!;
+    expect(received.body, 'Nhớ em');
+    expect(received.owner, sender.me);
+    expect(canSendTransfer(received, recipient.me), isFalse);
+    await expectLater(
+      recipient.save(virtualGiftKind, gift, id: received.id, deleted: true),
+      throwsFormatException,
+    );
+    expect((await _import(recipient, root, archive)).unchanged, 1);
+  });
 
   test('eligible Journal entries and ordered playlists transfer without duplicates', () async {
     final root = await Directory.systemTemp.createTemp(

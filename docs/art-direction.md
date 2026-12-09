@@ -9,6 +9,7 @@ The built-in ImageGen tool generated these illustrations. The app bundles optimi
 | Photobooth | `assets/illustrations/booth.webp` |
 | Home | `assets/illustrations/cameo.webp` |
 | V2 Home and onboarding | `assets/illustrations/sweetheart.webp` |
+| Virtual Gifts | `assets/illustrations/gift-bouquet.webp`, `gift-heart.webp`, `gift-teddy.webp`, `gift-postcard.webp` |
 
 Sweetheart Pop uses the new ImageGen painting for Home and onboarding. Peach-pink bunny Momo and cream bear Miri hold a folded note on a scrapbook among cherry blossoms and orange poppies. The left side uses a dark raspberry field for overlay text. `sweetheart.webp` is the optimized 1536 × 1024 source bundled in the app.
 
@@ -19,6 +20,19 @@ UI/UX Pro Max and Frontend Design informed the December 8 revision. The Home ill
 Appearance offers Rose Letter, Violet Dusk and Peach Bloom in light and dark mode. Rose Letter pairs raspberry `#9C2754` with pale petal `#FBE6ED`. Violet Dusk pairs `#604399` with `#ECE2FF`. Peach Bloom pairs `#9A402E` with `#FFDDCC`. Fraunces carries titles and the counter. Plus Jakarta Sans handles controls, dates and longer text. The three palettes each have a keyboard-accessible selection with an explicit name, check indicator and an accessibility selection state. Automated coverage checks the background and foreground pairs for the app surface, primary action, primary card and tertiary card in both modes.
 
 ## Exact generation prompts
+
+### Virtual Gifts
+
+The built-in ImageGen tool used the following prompt with one subject per card. All four originals were encoded as WebP without changing the composition.
+
+> Use case illustration-story. A square premium in-app collectible virtual gift illustration for Miyori. [Subject] Soft directional light and tactile painted gouache, macro fine paper-and-felt texture, kawaii contemporary stationery style. Distinct full centered object with room around all sides, square crop, simple paper backdrop, vivid candy colors as accents. No text, no arbitrary background objects, no logo, no border and no text or letters on the gift.
+
+| Asset | Subject |
+| --- | --- |
+| `gift-bouquet.webp` | One bunch of pink tulips and peach ranunculus with bright lavender asters and a vermilion ribbon, warm sunny peach paper background. |
+| `gift-heart.webp` | One tactile raspberry-red felt heart with pale hand stitching and a delicate folded lavender ribbon, pale strawberry milk pink paper background. |
+| `gift-teddy.webp` | One seated miniature honey-beige teddy bear with a mint satin bow and little apricot felt paws, violet paper background. The bear has a sweet tiny smile. |
+| `gift-postcard.webp` | One sealed vanilla envelope with a tiny apricot pressed flower and violet wax seal, wide card laid at a slight angle, cool periwinkle paper background. |
 
 ### Garden
 

@@ -15,16 +15,18 @@ Cập nhật ngày **09/12/2026**. Android đã có bản cài đặt cho **QA n
 | Galaxy, Relationship Tree và avatar | Có trải nghiệm cục bộ và liên kết đến các bản ghi liên quan. | Đồng bộ avatar, khử trùng lặp nguồn và đối chiếu tiến độ giữa hai thiết bị. |
 | Hồ sơ người ấy và cách thể hiện tình cảm | Hồ sơ lưu riêng tư theo mặc định và có câu hỏi gợi mở. Mỗi người chọn từng mục để chia sẻ và có thể thu hồi hồ sơ đã đồng bộ. Dị ứng và ranh giới cá nhân chỉ có thể chia sẻ bằng tệp mã hóa. | Nghiệm thu trên hai thiết bị thật. |
 | Hộ chiếu hai ta và Bánh lời nhắn | Hộ chiếu lưu chuyến đi, ảnh và dấu, mở lại Kỷ niệm hoặc Nhật ký gốc và đồng bộ chuyến đi chỉ có văn bản. Bánh lời nhắn có nội dung song ngữ, mục yêu thích lưu cục bộ và chia sẻ qua Android. | Đồng bộ ảnh và nguồn Hộ chiếu, nghiệm thu trên thiết bị thật. |
-| Các tính năng V2 còn mở | Date Planner và Date Jar đã có danh mục, mục yêu thích, bộ lọc và đường dẫn sang Lịch hoặc Bucket List. | Voice of Love, Love Wrapped, Challenges, Guided Journeys, Virtual Gifts, Wallpapers và Relationship Books. |
+| Quà yêu thương | Bốn mẫu thiệp ImageGen, lời nhắn tùy chọn, bản nháp riêng tư và xuất ảnh. Có thể gửi thiệp qua tệp mã hóa hoặc không gian chung. Thiệp đã gói giữ nguyên lời nhắn. Người gửi có thể thu hồi bản đồng bộ. | Nghiệm thu gửi và nhận trên hai thiết bị thật. |
+| Các tính năng V2 còn mở | Date Planner và Date Jar đã có danh mục, mục yêu thích, bộ lọc và đường dẫn sang Lịch hoặc Bucket List. | Voice of Love, Love Wrapped, Challenges, Guided Journeys, Wallpapers và Relationship Books. |
 | Giao diện và Widget Studio | Sweetheart Pop, tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 15 loại widget Android. Đã ghim và mở Phiếu yêu thương từ launcher. | Mục tiêu 50 mẫu widget, lưu cấu hình riêng, TalkBack và rà soát toàn bộ giao diện trên thiết bị thật. |
 | Sao lưu, xuất dữ liệu và xóa tài khoản | Sao lưu cục bộ bằng tệp mã hóa, xuất dữ liệu cloud dưới dạng ZIP mã hóa và xóa tài khoản trong Android hoặc qua trang web tiếng Việt, tiếng Anh. Đã kiểm tra thu hồi phiên, xóa ảnh và tra cứu biên nhận trên môi trường cục bộ. | Kiểm thử Google Drive qua trình chọn tệp, diễn tập khôi phục dữ liệu và ảnh trên staging, công bố URL xóa tài khoản. |
 | Thanh toán | Có mã tích hợp mua và khôi phục Plus Lifetime qua cửa hàng. | Cấu hình sản phẩm Monthly, xác minh giao dịch phía server, gia hạn và hoàn tiền, quyền lợi đối tác, kiểm thử Play sandbox. |
 
 ## Kết quả kiểm thử và build
 
-- `flutter analyze --no-pub` không báo lỗi. **67 bài kiểm thử Flutter** đã qua.
-- Đã kiểm tra **21 migration Supabase** bằng bộ kiểm thử SQL. Hai tài khoản trên stack Supabase cục bộ đã kiểm tra quyền sửa và thu hồi hồ sơ chia sẻ, chặn đồng bộ mục nhạy cảm và sửa Hộ chiếu dùng chung.
+- `flutter analyze --no-pub` không báo lỗi. **68 bài kiểm thử Flutter** đã qua.
+- Đã kiểm tra **22 migration Supabase** bằng bộ kiểm thử SQL. Hai tài khoản trên stack Supabase cục bộ đã kiểm tra quyền sửa và thu hồi hồ sơ chia sẻ, chặn đồng bộ mục nhạy cảm, sửa Hộ chiếu dùng chung và nhận thiệp.
 - Máy ảo Android API 36 mở từ Device Manager của Android Studio đã chạy APK QA. Đã lưu hồ sơ và chỉ chia sẻ mục được chọn, đóng dấu Hộ chiếu và mở Kỷ niệm Photobooth gốc từ chuyến đi liên kết, giữ lời nhắn yêu thích sau khi khởi động lại và mở bảng chia sẻ Android.
+- Trên máy ảo, đã tạo và gói một tấm thiệp gấu bông, xem ảnh trong bảng chia sẻ Android, lưu tệp mã hóa qua trình chọn tệp và mở lại lời nhắn sau khi khởi động lại ứng dụng.
 - APK QA đã xác minh chữ ký QA. AAB vẫn chưa ký phân phối. Cả hai có mã ARMv7, ARM64 và x86-64. Tệp build và mã SHA-256 được ghi trong [kết quả V3](v3-status.md#reproducible-checks).
 
 ## Điều kiện phát hành

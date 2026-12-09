@@ -31,6 +31,7 @@ import 'ui/firsts.dart';
 import 'ui/fortune_cookie.dart';
 import 'ui/partner_care.dart';
 import 'ui/passport.dart';
+import 'ui/virtual_gifts.dart';
 import 'ui/coupons.dart';
 import 'ui/connect.dart';
 import 'ui/couple_journal.dart';
@@ -491,6 +492,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.careDetails => const PartnerCare(),
           Destination.passport => const CouplePassport(),
           Destination.passportEntry => PassportDetail(item!.id),
+          Destination.gifts => const VirtualGifts(),
+          Destination.gift => VirtualGiftDetail(item!.id),
           Destination.fortune => const LoveFortuneCookie(),
         };
       }
