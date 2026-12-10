@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/domain.dart';
+import '../core/letters_capsules.dart' show timeZoneLabel;
 import '../core/model.dart';
 import 'design.dart';
 import 'strings.dart';
@@ -19,6 +20,15 @@ String displayLocalMoment(BuildContext context, DateTime instant) {
   final local = instant.toLocal();
   final date = MaterialLocalizations.of(context).formatShortDate(local);
   return '$date · ${TimeOfDay.fromDateTime(local).format(context)}';
+}
+
+/// Explains that letters and capsules open by this phone's clock, and names
+/// the time zone the chosen opening time is read in.
+String scheduleClockNote(BuildContext context) {
+  final zone = timeZoneLabel(DateTime.now());
+  return MiyoriStrings.of(context).vi
+      ? 'Thời điểm mở dựa theo đồng hồ của điện thoại này ($zone). Đây là một lời hẹn, không phải ổ khóa chống can thiệp.'
+      : 'Opening time follows this phone’s clock ($zone). It’s a promise, not a tamper-proof lock.';
 }
 
 Future<DateTime?> selectDate(
@@ -568,9 +578,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
                     leading: const Icon(Icons.lock_clock_outlined),
                     title: Text(
                       release == null
-                          ? 'Choose an opening date'
+                          ? context.miyoriLabel('Choose an opening date')
                           : '${context.miyoriLabel('Opens')} ${displayLocalMoment(context, release!)}',
                     ),
+                    subtitle: Text(scheduleClockNote(context)),
                     onTap: busy
                         ? null
                         : () async {

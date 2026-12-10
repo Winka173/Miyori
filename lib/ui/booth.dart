@@ -3,7 +3,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/composition.dart';
 import '../core/domain.dart';
@@ -451,6 +454,12 @@ class _BoothSessionState extends State<BoothSession> {
                       ? null
                       : world.vault.file(reference),
                   mirror: item.title == 'Mirror Pose',
+                  // The first partner's frames sit left of the second's.
+                  partnerSide: local
+                      ? null
+                      : isSecond
+                      ? PartnerSide.left
+                      : PartnerSide.right,
                 ),
               );
         if (photo == null) return;
@@ -503,7 +512,10 @@ class _BoothSessionState extends State<BoothSession> {
                 children: [
                   SizedBox.square(
                     dimension: 62,
-                    child: MediaTile(item, frames[i]),
+                    child: Develop(
+                      key: ValueKey(frames[i]),
+                      child: MediaTile(item, frames[i]),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text('Frame ${i + 1}')),
@@ -583,11 +595,13 @@ class _BoothSessionState extends State<BoothSession> {
             item.data['result'] is String) ...[
           AspectRatio(
             aspectRatio: .8,
-            child: MediaTile(
-              item,
-              item.data['result'] as String,
-              fit: BoxFit.contain,
-              full: true,
+            child: Develop(
+              child: MediaTile(
+                item,
+                item.data['result'] as String,
+                fit: BoxFit.contain,
+                full: true,
+              ),
             ),
           ),
           FilledButton.icon(
@@ -624,6 +638,17 @@ class _BoothSessionState extends State<BoothSession> {
               await world.getMedia(item, name);
               if (context.mounted) {
                 await shareFile(context, world.vault.file(name).path);
+              }
+            }),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.download_outlined),
+            label: const LocalizedText('Save to gallery'),
+            onPressed: () => protect(context, () async {
+              final name = item.data['result'] as String;
+              await world.getMedia(item, name);
+              if (context.mounted) {
+                await savePrintToGallery(context, world.vault.file(name).path);
               }
             }),
           ),
@@ -666,6 +691,111 @@ class _BoothSessionState extends State<BoothSession> {
   }
 }
 
+const _boothChannel = MethodChannel('miyori/booth');
+
+/// Countdown choices in seconds; 0 turns the timer off. 3 is the default.
+const boothTimers = [3, 5, 10, 0];
+
+String boothTimerLabel(int seconds) => switch (seconds) {
+  0 => 'Timer off',
+  5 => '5-second timer',
+  10 => '10-second timer',
+  _ => '3-second timer',
+};
+
+/// Why the viewfinder has no live preview.
+enum CameraIssue { denied, blocked, restricted, unavailable, failed }
+
+/// Classifies a camera start-up failure. [rationale] is Android's
+/// "should show permission rationale" answer after a denial: `false` means
+/// the system will not ask again, so only Settings can grant access.
+CameraIssue cameraIssueFor(Object error, {bool? rationale}) {
+  if (error is CameraException) {
+    switch (error.code) {
+      case 'CameraAccessDenied':
+        return rationale == false ? CameraIssue.blocked : CameraIssue.denied;
+      case 'CameraAccessDeniedWithoutPrompt':
+        return CameraIssue.blocked;
+      case 'CameraAccessRestricted':
+        return CameraIssue.restricted;
+      case 'cameraNotFound' || 'CameraNotFound' || 'noCamerasAvailable':
+        return CameraIssue.unavailable;
+    }
+  }
+  if (error is MissingPluginException) return CameraIssue.unavailable;
+  return CameraIssue.failed;
+}
+
+String cameraIssueMessage(CameraIssue issue) => switch (issue) {
+  CameraIssue.denied => 'Miyori needs the camera to take your booth photos. Allow camera access to continue, or use a photo instead.',
+  CameraIssue.blocked => 'Camera access is turned off for Miyori. Turn it on in Settings, or use a photo instead.',
+  CameraIssue.restricted =>
+    'Camera access is restricted on this device. You can use a photo instead.',
+  CameraIssue.unavailable =>
+    'No camera is available on this device. You can use a photo instead.',
+  CameraIssue.failed =>
+    'The camera could not start. Try again, or use a photo instead.',
+};
+
+/// Opens this app's system settings page (Android app details, iOS
+/// Settings). Returns false when the platform cannot open it.
+Future<bool> openAppSettings() async {
+  try {
+    return await _boothChannel.invokeMethod<bool>('openSettings') == true;
+  } on MissingPluginException {
+    try {
+      return await launchUrl(Uri.parse('app-settings:'));
+    } catch (_) {
+      return false;
+    }
+  } on PlatformException {
+    return false;
+  }
+}
+
+Future<bool?> _cameraRationale() async {
+  try {
+    return await _boothChannel.invokeMethod<bool>('cameraRationale');
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Saves a finished print to the photo gallery (Android: Pictures/Miyori).
+/// Where that is unavailable (iOS, Android 9 and older) it opens the share
+/// sheet, which offers "Save image" instead.
+Future<void> savePrintToGallery(BuildContext context, String path) async {
+  bool saved;
+  try {
+    saved =
+        await _boothChannel.invokeMethod<bool>('saveToGallery', {
+          'path': path,
+        }) ==
+        true;
+  } on MissingPluginException {
+    saved = false;
+  }
+  if (!context.mounted) return;
+  if (saved) {
+    note(context, 'Saved to your gallery in Pictures/Miyori.');
+  } else {
+    await shareFile(context, path);
+  }
+}
+
+/// Where the partner's half of the print sits, for the framing hint.
+enum PartnerSide { left, right }
+
+/// Overlay variations for the pose guide.
+enum GuidePose { portrait, heart, hands }
+
+GuidePose guidePoseFor(String instruction) {
+  final text = instruction.toLowerCase();
+  if (text.contains('heart')) return GuidePose.heart;
+  if (text.contains('hand') || text.contains('pinky')) return GuidePose.hands;
+  return GuidePose.portrait;
+}
+
 class CameraFrame extends StatefulWidget {
   const CameraFrame({
     super.key,
@@ -673,11 +803,15 @@ class CameraFrame extends StatefulWidget {
     this.reference,
     this.mirror = false,
     this.returnTemporary = false,
+    this.partnerSide,
   });
   final String instruction;
   final File? reference;
   final bool mirror;
   final bool returnTemporary;
+
+  /// Where the partner appears in the print; null when both shoot together.
+  final PartnerSide? partnerSide;
   @override
   State<CameraFrame> createState() => _CameraFrameState();
 }
@@ -687,7 +821,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   List<CameraDescription> cameras = [];
   int current = 0, timer = 3, remaining = 0;
   bool ghost = true, grid = true, flash = false, busy = false;
+  bool mirrorPreview = false;
   String? error;
+  CameraIssue? issue;
   int initialization = 0;
   Future<void>? suspendedCamera;
 
@@ -716,7 +852,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       camera = null;
       suspendedCamera = previous.dispose();
       if (mounted) setState(() {});
-    } else if (state == AppLifecycleState.resumed && suspendedCamera != null) {
+    } else if (state == AppLifecycleState.resumed &&
+        (suspendedCamera != null || issue == CameraIssue.blocked)) {
+      // Back from Settings: try again in case access was granted there.
       unawaited(initialize());
     }
   }
@@ -740,9 +878,10 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
         current = (current + 1) % cameras.length;
       }
       if (cameras.isEmpty) {
-        throw const FormatException(
-          'No camera found. Choose an existing photo in the session.',
-        );
+        if (mounted && attempt == initialization) {
+          setState(() => issue = CameraIssue.unavailable);
+        }
+        return;
       }
       if (!mounted || attempt != initialization) return;
       final candidate = CameraController(
@@ -752,6 +891,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       );
       setState(() {
         error = null;
+        issue = null;
         flash = false;
       });
       try {
@@ -765,15 +905,93 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
         await candidate.dispose();
         rethrow;
       }
-    } catch (_) {
+    } catch (failure) {
+      final rationale =
+          failure is CameraException && failure.code == 'CameraAccessDenied'
+          ? await _cameraRationale()
+          : null;
       if (mounted && attempt == initialization) {
-        setState(
-          () => error =
-              'Camera unavailable. Check permissions or use an existing photo.',
-        );
+        setState(() => issue = cameraIssueFor(failure, rationale: rationale));
       }
     }
   }
+
+  Future<void> usePhoto() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      String? chosen;
+      if (widget.returnTemporary) {
+        chosen = (await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          requestFullMetadata: false,
+        ))?.path;
+      } else {
+        chosen = await pickMedia(context, compress: true);
+      }
+      if (chosen != null && mounted) Navigator.pop(context, chosen);
+    } catch (_) {
+      if (mounted) note(context, 'Could not open that photo. Try another one.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _issuePanel(CameraIssue issue) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: CandyCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              issue == CameraIssue.unavailable
+                  ? Icons.no_photography_outlined
+                  : Icons.videocam_off_outlined,
+              size: 40,
+            ),
+            const SizedBox(height: 10),
+            LocalizedText(
+              cameraIssueMessage(issue),
+              key: const ValueKey('camera-issue'),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                if (issue == CameraIssue.blocked)
+                  FilledButton.icon(
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const LocalizedText('Open settings'),
+                    onPressed: () async {
+                      if (!await openAppSettings() && mounted) {
+                        note(
+                          context,
+                          'Open your device settings and allow camera access for Miyori.',
+                        );
+                      }
+                    },
+                  ),
+                if (issue == CameraIssue.denied || issue == CameraIssue.failed)
+                  FilledButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: const LocalizedText('Try again'),
+                    onPressed: busy ? null : () => initialize(),
+                  ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const LocalizedText('Use a photo instead'),
+                  onPressed: busy ? null : usePhoto,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Future<void> shoot() async {
     final world = WorldScope.of(context);
@@ -788,6 +1006,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       }
       if (!mounted || camera != controller) return;
       setState(() => remaining = 0);
+      cameraFlash(context);
       final capture = await controller.takePicture();
       if (widget.returnTemporary) {
         if (mounted) {
@@ -818,6 +1037,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final controller = camera;
+    final front =
+        controller?.description.lensDirection == CameraLensDirection.front;
+    final problem = issue;
     return Scaffold(
       backgroundColor: const Color(0xff161122),
       appBar: AppBar(
@@ -861,8 +1083,13 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                 fit: StackFit.expand,
                 children: [
                   if (controller != null && controller.value.isInitialized)
-                    Center(child: CameraPreview(controller))
-                  else if (error == null)
+                    Center(
+                      child: Transform.flip(
+                        flipX: mirrorPreview && front,
+                        child: CameraPreview(controller),
+                      ),
+                    )
+                  else if (error == null && issue == null)
                     const Center(child: CircularProgressIndicator()),
                   if (ghost &&
                       widget.reference != null &&
@@ -879,23 +1106,52 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                       ),
                     ),
                   if (grid && controller != null)
-                    IgnorePointer(child: CustomPaint(painter: GuidePainter())),
-                  if (remaining > 0)
-                    Center(
-                      child: Text(
-                        '$remaining',
-                        style: const TextStyle(
-                          fontSize: 82,
-                          color: Colors.white,
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: GuidePainter(
+                          partner: widget.partnerSide,
+                          pose: guidePoseFor(widget.instruction),
+                          mirrored: mirrorPreview && front,
                         ),
                       ),
                     ),
-                  if (error != null)
+                  if (grid && controller != null && widget.partnerSide != null)
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Sticker(
+                          angle: 0,
+                          context.miyoriLabel(
+                            widget.partnerSide == PartnerSide.right
+                                ? 'Leave space on your right for your partner'
+                                : 'Leave space on your left for your partner',
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (remaining > 0)
+                    Center(
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey(remaining),
+                        tween: Tween(begin: .3, end: 1),
+                        duration: KeoBong.still(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: PopNumber('$remaining', size: 110),
+                      ),
+                    ),
+                  if (problem != null && controller == null)
+                    _issuePanel(problem)
+                  else if (error != null)
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
-                          error!,
+                          context.miyoriLabel(error!),
                           style: const TextStyle(color: Colors.white),
                           textAlign: TextAlign.center,
                         ),
@@ -916,12 +1172,52 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
               spacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() => timer = timer == 3 ? 0 : 3),
-                  child: Text(timer == 0 ? 'Timer off' : '3-second timer'),
+                PopupMenuButton<int>(
+                  key: const ValueKey('booth-timer'),
+                  tooltip: context.miyoriLabel('Countdown'),
+                  enabled: !busy,
+                  initialValue: timer,
+                  onSelected: (value) => setState(() => timer = value),
+                  itemBuilder: (context) => [
+                    for (final seconds in boothTimers)
+                      CheckedPopupMenuItem(
+                        value: seconds,
+                        checked: seconds == timer,
+                        child: LocalizedText(boothTimerLabel(seconds)),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          timer == 0 ? Icons.timer_off_outlined : Icons.timer,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        LocalizedText(
+                          boothTimerLabel(timer),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                if (front)
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => mirrorPreview = !mirrorPreview),
+                    child: LocalizedText(
+                      mirrorPreview
+                          ? 'Mirror preview on'
+                          : 'Mirror preview off',
+                    ),
+                  ),
                 TextButton(
                   onPressed: () => setState(() => grid = !grid),
                   child: Text(grid ? 'Guides on' : 'Guides off'),
@@ -948,13 +1244,80 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   }
 }
 
+/// Static framing overlay (no pose detection). With a [partner] side the
+/// silhouette moves away from it so the two halves meet in the print; the
+/// [pose] adds a half heart or a hand mark on the partner's edge.
 class GuidePainter extends CustomPainter {
+  const GuidePainter({
+    this.partner,
+    this.pose = GuidePose.portrait,
+    this.mirrored = false,
+  });
+  final PartnerSide? partner;
+  final GuidePose pose;
+  final bool mirrored;
+
+  static Path heart(Offset c, double s) => Path()
+    ..moveTo(c.dx, c.dy + s * .45)
+    ..cubicTo(
+      c.dx - s * 1.1,
+      c.dy - s * .2,
+      c.dx - s * .45,
+      c.dy - s * 1.0,
+      c.dx,
+      c.dy - s * .35,
+    )
+    ..cubicTo(
+      c.dx + s * .45,
+      c.dy - s * 1.0,
+      c.dx + s * 1.1,
+      c.dy - s * .2,
+      c.dx,
+      c.dy + s * .45,
+    );
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.white.withValues(alpha: .64)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
+    if (mirrored) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final shift = switch (partner) {
+      PartnerSide.right => -size.width * .12,
+      PartnerSide.left => size.width * .12,
+      null => 0.0,
+    };
+    // The partner's edge of the frame, where shared gestures meet.
+    final edge = switch (partner) {
+      PartnerSide.right => size.width,
+      PartnerSide.left => 0.0,
+      null => size.width / 2,
+    };
+    if (pose == GuidePose.heart) {
+      canvas.drawPath(
+        heart(Offset(edge, size.height * .62), size.width * .16),
+        paint..strokeWidth = 2,
+      );
+      paint.strokeWidth = 1.2;
+    } else if (pose == GuidePose.hands) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(
+            partner == null ? edge : (edge + size.width / 2 + shift) / 2,
+            size.height * .70,
+          ),
+          width: size.width * .14,
+          height: size.height * .09,
+        ),
+        paint..strokeWidth = 2,
+      );
+      paint.strokeWidth = 1.2;
+    }
+    canvas.translate(shift, 0);
     final center = Offset(size.width / 2, size.height * .40);
     canvas.drawOval(
       Rect.fromCenter(
@@ -987,12 +1350,17 @@ class GuidePainter extends CustomPainter {
       center.translate(size.width * .28, 0),
       paint,
     );
-    canvas.drawCircle(Offset(size.width * .23, size.height * .55), 16, paint);
-    canvas.drawCircle(Offset(size.width * .77, size.height * .55), 16, paint);
+    if (pose == GuidePose.portrait) {
+      canvas.drawCircle(Offset(size.width * .23, size.height * .55), 16, paint);
+      canvas.drawCircle(Offset(size.width * .77, size.height * .55), 16, paint);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant GuidePainter oldDelegate) => false;
+  bool shouldRepaint(covariant GuidePainter oldDelegate) =>
+      oldDelegate.partner != partner ||
+      oldDelegate.pose != pose ||
+      oldDelegate.mirrored != mirrored;
 }
 
 class Recreate extends StatefulWidget {

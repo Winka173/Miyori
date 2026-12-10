@@ -4,7 +4,7 @@ The zero-backend addendum governs the shipping architecture. The app opens, edit
 
 | Dependency | Purpose and execution | Requirement and cost | Data or dependency outside the device | If unavailable |
 | --- | --- | --- | --- | --- |
-| Flutter, Material UI, intl, path, uuid | UI, formatting and identifiers, local | Required, open-source, no billing account | None | App uses these bundled libraries |
+| Flutter, Material UI, flutter_svg, intl, path, uuid | UI, vector chibi rendering, formatting and identifiers, local | Required, open-source, no billing account | None | App uses these bundled libraries |
 | sqflite, path_provider | SQLite and app-private files, local | Required, open-source, no billing account | None | App needs functioning OS storage |
 | cryptography, archive | Local AES-GCM and export/import archives | Required, open-source, no billing account | None | Export/import requires these bundled libraries |
 | flutter_secure_storage | Native Keychain and encrypted Android key storage | Required, open-source, no billing account | None | App needs OS credential storage to open its vault |
@@ -17,6 +17,8 @@ The zero-backend addendum governs the shipping architecture. The app opens, edit
 | flutter_local_notifications, flutter_timezone, timezone | Reminders and local time zone database | Optional permissions, open-source with no service fees | None | Browse due items inside Miyori |
 | WidgetKit, Android App Widgets, quick_actions | Home-screen widgets and launcher actions | Optional OS APIs, no usage fees | Small opt-in snapshots in OS shared storage | Use the app on unsupported launchers/OS versions |
 | in_app_purchase, in_app_purchase_android, StoreKit 2 and Play Billing | Optional Plus purchase and restore | Optional runtime integration. Store enrollment, fees and commissions can apply | Store product and transaction state handled by the OS store. The Android release removes the direct internet permission inherited from Play Billing's transport dependency. No relationship data is provided to the store. | Free functions and existing content remain available |
+| pdf | Journal export and relationship books built as PDF bytes on the device | Optional feature, open-source (Apache 2.0), no service fees | None. The user chooses where to send or save the file | Export single entries as images |
+| record, audioplayers | Voice Diary and Voice of Love recording and playback with the OS microphone and media players | Optional features, open-source, no service fees. Recording asks for the microphone permission | None. Audio stays in app-private files unless the user exports or transfers it | Text and photo entries remain |
 | flutter_test, flutter_lints, sqflite_common_ffi | Local QA and linting | Development only, no account or runtime costs | None | No release dependency |
 | Supabase, Firebase and RevenueCat | Former backend and hosted billing integrations | Excluded from the release architecture | No runtime account, endpoint, token or key | Local features, system file transfers and OS-scheduled notifications cover supported alternatives |
 

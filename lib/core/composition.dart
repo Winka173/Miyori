@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'domain.dart' show civil, inYear;
 import 'print_layers.dart';
 
 enum PrintLayout {
@@ -26,11 +27,16 @@ class PrintTemplate {
     this.paper,
     this.ink, {
     this.plus = false,
+    this.deco = const [],
   });
   final String name;
   final PrintLayout layout;
   final Color paper, ink;
   final bool plus;
+
+  /// Painted [printStickers] ids scattered around the photo frames (the
+  /// Kẹo bông frame themes); empty for plain templates.
+  final List<String> deco;
 }
 
 const templates = [
@@ -140,7 +146,141 @@ const templates = [
     Color(0xff39594c),
     plus: true,
   ),
+  // Kẹo bông frames (docs/art-direction-keobong.md §4.6): painted stickers
+  // around every photo, so they fit any frame count. Appended after the
+  // shared booth templates, whose indexes the cloud stores.
+  PrintTemplate(
+    'Candy Rose',
+    PrintLayout.strip,
+    Color(0xffffe1e8),
+    Color(0xff8a2d4c),
+    deco: ['heart', 'bow', 'blossom', 'strawberry', 'rose', 'sparkle'],
+  ),
+  PrintTemplate(
+    'Candy Sky',
+    PrintLayout.strip,
+    Color(0xffdcecff),
+    Color(0xff2c4a72),
+    deco: ['cloud', 'rainbow', 'balloons', 'sun', 'sparkle', 'heart'],
+  ),
+  PrintTemplate(
+    'Candy Mint',
+    PrintLayout.strip,
+    Color(0xffdcf3e2),
+    Color(0xff285244),
+    deco: ['daisy', 'clover', 'leaf', 'ladybug', 'butterfly', 'mushroom'],
+    plus: true,
+  ),
+  PrintTemplate(
+    'Candy Butter',
+    PrintLayout.grid,
+    Color(0xfffff0b8),
+    Color(0xff6a4a1a),
+    deco: ['sun', 'star', 'chick', 'cupcake', 'lollipop', 'cherry'],
+    plus: true,
+  ),
+  PrintTemplate(
+    'Candy Lavender',
+    PrintLayout.strip,
+    Color(0xffe9e0ff),
+    Color(0xff47306e),
+    deco: ['moon', 'star', 'sparkle', 'cloud', 'snowflake', 'butterfly'],
+    plus: true,
+  ),
+  PrintTemplate(
+    'Seaside',
+    PrintLayout.polaroid,
+    Color(0xffd8f2f4),
+    Color(0xff1f4f5a),
+    deco: ['shell', 'starfish', 'sun', 'bubbletea', 'sparkle'],
+    plus: true,
+  ),
 ];
+
+/// Paints a frame theme's stickers: two corners of each photo (alternating
+/// sides) and one beside the title, sized to the cell, with a small tilt.
+void paintFrameDeco(
+  Canvas c,
+  PrintGeometry geometry,
+  int count,
+  List<String> ids,
+  Map<String, ui.Image> art,
+) {
+  final pieces = [for (final id in ids) ?art[id]];
+  if (pieces.isEmpty) return;
+  final random = Random(count * 31 + ids.length);
+  final side = (geometry.cellWidth * .26).clamp(40.0, 78.0);
+  final paper = geometry.size;
+  var k = 0;
+  void place(Offset center, double size) {
+    final image = pieces[k++ % pieces.length];
+    final half = size / 2;
+    // Keep every sticker on the paper; corners overlap the photo instead.
+    final x = center.dx.clamp(half + 2, paper.width - half - 2);
+    // Stay above the caption and date footer (the last 40 points).
+    final y = center.dy.clamp(half + 2, paper.height - 40 - half);
+    c.save();
+    c.translate(x, y);
+    c.rotate((random.nextDouble() - .5) * .5);
+    c.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Rect.fromLTRB(-half, -half, half, half),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    c.restore();
+  }
+
+  for (var i = 0; i < count; i++) {
+    final rect = geometry.frame(i);
+    final left = i.isEven;
+    place(
+      left
+          ? rect.topLeft + const Offset(4, 4)
+          : rect.topRight + const Offset(-4, 4),
+      side * (.85 + random.nextDouble() * .3),
+    );
+    place(
+      left
+          ? rect.bottomRight + const Offset(-6, -4)
+          : rect.bottomLeft + const Offset(6, -4),
+      side * (.7 + random.nextDouble() * .3),
+    );
+  }
+  place(Offset(geometry.width * .62, 32), side * .7);
+}
+
+const anniversaryTemplate = 'Anniversary Edition';
+
+/// Whether [now] is within [days] civil days of a yearly anniversary of the
+/// couple's [start] date (a `dayKey`, read like the home counter). The start
+/// day itself is not an anniversary.
+bool nearAnniversary(String start, DateTime now, {int days = 3}) {
+  final parsed = DateTime.tryParse(start);
+  if (parsed == null) return false;
+  final origin = civil(parsed);
+  final today = civil(now);
+  for (var year = today.year - 1; year <= today.year + 1; year++) {
+    if (year <= origin.year) continue;
+    if (inYear(origin, year).difference(today).inDays.abs() <= days) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Plus templates need Plus, except the Anniversary Edition, which is free
+/// for everyone around the couple's anniversary.
+bool templateUnlocked(
+  PrintTemplate template, {
+  required bool premium,
+  String start = '',
+  DateTime? now,
+}) =>
+    !template.plus ||
+    premium ||
+    template.name == anniversaryTemplate &&
+        nearAnniversary(start, now ?? DateTime.now());
 
 class PrintStyle {
   const PrintStyle(
@@ -594,7 +734,21 @@ Future<Uint8List> composePrint(
       TextAlign.right,
       maxWidth: 119,
     );
-    paintPrintLayers(c, geometry.size, style.layers);
+    if (template.deco.isNotEmpty) {
+      paintFrameDeco(
+        c,
+        geometry,
+        files.length,
+        template.deco,
+        await loadStickerArt(template.deco),
+      );
+    }
+    paintPrintLayers(
+      c,
+      geometry.size,
+      style.layers,
+      art: await loadPrintStickers(style.layers),
+    );
     final picture = recorder.endRecording();
     try {
       final result = await picture.toImage(

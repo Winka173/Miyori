@@ -32,26 +32,46 @@ class DeviceServices {
     if (!Platform.isAndroid && !Platform.isIOS) return null;
     initializeCalendarZones();
     await reloadTimezone();
+    final vietnamese = Platform.localeName.startsWith('vi');
+    DarwinNotificationCategory category(String id, ReminderCategory kind) {
+      final action = reminderAction(kind, vietnamese: vietnamese);
+      return DarwinNotificationCategory(
+        id,
+        actions: [
+          DarwinNotificationAction.plain(
+            action.id,
+            action.label,
+            options: {DarwinNotificationActionOption.foreground},
+          ),
+        ],
+      );
+    }
+
     await notifications.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings(
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings(
           '@drawable/ic_miyori_notification',
         ),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
+          notificationCategories: [
+            category(reminderCategoryId, ReminderCategory.calendar),
+            category(checkinCategoryId, ReminderCategory.checkin),
+          ],
         ),
       ),
       onDidReceiveNotificationResponse: (response) {
-        final value = response.payload;
+        final value = notificationLink(response.payload, response.actionId);
         if (value != null) callback(value);
       },
     );
     initialized = true;
     final launch = await notifications.getNotificationAppLaunchDetails();
+    final response = launch?.notificationResponse;
     return launch?.didNotificationLaunchApp == true
-        ? launch?.notificationResponse?.payload
+        ? notificationLink(response?.payload, response?.actionId)
         : null;
   }
 
@@ -138,6 +158,11 @@ class DeviceServices {
         if (!enabled) await notifications.cancelAll();
         for (var index = 0; index < next.length; index++) {
           final reminder = next[index];
+          final action = reminderAction(
+            reminder.category,
+            vietnamese: vietnamese,
+            showCategory: preferences.showCategory,
+          );
           await notifications.zonedSchedule(
             id: index + 1,
             scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
@@ -149,8 +174,20 @@ class DeviceServices {
                 enableVibration: vibrate,
                 channelShowBadge: false,
                 visibility: NotificationVisibility.private,
+                actions: [
+                  AndroidNotificationAction(
+                    action.id,
+                    action.label,
+                    showsUserInterface: true,
+                  ),
+                ],
               ),
-              iOS: DarwinNotificationDetails(presentSound: sounds),
+              iOS: DarwinNotificationDetails(
+                presentSound: sounds,
+                categoryIdentifier: action.id == reminderCheckinAction
+                    ? checkinCategoryId
+                    : reminderCategoryId,
+              ),
             ),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             title: 'Miyori',

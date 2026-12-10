@@ -26,6 +26,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
   CloudPresence get presence => widget.account.presence;
   LoveSignal? _chosen, _last;
   bool _busy = false;
+  final _note = TextEditingController();
 
   @override
   void initState() {
@@ -49,6 +50,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
   void dispose() {
     presence.visibleOn(this, false);
     love.viewers--;
+    _note.dispose();
     super.dispose();
   }
 
@@ -65,9 +67,17 @@ class _CloudLovePageState extends State<CloudLovePage> {
     DateTime? when,
     String? zone,
   }) async {
-    await love.add(signal, reply: reply, deliverAt: when, zone: zone);
+    await love.add(
+      signal,
+      reply: reply,
+      deliverAt: when,
+      zone: zone,
+      note: reply == null ? _note.text : null,
+    );
     if (!mounted) return;
+    if (reply == null) _note.clear();
     tapFeedback();
+    if (when == null) flyHearts(context, count: 6);
     setState(() {
       _last = signal;
       _chosen = null;
@@ -185,6 +195,20 @@ class _CloudLovePageState extends State<CloudLovePage> {
               ],
             ),
             const SizedBox(height: 10),
+            TextField(
+              controller: _note,
+              enabled: !_busy,
+              maxLength: loveNoteLimit,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: context.miyoriLabel('Add a short note (optional)'),
+                helperText: context.miyoriLabel(
+                  'Only your partner sees the note in Love Ping. Notifications stay generic.',
+                ),
+                helperMaxLines: 2,
+              ),
+            ),
+            const SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -217,7 +241,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
               const Section('Pings waiting to sync', localize: true),
               for (final item in love.pending)
                 ListTile(
-                  title: LocalizedText(item.signal.title),
+                  title: _PingTitle(item.signal, item.note),
                   subtitle: Semantics(
                     liveRegion: true,
                     child: LocalizedText(
@@ -260,7 +284,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
               for (final ping in love.scheduled)
                 ListTile(
                   leading: const Icon(Icons.schedule_outlined),
-                  title: LocalizedText(ping.signal.title),
+                  title: _PingTitle(ping.signal, ping.note),
                   subtitle: Text(_moment(context, ping.instant, ping.zone)),
                   trailing: IconButton(
                     tooltip: context.miyoriLabel('Cancel scheduled ping'),
@@ -292,7 +316,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
-                title: LocalizedText(ping.signal.title),
+                title: _PingTitle(ping.signal, ping.note),
                 subtitle: Text(
                   [
                     context.miyoriLabel(
@@ -325,6 +349,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
               'Pair with your partner to send a ping.',
               Icons.cloud_off_outlined,
               localize: true,
+              art: 'nopartner',
             ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
@@ -336,6 +361,31 @@ class _CloudLovePageState extends State<CloudLovePage> {
       );
     },
   );
+}
+
+/// A ping's preset title with its optional note on a second line. The note
+/// is the sender's own text, so it is shown as written and never translated.
+class _PingTitle extends StatelessWidget {
+  const _PingTitle(this.signal, this.note);
+  final LoveSignal signal;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = this.note;
+    if (note == null) return LocalizedText(signal.title);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LocalizedText(signal.title),
+        Text(
+          '“$note”',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontStyle: FontStyle.italic),
+        ),
+      ],
+    );
+  }
 }
 
 class _PresenceCard extends StatefulWidget {

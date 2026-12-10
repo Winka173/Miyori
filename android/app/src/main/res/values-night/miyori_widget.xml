@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kẹo bông widget colours (dark). -->
+<resources>
+    <color name="widget_top">#3A2430</color>
+    <color name="widget_bottom">#2C1B25</color>
+    <color name="widget_border">#6B3A4E</color>
+    <color name="widget_edge">#8E4A64</color>
+    <color name="widget_heading">#FFB3C6</color>
+    <color name="widget_primary">#FFF3F6</color>
+    <color name="widget_secondary">#F2C9D6</color>
+</resources>

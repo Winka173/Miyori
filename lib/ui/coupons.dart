@@ -104,10 +104,8 @@ class _LoveCouponsState extends State<LoveCoupons> {
       localizeTitle: true,
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.candyPink.withValues(alpha: .16),
-            scheme.surface,
-          ),
+          tone: CandyTone.rose,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -247,6 +245,9 @@ class _LoveCouponDetailState extends State<LoveCouponDetail> {
             : null,
         expectedOperation: item.operation,
       );
+      if (next == CouponStatus.redeemed && context.mounted) {
+        celebrate(context, text: 'Coupon used!');
+      }
     });
 
     return Frame(
@@ -263,63 +264,80 @@ class _LoveCouponDetailState extends State<LoveCouponDetail> {
           ),
       ],
       children: [
-        Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.grape.withValues(alpha: .18),
-            colors.surface,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.local_activity_outlined,
-                color: colors.primary,
-                size: 34,
-              ),
-              const SizedBox(height: 10),
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Semantics(
-                container: true,
-                liveRegion: true,
-                child: LocalizedText(
-                  state.label,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (item.body.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: SelectableText(item.body),
-                ),
-              const SizedBox(height: 12),
-              Semantics(
-                container: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${labels('From')} ${issuer ? world.myName : world.partnerName}',
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Panel(
+              tone: CandyTone.lavender,
+              stitched: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.local_activity_outlined,
+                    color: colors.primary,
+                    size: 34,
+                  ),
+                  const SizedBox(height: 10),
+                  Semantics(
+                    container: true,
+                    header: true,
+                    child: Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    Text(
-                      '${labels('To')} ${issuer ? world.partnerName : world.myName}',
+                  ),
+                  const SizedBox(height: 7),
+                  Semantics(
+                    container: true,
+                    liveRegion: true,
+                    child: LocalizedText(
+                      state.label,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (expiry.isNotEmpty)
-                      Text(
-                        '${labels('Expires on')} ${displayDate(context, expiry)}',
-                      ),
-                  ],
+                  ),
+                  if (item.body.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: SelectableText(item.body),
+                    ),
+                  const SizedBox(height: 12),
+                  Semantics(
+                    container: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${labels('From')} ${issuer ? world.myName : world.partnerName}',
+                        ),
+                        Text(
+                          '${labels('To')} ${issuer ? world.partnerName : world.myName}',
+                        ),
+                        if (expiry.isNotEmpty)
+                          Text(
+                            '${labels('Expires on')} ${displayDate(context, expiry)}',
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (state == CouponStatus.redeemed)
+              Positioned(
+                right: 14,
+                top: 10,
+                child: Stamp(
+                  key: ValueKey('used-${item.id}'),
+                  child: Sticker(
+                    labels('Used'),
+                    angle: 0,
+                    color: KeoBong.candyEdge,
+                    textColor: Colors.white,
+                  ),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
         if (_busy) const LinearProgressIndicator(),
         if (row != null)

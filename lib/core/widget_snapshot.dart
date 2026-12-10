@@ -1,3 +1,4 @@
+import 'galaxy.dart';
 import 'calendar.dart';
 import 'coupons.dart';
 import 'domain.dart';
@@ -5,6 +6,7 @@ import 'destination.dart';
 import 'firsts.dart';
 import 'model.dart';
 import 'tree_growth.dart';
+import 'widget_presets.dart';
 
 enum WidgetSurface {
   counter('Love Counter', Destination.counter),
@@ -72,6 +74,40 @@ Entry? _highlight(List<Entry> memories, bool rotate, DateTime now) {
   return rotation[day % rotation.length];
 }
 
+/// How long saved places stay fresh enough to show a distance on a widget.
+const widgetDistanceFreshness = Duration(days: 14);
+
+/// The straight-line distance between the two saved places, rounded to 10 in
+/// the person's chosen unit, or null when a place is missing or stale.
+/// A value of 0 means "within 10".
+Json? widgetDistance(World world, DateTime now) {
+  final places = world.list('location');
+  final mine = places
+      .where((e) => e.owner == world.me && e.data['slot'] != 'partner')
+      .firstOrNull;
+  final theirs = places.where((e) => e.data['slot'] == 'partner').firstOrNull;
+  if (mine == null || theirs == null) return null;
+  for (final place in [mine, theirs]) {
+    if (place.data['lat'] is! num || place.data['lon'] is! num) return null;
+    if (now.toUtc().difference(place.updated.toUtc()) >
+        widgetDistanceFreshness) {
+      return null;
+    }
+  }
+  final miles = world.preferences['miles'] == true;
+  final km = distanceKm(
+    (mine.data['lat'] as num).toDouble(),
+    (mine.data['lon'] as num).toDouble(),
+    (theirs.data['lat'] as num).toDouble(),
+    (theirs.data['lon'] as num).toDouble(),
+  );
+  final value = km * (miles ? .621371 : 1);
+  return {
+    'value': value < 10 ? 0 : (value / 10).round() * 10,
+    'unit': miles ? 'mi' : 'km',
+  };
+}
+
 bool widgetVisualsAllowed(World world) =>
     world.exists &&
     world.preferences['widget'] == true &&
@@ -94,6 +130,9 @@ Json widgetSnapshot(
   final rotate = world.preferences['widgetMemoryRotate'] == true;
   final memory = _highlight(memories, rotate, now);
   final visuals = widgetVisualsAllowed(world);
+  final distance = exposeDetails && world.preferences['widgetDistance'] == true
+      ? widgetDistance(world, now)
+      : null;
   final avatarImage = visuals ? pictures['avatar'] : null;
   final goals = world
       .list('goal')
@@ -112,7 +151,9 @@ Json widgetSnapshot(
   final event = events.firstOrNull;
   final checkins = world.list('checkin').where((e) => e.date == date);
   final checked = checkins.any((e) => e.owner == world.me);
-  final questionDay = dayKey(now.toUtc());
+  // Same civil day as the Question of the day page (device midnight).
+  final questionDay = dayKey(now.toLocal());
+  final waiting = {for (final m in pendingMoments(world, now)) m.key};
   final answered = world
       .list('daily_answer')
       .any((e) => e.owner == world.me && e.date == questionDay);
@@ -170,7 +211,7 @@ Json widgetSnapshot(
         ? link(Destination.coupon, coupon)
         : link(Destination.coupons),
   };
-  return {
+  final snapshot = <String, dynamic>{
     'version': 1,
     'day': date,
     'language': ?world.language,
@@ -178,6 +219,7 @@ Json widgetSnapshot(
       if (start != null) 'start': dayKey(start),
       if (start != null)
         'anniversary': dayKey(Together(start, now).anniversary),
+      'distance': ?distance,
       'link': link(Destination.counter),
     },
     'checkin': {
@@ -254,14 +296,9 @@ Json widgetSnapshot(
     'coupon': couponRow,
     'couponExpiry': couponRow,
     'galaxy': {
+      // Moments still waiting in the New moments tray are not stars yet.
       'count':
-          world.timeline
-              .where(
-                (entry) =>
-                    entry.kind != 'milestone' ||
-                    entry.date.compareTo(date) <= 0,
-              )
-              .length +
+          skySources(world, now).where((e) => !waiting.contains(e.id)).length +
           world
               .list('star')
               .where(
@@ -270,5 +307,43 @@ Json widgetSnapshot(
               .length,
       'link': link(Destination.galaxy),
     },
+  };
+  // Optional Widget Studio styles. Older layouts ignore the `style` key; a
+  // style holds only design tokens and privacy switches, never content.
+  for (final surface in WidgetSurface.values) {
+    final style = widgetStyleFor(world.preferences, surface);
+    final row = snapshot[surface.name];
+    if (style != null && row is Map) {
+      snapshot[surface.name] = {
+        ...style.private ? redactedWidgetRow(surface, Json.from(row)) : row,
+        'style': style.toJson(),
+      };
+    }
+  }
+  return snapshot;
+}
+
+/// The row a private widget may show: counts, check states and dates only,
+/// with no titles, names, pictures, distance or item links. Mirrors
+/// `MiyoriWidget.redacted` on Android.
+Json redactedWidgetRow(WidgetSurface surface, Json row) {
+  if (const {
+    WidgetSurface.firsts,
+    WidgetSurface.coupon,
+    WidgetSurface.couponExpiry,
+  }.contains(surface)) {
+    return {};
+  }
+  final keep = surface == WidgetSurface.question
+      ? const {'date'}
+      : const {'count', 'checked', 'start', 'date'};
+  return {
+    for (final key in keep)
+      if (row.containsKey(key)) key: row[key],
+    if (surface == WidgetSurface.calendar && row['upcoming'] is List)
+      'upcoming': [
+        for (final item in (row['upcoming'] as List).whereType<Map>())
+          {if (item['date'] is String) 'date': item['date']},
+      ],
   };
 }

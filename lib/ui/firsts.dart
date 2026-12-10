@@ -157,17 +157,14 @@ class OurFirsts extends StatelessWidget {
         .list(firstMomentKind)
         .where((entry) => validFirstMoment(entry.data))
         .toList();
-    final colors = Theme.of(context).colorScheme;
     return Frame(
       title: 'Our Firsts',
       localizeTitle: true,
       children: [
         Panel(
           padding: EdgeInsets.zero,
-          color: Color.alphaBlend(
-            SweetheartPop.grape.withValues(alpha: .15),
-            colors.surface,
-          ),
+          tone: CandyTone.lavender,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -218,7 +215,13 @@ class OurFirsts extends StatelessWidget {
             Icons.bookmark_outline,
             localize: true,
           ),
-        for (final item in items) _FirstCard(item),
+        for (var i = 0; i < items.length; i++)
+          StaggerIn(
+            key: ValueKey(items[i].id),
+            index: i,
+            flip: true,
+            child: _FirstCard(items[i]),
+          ),
       ],
     );
   }
@@ -317,6 +320,7 @@ class FirstMomentDetail extends StatelessWidget {
             'It may have been removed or stored on another device.',
             Icons.bookmark_outline,
             localize: true,
+            art: 'error',
           ),
         ],
       );
@@ -367,10 +371,8 @@ class FirstMomentDetail extends StatelessWidget {
       ],
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.grape.withValues(alpha: .15),
-            Theme.of(context).colorScheme.surface,
-          ),
+          tone: CandyTone.lavender,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

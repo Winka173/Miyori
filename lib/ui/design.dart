@@ -4,16 +4,25 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/diagnostics.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/storage.dart';
+import '../core/voice.dart';
+import 'haptics.dart';
+import 'keobong.dart';
+import 'keobong_icons.dart';
+import 'motion.dart';
 import 'strings.dart';
+
+export 'keobong.dart';
+export 'keobong_icons.dart';
+export 'motion.dart';
 
 const ink = Color(0xff391c2e);
 const dusk = Color(0xff873653);
@@ -44,10 +53,10 @@ abstract final class SweetheartPop {
 enum MiyoriPalette {
   rose(
     'Strawberry Love',
-    Color(0xff9d1651),
-    SweetheartPop.candyPink,
-    Color(0xffffd8e7),
-    SweetheartPop.milkWhite,
+    KeoBong.keyword,
+    KeoBong.strawberry,
+    KeoBong.blush,
+    KeoBong.cream,
     Color(0xff2b1423),
     Color(0xfff3a8c6),
     Color(0xff69334e),
@@ -172,75 +181,180 @@ ThemeData miyoriTheme(
             ? Color.lerp(palette.nightTint, palette.nightPrimary, .42)
             : Color.lerp(palette.tint, palette.primary, .34),
       );
+  const display = KeoBong.display;
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: colors,
-    fontFamily: 'Jakarta',
-    scaffoldBackgroundColor: colors.surface,
+    fontFamily: KeoBong.body,
+    // Routes paint the Kẹo bông backdrop behind every page; see
+    // [KeoBongPageTransitions].
+    scaffoldBackgroundColor: Colors.transparent,
+  );
+  const heading = TextStyle(fontFamily: display, fontWeight: FontWeight.w800);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(99));
+  const label = TextStyle(
+    fontFamily: KeoBong.body,
+    fontWeight: FontWeight.w800,
+    fontSize: 15,
   );
   return base.copyWith(
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final entry in const PageTransitionsTheme().builders.entries)
+          entry.key: KeoBongPageTransitions(entry.value),
+      },
+    ),
     appBarTheme: AppBarTheme(
-      backgroundColor: colors.surface,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      titleTextStyle: TextStyle(
-        fontFamily: 'Fraunces',
-        color: colors.onSurface,
-        fontSize: 23,
-      ),
+      titleTextStyle: heading.copyWith(color: colors.onSurface, fontSize: 25),
     ),
     textTheme: base.textTheme
         .copyWith(
-          displayLarge: const TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 58,
-            height: 1.01,
+          displayLarge: heading.copyWith(fontSize: 60, height: 1.0),
+          displayMedium: heading.copyWith(fontSize: 44, height: 1.05),
+          headlineLarge: heading.copyWith(fontSize: 32, height: 1.12),
+          headlineMedium: heading.copyWith(fontSize: 26, height: 1.15),
+          headlineSmall: heading.copyWith(fontSize: 22, height: 1.18),
+          titleLarge: heading.copyWith(fontSize: 20, height: 1.2),
+          titleMedium: base.textTheme.titleMedium!.copyWith(
+            fontWeight: FontWeight.w800,
           ),
-          displayMedium: const TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 44,
-            height: 1.04,
+          titleSmall: base.textTheme.titleSmall!.copyWith(
+            fontWeight: FontWeight.w800,
           ),
-          headlineLarge: const TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 34,
-            height: 1.12,
+          bodyLarge: base.textTheme.bodyLarge!.copyWith(
+            fontSize: 16,
+            height: 1.48,
+            fontWeight: FontWeight.w600,
           ),
-          headlineMedium: const TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 27,
-            height: 1.15,
+          bodyMedium: base.textTheme.bodyMedium!.copyWith(
+            fontSize: 14,
+            height: 1.45,
+            fontWeight: FontWeight.w600,
           ),
-          titleLarge: const TextStyle(fontFamily: 'Fraunces', fontSize: 22),
-          bodyLarge: const TextStyle(fontSize: 16, height: 1.48),
-          bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
+          labelLarge: base.textTheme.labelLarge!.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
         )
         .apply(bodyColor: colors.onSurface, displayColor: colors.onSurface),
     cardTheme: CardThemeData(
-      color: colors.surfaceContainerLow,
+      color: dark ? colors.surfaceContainerLow : Colors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .45)),
+        borderRadius: BorderRadius.circular(KeoBong.cardRadius),
+        side: BorderSide(
+          color: colors.outlineVariant.withValues(alpha: .55),
+          width: 2,
+        ),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: colors.primary,
+      titleTextStyle: TextStyle(
+        fontFamily: KeoBong.body,
+        fontWeight: FontWeight.w800,
+        fontSize: 15,
+        color: colors.onSurface,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colors.surfaceContainerLow,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      fillColor: dark ? colors.surfaceContainerLow : Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: colors.outlineVariant, width: 2),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(
+          color: colors.outlineVariant.withValues(alpha: .7),
+          width: 2,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: colors.primary, width: 2.5),
+      ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 52),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        shape: shape,
+        textStyle: label,
       ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        shape: shape,
+        textStyle: label,
+        backgroundColor: dark ? null : Colors.white,
+        side: BorderSide(color: colors.outlineVariant, width: 2),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(textStyle: label, shape: shape),
+    ),
+    chipTheme: ChipThemeData(
+      shape: shape,
+      labelStyle: label.copyWith(fontSize: 13, color: colors.onSurface),
+      side: BorderSide(color: colors.outlineVariant, width: 1.5),
+    ),
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      titleTextStyle: heading.copyWith(fontSize: 22, color: colors.onSurface),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+      shape: const StadiumBorder(),
+      focusElevation: 6,
+      hoverElevation: 6,
+      extendedTextStyle: label.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: colors.surfaceContainerLow,
       indicatorColor: colors.primaryContainer,
       elevation: 0,
     ),
+  );
+}
+
+/// Wraps the platform page transition so every page route draws the
+/// Kẹo bông backdrop behind its (transparent) scaffold and stays opaque.
+class KeoBongPageTransitions extends PageTransitionsBuilder {
+  const KeoBongPageTransitions(this.inner);
+  final PageTransitionsBuilder inner;
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => inner.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    KeoBongBackdrop(child: jellyTransition(context, animation, child)),
   );
 }
 
@@ -266,7 +380,8 @@ Future<void> protect(
     await action();
   } on FormatException catch (error) {
     if (context.mounted) note(context, error.message);
-  } catch (_) {
+  } catch (error) {
+    Diagnostics.record(error, where: 'protect');
     if (context.mounted) {
       note(context, 'This could not be completed. Try again when ready.');
     }
@@ -280,19 +395,23 @@ class Panel extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(18),
     this.color,
+    this.tone = CandyTone.primary,
+    this.stitched = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
   final Color? color;
+  final CandyTone tone;
+  final bool stitched;
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => CandyCard(
+    onTap: onTap,
+    padding: padding,
     color: color,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: padding, child: child),
-    ),
+    tone: tone,
+    stitched: stitched,
+    child: child,
   );
 }
 
@@ -313,7 +432,11 @@ class Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(localizeTitle ? context.miyoriLabel(title) : title),
+      title: KineticText(
+        localizeTitle ? context.miyoriLabel(title) : title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       actions: actions,
     ),
     floatingActionButton: fab,
@@ -330,7 +453,16 @@ class Content extends StatelessWidget {
       final padding = max(20.0, (constraints.maxWidth - 740) / 2);
       return ListView(
         padding: EdgeInsets.fromLTRB(padding, 12, padding, 96),
-        children: children,
+        children: [
+          for (var i = 0; i < children.length; i++)
+            StaggerIn(
+              key: children[i].key == null
+                  ? null
+                  : ValueKey<Key>(children[i].key!),
+              index: i,
+              child: children[i],
+            ),
+        ],
       );
     },
   );
@@ -350,7 +482,7 @@ class Section extends StatelessWidget {
   final bool localize;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    padding: const EdgeInsets.only(top: 26, bottom: 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -358,15 +490,18 @@ class Section extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                localize ? context.miyoriLabel(title) : title,
-                style: Theme.of(context).textTheme.headlineMedium,
+              Semantics(
+                header: true,
+                child: Ribbon(localize ? context.miyoriLabel(title) : title),
               ),
               if (subtitle != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: 8, left: 4),
                   child: Text(
                     localize ? context.miyoriLabel(subtitle!) : subtitle!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],
@@ -378,6 +513,97 @@ class Section extends StatelessWidget {
   );
 }
 
+/// One entry in a [FeatureGrid].
+typedef Feature = (String title, IconData icon, Widget screen, CandyTone tone);
+
+/// Three-column grid of candy tiles opening feature screens.
+class FeatureGrid extends StatelessWidget {
+  const FeatureGrid(this.features, {super.key});
+  final List<Feature> features;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = box.maxWidth > 560 ? 4 : 3;
+      Widget tile(Feature feature) {
+        final (title, icon, screen, tone) = feature;
+        final c = CandyColors.of(context, tone: tone);
+        return CandyCard(
+          tone: tone,
+          radius: 22,
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+          onTap: () => page(context, screen),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (featureArt.containsKey(icon))
+                  CandyIcon(icon, size: 52)
+                else
+                  Container(
+                    width: 52,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Color.alphaBlend(
+                        c.edge.withValues(alpha: .3),
+                        c.top,
+                      ),
+                      borderRadius: const BorderRadius.all(
+                        Radius.elliptical(26, 23),
+                      ),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 26,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? c.onTone
+                          : KeoBong.line,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  context.miyoriLabel(title),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      return Column(
+        children: [
+          for (var i = 0; i < features.length; i += columns)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < i + columns; j++) ...[
+                      if (j > i) const SizedBox(width: 10),
+                      Expanded(
+                        child: j < features.length
+                            ? tile(features[j])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 class Empty extends StatelessWidget {
   const Empty(
     this.title,
@@ -386,54 +612,174 @@ class Empty extends StatelessWidget {
     super.key,
     this.action,
     this.localize = false,
+    this.art,
   });
   final String title, message;
   final IconData icon;
   final Widget? action;
   final bool localize;
+
+  /// A painted vignette (`keobong/illus/<art>.webp`: journal, nopartner,
+  /// offline, error) shown instead of the user's chibi and [icon].
+  final String? art;
   @override
-  Widget build(BuildContext context) => Panel(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Icon(icon, size: 38, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 12),
-          Text(
-            localize ? context.miyoriLabel(title) : title,
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.center,
+  Widget build(BuildContext context) {
+    final world = context
+        .dependOnInheritedWidgetOfExactType<WorldScope>()
+        ?.notifier;
+    final chibi = Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        LivelyChibi(
+          Chibi.of(
+            world?.profile?.data['avatar'] as Json?,
+            mood: ChibiMood.wink,
+            pose: ChibiPose.wave,
+            size: 92,
           ),
-          const SizedBox(height: 6),
-          Text(
-            localize ? context.miyoriLabel(message) : message,
-            textAlign: TextAlign.center,
-          ),
-          if (action != null)
-            Padding(padding: const EdgeInsets.only(top: 12), child: action),
-        ],
+          hop: true,
+        ),
+        Positioned(
+          right: -14,
+          bottom: 0,
+          child: featureArt.containsKey(icon)
+              ? CandyIcon(icon, size: 44)
+              : CircleAvatar(
+                  radius: 18,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+        ),
+      ],
+    );
+    return Panel(
+      stitched: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        child: Column(
+          children: [
+            if (art case final art?)
+              ExcludeSemantics(
+                child: Image.asset(
+                  'assets/illustrations/keobong/illus/$art.webp',
+                  height: 150,
+                  cacheHeight: 450,
+                  errorBuilder: (_, _, _) => chibi,
+                ),
+              )
+            else
+              chibi,
+            const SizedBox(height: 12),
+            Text(
+              localize ? context.miyoriLabel(title) : title,
+              style: Theme.of(context).textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              localize ? context.miyoriLabel(message) : message,
+              textAlign: TextAlign.center,
+            ),
+            if (action != null)
+              Padding(padding: const EdgeInsets.only(top: 12), child: action),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 enum SceneArtwork { garden, booth, galaxy, cameo, sweetheart }
 
+/// Kẹo bông scene art: an evening candy sky (or a night sky for the galaxy
+/// and for spaces without a pair) with both chibis standing bottom-right.
 class SceneImage extends StatelessWidget {
-  const SceneImage(this.artwork, {super.key});
+  const SceneImage(this.artwork, {super.key, this.characters = true});
   final SceneArtwork artwork;
+  final bool characters;
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/illustrations/${artwork.name}.webp',
-    fit: BoxFit.cover,
-    alignment:
-        artwork == SceneArtwork.cameo || artwork == SceneArtwork.sweetheart
-        ? const Alignment(.75, .65)
-        : const Alignment(.76, .34),
-    cacheWidth: 1280,
-    excludeFromSemantics: true,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
+  Widget build(BuildContext context) {
+    final world = context
+        .dependOnInheritedWidgetOfExactType<WorldScope>()
+        ?.notifier;
+    final night = artwork == SceneArtwork.galaxy || !characters;
+    final (ChibiPose mePose, ChibiPose partnerPose) = switch (artwork) {
+      SceneArtwork.booth ||
+      SceneArtwork.cameo => (ChibiPose.camera, ChibiPose.wave),
+      SceneArtwork.garden => (ChibiPose.wave, ChibiPose.heart),
+      _ => (ChibiPose.none, ChibiPose.heart),
+    };
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final height = box.maxHeight.isFinite ? box.maxHeight : 170.0;
+          final chibi = (height * .62).clamp(84.0, 150.0) * .72;
+          return Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.hardEdge,
+            children: [
+              AmbientPulse(
+                every: const Duration(milliseconds: 3200),
+                length: const Duration(milliseconds: 1800),
+                builder: (context, t, _) => CustomPaint(
+                  painter: CandySkyScene(night: night, t: t),
+                ),
+              ),
+              if (!night)
+                Positioned(
+                  right: 6,
+                  bottom: -chibi * .08,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          LivelyChibi(
+                            Chibi.of(
+                              world?.profile?.data['avatar'] as Json?,
+                              mood: ChibiMood.happy,
+                              pose: mePose,
+                              full: true,
+                              size: chibi,
+                            ),
+                            lean: 1,
+                          ),
+                          // The camera sits at (60, 110) of the 120×170 art.
+                          if (mePose == ChibiPose.camera)
+                            Positioned(
+                              left: chibi * .5 - chibi * .3,
+                              top: chibi * 110 / 120 - chibi * .3,
+                              child: FlashPop(size: chibi * .6),
+                            ),
+                        ],
+                      ),
+                      LivelyChibi(
+                        Chibi.of(
+                          world?.partner?.data['avatar'] as Json?,
+                          partner: true,
+                          mood: ChibiMood.love,
+                          pose: partnerPose,
+                          full: true,
+                          size: chibi,
+                        ),
+                        delay: const Duration(milliseconds: 1700),
+                        lean: -1,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class Scene extends StatelessWidget {
@@ -454,12 +800,11 @@ class Scene extends StatelessWidget {
     child: ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
       child: Stack(
-        clipBehavior: Clip.antiAlias,
         children: [
-          Positioned.fill(child: CustomPaint(painter: LanternScene(pair))),
           Positioned.fill(
             child: SceneImage(
-              artwork ?? (pair ? SceneArtwork.garden : SceneArtwork.galaxy),
+              artwork ?? SceneArtwork.sweetheart,
+              characters: pair,
             ),
           ),
           if (child != null)
@@ -469,14 +814,14 @@ class Scene extends StatelessWidget {
                   gradient: LinearGradient(
                     colors: MediaQuery.textScalerOf(context).scale(16) >= 24
                         ? const [
-                            Color(0xd622111e),
-                            Color(0xb322111e),
-                            Color(0xa622111e),
+                            Color(0xd6371426),
+                            Color(0xb3371426),
+                            Color(0xa6371426),
                           ]
                         : const [
-                            Color(0xaa241222),
-                            Color(0x49241222),
-                            Color(0x00241222),
+                            Color(0x99371426),
+                            Color(0x40371426),
+                            Color(0x00371426),
                           ],
                     stops: const [0, .54, 1],
                   ),
@@ -489,6 +834,109 @@ class Scene extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Evening cotton-candy sky used behind hero text: dark enough on the left
+/// for cream text, with clouds, sparkles and a hill on the right.
+class CandySkyScene extends CustomPainter {
+  CandySkyScene({this.night = false, this.t = 0});
+  final bool night;
+
+  /// Twinkle phase from [AmbientPulse] (0 = resting).
+  final double t;
+  @override
+  void paint(Canvas c, Size s) {
+    final area = Offset.zero & s;
+    c.drawRect(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: night
+              ? const [Color(0xff241532), Color(0xff4a2a5e), Color(0xff8a4a78)]
+              : const [Color(0xff5a1e3c), Color(0xff9c3a5e), Color(0xffe47a98)],
+        ).createShader(area),
+    );
+    final random = Random(29);
+    final star = Paint();
+    for (var i = 0; i < (night ? 90 : 36); i++) {
+      final glint = i % 5 == 0 ? sin(pi * t) * .45 : 0.0;
+      star.color = Colors.white.withValues(
+        alpha: (.15 + random.nextDouble() * .5 + glint).clamp(0.0, 1.0),
+      );
+      c.drawCircle(
+        Offset(
+          random.nextDouble() * s.width,
+          random.nextDouble() * s.height * .8,
+        ),
+        .5 + random.nextDouble() * 1.3,
+        star,
+      );
+    }
+    final glow = Offset(s.width * .8, s.height * .28);
+    c.drawCircle(
+      glow,
+      90,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xffffd6b8).withValues(alpha: .5),
+            const Color(0xffffd6b8).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: glow, radius: 90)),
+    );
+    final cloud = Paint()
+      ..color = Colors.white.withValues(alpha: night ? .1 : .22);
+    for (final (x, y, r) in const [
+      (.62, .2, 1.0),
+      (.9, .42, .8),
+      (.48, .55, .6),
+    ]) {
+      final at = Offset(s.width * x, s.height * y);
+      for (final (dx, dy, k) in const [
+        (-22.0, 6.0, 14.0),
+        (0.0, 0.0, 20.0),
+        (24.0, 6.0, 15.0),
+      ]) {
+        c.drawCircle(at + Offset(dx * r, dy * r), k * r, cloud);
+      }
+    }
+    final spark = Paint()..color = KeoBong.sparkle;
+    for (final (x, y, r0) in const [
+      (.55, .14, 7.0),
+      (.93, .16, 5.0),
+      (.7, .62, 4.0),
+    ]) {
+      final o = Offset(s.width * x, s.height * y);
+      final r = r0 * (1 + .5 * sin(pi * t));
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx, o.dy - r)
+          ..quadraticBezierTo(o.dx, o.dy, o.dx + r, o.dy)
+          ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy + r)
+          ..quadraticBezierTo(o.dx, o.dy, o.dx - r, o.dy)
+          ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r)
+          ..close(),
+        spark,
+      );
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(s.width * .35, s.height)
+        ..quadraticBezierTo(s.width * .7, s.height * .7, s.width, s.height * .8)
+        ..lineTo(s.width, s.height)
+        ..close(),
+      Paint()
+        ..color = night
+            ? const Color(0xff3a2550)
+            : const Color(0xffb4dfaa).withValues(alpha: .55),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CandySkyScene old) =>
+      old.night != night || old.t != t;
 }
 
 class LanternScene extends CustomPainter {
@@ -721,6 +1169,18 @@ class MediaTile extends StatelessWidget {
         ],
       );
     }
+    if (isAudio(name)) {
+      return ColoredBox(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        child: Center(
+          child: Icon(
+            Icons.graphic_eq,
+            size: 40,
+            semanticLabel: context.miyoriLabel('Voice recording'),
+          ),
+        ),
+      );
+    }
     if (isVideo(name)) {
       return full
           ? VideoView(file)
@@ -946,4 +1406,5 @@ class Keepsake extends StatelessWidget {
   );
 }
 
-void tapFeedback() => HapticFeedback.selectionClick();
+/// Selection tick that respects the Haptics preference.
+void tapFeedback([BuildContext? context]) => MiyoriFeedback.selection(context);

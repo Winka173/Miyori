@@ -15,7 +15,7 @@ Read all six specification files before editing code:
 - `MOMIRI_V2_FEATURE_EXPANSION_UI_UX_MASTER_PROMPT.md`
 - This V3 document.
 
-V3 supersedes every conflicting zero-backend, manual-transfer-only, no-account, no-remote-push, no-server-entitlement and no-cloud-storage requirement in earlier documents. The zero-cost addendum is historical for architecture; retain its compatible privacy, offline, integrity and cost-control principles. V2 remains authoritative for Sweetheart Pop visual design, expanded features and exclusions. Original feature and native-platform requirements remain mandatory unless explicitly superseded here. Do not remove working functionality merely because the architecture changes.
+V3 supersedes every conflicting zero-backend, manual-transfer-only, no-account, no-remote-push, no-server-entitlement and no-cloud-storage requirement in earlier documents. The zero-cost addendum is historical for architecture; retain its compatible privacy, offline, integrity and cost-control principles. V2 remains authoritative for the visual design system (§10, Kẹo bông since December 2026), expanded features and exclusions. Original feature and native-platform requirements remain mandatory unless explicitly superseded here. Do not remove working functionality merely because the architecture changes.
 
 All requirements in this document are in the current release scope. Implementation phases are sequencing, not permission to defer features. External credentials, store approval and production billing authorization are legitimate blockers; implement and test everything possible, document exact remaining setup and never claim an unconfigured integration works.
 
@@ -89,7 +89,7 @@ Use Supabase Cron and Edge Functions or transactional SQL jobs for scheduled let
 
 # 12. MODULE INTEGRATION AND EXPANSION
 
-Implement every original module and every approved V2 feature. Maintain Sweetheart Pop UI, Vietnamese/English, accessibility, dark mode, reduced motion and original assets. Apply cloud sync consistently, not only to Home.
+Implement every original module and every approved V2 feature. Maintain the Kẹo bông UI (V2 §10), Vietnamese/English, accessibility, dark mode, reduced motion and original assets. Apply cloud sync consistently, not only to Home.
 
 ## 12.1 Love Counter, Calendar, Bucket List
 Sync start date, milestones, shared events, recurrence, reminders and goals. Compute calendar-correct counters locally. Preserve personal vs shared visibility and source links. Support concurrent edits and cancellation.
@@ -189,4 +189,4 @@ Final report must list every original and V2 feature plus V3 requirement with im
 
 # 21. FINAL NON-NEGOTIABLES
 
-Momiri remains a private world for exactly two partners, not a public network. No Love Map, couple games, virtual home, virtual pet, full messenger, video calls, continuous GPS tracking, AI relationship coach or Google Drive sync. No unnecessary backend vendors. No fake delivery, read receipts, realtime claims, encryption claims or widget guarantees. No unapproved spending. Preserve existing user data and Sweetheart Pop design. Implement the complete scope with production quality, privacy, accessibility and maintainability.
+Momiri remains a private world for exactly two partners, not a public network. No Love Map, couple games, virtual home, virtual pet, full messenger, video calls, continuous GPS tracking, AI relationship coach or Google Drive sync. No unnecessary backend vendors. No fake delivery, read receipts, realtime claims, encryption claims or widget guarantees. No unapproved spending. Preserve existing user data and the Kẹo bông design (V2 §10). Implement the complete scope with production quality, privacy, accessibility and maintainability.

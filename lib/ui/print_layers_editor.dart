@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +33,25 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
   PrintLayer? _gestureOriginal;
   Offset? _gestureAnchor;
   bool _firstUpdate = true;
+  Map<String, ui.Image> _art = const {};
+  bool _drawing = false;
+  Color _brush = ink;
+  double _brushWidth = .01;
+  int? _stroking;
+  Offset? _lastPoint;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadArt();
+  }
+
+  void _loadArt() {
+    final layers = List.of(_layers);
+    loadPrintStickers(layers).then((art) {
+      if (mounted) setState(() => _art = art);
+    });
+  }
 
   void _replace(PrintLayer layer, {bool checkpoint = true}) {
     final index = _selected!;
@@ -46,6 +66,7 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
       _selected = _layers.length - 1;
     });
     widget.onChange(List.of(_layers), true);
+    if (layer.art != null) _loadArt();
   }
 
   void _reorder(int direction) {
@@ -98,12 +119,50 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
   }
 
   Future<void> _add(String kind) async {
+    if (kind == 'Doodle') {
+      final current = _selected == null ? null : _layers[_selected!];
+      setState(() {
+        _drawing = true;
+        if (current != null && !current.doodle) _selected = null;
+      });
+      return;
+    }
     final text = switch (kind) {
       'Sticker' => await showDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
           title: const LocalizedText('Choose a sticker'),
           children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final MapEntry(key: id, value: (_, label))
+                      in printStickers.entries)
+                    Semantics(
+                      button: true,
+                      label: context.miyoriLabel(label),
+                      excludeSemantics: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.pop(context, 'art:$id'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Image.asset(
+                            'assets/illustrations/keobong/stickers/sticker-$id.webp',
+                            width: 52,
+                            height: 52,
+                            cacheWidth: 156,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             for (final entry in const {
               '✦': 'Sparkle',
               '✿': 'Flower',
@@ -125,6 +184,11 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
       _ => await _editText(),
     };
     if (!mounted || text == null || text.isEmpty) return;
+    if (text.startsWith('art:')) {
+      final id = text.substring(4);
+      _append(PrintLayer(printStickers[id]!.$1, art: id, scale: .12));
+      return;
+    }
     _append(PrintLayer(text, scale: kind == 'Sticker' ? .12 : .065));
   }
 
@@ -219,6 +283,142 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
     );
   }
 
+  static const _palette = {
+    'White': Colors.white,
+    'Ink': ink,
+    'Apricot': apricot,
+    'Mint': mint,
+    'Lavender': lavender,
+  };
+
+  Offset _printPoint(Offset local, Size viewport) => Offset(
+    local.dx * widget.printSize.width / viewport.width,
+    local.dy * widget.printSize.height / viewport.height,
+  );
+
+  static int _points(PrintLayer layer) =>
+      layer.strokes.fold(0, (total, stroke) => total + stroke.points.length);
+
+  void _strokeStart(DragStartDetails details, Size viewport) {
+    final size = widget.printSize;
+    final point = _printPoint(details.localPosition, viewport);
+    final current = _selected == null ? null : _layers[_selected!];
+    _stroking = null;
+    if (current != null &&
+        current.doodle &&
+        !current.locked &&
+        current.strokes.length < maxDoodleStrokes &&
+        _points(current) < maxDoodlePoints) {
+      final stroke = PrintStroke(
+        [doodlePoint(current, point, size)],
+        color: _brush,
+        width: _brushWidth,
+      );
+      _replace(current.copyWith(strokes: [...current.strokes, stroke]));
+    } else if (_layers.length < maxPrintLayers) {
+      _append(
+        PrintLayer.doodle([
+          PrintStroke(
+            [Offset(point.dx / size.width, point.dy / size.height)],
+            color: _brush,
+            width: _brushWidth,
+          ),
+        ]),
+      );
+    } else {
+      return;
+    }
+    _stroking = _selected;
+    _lastPoint = point;
+  }
+
+  void _strokeUpdate(DragUpdateDetails details, Size viewport) {
+    final index = _stroking;
+    final last = _lastPoint;
+    if (index == null || last == null || index >= _layers.length) return;
+    final size = widget.printSize;
+    final point = _printPoint(details.localPosition, viewport);
+    if ((point - last).distance < size.width * .004) return;
+    final layer = _layers[index];
+    final stroke = layer.strokes.last;
+    if (stroke.points.length >= maxStrokePoints ||
+        _points(layer) >= maxDoodlePoints) {
+      return;
+    }
+    _lastPoint = point;
+    setState(
+      () => _layers[index] = layer.copyWith(
+        strokes: [
+          ...layer.strokes.take(layer.strokes.length - 1),
+          stroke.add(doodlePoint(layer, point, size)),
+        ],
+      ),
+    );
+    widget.onChange(List.of(_layers), false);
+  }
+
+  void _undoStroke() {
+    final index = _selected;
+    if (index == null) return;
+    final layer = _layers[index];
+    if (!layer.doodle || layer.locked) return;
+    if (layer.strokes.length == 1) {
+      _remove();
+    } else {
+      _replace(
+        layer.copyWith(
+          strokes: layer.strokes.take(layer.strokes.length - 1).toList(),
+        ),
+      );
+    }
+  }
+
+  List<Widget> _drawControls(PrintLayer? layer) => [
+    const LocalizedText(
+      'Draw on the print with your finger. Your strokes form a doodle layer you can move, resize and rotate later.',
+    ),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      children: [
+        for (final color in _palette.entries)
+          ChoiceChip(
+            avatar: CircleAvatar(backgroundColor: color.value),
+            label: LocalizedText(color.key),
+            selected: _brush == color.value,
+            onSelected: (_) => setState(() => _brush = color.value),
+          ),
+      ],
+    ),
+    Text(context.miyoriLabel('Brush size')),
+    Slider(
+      value: _brushWidth,
+      min: minDoodleWidth,
+      max: maxDoodleWidth,
+      divisions: 20,
+      semanticFormatterCallback: (value) =>
+          '${context.miyoriLabel('Brush size')} ${((value - minDoodleWidth) * 100 / (maxDoodleWidth - minDoodleWidth)).round()}%',
+      onChanged: (value) => setState(() => _brushWidth = value),
+    ),
+    Wrap(
+      spacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: layer != null && layer.doodle && !layer.locked
+              ? _undoStroke
+              : null,
+          icon: const Icon(Icons.undo),
+          label: const LocalizedText('Undo last stroke'),
+        ),
+        FilledButton.icon(
+          onPressed: () => setState(() => _drawing = false),
+          icon: const Icon(Icons.check),
+          label: const LocalizedText('Done drawing'),
+        ),
+      ],
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final index = _selected;
@@ -235,7 +435,7 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
             enabled: _layers.length < maxPrintLayers,
             onSelected: _add,
             itemBuilder: (_) => [
-              for (final kind in ['Text', 'Sticker', 'Date stamp'])
+              for (final kind in ['Text', 'Sticker', 'Date stamp', 'Doodle'])
                 PopupMenuItem(value: kind, child: LocalizedText(kind)),
             ],
           ),
@@ -255,11 +455,25 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                       return GestureDetector(
                         key: const ValueKey('print-layer-canvas'),
                         behavior: HitTestBehavior.opaque,
-                        onTapUp: (details) => _moveFromTap(details, viewport),
-                        onScaleStart: (details) => _start(details, viewport),
-                        onScaleUpdate: (details) =>
-                            _transform(details, viewport),
-                        onScaleEnd: (_) => _gestureOriginal = null,
+                        onTapUp: _drawing
+                            ? null
+                            : (details) => _moveFromTap(details, viewport),
+                        onPanStart: _drawing
+                            ? (details) => _strokeStart(details, viewport)
+                            : null,
+                        onPanUpdate: _drawing
+                            ? (details) => _strokeUpdate(details, viewport)
+                            : null,
+                        onPanEnd: _drawing ? (_) => _stroking = null : null,
+                        onScaleStart: _drawing
+                            ? null
+                            : (details) => _start(details, viewport),
+                        onScaleUpdate: _drawing
+                            ? null
+                            : (details) => _transform(details, viewport),
+                        onScaleEnd: _drawing
+                            ? null
+                            : (_) => _gestureOriginal = null,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -274,6 +488,7 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                                 List.of(_layers),
                                 index,
                                 theme.colorScheme.primary,
+                                _art,
                               ),
                             ),
                           ],
@@ -294,7 +509,9 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                 ),
                 children: [
                   if (_layers.isEmpty)
-                    const LocalizedText('Add text, a sticker or a date stamp.'),
+                    const LocalizedText(
+                      'Add text, a sticker, a date stamp or a doodle.',
+                    ),
                   if (_layers.isNotEmpty)
                     Wrap(
                       spacing: 8,
@@ -310,7 +527,9 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                                 ? const Icon(Icons.lock_outline, size: 18)
                                 : null,
                             label: Text(
-                              _layers[i].text,
+                              _layers[i].doodle
+                                  ? context.miyoriLabel('Doodle')
+                                  : _layers[i].text,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -318,7 +537,8 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                           ),
                       ],
                     ),
-                  if (layer != null) ...[
+                  if (_drawing) ..._drawControls(layer),
+                  if (layer != null && !_drawing) ...[
                     Wrap(
                       spacing: 4,
                       children: [
@@ -364,7 +584,13 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                         ),
                       ],
                     ),
-                    if (editable) ...[
+                    if (editable && layer.doodle)
+                      OutlinedButton.icon(
+                        onPressed: () => setState(() => _drawing = true),
+                        icon: const Icon(Icons.draw_outlined),
+                        label: const LocalizedText('Draw more'),
+                      ),
+                    if (editable && !layer.doodle) ...[
                       OutlinedButton.icon(
                         onPressed: () async {
                           final text = await _editText(layer.text);
@@ -379,13 +605,7 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                       Wrap(
                         spacing: 8,
                         children: [
-                          for (final color in const {
-                            'White': Colors.white,
-                            'Ink': ink,
-                            'Apricot': apricot,
-                            'Mint': mint,
-                            'Lavender': lavender,
-                          }.entries)
+                          for (final color in _palette.entries)
                             ChoiceChip(
                               avatar: CircleAvatar(
                                 backgroundColor: color.value,
@@ -436,6 +656,8 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                         onChanged: (value) =>
                             _replace(layer.copyWith(shadow: value)),
                       ),
+                    ],
+                    if (editable) ...[
                       _control(
                         'Horizontal position',
                         layer.x,
@@ -484,11 +706,18 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
 }
 
 class _LayersPainter extends CustomPainter {
-  const _LayersPainter(this.printSize, this.layers, this.selected, this.guide);
+  const _LayersPainter(
+    this.printSize,
+    this.layers,
+    this.selected,
+    this.guide,
+    this.art,
+  );
   final Size printSize;
   final List<PrintLayer> layers;
   final int? selected;
   final Color guide;
+  final Map<String, ui.Image> art;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -500,6 +729,7 @@ class _LayersPainter extends CustomPainter {
       layers,
       selected: selected,
       guide: guide,
+      art: art,
     );
     canvas.restore();
   }
@@ -509,5 +739,6 @@ class _LayersPainter extends CustomPainter {
       old.layers != layers ||
       old.selected != selected ||
       old.guide != guide ||
+      old.art != art ||
       old.printSize != printSize;
 }

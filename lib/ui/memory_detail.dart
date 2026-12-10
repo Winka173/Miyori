@@ -121,12 +121,18 @@ class MemoryDetail extends StatelessWidget {
       title: item.title,
       actions: [
         if (!trash)
-          IconButton(
-            tooltip: context.miyoriLabel(
-              favorite ? 'Remove favorite' : 'Favorite memory',
+          Builder(
+            builder: (button) => IconButton(
+              tooltip: context.miyoriLabel(
+                favorite ? 'Remove favorite' : 'Favorite memory',
+              ),
+              onPressed: () => protect(context, () async {
+                await world.setting('favorite/$id', !favorite);
+                // Celebrate only once the favourite is actually saved.
+                if (!favorite && button.mounted) flyHearts(button, count: 4);
+              }),
+              icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_outline),
             ),
-            onPressed: () => world.setting('favorite/$id', !favorite),
-            icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_outline),
           ),
         if (!trash)
           IconButton(
@@ -398,16 +404,19 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
         .attachmentNumber(selected + 1, names.length);
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: AspectRatio(
-            aspectRatio: 1.15,
-            child: MediaTile(
-              item,
-              name,
-              key: ValueKey(name),
-              full: true,
-              fit: BoxFit.contain,
+        Develop(
+          key: ValueKey('develop/$name'),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: AspectRatio(
+              aspectRatio: 1.15,
+              child: MediaTile(
+                item,
+                name,
+                key: ValueKey(name),
+                full: true,
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         ),

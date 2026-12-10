@@ -107,6 +107,22 @@ class CloudAlerts {
     if (couple == _couple) await refresh();
   }
 
+  /// Marks every loaded unread notice as read, then refreshes once.
+  Future<void> readAll() async {
+    final couple = _couple;
+    if (couple == null) return;
+    final unread = notices.where((notice) => !notice.read).toList();
+    if (unread.isEmpty) return;
+    for (final notice in unread) {
+      if (couple != _couple) return;
+      await request('mark_notification_read', {
+        'room': couple,
+        'notification': notice.id,
+      });
+    }
+    if (couple == _couple) await refresh();
+  }
+
   Future<void> older() async {
     final couple = _couple;
     final last = notices.lastOrNull;

@@ -11,9 +11,12 @@ import 'coupons.dart';
 import 'domain.dart';
 import 'partner_care.dart';
 import 'passport.dart';
+import 'profile.dart';
+import 'scrapbook.dart';
 import 'storage.dart';
 import 'tree_growth.dart';
 import 'virtual_gifts.dart';
+import 'voice.dart';
 
 typedef ImportResult = ({int applied, int unchanged, int conflicts});
 
@@ -54,6 +57,28 @@ class World extends ChangeNotifier {
   String get myName => profile?.title ?? 'You';
   String get partnerName =>
       partner?.title ?? (profile?.data['partner'] as String? ?? 'Your partner');
+
+  /// The couple's relationship title. [defaultSpaceTitle] means "not set".
+  String get spaceTitle {
+    final title = space?.title.trim() ?? '';
+    return title.isEmpty ? defaultSpaceTitle : title;
+  }
+
+  Future<Entry> renameSpace(String title) async {
+    final current = space;
+    final clean = cleanSpaceTitle(title);
+    if (current == null) throw StateError('This device has no space yet.');
+    if (clean == null) {
+      throw const FormatException('Use up to 60 characters for the name.');
+    }
+    return save(
+      'space',
+      {'title': clean},
+      id: current.id,
+      merge: true,
+      expectedOperation: current.operation,
+    );
+  }
 
   bool _visible(Entry e) => !e.isPrivate || e.owner == me;
 
@@ -213,6 +238,21 @@ class World extends ChangeNotifier {
         throw const FormatException('Only the sender can change this gift.');
       }
     }
+    if (kind == scrapbookKind &&
+        !deleted &&
+        !validScrapbook({if (merge) ...?existing?.data, ...data})) {
+      throw const FormatException('This page could not be saved.');
+    }
+    if (kind == voiceNoteKind && !deleted) {
+      final values = {if (merge) ...?existing?.data, ...data};
+      if (existing != null && existing.owner != me ||
+          !validVoiceNote(values) ||
+          releaseAt != null) {
+        throw const FormatException(
+          'Only the sender can change this voice note.',
+        );
+      }
+    }
     if (kind == privateCareKind || kind == partnerCareKind) {
       final values = {if (merge) ...?existing?.data, ...data};
       final private = kind == privateCareKind;
@@ -309,12 +349,57 @@ class World extends ChangeNotifier {
   Future<Entry> update(Entry value, Json patch) =>
       save(value.kind, patch, id: value.id, merge: true);
 
+  /// Recoverable trash for goals, events, check-ins and milestones. Purged
+  /// tombstones and hidden cloud tombstones are left out.
+  List<Entry> trashed(String kind) => list(kind, trash: true)
+      .where(
+        (e) =>
+            e.data['purged'] != true &&
+            preferences['trashHidden/${e.id}'] != true,
+      )
+      .toList();
+
+  /// Puts back [before] after [after] replaced it (undo or restore from
+  /// trash). Fails if the entry changed again in the meantime.
+  Future<Entry> revert(Entry before, {required Entry after}) => save(
+    before.kind,
+    before.data,
+    id: before.id,
+    deleted: before.deleted,
+    expectedOperation: after.operation,
+  );
+
+  Future<Entry> restoreFromTrash(Entry deleted) => save(
+    deleted.kind,
+    deleted.data,
+    id: deleted.id,
+    expectedOperation: deleted.operation,
+  );
+
+  /// Deletes forever: local content is replaced by an empty tombstone so a
+  /// partner's import also drops it. A cloud tombstone is only hidden here;
+  /// its shared content was already removed when it was deleted.
+  Future<void> purge(Entry deleted) async {
+    if (!deleted.deleted) throw StateError('Move the entry to trash first.');
+    if (_cloudPlans?.row(deleted.id) != null) {
+      await setting('trashHidden/${deleted.id}', true);
+      return;
+    }
+    await save(
+      deleted.kind,
+      {'purged': true},
+      id: deleted.id,
+      deleted: true,
+      expectedOperation: deleted.operation,
+    );
+  }
+
   Future<void> localSpace(
     String name,
     String partner,
     DateTime start, {
     String? photo,
-    int avatar = 0,
+    Json? avatar,
   }) => _serial(() async {
     if (exists || _items.isNotEmpty) {
       throw StateError('This device already has a space.');
@@ -325,7 +410,7 @@ class World extends ChangeNotifier {
         id: singleton('space'),
         kind: 'space',
         owner: me,
-        data: {'title': 'Our little world', 'date': dayKey(start)},
+        data: {'title': defaultSpaceTitle, 'date': dayKey(start)},
         updated: now,
         operation: uuid.v4(),
         dirty: false,
@@ -337,7 +422,7 @@ class World extends ChangeNotifier {
         data: {
           'title': name,
           'partner': partner,
-          'avatar': {'skin': avatar},
+          'avatar': Json.from(avatar ?? const {'skin': 0}),
           'media': [?photo],
         },
         updated: now,
@@ -429,7 +514,8 @@ class World extends ChangeNotifier {
     for (final original in visible) {
       if (!backup &&
           (original.kind == partnerCareKind ||
-              original.kind == virtualGiftKind) &&
+              original.kind == virtualGiftKind ||
+              original.kind == voiceNoteKind) &&
           original.owner != archive.author) {
         throw const FormatException(
           'Only the original author can send this item.',
@@ -584,6 +670,10 @@ class World extends ChangeNotifier {
       if (settings[key] != null) key: settings[key],
     if (settings['treeGrowth'] != null)
       'treeGrowth': encodeGrowth(readGrowth(settings['treeGrowth'])),
+    if (settings[momentApprovalKey] == 'automatic')
+      momentApprovalKey: 'automatic',
+    if (settings[momentDismissedKey] is List)
+      momentDismissedKey: dismissedMoments(settings).toList(),
     for (final entry in settings.entries)
       if ((entry.key.startsWith('favorite/') ||
               entry.key.startsWith('hideResurface/')) &&

@@ -220,6 +220,7 @@ class _ExportPackageState extends State<_ExportPackage> {
               'Add a shared memory, plan, check-in or another shared item.',
               Icons.folder_open_outlined,
               localize: true,
+              art: 'offline',
             ),
           if (shown != null)
             DropdownButtonFormField<String>(
@@ -547,6 +548,9 @@ String _kindName(String value) => switch (value) {
   'partner_care' => 'Partner profile',
   'passport' => 'Couple Passport',
   'virtual_gift' => 'Virtual Gifts',
+  'voice_note' => 'Voice of Love',
+  'challenge' => 'Challenges',
+  'scrapbook' => 'Photo Scrapbook',
   'checkin' => 'Check-ins',
   'letter' => 'Letters',
   'capsule' => 'Capsules',

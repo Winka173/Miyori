@@ -2,61 +2,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_account.dart';
 import '../core/domain.dart';
+import '../core/model.dart';
+import '../core/question_bank.dart';
 import 'cloud_question_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
 
-const _questions = [
-  'What small thing made you think of us today?',
-  'If we could keep one sound from our time together, what would it be?',
-  'What is an ordinary moment with me that you never get tired of?',
-  'What place feels a little more like home when we are there together?',
-  'How would you set up a slow Sunday for the two of us?',
-  'What would you send me if you could mail a smell?',
-  'When did you last feel especially understood by me?',
-  'What is something you would like to get better at together?',
-  'If we made a postcard from this week, what would be on the front?',
-  'What snack belongs in our emergency bag for long trips?',
-  'What is a small favor from me that stayed with you?',
-  'What is one thing we can make more time for this month?',
-  'What would we put on the first track of a playlist for this season?',
-  'Which picture have we never taken that you want to take together?',
-  'What detail about our first few conversations do you remember?',
-  'What is an easy way I could make your next busy day better?',
-  'If our future selves left us a note tonight, what would it say?',
-  'Which of our inside jokes still makes you laugh at the wrong time?',
-  'What is a place nearby you would like to see with me?',
-  'What little habit have we picked up from each other?',
-  'What would you like to celebrate that we almost overlooked?',
-  'What would the two of us make for someone coming over for dinner?',
-  'What small part of your day would you like to share with me more often?',
-  'Which moment from the last year would you put in a tiny frame?',
-  'What is a question you would like us to ask each other again next year?',
-  'What would be a lovely surprise on a day with no plans?',
-  'What do you notice about me that I probably do not notice about myself?',
-  'What is one thing we could make together this weekend?',
-  'What are you looking forward to in our next conversation?',
-  'If we could bring something from a past trip into our home, what would it be?',
-  'What do you like about the way we say goodbye?',
-];
-
+/// The civil UTC day. Kept for older callers; the local page uses
+/// [localQuestionDay] so the question changes at the device's midnight.
 String questionDay(DateTime time) => dayKey(time.toUtc());
 
-String questionFor(String date) {
-  final days = civil(DateTime.parse(date))
-      .difference(DateTime.utc(2026, 12, 1))
-      .inDays;
-  return _questions[days % _questions.length];
-}
+/// The civil day on this device's clock, in the shared `YYYY-MM-DD` format.
+String localQuestionDay(DateTime time) => dayKey(time.toLocal());
 
-Widget sharedQuestion(CloudAccount account) => CloudQuestionPage(
-  account,
-  promptForId: (id) =>
-      id >= 0 && id < _questions.length ? _questions[id] : 'Shared question',
-  promptForDay: questionFor,
-);
+/// The English daily question for [date] with no filters applied.
+String questionFor(String date) => dailyQuestion(date).en;
+
+Widget sharedQuestion(CloudAccount account) => CloudQuestionPage(account);
+
+const _prefsKey = 'dailyQuestions';
+
+QuestionPrefs questionPrefs(World world) =>
+    QuestionPrefs.read(world.preferences[_prefsKey]);
+
+Future<void> saveQuestionPrefs(World world, QuestionPrefs prefs) =>
+    world.setting(_prefsKey, prefs.encode());
 
 class DailyQuestion extends StatefulWidget {
   const DailyQuestion({super.key});
@@ -67,11 +39,45 @@ class DailyQuestion extends StatefulWidget {
 class _DailyQuestionState extends State<DailyQuestion> {
   String? selected;
 
+  Future<void> _write(World world, String day, String title, int? id) async {
+    final answer = await askText(context, 'A thought for today', 'Your answer');
+    if (answer == null || answer.isEmpty || !mounted) return;
+    await protect(context, () async {
+      await world.save('daily_answer', {
+        'title': title,
+        'questionId': ?id,
+        'date': day,
+        'body': answer,
+      }, id: world.singleton('daily_answer', '${world.me}/$day'));
+    });
+  }
+
+  Future<void> _together(World world, String day, Question question) async {
+    final vi = MiyoriStrings.of(context).vi;
+    final answers = await page<({String mine, String partner})>(
+      context,
+      _SameDeviceAnswers(question: question.text(vi)),
+    );
+    if (answers == null || !mounted) return;
+    await protect(context, () async {
+      await world.save('daily_answer', {
+        'title': question.text(vi),
+        'questionId': question.id,
+        'date': day,
+        'body': answers.mine,
+        'partnerBody': answers.partner,
+        'sameDevice': true,
+      }, id: world.singleton('daily_answer', '${world.me}/$day'));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final cloud = CloudScope.maybeOf(context);
-    final today = questionDay(DateTime.now());
+    final vi = MiyoriStrings.of(context).vi;
+    final prefs = questionPrefs(world);
+    final today = localQuestionDay(DateTime.now());
     final day = selected ?? today;
     final entries = world.list('daily_answer');
     final answers = entries.where((entry) => entry.date == day);
@@ -81,11 +87,37 @@ class _DailyQuestionState extends State<DailyQuestion> {
         .map((entry) => entry.date)
         .where((date) => date != today)
         .toSet();
-    final question = mine?.title ?? other?.title ?? questionFor(day);
+    final pick = dailyQuestion(day, prefs);
+    final stored = mine ?? other;
+    final storedId = stored?.data['questionId'];
+    final current = stored == null
+        ? pick
+        : storedId is int
+        ? questionById(storedId)
+        : null;
+    // An answered day keeps the exact question text that was answered.
+    final question = stored == null
+        ? pick.text(vi)
+        : context.miyoriLabel(stored.title);
+    final partnerHere = mine?.data['partnerBody'] as String?;
+    final unanswered = mine == null && other == null;
+    final favorite = current != null && prefs.favorites.contains(current.id);
 
     return Frame(
       localizeTitle: true,
       title: 'Question of the day',
+      actions: [
+        IconButton(
+          tooltip: context.miyoriLabel('Question library'),
+          onPressed: () => page(context, const QuestionLibrary()),
+          icon: const Icon(Icons.menu_book_outlined),
+        ),
+        IconButton(
+          tooltip: context.miyoriLabel('Question settings'),
+          onPressed: () => showQuestionSettings(context),
+          icon: const Icon(Icons.tune_rounded),
+        ),
+      ],
       children: [
         Scene(
           height: 180,
@@ -99,15 +131,54 @@ class _DailyQuestionState extends State<DailyQuestion> {
                 style: const TextStyle(color: petal),
               ),
               const SizedBox(height: 10),
-              Text(
-                context.miyoriLabel(question),
+              TypeText(
+                question,
+                key: ValueKey(question),
                 style: Theme.of(context).textTheme.headlineMedium!
                     .copyWith(color: paper),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (current != null)
+              Chip(
+                avatar: const Icon(Icons.label_outline, size: 18),
+                label: LocalizedText(current.category.label),
+              ),
+            if (current != null)
+              IconButton(
+                tooltip: context.miyoriLabel(
+                  favorite ? 'Remove from favorites' : 'Add to favorites',
+                ),
+                isSelected: favorite,
+                onPressed: () => protect(
+                  context,
+                  () => saveQuestionPrefs(
+                    world,
+                    prefs.toggleFavorite(current.id),
+                  ),
+                ),
+                icon: Icon(
+                  favorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                ),
+              ),
+            if (day == today && unanswered)
+              TextButton.icon(
+                onPressed: () => protect(
+                  context,
+                  () => saveQuestionPrefs(world, prefs.skip(pick.id)),
+                ),
+                icon: const Icon(Icons.skip_next_rounded),
+                label: const LocalizedText('Skip this question'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
         if (cloud?.paired == true)
           OutlinedButton.icon(
             onPressed: () => page(context, sharedQuestion(cloud!)),
@@ -116,40 +187,54 @@ class _DailyQuestionState extends State<DailyQuestion> {
           ),
         if (mine == null)
           FilledButton(
-            onPressed: () async {
-              final answer = await askText(
-                context,
-                'A thought for today',
-                'Your answer',
-              );
-              if (answer == null || answer.isEmpty || !context.mounted) return;
-              await protect(context, () async {
-                await world.save('daily_answer', {
-                  'title': question,
-                  'date': day,
-                  'body': answer,
-                }, id: world.singleton('daily_answer', '${world.me}/$day'));
-              });
-            },
+            onPressed: () => _write(
+              world,
+              day,
+              stored?.title ?? pick.text(vi),
+              stored == null ? pick.id : current?.id,
+            ),
             child: const LocalizedText('Write my answer'),
+          ),
+        if (unanswered)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              onPressed: () => _together(world, day, pick),
+              icon: const Icon(Icons.phonelink_ring_outlined),
+              label: const LocalizedText('Answer together on this phone'),
+            ),
           ),
         if (mine != null) ...[
           Section(world.myName),
           Panel(child: Text(mine.body)),
         ],
+        if (partnerHere != null) ...[
+          Section(world.partnerName),
+          Panel(tone: CandyTone.lavender, child: Text(partnerHere)),
+        ],
         if (other != null) ...[
           Section(world.partnerName),
-          if (mine != null && other.data['sealed'] != true)
-            Panel(child: Text(other.body))
-          else
-            Panel(
-              child: LocalizedText(
-                mine == null
-                    ? 'Write your answer first. Both answers open when you’ve both replied.'
-                    : 'You can open the imported answer after yours is saved.',
+          FlipCard(
+            flipped: mine != null && other.data['sealed'] != true,
+            back: Panel(tone: CandyTone.lavender, child: Text(other.body)),
+            front: Panel(
+              stitched: true,
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_rounded),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LocalizedText(
+                      mine == null
+                          ? 'Write your answer first. Both answers open when you’ve both replied.'
+                          : 'You can open the imported answer after yours is saved.',
+                    ),
+                  ),
+                ],
               ),
             ),
-        ] else if (mine != null)
+          ),
+        ] else if (mine != null && partnerHere == null)
           const Padding(
             padding: EdgeInsets.only(top: 12),
             child: LocalizedText(
@@ -169,6 +254,325 @@ class _DailyQuestionState extends State<DailyQuestion> {
               leading: const Icon(Icons.history),
               onTap: () => setState(() => selected = previous),
             ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Categories and the deepest sensitivity the daily question may use.
+Future<void> showQuestionSettings(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _QuestionSettings(),
+    );
+
+class _QuestionSettings extends StatelessWidget {
+  const _QuestionSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final prefs = questionPrefs(world);
+    final on = QuestionCategory.values.length - prefs.off.length;
+    void save(QuestionPrefs next) =>
+        protect(context, () => saveQuestionPrefs(world, next));
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .8,
+      maxChildSize: .95,
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        children: [
+          const Section('Question settings', localize: true),
+          const LocalizedText(
+            'Choose how deep questions can go and which topics to include.',
+          ),
+          const SizedBox(height: 16),
+          SegmentedButton<Sensitivity>(
+            segments: [
+              for (final level in Sensitivity.values)
+                ButtonSegment(value: level, label: LocalizedText(level.label)),
+            ],
+            selected: {prefs.max},
+            onSelectionChanged: (value) =>
+                save(prefs.copyWith(max: value.single)),
+          ),
+          const SizedBox(height: 12),
+          for (final category in QuestionCategory.values)
+            SwitchListTile(
+              title: LocalizedText(category.label),
+              value: !prefs.off.contains(category),
+              // Keep at least one topic switched on.
+              onChanged: !prefs.off.contains(category) && on == 1
+                  ? null
+                  : (value) => save(
+                      prefs.copyWith(
+                        off: value
+                            ? ({...prefs.off}..remove(category))
+                            : {...prefs.off, category},
+                      ),
+                    ),
+            ),
+          if (prefs.skipped.isNotEmpty)
+            TextButton(
+              onPressed: () => save(prefs.copyWith(skipped: {})),
+              child: const LocalizedText('Bring back skipped questions'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Browse the whole bank by category, search it and star favorites.
+class QuestionLibrary extends StatefulWidget {
+  const QuestionLibrary({super.key});
+  @override
+  State<QuestionLibrary> createState() => _QuestionLibraryState();
+}
+
+class _QuestionLibraryState extends State<QuestionLibrary> {
+  final _search = TextEditingController();
+  QuestionCategory? _category;
+  bool _favorites = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final prefs = questionPrefs(world);
+    final vi = MiyoriStrings.of(context).vi;
+    final results = searchQuestions(
+      _search.text,
+      category: _category,
+      only: _favorites ? prefs.favorites : null,
+    );
+    Widget chip(String label, bool chosen, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: FilterChip(
+        label: LocalizedText(label),
+        selected: chosen,
+        onSelected: (_) => setState(onTap),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: KineticText(
+          context.miyoriLabel('Question library'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: context.miyoriLabel('Search questions'),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                chip('All', _category == null && !_favorites, () {
+                  _category = null;
+                  _favorites = false;
+                }),
+                chip('Favorites', _favorites, () => _favorites = !_favorites),
+                for (final category in QuestionCategory.values)
+                  chip(
+                    category.label,
+                    _category == category,
+                    () => _category = _category == category ? null : category,
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                MiyoriStrings.of(context).questionCount(results.length),
+              ),
+            ),
+          ),
+          Expanded(
+            child: results.isEmpty
+                ? const Empty(
+                    'No questions found',
+                    'Try another word or topic.',
+                    Icons.search_off_rounded,
+                    localize: true,
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
+                    itemCount: results.length,
+                    itemBuilder: (context, index) {
+                      final question = results[index];
+                      final starred = prefs.favorites.contains(question.id);
+                      return ListTile(
+                        title: Text(question.text(vi)),
+                        subtitle: Text(
+                          '${context.miyoriLabel(question.category.label)} · ${context.miyoriLabel(question.sensitivity.label)}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: context.miyoriLabel(
+                            starred
+                                ? 'Remove from favorites'
+                                : 'Add to favorites',
+                          ),
+                          isSelected: starred,
+                          onPressed: () => protect(
+                            context,
+                            () => saveQuestionPrefs(
+                              world,
+                              prefs.toggleFavorite(question.id),
+                            ),
+                          ),
+                          icon: Icon(
+                            starred
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pass-the-phone answers: each partner writes privately, then both reveal.
+class _SameDeviceAnswers extends StatefulWidget {
+  const _SameDeviceAnswers({required this.question});
+  final String question;
+  @override
+  State<_SameDeviceAnswers> createState() => _SameDeviceAnswersState();
+}
+
+class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
+  final _answer = TextEditingController();
+  int _step =
+      0; // 0 intro, 1 me, 2 hand over, 3 partner, 4 reveal ready, 5 shown
+  String _mine = '', _partner = '';
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  void _next() => setState(() {
+    if (_step == 1) {
+      _mine = _answer.text.trim();
+      _answer.clear();
+    } else if (_step == 3) {
+      _partner = _answer.text.trim();
+      _answer.clear();
+    }
+    _step++;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final writing = _step == 1 || _step == 3;
+    final empty = _answer.text.trim().isEmpty;
+    return Frame(
+      title: 'Answer together on this phone',
+      localizeTitle: true,
+      children: [
+        Panel(
+          tone: CandyTone.sky,
+          child: Text(
+            widget.question,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (_step == 0) ...[
+          const LocalizedText(
+            'Take turns on this phone. Each answer is hidden once it is saved, and both open together at the end.',
+          ),
+          const SizedBox(height: 8),
+          const LocalizedText(
+            'Hidden answers are a courtesy, not a lock: anyone holding the unlocked phone could still look.',
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _next, child: const LocalizedText('Start')),
+        ],
+        if (writing) ...[
+          Section(_step == 1 ? world.myName : world.partnerName),
+          const LocalizedText('Write privately, then pass the phone.'),
+          const SizedBox(height: 8),
+          TextField(
+            key: ValueKey(_step),
+            controller: _answer,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1200,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Your answer'),
+            ),
+          ),
+          FilledButton(
+            onPressed: empty ? null : _next,
+            child: const LocalizedText('Hide my answer'),
+          ),
+        ],
+        if (_step == 2) ...[
+          const Icon(Icons.swap_horiz_rounded, size: 48),
+          const SizedBox(height: 8),
+          const LocalizedText('Answer hidden. Pass the phone to your partner.'),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _next,
+            child: const LocalizedText('I have the phone'),
+          ),
+        ],
+        if (_step == 4) ...[
+          const LocalizedText('Both answers are in. Reveal them together?'),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _next,
+            child: const LocalizedText('Reveal both answers'),
+          ),
+        ],
+        if (_step == 5) ...[
+          Section(world.myName),
+          Panel(child: Text(_mine)),
+          Section(world.partnerName),
+          Panel(tone: CandyTone.lavender, child: Text(_partner)),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, (mine: _mine, partner: _partner)),
+            child: const LocalizedText('Save our answers'),
+          ),
         ],
       ],
     );

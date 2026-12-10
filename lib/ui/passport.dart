@@ -105,10 +105,8 @@ class CouplePassport extends StatelessWidget {
       localizeTitle: true,
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.tangerine.withValues(alpha: .18),
-            colors.surface,
-          ),
+          tone: CandyTone.butter,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -154,13 +152,20 @@ class CouplePassport extends StatelessWidget {
             Icons.local_post_office_outlined,
             localize: true,
           ),
-        for (final item in items)
+        for (final (index, item) in items.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              backgroundColor: colors.secondaryContainer,
-              foregroundColor: colors.onSecondaryContainer,
-              child: Icon(_stampIcon(PassportStamp.parse(item.data['stamp'])!)),
+            leading: Stamp(
+              key: ValueKey(item.data['stamp']),
+              delay: Duration(milliseconds: 320 + 50 * index.clamp(0, 12)),
+              haptic: false,
+              child: CircleAvatar(
+                backgroundColor: colors.secondaryContainer,
+                foregroundColor: colors.onSecondaryContainer,
+                child: Icon(
+                  _stampIcon(PassportStamp.parse(item.data['stamp'])!),
+                ),
+              ),
             ),
             title: Text(item.title),
             subtitle: Text(
@@ -279,11 +284,15 @@ class PassportDetail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                _stampIcon(stamp),
-                size: 39,
-                color: colors.onSecondaryContainer,
-                semanticLabel: context.miyoriLabel(stamp.label),
+              Stamp(
+                key: ValueKey(stamp),
+                delay: const Duration(milliseconds: 260),
+                child: Icon(
+                  _stampIcon(stamp),
+                  size: 39,
+                  color: colors.onSecondaryContainer,
+                  semanticLabel: context.miyoriLabel(stamp.label),
+                ),
               ),
               const SizedBox(height: 10),
               Text(

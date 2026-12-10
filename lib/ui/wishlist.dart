@@ -174,6 +174,7 @@ class WishDetail extends StatelessWidget {
             'It may have been removed or stored on another device.',
             Icons.link_off,
             localize: true,
+            art: 'error',
           ),
         ],
       );

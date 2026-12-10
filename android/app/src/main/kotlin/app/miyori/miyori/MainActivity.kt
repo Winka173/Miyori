@@ -1,8 +1,10 @@
 package app.miyori.miyori
 
+import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutManager
@@ -11,8 +13,11 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -65,6 +70,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         configureShare(engine)
+        WallpaperChannel.register(this, engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/links")
             .setMethodCallHandler { call, result ->
                 if (call.method == "takeLaunchLink") {
@@ -102,6 +108,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "save" -> saveDocument(call.argument<String>("path"), DocumentType.Package, result)
                     "saveCloudExport" -> saveDocument(call.argument<String>("path"), DocumentType.Cloud, result)
                     "saveExpenses" -> saveDocument(call.argument<String>("path"), DocumentType.Expenses, result)
+                    "savePdf" -> saveDocument(call.argument<String>("path"), DocumentType.Pdf, result)
                     else -> result.notImplemented()
                 }
             }
@@ -141,6 +148,21 @@ class MainActivity : FlutterFragmentActivity() {
                     provider.onUpdate(this, manager, ids)
                 }
                 result.success(null)
+            }
+        MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/booth")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openSettings" -> result.success(runCatching {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null)))
+                    }.isSuccess)
+                    "cameraRationale" -> result.success(
+                        shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
+                    "micRationale" -> result.success(
+                        shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))
+                    "saveToGallery" -> saveToGallery(call.argument<String>("path"), result)
+                    else -> result.notImplemented()
+                }
             }
         MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/media")
             .setMethodCallHandler { call, result ->
@@ -184,8 +206,59 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
+    /** Copies a finished Photobooth print into Pictures/Miyori. Android 9 and
+     *  older need a storage permission the app does not hold, so they get
+     *  `false` and Dart opens the share sheet instead. */
+    private fun saveToGallery(path: String?, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 29) {
+            result.success(false)
+            return
+        }
+        val source = path?.let { File(it).canonicalFile }
+        val root = File(applicationInfo.dataDir).canonicalPath + File.separator
+        val mime = when (source?.extension?.lowercase()) {
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> null
+        }
+        if (source == null || mime == null || !source.path.startsWith(root) || !source.isFile) {
+            result.error("invalid_image", "The print is unavailable.", null)
+            return
+        }
+        val resolver = contentResolver
+        Thread {
+            val saved = runCatching {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME,
+                        "miyori-photobooth-${System.currentTimeMillis()}.${source.extension.lowercase()}")
+                    put(MediaStore.Images.Media.MIME_TYPE, mime)
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Miyori")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(
+                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+                    ?: throw IOException("Missing gallery entry")
+                try {
+                    val target = resolver.openOutputStream(uri, "w")
+                        ?: throw IOException("Missing gallery stream")
+                    source.inputStream().use { input -> target.use { input.copyTo(it) } }
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                } catch (error: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw error
+                }
+            }
+            runOnUiThread {
+                if (saved.isSuccess) result.success(true)
+                else result.error("save_failed", "The print could not be saved to the gallery.", null)
+            }
+        }.start()
+    }
+
     private enum class DocumentType(val mimeType: String) {
-        Package("application/octet-stream"), Cloud("application/zip"), Expenses("text/csv")
+        Package("application/octet-stream"), Cloud("application/zip"), Expenses("text/csv"), Pdf("application/pdf")
     }
 
     private fun saveDocument(path: String?, documentType: DocumentType, result: MethodChannel.Result) {
@@ -201,6 +274,8 @@ class MainActivity : FlutterFragmentActivity() {
                 Regex("miyori-cloud-\\d{4}-\\d{2}-\\d{2}\\.zip").matches(source.name)
             DocumentType.Expenses -> source != null && source.parentFile?.canonicalPath == cacheDir.canonicalPath &&
                 source.name.matches(Regex("miyori-expenses-[0-9a-f-]{36}\\.csv"))
+            DocumentType.Pdf -> source != null && source.parentFile?.canonicalPath == cacheDir.canonicalPath &&
+                source.name.matches(Regex("miyori-(journal|book)-[0-9a-f-]{36}\\.pdf"))
         }
         if (source == null || !source.path.startsWith(root) ||
             !validFormat || !source.isFile) {

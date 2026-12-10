@@ -194,7 +194,11 @@ class _CloudMoodCardState extends State<CloudMoodCard> {
       final time = DateTime.parse(row['shared_at'] as String);
       yield ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.spa_outlined),
+        leading: IconHop(
+          key: ValueKey('${item['day']}/${row['mood']}'),
+          style: 2,
+          child: const Icon(Icons.spa_outlined),
+        ),
         title: LocalizedText(_moodLabels[row['mood']] ?? 'Mood'),
         subtitle: Text(
           '${context.miyoriLabel(mine ? 'You' : 'From your partner')} · '

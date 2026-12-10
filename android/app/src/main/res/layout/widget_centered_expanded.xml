@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Studio expanded centred layout. MiyoriWidget.kt picks it when a style is
+     published in the snapshot; it sets the palette background, text colours
+     and sizes, the background art and one corner sticker. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface">
+
+    <ImageView android:id="@+id/widget_art_clouds" android:layout_width="64dp" android:layout_height="24dp"
+        android:layout_gravity="top|center_horizontal" android:layout_marginTop="6dp"
+        android:src="@drawable/widget_art_clouds" android:scaleType="fitCenter"
+        android:visibility="gone" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/widget_art_hill" android:layout_width="match_parent" android:layout_height="30dp"
+        android:layout_gravity="bottom" android:layout_marginHorizontal="6dp" android:layout_marginBottom="7dp"
+        android:src="@drawable/widget_art_hill" android:scaleType="centerCrop"
+        android:visibility="gone" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/widget_sticker_top_start" android:layout_width="28dp" android:layout_height="28dp"
+        android:layout_gravity="top|start" android:layout_margin="6dp" android:scaleType="fitCenter"
+        android:visibility="gone" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/widget_sticker_top_end" android:layout_width="28dp" android:layout_height="28dp"
+        android:layout_gravity="top|end" android:layout_margin="6dp" android:scaleType="fitCenter"
+        android:visibility="gone" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/widget_sticker_bottom_start" android:layout_width="28dp" android:layout_height="28dp"
+        android:layout_gravity="bottom|start" android:layout_marginStart="6dp" android:layout_marginBottom="10dp"
+        android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/widget_sticker_bottom_end" android:layout_width="28dp" android:layout_height="28dp"
+        android:layout_gravity="bottom|end" android:layout_marginEnd="6dp" android:layout_marginBottom="10dp"
+        android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no" />
+
+    <LinearLayout android:id="@+id/widget_content"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center" android:padding="14dp">
+        <ImageView android:id="@+id/widget_picture" android:layout_width="84dp" android:layout_height="70dp"
+            android:layout_gravity="center_horizontal"
+            android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/widget_heading" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="2" android:ellipsize="end" android:gravity="center"
+            android:textColor="@color/widget_heading" android:textStyle="bold" android:textSize="13sp" />
+        <TextView android:id="@+id/widget_days" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:maxLines="2" android:ellipsize="end" android:gravity="center"
+            android:textColor="@color/widget_primary" android:textStyle="bold" android:textSize="23sp" />
+        <TextView android:id="@+id/widget_secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:paddingVertical="4dp" android:maxLines="2" android:ellipsize="end"
+            android:gravity="center" android:textColor="@color/widget_secondary" android:textSize="14sp" android:visibility="gone" />
+        <TextView android:id="@+id/widget_tertiary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:paddingVertical="4dp" android:maxLines="2" android:ellipsize="end"
+            android:gravity="center" android:textColor="@color/widget_secondary" android:textSize="14sp" android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

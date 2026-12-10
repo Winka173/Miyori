@@ -5,11 +5,13 @@ import '../core/coupons.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/reminders.dart';
+import '../core/widget_presets.dart';
 import '../core/widget_snapshot.dart';
 import 'avatar_art.dart';
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
+import 'quick_actions_help.dart';
 
 class WidgetSettings extends StatelessWidget {
   const WidgetSettings({super.key});
@@ -113,6 +115,15 @@ class WidgetSettings extends StatelessWidget {
                   world.setting('widgetAvatarPose', value ?? widgetPoses.first),
             ),
         ],
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.touch_app_outlined),
+          title: const LocalizedText('Quick actions'),
+          subtitle: const LocalizedText('Shortcuts from the Miyori app icon'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => page(context, const QuickActionsHelp()),
+        ),
+        if (enabled) const _WidgetPresetList(),
         Section(context.miyoriLabel('Widget gallery')),
         for (final surface in WidgetSurface.values)
           if (!surface.androidOnly ||
@@ -178,9 +189,50 @@ class _WidgetPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    return Frame(
+      title: context.miyoriLabel(surface.title),
+      children: [
+        WidgetPreviewCards(
+          surface: surface,
+          style:
+              widgetStyleFor(world.preferences, surface) ?? const WidgetStyle(),
+        ),
+        if (widgetStyleFor(world.preferences, surface) != null)
+          TextButton.icon(
+            icon: const Icon(Icons.restart_alt),
+            label: const LocalizedText('Use the original look'),
+            onPressed: () => protect(
+              context,
+              () => world.setting(widgetStyleKey(surface), <String, dynamic>{}),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The compact and expanded in-app previews of one widget with a style. They
+/// approximate the native layouts in `res/layout/widget_*.xml`.
+class WidgetPreviewCards extends StatelessWidget {
+  const WidgetPreviewCards({
+    super.key,
+    required this.surface,
+    required this.style,
+  });
+  final WidgetSurface surface;
+  final WidgetStyle style;
+
+  @override
+  Widget build(BuildContext context) {
     final date = DateTime.now();
     final world = WorldScope.of(context);
-    final row = widgetSnapshot(world, date)[surface.name] as Json?;
+    final stored = widgetSnapshot(world, date)[surface.name] as Json?;
+    final row = stored == null
+        ? null
+        : style.private
+        ? redactedWidgetRow(surface, stored)
+        : stored;
     final calendar = row?['upcoming'] as List? ?? const [];
     final start = DateTime.tryParse(row?['start'] as String? ?? '');
     final count = row?['count'] as int? ?? 0;
@@ -255,79 +307,630 @@ class _WidgetPreview extends StatelessWidget {
             displayDate(context, day),
           ].join(' · '),
     ];
-    Widget? picture;
-    if (widgetVisualsAllowed(world)) {
-      if (surface == WidgetSurface.avatar) {
-        picture = AvatarArt(
-          config: Json.from(world.profile?.data['avatar'] as Map? ?? {}),
-          other: Json.from(
-            world.partner?.data['avatar'] as Map? ?? {'clothes': 1, 'skin': 2},
-          ),
-          pose: world.preferences['widgetAvatarPose'] as String? ?? 'Hugging',
-        );
-      } else if (surface == WidgetSurface.memories) {
-        final name = widgetMemory(world, date)?.media.firstOrNull;
-        if (name != null) {
-          picture = Image.file(
-            world.vault.thumbnail(name),
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          );
-        }
-      }
+    Widget? avatar() => AvatarArt(
+      config: Json.from(world.profile?.data['avatar'] as Map? ?? {}),
+      other: Json.from(
+        world.partner?.data['avatar'] as Map? ?? {'clothes': 1, 'skin': 2},
+      ),
+      pose: world.preferences['widgetAvatarPose'] as String? ?? 'Hugging',
+    );
+    Widget? memory() {
+      final name = widgetMemory(world, date)?.media.firstOrNull;
+      return name == null
+          ? null
+          : Image.file(
+              world.vault.thumbnail(name),
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            );
     }
-    Widget card(double width, {bool expanded = false}) => Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: ink,
-            borderRadius: BorderRadius.circular(20),
+
+    final picture = !widgetVisualsAllowed(world) || style.private
+        ? null
+        : switch (style.photo) {
+            WidgetPhoto.none => null,
+            WidgetPhoto.avatar => avatar(),
+            WidgetPhoto.memory => memory(),
+            WidgetPhoto.standard => switch (surface) {
+              WidgetSurface.avatar => avatar(),
+              WidgetSurface.memories => memory(),
+              _ => null,
+            },
+          };
+    final title = context.miyoriLabel(surface.title);
+    final value = row?['text'] is String
+        ? headline
+        : context.miyoriLabel(headline);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Section(context.miyoriLabel('Compact')),
+        _StyledWidgetCard(
+          style: style,
+          width: 204,
+          heading: title,
+          value: value,
+          details: [context.miyoriLabel('Open Miyori')],
+          picture: picture,
+        ),
+        if (!style.compact) ...[
+          Section(context.miyoriLabel('Expanded')),
+          _StyledWidgetCard(
+            style: style,
+            width: 360,
+            expanded: true,
+            heading: title,
+            value: value,
+            details: more.take(2).toList(),
+            picture: picture,
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.miyoriLabel(surface.title),
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(color: apricot),
+        ],
+        if (row == null)
+          const LocalizedText(
+            'Enable widget data in Settings to preview your saved information.',
+          ),
+      ],
+    );
+  }
+}
+
+class _StyledWidgetCard extends StatelessWidget {
+  const _StyledWidgetCard({
+    required this.style,
+    required this.width,
+    required this.heading,
+    required this.value,
+    required this.details,
+    this.picture,
+    this.expanded = false,
+  });
+  final WidgetStyle style;
+  final double width;
+  final String heading, value;
+  final List<String> details;
+  final Widget? picture;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widgetPaletteColors[style.palette]!;
+    final scale = switch (style.size) {
+      WidgetTextSize.small => .86,
+      WidgetTextSize.medium => 1.0,
+      WidgetTextSize.large => 1.16,
+    };
+    final centered = style.layout == WidgetLayout.centered;
+    final align = centered ? TextAlign.center : TextAlign.start;
+    final sticker = style.sticker == WidgetSticker.none
+        ? null
+        : 'assets/illustrations/keobong/stickers/sticker-${style.sticker.name}.webp';
+    final stickerStart = sticker != null && style.corner.name.endsWith('Start');
+    final stickerEnd = sticker != null && style.corner.name.endsWith('End');
+    final headingText = Text(
+      heading,
+      textAlign: align,
+      maxLines: expanded ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: Color(colors.heading),
+        fontWeight: FontWeight.w800,
+        fontSize: (!expanded && !centered ? 15 : 13) * scale,
+      ),
+    );
+    final valueText = Text(
+      value,
+      textAlign: align,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: Color(colors.primary),
+        fontWeight: FontWeight.w800,
+        fontSize:
+            (centered ? (expanded ? 23 : 20) : (expanded ? 21 : 19)) * scale,
+      ),
+    );
+    final picture = this.picture == null
+        ? null
+        : SizedBox(
+            width: expanded ? 78 : 48,
+            height: expanded ? 70 : 44,
+            child: this.picture,
+          );
+    final detailTexts = [
+      for (final detail in details)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            detail,
+            textAlign: align,
+            maxLines: expanded ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Color(colors.secondary),
+              fontSize: 14 * scale,
+            ),
+          ),
+        ),
+    ];
+    final content = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        stickerStart ? 36 : 14,
+        style.art == WidgetArt.clouds ? 30 : 14,
+        stickerEnd ? 36 : 14,
+        style.art == WidgetArt.hill ? 34 : 14,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: centered
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.stretch,
+        children: centered
+            ? [
+                ?picture,
+                if (expanded) headingText,
+                valueText,
+                if (!expanded) headingText,
+                ...detailTexts,
+              ]
+            : [
+                headingText,
+                Row(
+                  children: [
+                    Expanded(child: valueText),
+                    ?picture,
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  row?['text'] is String
-                      ? headline
-                      : context.miyoriLabel(headline),
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: paper),
-                ),
-                if (picture != null)
-                  SizedBox(height: expanded ? 96 : 62, child: picture),
-                if (expanded)
-                  for (final detail in more)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(detail, style: const TextStyle(color: paper)),
-                    ),
+                ...detailTexts,
               ],
+      ),
+    );
+    Widget asset(String path, {BoxFit fit = BoxFit.contain}) => Image.asset(
+      path,
+      fit: fit,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width, minHeight: 104),
+        child: Semantics(
+          container: true,
+          label: context.miyoriLabel('Widget preview'),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(colors.edge),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(colors.top), Color(colors.bottom)],
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    if (style.art == WidgetArt.clouds)
+                      Positioned(
+                        top: 6,
+                        left: 0,
+                        right: 0,
+                        height: 24,
+                        child: asset(
+                          'assets/illustrations/keobong/scene/cloud-1.webp',
+                        ),
+                      ),
+                    if (style.art == WidgetArt.hill)
+                      Positioned(
+                        left: 6,
+                        right: 6,
+                        bottom: 7,
+                        height: 30,
+                        child: asset(
+                          'assets/illustrations/keobong/scene/hill.webp',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    if (sticker != null)
+                      PositionedDirectional(
+                        start: stickerStart ? 6 : null,
+                        end: stickerEnd ? 6 : null,
+                        top: style.corner.name.startsWith('top') ? 6 : null,
+                        bottom: style.corner.name.startsWith('bottom')
+                            ? 10
+                            : null,
+                        width: 28,
+                        height: 28,
+                        child: asset(sticker),
+                      ),
+                    content,
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
-    return Frame(
-      title: context.miyoriLabel(surface.title),
+  }
+}
+
+/// Saved Widget Studio designs: apply, edit or delete.
+class _WidgetPresetList extends StatelessWidget {
+  const _WidgetPresetList();
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final presets = readWidgetPresets(world.preferences[widgetPresetsKey]);
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Section(context.miyoriLabel('Compact')),
-        card(204),
-        Section(context.miyoriLabel('Expanded')),
-        card(380, expanded: true),
-        if (row == null)
-          const Text(
-            'Enable widget data in Settings to preview your saved information.',
+        Section(
+          context.miyoriLabel('Designs'),
+          subtitle: context.miyoriLabel(
+            'Templates and saved presets change colours, text size, stickers and art on the home screen.',
           ),
+        ),
+        if (presets.isEmpty)
+          const LocalizedText(
+            'No saved designs yet. Start from a template and save it.',
+          ),
+        for (final preset in presets)
+          if (android || !preset.surface.androidOnly)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: Color(
+                  widgetPaletteColors[preset.style.palette]!.bottom,
+                ),
+                child: Icon(
+                  Icons.palette_outlined,
+                  color: Color(
+                    widgetPaletteColors[preset.style.palette]!.heading,
+                  ),
+                ),
+              ),
+              title: Text(preset.name, overflow: TextOverflow.ellipsis),
+              subtitle: LocalizedText(preset.surface.title),
+              onTap: () => page(context, WidgetDesignEditor(preset: preset)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: context.miyoriLabel('Use this design'),
+                    icon: const Icon(Icons.check_circle_outline),
+                    onPressed: () => protect(context, () async {
+                      await world.setting(
+                        widgetStyleKey(preset.surface),
+                        preset.style.toJson(),
+                      );
+                      if (context.mounted) {
+                        note(context, 'Design applied to the widget.');
+                      }
+                    }),
+                  ),
+                  IconButton(
+                    tooltip: context.miyoriLabel('Delete design'),
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => protect(
+                      context,
+                      () => world.setting(
+                        widgetPresetsKey,
+                        removedWidgetPreset(
+                          world.preferences[widgetPresetsKey],
+                          preset.id,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: CandyButton(
+            compact: true,
+            icon: const Icon(Icons.add),
+            label: const LocalizedText('New design'),
+            onPressed: () => page(context, const WidgetDesignEditor()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Builds a widget design from a template, previews it and saves it as a
+/// preset or applies it straight away.
+class WidgetDesignEditor extends StatefulWidget {
+  const WidgetDesignEditor({super.key, this.preset});
+  final WidgetPreset? preset;
+  @override
+  State<WidgetDesignEditor> createState() => _WidgetDesignEditorState();
+}
+
+class _WidgetDesignEditorState extends State<WidgetDesignEditor> {
+  late final name = TextEditingController(text: widget.preset?.name ?? '');
+  late WidgetSurface surface = widget.preset?.surface ?? WidgetSurface.counter;
+  late WidgetStyle style = widget.preset?.style ?? widgetTemplates.first.style;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(World world) async {
+    final preset = WidgetPreset(
+      id: widget.preset?.id ?? uuid.v4(),
+      name: name.text,
+      surface: surface,
+      style: style,
+    );
+    await world.setting(
+      widgetPresetsKey,
+      savedWidgetPresets(world.preferences[widgetPresetsKey], preset),
+    );
+    if (mounted) note(context, 'Design saved.');
+  }
+
+  Future<void> _apply(World world) async {
+    await world.setting(widgetStyleKey(surface), style.toJson());
+    if (mounted) note(context, 'Design applied to the widget.');
+  }
+
+  Widget _chips<T extends Enum>(
+    String label,
+    List<T> values,
+    T selected,
+    String Function(T) text,
+    void Function(T) pick,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 10),
+      Text(
+        context.miyoriLabel(label),
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final value in values)
+            ChoiceChip(
+              label: LocalizedText(text(value)),
+              selected: value == selected,
+              onSelected: (_) => setState(() => pick(value)),
+            ),
+        ],
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    return Frame(
+      title: context.miyoriLabel(
+        widget.preset == null ? 'New design' : 'Edit design',
+      ),
+      children: [
+        TextField(
+          controller: name,
+          maxLength: widgetPresetNameLimit,
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Design name'),
+          ),
+        ),
+        DropdownButtonFormField<WidgetSurface>(
+          isExpanded: true,
+          initialValue: surface,
+          decoration: InputDecoration(labelText: context.miyoriLabel('Widget')),
+          items: [
+            for (final item in WidgetSurface.values)
+              if (android || !item.androidOnly)
+                DropdownMenuItem(value: item, child: LocalizedText(item.title)),
+          ],
+          onChanged: (value) =>
+              setState(() => surface = value ?? WidgetSurface.counter),
+        ),
+        Section(
+          context.miyoriLabel('Templates'),
+          subtitle: MiyoriStrings.of(context).label(
+            'Each template changes the layout, art or sticker, not only the colours.',
+          ),
+        ),
+        SizedBox(
+          height: 128,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: widgetTemplates.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final template = widgetTemplates[index];
+              final colors = widgetPaletteColors[template.style.palette]!;
+              final selected = template.style == style;
+              return SizedBox(
+                width: 132,
+                child: CandyCard(
+                  selected: selected,
+                  padding: const EdgeInsets.all(10),
+                  color: Color(colors.bottom),
+                  onTap: () {
+                    setState(() {
+                      style = template.style;
+                      if (name.text.trim().isEmpty) {
+                        name.text = context.miyoriLabel(template.name);
+                      }
+                    });
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '123',
+                              style: TextStyle(
+                                color: Color(colors.primary),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 22,
+                              ),
+                            ),
+                          ),
+                          if (template.style.sticker != WidgetSticker.none)
+                            Image.asset(
+                              'assets/illustrations/keobong/stickers/sticker-${template.style.sticker.name}.webp',
+                              width: 24,
+                              height: 24,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Text(
+                        context.miyoriLabel(template.name),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(colors.heading),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Section(context.miyoriLabel('Preview')),
+        WidgetPreviewCards(surface: surface, style: style),
+        Section(context.miyoriLabel('Customize')),
+        _chips(
+          'Colours',
+          WidgetPalette.values,
+          style.palette,
+          (value) => value.label,
+          (value) => style = style.copyWith(palette: value),
+        ),
+        _chips(
+          'Layout',
+          WidgetLayout.values,
+          style.layout,
+          (value) => switch (value) {
+            WidgetLayout.classic => 'Card',
+            WidgetLayout.centered => 'Centred',
+          },
+          (value) => style = style.copyWith(layout: value),
+        ),
+        _chips(
+          'Text size',
+          WidgetTextSize.values,
+          style.size,
+          (value) => switch (value) {
+            WidgetTextSize.small => 'Small',
+            WidgetTextSize.medium => 'Medium',
+            WidgetTextSize.large => 'Large',
+          },
+          (value) => style = style.copyWith(size: value),
+        ),
+        _chips(
+          'Sticker',
+          WidgetSticker.values,
+          style.sticker,
+          (value) => switch (value) {
+            WidgetSticker.none => 'None',
+            WidgetSticker.heart => 'Heart',
+            WidgetSticker.star => 'Star',
+            WidgetSticker.sparkle => 'Sparkle',
+            WidgetSticker.cloud => 'Cloud',
+            WidgetSticker.strawberry => 'Strawberry',
+            WidgetSticker.daisy => 'Daisy',
+          },
+          (value) => style = style.copyWith(sticker: value),
+        ),
+        if (style.sticker != WidgetSticker.none)
+          _chips(
+            'Sticker corner',
+            WidgetCorner.values,
+            style.corner,
+            (value) => switch (value) {
+              WidgetCorner.topStart => 'Top start',
+              WidgetCorner.topEnd => 'Top end',
+              WidgetCorner.bottomStart => 'Bottom start',
+              WidgetCorner.bottomEnd => 'Bottom end',
+            },
+            (value) => style = style.copyWith(corner: value),
+          ),
+        _chips(
+          'Background art',
+          WidgetArt.values,
+          style.art,
+          (value) => switch (value) {
+            WidgetArt.none => 'None',
+            WidgetArt.clouds => 'Clouds',
+            WidgetArt.hill => 'Flower hill',
+          },
+          (value) => style = style.copyWith(art: value),
+        ),
+        _chips(
+          'Picture',
+          WidgetPhoto.values,
+          style.photo,
+          (value) => switch (value) {
+            WidgetPhoto.standard => 'Widget default',
+            WidgetPhoto.none => 'No picture',
+            WidgetPhoto.avatar => 'Couple art',
+            WidgetPhoto.memory => 'Memory photo',
+          },
+          (value) => style = style.copyWith(photo: value),
+        ),
+        if (!widgetVisualsAllowed(world))
+          const LocalizedText(
+            'Pictures appear only when Show photos and avatars is on and app lock is off.',
+          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('Always compact'),
+          value: style.compact,
+          onChanged: (value) =>
+              setState(() => style = style.copyWith(compact: value)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('Keep private'),
+          subtitle: const LocalizedText(
+            'Hides titles, names and pictures on every copy of this widget.',
+          ),
+          value: style.private,
+          onChanged: (value) =>
+              setState(() => style = style.copyWith(private: value)),
+        ),
+        const SizedBox(height: 12),
+        CandyButton(
+          icon: const Icon(Icons.check),
+          label: const LocalizedText('Use on my widget'),
+          onPressed: () => protect(context, () => _apply(world)),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: const LocalizedText('Save design'),
+          onPressed: () => protect(context, () => _save(world)),
+        ),
       ],
     );
   }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget Studio palette "bubble": a darker candy edge under a top-to-bottom
+     gradient. Colours mirror widgetPaletteColors in lib/core/widget_presets.dart. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="#9CC2E6" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item android:bottom="4dp">
+        <shape>
+            <gradient android:angle="270" android:startColor="#E1F0FF" android:endColor="#C4E0FB" />
+            <stroke android:width="1.5dp" android:color="#ADD0F0" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+</layer-list>

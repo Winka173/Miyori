@@ -4,20 +4,27 @@ import '../core/couple_journal.dart';
 import '../core/domain.dart';
 import '../core/memories.dart';
 import '../core/storage.dart';
+import '../core/voice.dart';
 import 'design.dart';
 import 'doodle.dart';
 import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
+import 'journal_book.dart';
 import 'passport.dart';
+import 'relationship_book.dart';
 import 'strings.dart';
+import 'scrapbook.dart';
 import 'transfer.dart';
+import 'voice.dart';
 
 const journalWritableTypes = [
   JournalType.diary,
   JournalType.moment,
   JournalType.mood,
   JournalType.doodle,
+  JournalType.voice,
+  JournalType.scrapbook,
 ];
 
 IconData journalIcon(JournalType type) => switch (type) {
@@ -36,6 +43,20 @@ Widget journalEditor(
   String? id,
 }) {
   if (type == JournalType.doodle) return DoodleEditor(existing: existing);
+  if (type == JournalType.voice) return VoiceDiaryPage(existing: existing);
+  if (type == JournalType.scrapbook) {
+    final source = existing?.data['scrapbook'];
+    return Builder(
+      builder: (context) {
+        final page = source is String
+            ? WorldScope.of(context).entry(source)
+            : null;
+        return page == null || page.deleted
+            ? const ScrapbookLibrary()
+            : ScrapbookEditor(existing: page);
+      },
+    );
+  }
   final now = DateTime.now();
   final moment = type == JournalType.moment;
   final mood = type == JournalType.mood;
@@ -176,11 +197,273 @@ class CoupleJournal extends StatefulWidget {
 
 class _CoupleJournalState extends State<CoupleJournal> {
   String view = 'Timeline', search = '';
-  JournalType? type;
-  String author = 'Everyone';
-  bool favorites = false;
+  JournalFilter filter = const JournalFilter();
+  bool _filterLoaded = false;
+  final _searchField = TextEditingController();
   DateTime month = DateTime.now();
   String? selectedDay;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filterLoaded) return;
+    _filterLoaded = true;
+    filter = JournalFilter.fromJson(
+      WorldScope.of(context).preferences[journalFilterSetting],
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchField.dispose();
+    super.dispose();
+  }
+
+  /// Applies [next] and remembers it in device preferences.
+  void _apply(JournalFilter next) {
+    setState(() => filter = next);
+    final world = WorldScope.of(context);
+    protect(context, () => world.setting(journalFilterSetting, next.toJson()));
+  }
+
+  void _clearAll() {
+    _searchField.clear();
+    search = '';
+    _apply(const JournalFilter());
+  }
+
+  String _range(BuildContext context, JournalFilter f) =>
+      '${f.from == null ? '…' : displayDate(context, f.from!)} – '
+      '${f.to == null ? '…' : displayDate(context, f.to!)}';
+
+  Future<void> _openFilters(List<Entry> source) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, refresh) {
+        void change(JournalFilter next) {
+          _apply(next);
+          refresh(() {});
+        }
+
+        Set<T> toggle<T>(Set<T> set, T value) =>
+            set.contains(value) ? ({...set}..remove(value)) : {...set, value};
+        final tags = {...journalTagsIn(source), ...filter.tags}.toList()
+          ..sort();
+        final moods = {...journalMoodsIn(source), ...filter.moods}.toList();
+        final dated = filter.from != null || filter.to != null;
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: .7,
+          maxChildSize: .95,
+          builder: (sheet, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: LocalizedText(
+                      'Filter Journal',
+                      style: Theme.of(sheet).textTheme.headlineSmall,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: filter.isEmpty
+                        ? null
+                        : () => change(const JournalFilter()),
+                    child: const LocalizedText('Clear all'),
+                  ),
+                ],
+              ),
+              const Section('Entry type', localize: true),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final type in JournalType.values)
+                    FilterChip(
+                      avatar: Icon(journalIcon(type), size: 18),
+                      label: LocalizedText(type.label),
+                      selected: filter.types.contains(type),
+                      onSelected: (_) => change(
+                        filter.copyWith(types: toggle(filter.types, type)),
+                      ),
+                    ),
+                ],
+              ),
+              const Section('Mood', localize: true),
+              if (moods.isEmpty)
+                const LocalizedText('No moods in your Journal yet.')
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final mood in moods)
+                      FilterChip(
+                        label: LocalizedText(mood),
+                        selected: filter.moods.contains(mood),
+                        onSelected: (_) => change(
+                          filter.copyWith(moods: toggle(filter.moods, mood)),
+                        ),
+                      ),
+                  ],
+                ),
+              const Section('Tags', localize: true),
+              if (tags.isEmpty)
+                const LocalizedText('No tags in your Journal yet.')
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final tag in tags)
+                      FilterChip(
+                        label: Text('#$tag'),
+                        selected: filter.tags.contains(tag),
+                        onSelected: (_) => change(
+                          filter.copyWith(tags: toggle(filter.tags, tag)),
+                        ),
+                      ),
+                  ],
+                ),
+              const Section('Show only', localize: true),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilterChip(
+                    avatar: const Icon(Icons.bookmark_outline, size: 18),
+                    label: const LocalizedText('Favorites'),
+                    selected: filter.favorites,
+                    onSelected: (value) =>
+                        change(filter.copyWith(favorites: value)),
+                  ),
+                  FilterChip(
+                    avatar: const Icon(Icons.photo_outlined, size: 18),
+                    label: const LocalizedText('With photos'),
+                    selected: filter.photos,
+                    onSelected: (value) =>
+                        change(filter.copyWith(photos: value)),
+                  ),
+                  FilterChip(
+                    avatar: const Icon(Icons.lock_outline, size: 18),
+                    label: const LocalizedText('Only for me'),
+                    selected: filter.private,
+                    onSelected: (value) =>
+                        change(filter.copyWith(private: value)),
+                  ),
+                ],
+              ),
+              const Section('Written by', localize: true),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final option in JournalFilter.authors)
+                    ChoiceChip(
+                      label: LocalizedText(option),
+                      selected: filter.author == option,
+                      onSelected: (_) =>
+                          change(filter.copyWith(author: option)),
+                    ),
+                ],
+              ),
+              const Section('Date range', localize: true),
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.date_range_outlined),
+                    label: Text(
+                      dated
+                          ? _range(sheet, filter)
+                          : sheet.miyoriLabel('Any date'),
+                    ),
+                    onPressed: () async {
+                      final range = await showDateRangePicker(
+                        context: sheet,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2200),
+                        initialDateRange:
+                            filter.from != null && filter.to != null
+                            ? DateTimeRange(
+                                start: DateTime.parse(filter.from!),
+                                end: DateTime.parse(filter.to!),
+                              )
+                            : null,
+                      );
+                      if (range != null && mounted) {
+                        change(
+                          filter.copyWith(
+                            from: dayKey(range.start),
+                            to: dayKey(range.end),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  if (dated)
+                    TextButton(
+                      onPressed: () =>
+                          change(filter.copyWith(clearDates: true)),
+                      child: const LocalizedText('Any date'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(sheet),
+                child: const LocalizedText('Show entries'),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  /// Removable chips for every active filter, then a clear-all chip.
+  List<Widget> _activeChips(BuildContext context) {
+    final f = filter;
+    Widget chip(String label, JournalFilter without) => InputChip(
+      label: Text(label),
+      onDeleted: () => _apply(without),
+      deleteButtonTooltipMessage: context.miyoriLabel('Remove filter'),
+    );
+    return [
+      for (final type in f.types)
+        chip(
+          context.miyoriLabel(type.label),
+          f.copyWith(types: {...f.types}..remove(type)),
+        ),
+      for (final mood in f.moods)
+        chip(
+          context.miyoriLabel(mood),
+          f.copyWith(moods: {...f.moods}..remove(mood)),
+        ),
+      for (final tag in f.tags)
+        chip('#$tag', f.copyWith(tags: {...f.tags}..remove(tag))),
+      if (f.favorites)
+        chip(context.miyoriLabel('Favorites'), f.copyWith(favorites: false)),
+      if (f.photos)
+        chip(context.miyoriLabel('With photos'), f.copyWith(photos: false)),
+      if (f.private)
+        chip(context.miyoriLabel('Only for me'), f.copyWith(private: false)),
+      if (f.author != 'Everyone')
+        chip(context.miyoriLabel(f.author), f.copyWith(author: 'Everyone')),
+      if (f.from != null || f.to != null)
+        chip(_range(context, f), f.copyWith(clearDates: true)),
+      if (!f.isEmpty || search.isNotEmpty)
+        ActionChip(
+          avatar: const Icon(Icons.clear_all, size: 18),
+          label: const LocalizedText('Clear all'),
+          onPressed: _clearAll,
+        ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -188,15 +471,15 @@ class _CoupleJournalState extends State<CoupleJournal> {
     final colors = Theme.of(context).colorScheme;
     final trash = view == 'Trash';
     final query = foldMemorySearch(search.trim());
-    final all = world
-        .list('journal', trash: trash)
+    final source = world.list('journal', trash: trash);
+    final all = source
         .where(
           (entry) =>
-              (type == null || entry.data['entryType'] == type!.name) &&
-              (author == 'Everyone' ||
-                  (author == 'Mine') == (entry.owner == world.me)) &&
-              (!favorites ||
-                  world.preferences['favorite/${entry.id}'] == true) &&
+              filter.matches(
+                entry,
+                me: world.me,
+                favorite: world.preferences['favorite/${entry.id}'] == true,
+              ) &&
               (trash ||
                   (view == 'Archive') == (entry.data['archived'] == true)) &&
               (query.isEmpty ||
@@ -239,9 +522,40 @@ class _CoupleJournalState extends State<CoupleJournal> {
         title: const LocalizedText('Our Journal'),
         actions: [
           IconButton(
+            tooltip: context.miyoriLabel('Read as a book'),
+            icon: const Icon(Icons.auto_stories_outlined),
+            onPressed: () =>
+                page(context, JournalBook(from: filter.from, to: filter.to)),
+          ),
+          IconButton(
             tooltip: context.miyoriLabel('Open Memories'),
             icon: const Icon(Icons.photo_album_outlined),
             onPressed: () => page(context, const Memories()),
+          ),
+          PopupMenuButton<String>(
+            tooltip: context.miyoriLabel('More Journal options'),
+            onSelected: (choice) => page(
+              context,
+              choice == 'pdf'
+                  ? JournalPdfExport(from: filter.from, to: filter.to)
+                  : const RelationshipBookPage(),
+            ),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'pdf',
+                child: ListTile(
+                  leading: Icon(Icons.picture_as_pdf_outlined),
+                  title: LocalizedText('Export as PDF'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'book',
+                child: ListTile(
+                  leading: Icon(Icons.auto_stories_outlined),
+                  title: LocalizedText('Relationship Book'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -262,10 +576,8 @@ class _CoupleJournalState extends State<CoupleJournal> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Panel(
-                        color: Color.alphaBlend(
-                          SweetheartPop.tangerine.withValues(alpha: .16),
-                          colors.surface,
-                        ),
+                        tone: CandyTone.butter,
+                        stitched: true,
                         child: Row(
                           children: [
                             Icon(
@@ -297,6 +609,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                       ),
                       const SizedBox(height: 14),
                       TextField(
+                        controller: _searchField,
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search),
@@ -323,45 +636,23 @@ class _CoupleJournalState extends State<CoupleJournal> {
                                 selectedDay = null;
                               }),
                             ),
-                          FilterChip(
-                            label: const LocalizedText('Favorites'),
-                            selected: favorites,
-                            onSelected: (value) =>
-                                setState(() => favorites = value),
-                          ),
                         ],
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<JournalType?>(
-                        isExpanded: true,
-                        initialValue: type,
-                        decoration: InputDecoration(
-                          labelText: context.miyoriLabel('Journal type'),
-                        ),
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: LocalizedText('All'),
-                          ),
-                          for (final item in journalWritableTypes)
-                            DropdownMenuItem(
-                              value: item,
-                              child: LocalizedText(item.label),
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => type = value),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
+                        runSpacing: 4,
                         children: [
-                          for (final option in ['Everyone', 'Mine', 'Partner'])
-                            ChoiceChip(
-                              label: LocalizedText(option),
-                              selected: author == option,
-                              onSelected: (_) =>
-                                  setState(() => author = option),
+                          ActionChip(
+                            avatar: const Icon(Icons.tune, size: 18),
+                            label: Text(
+                              filter.isEmpty
+                                  ? context.miyoriLabel('Filters')
+                                  : '${context.miyoriLabel('Filters')} · ${filter.activeCount}',
                             ),
+                            onPressed: () => _openFilters(source),
+                          ),
+                          ..._activeChips(context),
                         ],
                       ),
                       if (showCalendar) ...[
@@ -405,14 +696,15 @@ class _CoupleJournalState extends State<CoupleJournal> {
                   padding: EdgeInsets.symmetric(horizontal: gutter),
                   sliver: SliverToBoxAdapter(
                     child: Empty(
-                      all.isEmpty && search.isEmpty
+                      all.isEmpty && search.isEmpty && filter.isEmpty
                           ? 'A page waiting for a story'
                           : 'No matching Journal entries',
-                      view == 'Timeline' && search.isEmpty
+                      view == 'Timeline' && search.isEmpty && filter.isEmpty
                           ? 'Start with a thought or a small moment.'
                           : 'Try another view or search.',
                       Icons.book_outlined,
                       localize: true,
+                      art: 'journal',
                     ),
                   ),
                 )
@@ -429,12 +721,15 @@ class _CoupleJournalState extends State<CoupleJournal> {
                     itemCount: entries.length,
                     itemBuilder: (context, index) {
                       final item = entries[index];
-                      return Panel(
-                        padding: EdgeInsets.zero,
-                        onTap: () => page(context, JournalEntryView(item.id)),
-                        child: Semantics(
-                          label: item.title,
-                          child: MediaTile(item, item.media.first),
+                      return StaggerIn(
+                        index: index % 12,
+                        child: Panel(
+                          padding: EdgeInsets.zero,
+                          onTap: () => page(context, JournalEntryView(item.id)),
+                          child: Semantics(
+                            label: item.title,
+                            child: MediaTile(item, item.media.first),
+                          ),
                         ),
                       );
                     },
@@ -450,61 +745,68 @@ class _CoupleJournalState extends State<CoupleJournal> {
                       final kind =
                           JournalType.parse(item.data['entryType']) ??
                           JournalType.diary;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (index == 0 ||
-                              entries[index - 1].date != item.date)
+                      return StaggerIn(
+                        index: index % 12,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (index == 0 ||
+                                entries[index - 1].date != item.date)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 10,
+                                  bottom: 6,
+                                ),
+                                child: Text(
+                                  displayDate(context, item.date),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                              ),
                             Padding(
-                              padding: const EdgeInsets.only(
-                                top: 10,
-                                bottom: 6,
-                              ),
-                              child: Text(
-                                displayDate(context, item.date),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
-                            child: Panel(
-                              padding: EdgeInsets.zero,
-                              child: ListTile(
-                                leading: item.media.isEmpty
-                                    ? Icon(
-                                        journalIcon(kind),
-                                        color: colors.primary,
-                                      )
-                                    : ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: SizedBox.square(
-                                          dimension: 48,
-                                          child: MediaTile(
-                                            item,
-                                            item.media.first,
+                              padding: const EdgeInsets.only(bottom: 9),
+                              child: Panel(
+                                padding: EdgeInsets.zero,
+                                child: ListTile(
+                                  leading: item.media.isEmpty
+                                      ? Icon(
+                                          journalIcon(kind),
+                                          color: colors.primary,
+                                        )
+                                      : ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          child: SizedBox.square(
+                                            dimension: 48,
+                                            child: MediaTile(
+                                              item,
+                                              item.media.first,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                title: Text(item.title),
-                                subtitle: Text(
-                                  '${context.miyoriLabel(kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
-                                ),
-                                trailing: item.isPrivate
-                                    ? Icon(
-                                        Icons.lock_outline,
-                                        semanticLabel: context.miyoriLabel(
-                                          'Only for me',
-                                        ),
-                                      )
-                                    : const Icon(Icons.chevron_right),
-                                onTap: () => page(
-                                  context,
-                                  JournalEntryView(item.id, trash: trash),
+                                  title: Text(item.title),
+                                  subtitle: Text(
+                                    '${context.miyoriLabel(kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                                  ),
+                                  trailing: item.isPrivate
+                                      ? Icon(
+                                          Icons.lock_outline,
+                                          semanticLabel: context.miyoriLabel(
+                                            'Only for me',
+                                          ),
+                                        )
+                                      : const Icon(Icons.chevron_right),
+                                  onTap: () => page(
+                                    context,
+                                    JournalEntryView(item.id, trash: trash),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -570,13 +872,18 @@ class JournalEntryView extends StatelessWidget {
       title: item.title,
       actions: [
         if (!trash)
-          IconButton(
-            tooltip: context.miyoriLabel(
-              favorite ? 'Remove favorite' : 'Add to favorites',
+          Builder(
+            builder: (button) => IconButton(
+              tooltip: context.miyoriLabel(
+                favorite ? 'Remove favorite' : 'Add to favorites',
+              ),
+              icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_outline),
+              onPressed: () => protect(context, () async {
+                await world.setting(favoriteKey, !favorite);
+                // Celebrate only once the favourite is actually saved.
+                if (!favorite && button.mounted) flyHearts(button, count: 4);
+              }),
             ),
-            icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_outline),
-            onPressed: () =>
-                protect(context, () => world.setting(favoriteKey, !favorite)),
           ),
         if (!trash && own && journalWritableTypes.contains(type))
           IconButton(
@@ -640,7 +947,12 @@ class JournalEntryView extends StatelessWidget {
                 Chip(label: Text(tag)),
           ],
         ),
-        for (final name in item.media)
+        if (type == JournalType.voice && validVoiceAudio(item.data))
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: VoiceEntryPlayer(item),
+          ),
+        for (final name in item.media.where((name) => !isAudio(name)))
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: ClipRRect(
@@ -671,6 +983,12 @@ class JournalEntryView extends StatelessWidget {
           ),
         if (!trash)
           OutlinedButton.icon(
+            icon: const Icon(Icons.image_outlined),
+            label: const LocalizedText('Share as image'),
+            onPressed: () => page(context, JournalCardPage(item.id)),
+          ),
+        if (!trash)
+          OutlinedButton.icon(
             icon: const Icon(Icons.collections_bookmark_outlined),
             label: const LocalizedText('Keep in Our Firsts'),
             onPressed: () => openFirstFromSource(context, item),
@@ -684,6 +1002,7 @@ class JournalEntryView extends StatelessWidget {
         if (!trash &&
             own &&
             type != JournalType.doodle &&
+            type != JournalType.voice &&
             journalWritableTypes.contains(type))
           TextButton.icon(
             icon: const Icon(Icons.copy_outlined),

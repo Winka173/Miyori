@@ -1,6 +1,6 @@
 # Miyori V3 Android
 
-V3 authorizes Supabase as the sole application backend. Flutter, the encrypted SQLite payloads, the existing records and media IDs, and Sweetheart Pop remain in place. The first Android cloud slice uses an explicit account and couple connection. It leaves guest data, local export and import in place. iOS device acceptance is deferred.
+V3 authorizes Supabase as the sole application backend. Flutter, the encrypted SQLite payloads, the existing records and media IDs, and the V2 visual system (now Kẹo bông) remain in place. The first Android cloud slice uses an explicit account and couple connection. It leaves guest data, local export and import in place. iOS device acceptance is deferred.
 
 ## Repository audit
 
@@ -129,6 +129,7 @@ Before enabling sensitive cloud records, bind device public keys to a user-verif
 
 - `question_assignments` stores a stable catalog ID and version for each answered day. `question_answers` stores one immutable submission per account and day as well as its unique operation ID. Both tables use default-deny RLS in the private schema. RPCs verify both members and the current room. A first submit may be backdated by up to seven days within the current pairing. Changing the couple time zone affects the current day calculation and keeps prior assignments.
 - The list RPC always returns the caller's own answer. It returns the other answer only after finding both submissions for the same date. Realtime sends an empty change signal and the inbox only records that a question was answered. The server processes answer text, and the client's unsent drafts use encrypted device storage.
+- Migration `202612100023_miyori_v3_question_catalog.sql` adds catalog version 2, which addresses the whole bundled bank (IDs 0 to 1070). Version 1 stays valid for IDs 0 to 30, so existing assignments and answers keep their meaning. The SQL suite checks both ranges.
 - Use `MIYORI_TEST_SHARED_QUESTIONS=1` with `tool/test_v3_supabase.mjs` to check time-zone selection, idempotency, cross-account denial, reveal, notification redaction and revocation on unpair.
 - Shared check-ins use the same couple time zone. Each account may share one preset mood per day through an explicit action. The owner can edit today's preset or remove a past share. Unpair removes the shared rows. Realtime uses an empty change hint. The local check-in continues to hold all of the user's original data.
 

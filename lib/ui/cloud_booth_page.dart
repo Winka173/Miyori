@@ -9,8 +9,9 @@ import 'package:path_provider/path_provider.dart';
 import '../core/cloud_booth.dart';
 import '../core/cloud_photos.dart';
 import '../core/composition.dart';
+import '../core/destination.dart';
 import '../core/domain.dart';
-import 'booth.dart' show CameraFrame;
+import 'booth.dart' show CameraFrame, PartnerSide, savePrintToGallery;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'forms.dart';
@@ -41,6 +42,11 @@ Future<int?> pickCloudBoothTemplate(BuildContext context) => showDialog<int>(
     ],
   ),
 );
+
+/// The message a host resends to invite their partner to a shared shoot.
+String cloudBoothInviteText(BuildContext context, String session) =>
+    '${context.miyoriLabel('Join our Miyori Photobooth shoot:')} '
+    '${AppDestination(Destination.cloudBooth, target: session).link}';
 
 String _stage(CloudBoothSession session) => switch (session.state) {
   CloudBoothState.invited =>
@@ -140,6 +146,7 @@ class _BoothListState extends State<_BoothList> {
           'Invite your partner from Photobooth to start a shoot.',
           Icons.camera_alt_outlined,
           localize: true,
+          art: 'nopartner',
         ),
       for (final session in _sessions)
         ListTile(
@@ -295,6 +302,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
             instruction: _pose(session, slot),
             reference: reference,
             mirror: session.mode == 'Mirror Pose',
+            partnerSide: session.host ? PartnerSide.right : PartnerSide.left,
             returnTemporary: true,
           ),
         );
@@ -439,6 +447,23 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
     }
   }
 
+  /// Writes the shared print to a temporary file for [use], then removes it.
+  Future<void> _withPrintFile(
+    CloudBoothAsset print,
+    Future<void> Function(String path) use,
+  ) async {
+    final bytes = await _booth.download(print);
+    final root = await getTemporaryDirectory();
+    final directory = await root.createTemp('miyori-share-print-');
+    try {
+      final file = await File('${directory.path}/miyori-photobooth.jpg')
+          .writeAsBytes(bytes);
+      if (mounted && _sameSession) await use(file.path);
+    } finally {
+      await directory.delete(recursive: true);
+    }
+  }
+
   Future<void> _confirm(
     CloudBoothSession session,
     String action,
@@ -536,6 +561,22 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
       if (session.state == CloudBoothState.invited && session.host)
         const LocalizedText(
           'Your partner can join from Activity or Shared Photobooth sessions.',
+        ),
+      if (session.state == CloudBoothState.invited && session.host)
+        // There is no "notify again" RPC: the creator resends the session
+        // link, which opens this shoot for the paired partner only.
+        OutlinedButton.icon(
+          icon: const Icon(Icons.send_outlined),
+          label: const LocalizedText('Resend invite'),
+          onPressed: _busy
+              ? null
+              : () => protect(
+                  context,
+                  () => shareText(
+                    context,
+                    cloudBoothInviteText(context, session.id),
+                  ),
+                ),
         ),
       if (showFrames) ...[
         if (!canShoot)
@@ -666,23 +707,22 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
           label: const LocalizedText('Share print'),
           onPressed: _busy
               ? null
-              : () => _run(() async {
-                  final bytes = await _booth.download(print);
-                  final root = await getTemporaryDirectory();
-                  final directory = await root.createTemp(
-                    'miyori-share-print-',
-                  );
-                  try {
-                    final file = await File(
-                      '${directory.path}/miyori-photobooth.jpg',
-                    ).writeAsBytes(bytes);
-                    if (context.mounted && _sameSession) {
-                      await shareFile(context, file.path);
-                    }
-                  } finally {
-                    await directory.delete(recursive: true);
-                  }
-                }),
+              : () => _run(
+                  () =>
+                      _withPrintFile(print, (path) => shareFile(context, path)),
+                ),
+        ),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.download_outlined),
+          label: const LocalizedText('Save to gallery'),
+          onPressed: _busy
+              ? null
+              : () => _run(
+                  () => _withPrintFile(
+                    print,
+                    (path) => savePrintToGallery(context, path),
+                  ),
+                ),
         ),
         if (session.host)
           TextButton(

@@ -74,6 +74,9 @@ await sql.exec(await readFile(new URL('../supabase/migrations/202612080019_miyor
 await sql.exec(await readFile(new URL('../supabase/migrations/202612080020_miyori_v3_coupons.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612090021_miyori_v3_care_passport.sql', import.meta.url), 'utf8'));
 await sql.exec(await readFile(new URL('../supabase/migrations/202612090022_miyori_v3_virtual_gifts.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612100023_miyori_v3_question_catalog.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612100024_miyori_v3_date_ideas.sql', import.meta.url), 'utf8'));
+await sql.exec(await readFile(new URL('../supabase/migrations/202612100025_miyori_v3_ping_text.sql', import.meta.url), 'utf8'));
 
 async function identity(user) {
   await sql.exec('reset role');
@@ -319,6 +322,89 @@ try {
   await identity(a);
   assert.equal((await giftWrite(181,1,giftCard,true)).status,'applied');
   assert.equal((await giftWrite(182,2,giftCard)).status,'conflict');
+  {
+  // Date Planner: custom date ideas and shared Date Jar picks (migration 0024).
+  const idea = {title:'Bánh xèo night',body:'Pour, flip, share.',category:'Food',budget:'Small budget',
+    cost:'120.000 ₫',duration:'One to two hours'};
+  const ideaWrite = (op,base,values,removed=false) =>
+    rpc('push_plan',[next.id,key(2400),key(op),base,'date_idea',values,removed]);
+  await assert.rejects(ideaWrite(2401,0,{...idea,category:'Secret'}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,duration:'Forever'}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,media:['private.jpg']}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,title:'   '}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,title:'t'.repeat(171)}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,body:'b'.repeat(2001)}),{code:'22023'});
+  await assert.rejects(ideaWrite(2401,0,{...idea,cost:7}),{code:'22023'});
+  assert.equal((await ideaWrite(2401,0,{title:'Legacy idea',setting:'Indoors',interest:'Rest',
+    weather:'Rainy day',budget:'Free',duration:'Half a day'})).status,'applied');
+  await identity(b);
+  assert.equal((await ideaWrite(2402,1,idea)).status,'applied');
+  await identity(outsider);
+  await assert.rejects(ideaWrite(2403,2,idea),{code:'42501'});
+  await assert.rejects(rpc('pull_plans',[next.id,0,100]),{code:'42501'});
+  await identity(a);
+  assert.deepEqual((await rpc('pull_plans',[next.id,0,100])).records.find(row=>row.id===key(2400)).payload,idea);
+  const pick = {title:'Bánh xèo night',idea:key(2400)};
+  const pickWrite = (entity,op,base,values,removed=false) =>
+    rpc('push_plan',[next.id,key(entity),key(op),base,'date_jar',values,removed]);
+  await assert.rejects(pickWrite(2410,2411,0,{...pick,idea:'Not An Id'}),{code:'22023'});
+  await assert.rejects(pickWrite(2410,2411,0,{...pick,note:'extra'}),{code:'22023'});
+  await assert.rejects(pickWrite(2410,2411,0,{idea:'herbs'}),{code:'22023'});
+  assert.equal((await pickWrite(2410,2411,0,pick)).status,'applied');
+  assert.equal((await pickWrite(2412,2413,0,{title:'An herb garden for two',idea:'herbs'})).status,'applied');
+  await identity(b);
+  const jar = (await rpc('pull_plans',[next.id,0,100])).records.filter(row=>row.kind==='date_jar');
+  assert.deepEqual(jar.map(row=>row.payload.idea).sort(),['herbs',key(2400)].sort());
+  assert.equal((await pickWrite(2412,2414,1,{title:'An herb garden for two',idea:'herbs'},true)).status,'applied');
+  assert.equal((await rpc('pull_plans',[next.id,0,100])).records.find(row=>row.id===key(2412)).deleted,true);
+  assert(!JSON.stringify(await rpc('inbox',[next.id])).includes('Bánh xèo'),'Plan notices stay content-free');
+  await identity(a);
+  // Love Ping presets 2 and the bounded custom note (migration 0025).
+  const pingCast = ['uuid','uuid','text','uuid','timestamptz','text','text'];
+  const ping = (op,preset,message=null,extra=[null,null,null]) =>
+    rpc('ping_send',[next.id,key(op),preset,...extra,message],pingCast);
+  await assert.rejects(ping(2501,'proud','n'.repeat(81)),{code:'22023'});
+  await assert.rejects(ping(2501,'proud','line\nbreak'),{code:'22023'});
+  await assert.rejects(ping(2501,'proud','bidi \u202e text'),{code:'22023'});
+  await assert.rejects(ping(2501,'proud',' padded'),{code:'22023'});
+  await assert.rejects(ping(2501,'proud',''),{code:'22023'});
+  await assert.rejects(ping(2501,'secret','Hi'),{code:'22023'});
+  await sql.exec('reset role');
+  await sql.query('delete from realtime.messages');
+  await identity(a);
+  const note = 'Tự hào về em lắm 🎉';
+  const proud = await ping(2501,'proud',note);
+  assert.equal(proud.status,'sent');
+  assert.deepEqual(await ping(2501,'proud',note),proud);
+  await assert.rejects(ping(2501,'proud','Changed'),{code:'23505'});
+  assert.equal((await ping(2502,'coming')).status,'sent');
+  assert.equal((await rpc('ping_send',[next.id,key(2503),'call'])).status,'sent');
+  await identity(b);
+  const legacy = (await rpc('ping_list',[next.id])).recent;
+  assert(legacy.every(row=>row.note===null && !['proud','call','coming'].includes(row.signal)),'Older clients see known presets only');
+  await assert.rejects(rpc('ping_list',[next.id,null,null,3],['uuid','timestamptz','uuid','smallint']),{code:'22023'});
+  const pings = (await rpc('ping_list',[next.id,null,null,2],['uuid','timestamptz','uuid','smallint'])).recent;
+  assert.equal(pings.find(row=>row.id===proud.id).note,note);
+  assert.equal(pings.find(row=>row.signal==='coming').note,null);
+  assert.deepEqual(new Set(pings.map(row=>row.signal)),new Set(['proud','coming','call']));
+  const reply = await rpc('ping_send',[next.id,key(2504),'love',proud.id,null,null,'Cảm ơn anh'],pingCast);
+  assert.equal(reply.status,'sent');
+  await assert.rejects(sql.query('select note from miyori_cloud.love_pings'),{code:'42501'});
+  const notices = JSON.stringify(await rpc('inbox',[next.id]));
+  assert(!notices.includes(note) && !notices.includes('proud'),'Ping notices carry no preset or note');
+  await sql.exec('reset role');
+  const hints = (await sql.query('select payload from realtime.messages')).rows;
+  assert(hints.length > 0 && hints.every(row=>JSON.stringify(row.payload)==='{}'),'Realtime ping hints stay empty');
+  const jobs = JSON.stringify((await sql.query('select * from miyori_cloud.notification_outbox')).rows);
+  assert(!jobs.includes(note) && !jobs.includes('Cảm ơn anh'),'Push jobs carry no note');
+  await identity(a);
+  assert.equal((await rpc('ping_list',[next.id,null,null,2],['uuid','timestamptz','uuid','smallint'])).recent.find(row=>row.id===reply.id).note,'Cảm ơn anh');
+  console.log('Date ideas and the shared Date Jar passed validation and partner edits. Love Ping notes stayed bounded and out of notices, hints and push jobs.');
+  // Age these pings so the later rate-limit and ordering checks start clean.
+  await sql.exec('reset role');
+  await sql.query("update miyori_cloud.love_pings set created_at=created_at-interval '2 days', released_at=released_at-interval '2 days' where operation_id in ($1,$2,$3,$4)",[key(2501),key(2502),key(2503),key(2504)]);
+  await identity(a);
+  }
   await rpc('question_timezone', [next.id,'Asia/Ho_Chi_Minh']);
   const today = await rpc('question_list', [next.id]);
   assert.equal(today.timezone, 'Asia/Ho_Chi_Minh');
@@ -339,6 +425,46 @@ try {
   assert.equal((await rpc('question_list', [next.id])).days[0].partner_answer, answerA[3]);
   await identity(a);
   assert.equal((await rpc('question_list', [next.id])).days[0].partner_answer, 'We both answered');
+  // Catalog version 2: the bilingual bank (ids 0..1070) next to version 1 (ids 0..30).
+  assert.equal(today.catalog_version, 1);
+  assert(today.prompt_id >= 0 && today.prompt_id <= 30);
+  assert.equal((await rpc('question_list', [next.id])).days[0].catalog_version, 1);
+  const v2 = await rpc('question_list', [next.id, null, 2], ['uuid', 'date', 'smallint']);
+  assert.equal(v2.catalog_version, 2);
+  assert(Number.isInteger(v2.prompt_id) && v2.prompt_id >= 0 && v2.prompt_id <= 1070);
+  await assert.rejects(rpc('question_list', [next.id, null, 3], ['uuid', 'date', 'smallint']), { code: '22023' });
+  await assert.rejects(sql.query("select miyori_cloud.question_prompt_v2('2026-12-01')"), { code: '42501' });
+  await sql.exec('reset role');
+  const cycle = (await sql.query(
+    "select count(distinct miyori_cloud.question_prompt_v2(date '2026-12-01' + n)) as distinct_ids, min(miyori_cloud.question_prompt_v2(date '2026-12-01' + n)) as low, max(miyori_cloud.question_prompt_v2(date '2026-12-01' + n)) as high from generate_series(0,1070) n")).rows[0];
+  assert.deepEqual([Number(cycle.distinct_ids), cycle.low, cycle.high], [1071, 0, 1070]);
+  const early = (await sql.query(
+    "select count(distinct miyori_cloud.question_prompt_v2(date '2026-12-01' + n)) as c, min(miyori_cloud.question_prompt_v2(date '2026-12-01' + n)) as low from generate_series(-1071,-1) n")).rows[0];
+  assert.deepEqual([Number(early.c), early.low], [1071, 0]);
+  assert.deepEqual((await sql.query(
+    "select miyori_cloud.question_prompt_v2('2026-12-01') a, miyori_cloud.question_prompt_v2('2026-12-02') b, miyori_cloud.question_prompt_v2('2029-11-06') c, miyori_cloud.question_prompt(date '2026-12-05', 1::smallint) d")).rows[0],
+    { a: 0, b: 389, c: 97, d: 4 });
+  await assert.rejects(sql.query(`insert into miyori_cloud.question_assignments(couple_id,day,prompt_id,catalog_version) values('${next.id}','2001-01-01',31,1)`), { code: '23514' });
+  await assert.rejects(sql.query(`insert into miyori_cloud.question_assignments(couple_id,day,prompt_id,catalog_version) values('${next.id}','2001-01-01',1071,2)`), { code: '23514' });
+  await assert.rejects(sql.query(`insert into miyori_cloud.question_assignments(couple_id,day,prompt_id,catalog_version) values('${next.id}','2001-01-01',5,3)`), { code: '23514' });
+  await sql.query(`update miyori_cloud.members set joined_at = joined_at - interval '3 days' where couple_id = '${next.id}'`);
+  const yesterday = (await sql.query(`select ($1::date - 1)::text as day`, [today.today])).rows[0].day;
+  const expectedV2 = (await sql.query('select miyori_cloud.question_prompt_v2($1::date) as id', [yesterday])).rows[0].id;
+  await identity(a);
+  const v2answer = [next.id, yesterday, key(44), 'Answered from the new catalog', 2];
+  const v2cast = ['uuid', 'date', 'uuid', 'text', 'smallint'];
+  assert.equal((await rpc('question_submit', v2answer, v2cast)).status, 'submitted');
+  assert.equal((await rpc('question_submit', v2answer, v2cast)).status, 'submitted');
+  await assert.rejects(rpc('question_submit', [next.id, yesterday, key(45), 'Bad catalog', 9], v2cast), { code: '22023' });
+  await identity(b);
+  // A version 1 client answers the same day and keeps the version 2 assignment.
+  assert.equal((await rpc('question_submit', [next.id, yesterday, key(46), 'Answered from an older app'])).status, 'submitted');
+  const legacyView = (await rpc('question_list', [next.id])).days.find((row) => row.day === yesterday);
+  assert.equal(legacyView.catalog_version, 2);
+  assert.equal(legacyView.prompt_id, expectedV2);
+  assert.equal(legacyView.partner_answer, 'Answered from the new catalog');
+  assert.equal((await rpc('question_list', [next.id, null, 2], ['uuid', 'date', 'smallint'])).days[0].catalog_version, 1);
+  await identity(a);
   const todayMood = await rpc('checkin_list',[next.id]);
   assert.equal(todayMood.today,today.today);
   assert.deepEqual(todayMood.days,[]);

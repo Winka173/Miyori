@@ -39,6 +39,10 @@ dependencies:
   qr_flutter: 4.1.0
   firebase_core: 5.2.0
   firebase_messaging: 17.1.0
+  flutter_svg: ^2.5.1
+  pdf: ^3.13.1
+  record: ^7.2.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +56,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/illustrations/
+    - assets/illustrations/keobong/
+    - assets/illustrations/keobong/wardrobe/
+    - assets/illustrations/keobong/icons/
+    - assets/illustrations/keobong/stickers/
+    - assets/illustrations/keobong/scene/
+    - assets/illustrations/keobong/illus/
   fonts:
     - family: Fraunces
       fonts:
@@ -59,3 +69,29 @@ flutter:
     - family: Jakarta
       fonts:
         - asset: assets/fonts/PlusJakartaSans.ttf
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2-700.ttf
+          weight: 700
+        - asset: assets/fonts/Baloo2-800.ttf
+          weight: 800
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-400.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-500.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito-600.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-700.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-800.ttf
+          weight: 800
+        - asset: assets/fonts/Nunito-900.ttf
+          weight: 900
+    - family: Mali
+      fonts:
+        - asset: assets/fonts/Mali-600.ttf
+          weight: 600
+        - asset: assets/fonts/Mali-700.ttf
+          weight: 700

@@ -1,316 +1,55 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/checkin_streak.dart';
 import '../core/device.dart';
+import '../core/diagnostics.dart';
 import '../core/domain.dart';
-import '../core/model.dart';
 import '../core/premium.dart';
+import '../core/profile.dart';
 import '../core/storage.dart';
 import 'app_lock.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'haptics.dart';
+import 'help.dart';
 import 'paywall.dart';
+import 'plans.dart' show pickCalendarZone;
 import 'platform_settings.dart';
 import 'strings.dart';
 import 'transfer.dart';
 import 'world_views.dart';
 
-class Welcome extends StatefulWidget {
-  const Welcome({super.key});
-  @override
-  State<Welcome> createState() => _WelcomeState();
+export 'onboarding.dart' show Welcome;
+
+Future<String?> _pickBirthday(BuildContext context, String current) async {
+  final day = await selectDate(
+    context,
+    initial: DateTime.tryParse(current) ?? DateTime(2000),
+    past: true,
+  );
+  return day == null ? null : dayKey(day);
 }
 
-class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
-  static const _draftKey = 'draft/onboarding';
-  final name = TextEditingController(), partner = TextEditingController();
-  final form = GlobalKey<FormState>();
-  DateTime date = DateTime.now();
-  int step = 0, avatar = 0;
-  String? photo;
-  bool busy = false, _ready = false, _dirty = false;
-  World? _world;
-  String? _owner;
-  Timer? _draftTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final world = WorldScope.of(context);
-    if (_world == world && _owner == world.me) return;
-    _world = world;
-    _owner = world.me;
-    unawaited(_restore(world, world.me));
-  }
-
-  Future<void> _restore(World world, String owner) async {
-    _ready = false;
-    try {
-      final draft = await world.vault.setting(_draftKey, <String, dynamic>{});
-      if (!mounted || _owner != owner || _world != world || world.exists) {
-        return;
-      }
-      name.text = draft['name'] as String? ?? '';
-      partner.text = draft['partner'] as String? ?? '';
-      step = draft['step'] == 1 ? 1 : 0;
-      date =
-          DateTime.tryParse(draft['date'] as String? ?? '') ?? DateTime.now();
-      avatar = (draft['avatar'] as int? ?? 0).clamp(0, 5);
-      photo = (draft['media'] as List?)?.whereType<String>().firstOrNull;
-    } catch (_) {
-      if (mounted) note(context, 'The setup draft could not be recovered.');
-    } finally {
-      if (mounted && _owner == owner && _world == world) {
-        setState(() => _ready = true);
-      }
-    }
-  }
-
-  void _changed({bool immediate = false}) {
-    _dirty = true;
-    _draftTimer?.cancel();
-    if (immediate) {
-      _flush();
-    } else {
-      _draftTimer = Timer(const Duration(milliseconds: 350), _flush);
-    }
-  }
-
-  void _flush() {
-    _draftTimer?.cancel();
-    final world = _world;
-    final owner = _owner;
-    if (!_dirty || !_ready || world == null || owner == null || world.exists) {
-      return;
-    }
-    _dirty = false;
-    unawaited(
-      world
-          .writeDraft(_draftKey, owner, {
-            'step': step,
-            'name': name.text,
-            'partner': partner.text,
-            'date': dayKey(date),
-            'avatar': avatar,
-            'media': [?photo],
-          })
-          .catchError((Object _) {
-            if (mounted) _dirty = true;
-          }),
-    );
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _flush();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _flush();
-    name.dispose();
-    partner.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final world = WorldScope.of(context);
-    final strings = MiyoriStrings.of(context);
-    if (!_ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    return Scaffold(
-      body: SafeArea(
-        child: Content(
-          children: [
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Miyori',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Scene(
-              height: step == 0 ? 270 : 165,
-              artwork: SceneArtwork.sweetheart,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    step == 0 ? strings.tagline : strings.setupTitle,
-                    style: Theme.of(context).textTheme.displayMedium!
-                        .copyWith(color: paper),
-                  ),
-                  if (step == 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        strings.privateSpace,
-                        style: const TextStyle(color: apricot),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (step == 0) ...[
-              Section(strings.letsBegin, subtitle: strings.welcomeSubtitle),
-              FilledButton(
-                onPressed: () {
-                  setState(() => step = 1);
-                  _changed(immediate: true);
-                },
-                child: Text(strings.createSpace),
-              ),
-              TextButton(
-                onPressed: () => importBackup(context),
-                child: Text(strings.restoreBackup),
-              ),
-              if (CloudScope.maybeOf(context) != null)
-                TextButton(
-                  onPressed: () => page(context, const CloudSpaceView()),
-                  child: const LocalizedText('Our cloud space'),
-                ),
-              TextButton(
-                onPressed: () =>
-                    openLegal(context, privacyUrl, strings.privacy),
-                child: Text(strings.privacy),
-              ),
-              const _LanguagePicker(),
-            ] else ...[
-              Section(strings.relationship),
-              Form(
-                key: form,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: name,
-                      onChanged: (_) => _changed(),
-                      decoration: InputDecoration(labelText: strings.yourName),
-                      maxLength: 50,
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? strings.enterYourName
-                          : null,
-                    ),
-                    TextFormField(
-                      controller: partner,
-                      onChanged: (_) => _changed(),
-                      decoration: InputDecoration(
-                        labelText: strings.partnerName,
-                      ),
-                      maxLength: 50,
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? strings.enterPartnerName
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(
-                  strings.togetherSince(
-                    MaterialLocalizations.of(context).formatMediumDate(date),
-                  ),
-                ),
-                onPressed: () async {
-                  final choice = await selectDate(
-                    context,
-                    initial: date,
-                    past: true,
-                  );
-                  if (choice != null && mounted) {
-                    setState(() => date = choice);
-                    _changed(immediate: true);
-                  }
-                },
-              ),
-              Section(strings.profilePhoto),
-              if (photo != null)
-                SizedBox.square(
-                  dimension: 70,
-                  child: Image.file(
-                    world.vault.file(photo!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(Icons.person_outline),
-                  ),
-                ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (var i = 0; i < 6; i++)
-                    ChoiceChip(
-                      label: Text(strings.tone(i + 1)),
-                      selected: avatar == i,
-                      onSelected: (_) {
-                        setState(() => avatar = i);
-                        _changed(immediate: true);
-                      },
-                    ),
-                ],
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.photo_outlined),
-                label: Text(strings.chooseProfilePhoto),
-                onPressed: () => protect(context, () async {
-                  final chosen = await pickMedia(context);
-                  if (mounted && chosen != null) {
-                    setState(() => photo = chosen);
-                    _changed(immediate: true);
-                  }
-                }),
-              ),
-              FilledButton(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        if (!form.currentState!.validate()) return;
-                        setState(() => busy = true);
-                        await protect(context, () async {
-                          await world.localSpace(
-                            name.text.trim(),
-                            partner.text.trim(),
-                            date,
-                            avatar: avatar,
-                            photo: photo,
-                          );
-                        });
-                        if (mounted) setState(() => busy = false);
-                      },
-                child: Text(strings.finishSetup),
-              ),
-              TextButton(
-                onPressed: () {
-                  setState(() => step = 0);
-                  _changed(immediate: true);
-                },
-                child: Text(strings.back),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+/// Edits the couple's relationship title. An empty name restores the default.
+Future<void> renameRelationship(BuildContext context) async {
+  final world = WorldScope.of(context);
+  final answer = await askText(
+    context,
+    'Relationship name',
+    'Shown at the top of Home. Leave empty for the default.',
+    initial: customSpaceTitle(world.space) ? world.spaceTitle : '',
+  );
+  if (answer == null || !context.mounted) return;
+  await protect(context, () => world.renameSpace(answer));
 }
 
-class _LanguagePicker extends StatelessWidget {
-  const _LanguagePicker();
+/// Language dropdown (device, English, Vietnamese).
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +86,7 @@ class SettingsView extends StatelessWidget {
     final lock = AppLockScope.maybeOf(context);
     final strings = MiyoriStrings.of(context);
     final lockFailure = lock?.failure;
+    MiyoriFeedback.attach(world.preferences);
     return Frame(
       title: strings.settings,
       children: [
@@ -383,15 +123,41 @@ class SettingsView extends StatelessWidget {
                       kind: 'profile',
                       existing: profile,
                       media: true,
-                      fields: [
-                        const Field('title', 'Display name', required: true),
-                        const Field('partner', 'Partner’s name'),
+                      description: 'Your birthday and time zone are optional. Your partner can see them once your profile is shared.',
+                      fields: const [
+                        Field('title', 'Display name', required: true),
+                        Field('partner', 'Partner’s name'),
+                        Field(
+                          'birthday',
+                          'Birthday (optional)',
+                          pick: _pickBirthday,
+                          clearable: true,
+                        ),
+                        Field(
+                          'timeZone',
+                          'Your time zone (optional)',
+                          pick: pickCalendarZone,
+                          clearable: true,
+                        ),
                       ],
+                      normalize: normalizeProfile,
                     ),
                   ),
                 ),
               ],
             ),
+          ),
+        if (world.space != null)
+          ListTile(
+            leading: const Icon(Icons.favorite_border),
+            title: const LocalizedText('Relationship name'),
+            subtitle: Text(
+              customSpaceTitle(world.space)
+                  ? world.spaceTitle
+                  : context.miyoriLabel(defaultSpaceTitle),
+            ),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: () => renameRelationship(context),
           ),
         ListTile(
           leading: const Icon(Icons.cloud_outlined),
@@ -438,7 +204,35 @@ class SettingsView extends StatelessWidget {
           onTap: () => page(context, const _ColorThemes()),
         ),
         const SizedBox(height: 12),
-        const _LanguagePicker(),
+        const LanguagePicker(),
+        SwitchListTile(
+          secondary: const Icon(Icons.vibration),
+          title: const LocalizedText('Haptics'),
+          subtitle: const LocalizedText('Gentle vibrations when you tap.'),
+          value: world.preferences[hapticsSetting] != false,
+          onChanged: (value) =>
+              protect(context, () => world.setting(hapticsSetting, value)),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.volume_up_outlined),
+          title: const LocalizedText('Sounds'),
+          subtitle: const LocalizedText('The camera shutter and other sounds.'),
+          value: world.preferences[soundsSetting] != false,
+          onChanged: (value) =>
+              protect(context, () => world.setting(soundsSetting, value)),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.local_fire_department_outlined),
+          title: const LocalizedText('Show check-in streak'),
+          subtitle: const LocalizedText(
+            'Counts days in a row with your check-in. Missing a day simply starts a new count.',
+          ),
+          value: world.preferences[checkinStreakSetting] == true,
+          onChanged: (value) => protect(
+            context,
+            () => world.setting(checkinStreakSetting, value),
+          ),
+        ),
         if (Platform.isAndroid || Platform.isIOS) ...[
           if (lock != null)
             SwitchListTile(
@@ -536,6 +330,14 @@ class SettingsView extends StatelessWidget {
             await world.eraseLocal();
             if (context.mounted) Navigator.pop(context);
           }),
+        ),
+        const Section('Help', localize: true),
+        ListTile(
+          leading: const Icon(Icons.help_outline),
+          title: const LocalizedText('Help & About'),
+          subtitle: const Text('Miyori $appVersion'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => page(context, const HelpAbout()),
         ),
         Wrap(
           spacing: 8,

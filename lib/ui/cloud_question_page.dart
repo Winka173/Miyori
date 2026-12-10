@@ -4,21 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_account.dart';
 import '../core/cloud_questions.dart';
+import '../core/question_bank.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
 
 class CloudQuestionPage extends StatefulWidget {
-  const CloudQuestionPage(
-    this.account, {
-    required this.promptForId,
-    required this.promptForDay,
-    super.key,
-  });
+  const CloudQuestionPage(this.account, {super.key});
   final CloudAccount account;
-  final String Function(int) promptForId;
-  final String Function(String) promptForDay;
 
   @override
   State<CloudQuestionPage> createState() => _CloudQuestionPageState();
@@ -79,6 +73,16 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
     if (mounted) setState(() => _changingZone = false);
   }
 
+  /// The day's prompt in the app language. A day the cloud has not assigned
+  /// yet shows the catalog 2 prompt the server will pick for it.
+  String _prompt(BuildContext context, String date, CloudQuestionDay? day) {
+    final question = day == null
+        ? questionById(cloudPromptForDay(date))
+        : day.question;
+    return question?.text(MiyoriStrings.of(context).vi) ??
+        context.miyoriLabel('Shared question');
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: questions,
@@ -122,6 +126,7 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
               'Pair with your partner to answer together.',
               Icons.cloud_off_outlined,
               localize: true,
+              art: 'nopartner',
             )
           else ...[
             if (questions.loading) const LinearProgressIndicator(),
@@ -146,12 +151,8 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
                       style: const TextStyle(color: petal),
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      context.miyoriLabel(
-                        day == null
-                            ? widget.promptForDay(date)
-                            : widget.promptForId(day.prompt),
-                      ),
+                    TypeText(
+                      _prompt(context, date, day),
                       style: Theme.of(context).textTheme.headlineMedium!
                           .copyWith(color: paper),
                     ),
@@ -162,16 +163,28 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
               if (day?.mine case final answer?) ...[
                 Section(world.myName),
                 Panel(child: Text(answer)),
-                if (day?.partner case final partner?) ...[
-                  Section(world.partnerName),
-                  Panel(child: Text(partner)),
-                ] else
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: LocalizedText(
-                      'Answer sent. Waiting for your partner.',
+                Section(world.partnerName),
+                FlipCard(
+                  flipped: day?.partner != null,
+                  back: Panel(
+                    tone: CandyTone.lavender,
+                    child: Text(day?.partner ?? ''),
+                  ),
+                  front: Panel(
+                    stitched: true,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.hourglass_bottom_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: LocalizedText(
+                            'Answer sent. Waiting for your partner.',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ),
               ] else ...[
                 if (day?.partnerSubmitted == true)
                   const LocalizedText(

@@ -93,6 +93,54 @@ List<ActivityItem> recentActivity(World world) {
   return results.take(120).toList();
 }
 
+/// 'Today' or 'Yesterday' for a civil day relative to [now], otherwise null.
+String? inboxDayLabel(String day, DateTime now) {
+  if (day == dayKey(now)) return 'Today';
+  if (day == dayKey(DateTime(now.year, now.month, now.day - 1))) {
+    return 'Yesterday';
+  }
+  return null;
+}
+
+/// Splits [items] into runs that share a local civil day, keeping order.
+List<(String, List<T>)> groupByDay<T>(
+  Iterable<T> items,
+  DateTime Function(T) time,
+) {
+  final groups = <(String, List<T>)>[];
+  for (final item in items) {
+    final day = dayKey(time(item).toLocal());
+    if (groups.isNotEmpty && groups.last.$1 == day) {
+      groups.last.$2.add(item);
+    } else {
+      groups.add((day, [item]));
+    }
+  }
+  return groups;
+}
+
+class InboxDayHeader extends StatelessWidget {
+  const InboxDayHeader(this.day, {super.key});
+  final String day;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = inboxDayLabel(day, DateTime.now());
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 2),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label == null
+              ? displayDate(context, day)
+              : context.miyoriLabel(label),
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+      ),
+    );
+  }
+}
+
 class RecentActivityTile extends StatelessWidget {
   const RecentActivityTile(this.item, {super.key, required this.open});
   final ActivityItem item;
@@ -157,94 +205,111 @@ class _InboxState extends State<Inbox> {
       );
     }
 
+    final unreadImports =
+        imports && items.any((e) => !read.contains(e.entry.operation));
+    final unreadNotices = alerts != null && alerts.unread > 0;
     return Frame(
       title: context.miyoriLabel('Activity'),
       actions: [
-        if (imports && items.any((e) => !read.contains(e.entry.operation)))
+        if (unreadImports || unreadNotices)
           IconButton(
             tooltip: context.miyoriLabel('Mark all as read'),
             icon: const Icon(Icons.done_all),
-            onPressed: () => protect(
-              context,
-              () => readItems(items.map((item) => item.entry.operation)),
-            ),
+            onPressed: () => protect(context, () async {
+              if (unreadImports) {
+                await readItems(items.map((item) => item.entry.operation));
+              }
+              if (unreadNotices) await alerts.readAll();
+            }),
           ),
       ],
       children: [
         if (alerts != null && alerts.notices.isNotEmpty) ...[
           const Section('From your partner', localize: true),
-          for (final notice in alerts.notices)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                notice.read
-                    ? Icons.notifications_none
-                    : Icons.notifications_active_outlined,
+          for (final (day, group) in groupByDay(
+            alerts.notices,
+            (notice) => notice.created,
+          )) ...[
+            InboxDayHeader(day),
+            for (final notice in group)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: notice.read
+                    ? const Icon(Icons.notifications_none)
+                    : const IconHop(
+                        style: 4,
+                        child: Icon(Icons.notifications_active_outlined),
+                      ),
+                title: LocalizedText(switch (notice.kind) {
+                  'partner_joined' => 'Your partner joined your space',
+                  'plan_added' || 'plan_changed'
+                      when notice.record == cloud?.plans?.couple =>
+                    'Your partner updated your relationship date',
+                  'plan_added' => 'Your partner shared a plan',
+                  'plan_removed' => 'Your partner removed a plan',
+                  'question_answered' => 'Your partner answered a question',
+                  'love_ping' => 'Your partner sent a Love Ping',
+                  'booth_invited' => 'Your partner invited you to Photobooth',
+                  'booth_review' => 'Your Photobooth print is ready to review',
+                  _ => 'Your partner updated a plan',
+                }),
+                subtitle: Text(
+                  displayDate(context, dayKey(notice.created.toLocal())),
+                ),
+                onTap: () => protect(context, () async {
+                  await alerts.read(notice);
+                  if (!context.mounted) return;
+                  if (notice.kind == 'love_ping' && cloud?.paired == true) {
+                    widget.open(const AppDestination(Destination.ping).link);
+                    return;
+                  }
+                  if (notice.kind == 'question_answered' &&
+                      cloud?.paired == true) {
+                    await page(context, sharedQuestion(cloud!));
+                    return;
+                  }
+                  final id = notice.record;
+                  if (id != null &&
+                      (notice.kind == 'booth_invited' ||
+                          notice.kind == 'booth_review')) {
+                    widget.open(
+                      AppDestination(Destination.cloudBooth, target: id).link,
+                    );
+                    return;
+                  }
+                  final record = id == null
+                      ? null
+                      : cloud?.plans?.row(id)?.entry;
+                  final destination = switch (record?.kind) {
+                    'event' => Destination.event,
+                    'goal' => Destination.goal,
+                    'milestone' => Destination.milestone,
+                    'counter' => Destination.counter,
+                    'wishlist' => Destination.wishlistItem,
+                    'notes' => Destination.sharedNote,
+                    'playlist' => Destination.playlist,
+                    'expense' => Destination.expense,
+                    'first_moment' => Destination.firstMoment,
+                    'coupon' => Destination.coupon,
+                    'partner_care' => Destination.careDetails,
+                    'passport' => Destination.passportEntry,
+                    'virtual_gift' => Destination.gift,
+                    'date_idea' || 'date_jar' => Destination.dates,
+                    _ => null,
+                  };
+                  if (destination != null &&
+                      record != null &&
+                      !record.deleted) {
+                    widget.open(
+                      AppDestination(
+                        destination,
+                        target: destination == Destination.counter ? null : id,
+                      ).link,
+                    );
+                  }
+                }),
               ),
-              title: LocalizedText(switch (notice.kind) {
-                'partner_joined' => 'Your partner joined your space',
-                'plan_added' || 'plan_changed'
-                    when notice.record == cloud?.plans?.couple =>
-                  'Your partner updated your relationship date',
-                'plan_added' => 'Your partner shared a plan',
-                'plan_removed' => 'Your partner removed a plan',
-                'question_answered' => 'Your partner answered a question',
-                'love_ping' => 'Your partner sent a Love Ping',
-                'booth_invited' => 'Your partner invited you to Photobooth',
-                'booth_review' => 'Your Photobooth print is ready to review',
-                _ => 'Your partner updated a plan',
-              }),
-              subtitle: Text(
-                displayDate(context, dayKey(notice.created.toLocal())),
-              ),
-              onTap: () => protect(context, () async {
-                await alerts.read(notice);
-                if (!context.mounted) return;
-                if (notice.kind == 'love_ping' && cloud?.paired == true) {
-                  widget.open(const AppDestination(Destination.ping).link);
-                  return;
-                }
-                if (notice.kind == 'question_answered' &&
-                    cloud?.paired == true) {
-                  await page(context, sharedQuestion(cloud!));
-                  return;
-                }
-                final id = notice.record;
-                if (id != null &&
-                    (notice.kind == 'booth_invited' ||
-                        notice.kind == 'booth_review')) {
-                  widget.open(
-                    AppDestination(Destination.cloudBooth, target: id).link,
-                  );
-                  return;
-                }
-                final record = id == null ? null : cloud?.plans?.row(id)?.entry;
-                final destination = switch (record?.kind) {
-                  'event' => Destination.event,
-                  'goal' => Destination.goal,
-                  'milestone' => Destination.milestone,
-                  'counter' => Destination.counter,
-                  'wishlist' => Destination.wishlistItem,
-                  'notes' => Destination.sharedNote,
-                  'playlist' => Destination.playlist,
-                  'expense' => Destination.expense,
-                  'first_moment' => Destination.firstMoment,
-                  'coupon' => Destination.coupon,
-                  'partner_care' => Destination.careDetails,
-                  'passport' => Destination.passportEntry,
-                  'virtual_gift' => Destination.gift,
-                  _ => null,
-                };
-                if (destination != null && record != null && !record.deleted) {
-                  widget.open(
-                    AppDestination(
-                      destination,
-                      target: destination == Destination.counter ? null : id,
-                    ).link,
-                  );
-                }
-              }),
-            ),
+          ],
           if (alerts.hasOlder)
             TextButton(
               onPressed: () => protect(context, alerts.older),
@@ -288,8 +353,14 @@ class _InboxState extends State<Inbox> {
               Icons.history,
               localize: true,
             ),
-          for (final item in visible.take(limit))
-            RecentActivityTile(item, open: widget.open),
+          for (final (day, group) in groupByDay(
+            visible.take(limit),
+            (item) => item.time,
+          )) ...[
+            InboxDayHeader(day),
+            for (final item in group)
+              RecentActivityTile(item, open: widget.open),
+          ],
           if (visible.length > limit)
             TextButton(
               onPressed: () => setState(() => limit += 20),
@@ -304,40 +375,48 @@ class _InboxState extends State<Inbox> {
               'No imported updates',
               'Open a shared package to see its activity here.',
               Icons.notifications_none,
+              art: 'offline',
             ),
-          for (final row in items.take(limit))
-            ListTile(
-              leading: Icon(
-                read.contains(row.entry.operation)
-                    ? Icons.notifications_none
-                    : Icons.notifications_active_outlined,
-              ),
-              title: Text(row.title),
-              subtitle: Text(
-                displayDate(context, dayKey(row.entry.updated.toLocal())),
-              ),
-              onTap: () => protect(context, () async {
-                await readItems([row.entry.operation]);
-                if (!context.mounted) return;
-                widget.open(
-                  AppDestination(
-                    row.destination,
-                    target: row.destination == Destination.ping
-                        ? null
-                        : row.entry.id,
-                    space: world.space?.id,
-                  ).link,
-                );
-              }),
-              trailing: IconButton(
-                tooltip: context.miyoriLabel('Hide this update'),
-                icon: const Icon(Icons.close),
-                onPressed: () => protect(
-                  context,
-                  () => readItems([row.entry.operation], hide: true),
+          for (final (day, group) in groupByDay(
+            items.take(limit),
+            (row) => row.entry.updated,
+          )) ...[
+            InboxDayHeader(day),
+            for (final row in group)
+              ListTile(
+                leading: read.contains(row.entry.operation)
+                    ? const Icon(Icons.notifications_none)
+                    : const IconHop(
+                        style: 4,
+                        child: Icon(Icons.notifications_active_outlined),
+                      ),
+                title: Text(row.title),
+                subtitle: Text(
+                  displayDate(context, dayKey(row.entry.updated.toLocal())),
+                ),
+                onTap: () => protect(context, () async {
+                  await readItems([row.entry.operation]);
+                  if (!context.mounted) return;
+                  widget.open(
+                    AppDestination(
+                      row.destination,
+                      target: row.destination == Destination.ping
+                          ? null
+                          : row.entry.id,
+                      space: world.space?.id,
+                    ).link,
+                  );
+                }),
+                trailing: IconButton(
+                  tooltip: context.miyoriLabel('Hide this update'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () => protect(
+                    context,
+                    () => readItems([row.entry.operation], hide: true),
+                  ),
                 ),
               ),
-            ),
+          ],
           if (items.length > limit)
             TextButton(
               onPressed: () => setState(() => limit += 20),

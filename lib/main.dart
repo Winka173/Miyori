@@ -17,6 +17,7 @@ import 'core/cloud_link.dart';
 import 'core/device.dart';
 import 'core/destination.dart';
 import 'core/model.dart';
+import 'core/diagnostics.dart';
 import 'core/premium.dart';
 import 'core/storage.dart';
 import 'ui/app_lock.dart';
@@ -32,6 +33,13 @@ import 'ui/fortune_cookie.dart';
 import 'ui/partner_care.dart';
 import 'ui/passport.dart';
 import 'ui/virtual_gifts.dart';
+import 'ui/challenges.dart';
+import 'ui/relationship_book.dart';
+import 'ui/voice.dart';
+import 'ui/wrapped.dart';
+import 'ui/date_planner.dart';
+import 'ui/scrapbook.dart';
+import 'ui/wallpaper.dart';
 import 'ui/coupons.dart';
 import 'ui/connect.dart';
 import 'ui/couple_journal.dart';
@@ -52,6 +60,16 @@ import 'ui/strings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Keep a content-free trail of recent failures for "Copy diagnostic info".
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    Diagnostics.record(details.exception, where: 'flutter');
+    previous?.call(details);
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    Diagnostics.record(error, where: 'platform');
+    return false;
+  };
   runApp(const Bootstrap());
 }
 
@@ -130,7 +148,11 @@ class _BootstrapState extends State<Bootstrap> {
             children: [
               const Text(
                 'Miyori',
-                style: TextStyle(fontFamily: 'Fraunces', fontSize: 44),
+                style: TextStyle(
+                  fontFamily: KeoBong.display,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 44,
+                ),
               ),
               const SizedBox(height: 16),
               if (error) ...[
@@ -175,8 +197,12 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   final navigator = GlobalKey<NavigatorState>();
   late final AppLock lock = AppLock(world, authenticate: widget.authenticate);
   ({String link, bool trusted})? deferredDestination;
+
+  /// A link that arrived before the space existed. It opens once onboarding
+  /// (or a restore) creates the space.
+  ({String link, bool trusted})? setupDestination;
   bool? _nativeShield;
-  final premium = Premium();
+  late final premium = Premium(cache: VaultEntitlementCache(world.vault));
   final device = DeviceServices();
   StreamSubscription<Uri>? links;
   String? lastLink;
@@ -194,6 +220,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     lock.addListener(_accessChanged);
     widget.cloud?.addListener(_cloudChanged);
     _hadSpace = world.exists;
+    world.addListener(_openAfterSetup);
     if (!widget.platform) return;
     world.addListener(refreshDevice);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -268,6 +295,16 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     }
   }
 
+  void _openAfterSetup() {
+    final next = setupDestination;
+    if (next == null || !world.exists) return;
+    setupDestination = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) openDestination(next.link, trusted: next.trusted);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   Future<void> _updateShield() async {
     if (!widget.platform || (!Platform.isAndroid && !Platform.isIOS)) return;
     final enabled = lock.enabled;
@@ -315,26 +352,32 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
         final options = <ShortcutItem>[
           ShortcutItem(
             type: const AppDestination(Destination.checkin).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_checkin' : null,
             localizedTitle: vi ? 'Check-in hôm nay' : 'Daily check-in',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.ping).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_ping' : null,
             localizedTitle: vi ? 'Gửi lời yêu thương' : 'Love Ping',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.memories).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_memories' : null,
             localizedTitle: vi ? 'Kỷ niệm' : 'Memories',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.calendar).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_calendar' : null,
             localizedTitle: vi ? 'Lịch của hai đứa' : 'Calendar',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.booth).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_booth' : null,
             localizedTitle: 'Photobooth',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.goals).link,
+            icon: Platform.isAndroid ? 'ic_shortcut_goals' : null,
             localizedTitle: vi ? 'Điều muốn làm cùng nhau' : 'Bucket list',
           ),
         ];
@@ -406,6 +449,16 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
         return;
       }
       if (destination == null) return;
+      if (!world.exists && destination.kind != Destination.transfer) {
+        // Keep the link through onboarding instead of dropping it.
+        setupDestination = (link: raw, trusted: trusted);
+        lastLink = null;
+        note(
+          nav.context,
+          'Finish setting up your space. Miyori will open this link next.',
+        );
+        return;
+      }
       final selection = destination.target;
       final item = selection == null ? null : world.entry(selection);
       final unavailable =
@@ -425,17 +478,6 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
               'This item is unavailable',
               'It may have been removed or stored on another device. You can open a shared package from Settings.',
               Icons.link_off,
-            ),
-          ],
-        );
-      } else if (!world.exists && destination.kind != Destination.transfer) {
-        screen = const Frame(
-          title: 'Set up your space',
-          children: [
-            Empty(
-              'Make a space first',
-              'Create your space or restore a backup to use this shortcut.',
-              Icons.home_outlined,
             ),
           ],
         );
@@ -460,7 +502,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.journalEntry => JournalEntryView(item!.id),
           Destination.together => const TogetherDirectory(),
           Destination.questions => const DailyQuestion(),
-          Destination.dates => const DatePlanner(),
+          Destination.dates => const DatePlannerPage(),
           Destination.widgets => const WidgetSettings(),
           Destination.us => WorldDirectory(device: device),
           Destination.memory => MemoryDetail(item!.id),
@@ -495,6 +537,13 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.gifts => const VirtualGifts(),
           Destination.gift => VirtualGiftDetail(item!.id),
           Destination.fortune => const LoveFortuneCookie(),
+          Destination.wrapped => const LoveWrapped(),
+          Destination.challenges => const Challenges(),
+          Destination.challenge => ChallengeDetail(item!.id),
+          Destination.relationshipBook => const RelationshipBookPage(),
+          Destination.voiceNotes => const VoiceOfLovePage(),
+          Destination.scrapbook => const ScrapbookLibrary(),
+          Destination.wallpapers => const CoupleWallpapers(),
         };
       }
       nav.push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -512,6 +561,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     world.removeListener(refreshDevice);
+    world.removeListener(_openAfterSetup);
     widget.cloud?.removeListener(_cloudChanged);
     links?.cancel();
     sharedFiles.dispose();
@@ -596,44 +646,46 @@ class _ShellState extends State<Shell> with RestorationMixin {
     body: IndexedStack(
       index: selected.value.clamp(0, 4),
       children: [
-        Home(device: widget.device, openLink: widget.openLink),
-        const CoupleJournal(),
-        const TogetherDirectory(),
-        const WidgetSettings(),
-        WorldDirectory(device: widget.device),
+        for (final (i, tab) in [
+          Home(device: widget.device, openLink: widget.openLink),
+          const CoupleJournal(),
+          const TogetherDirectory(),
+          const WidgetSettings(),
+          WorldDirectory(device: widget.device),
+        ].indexed)
+          // Offscreen tabs stop ticking: chibis stop blinking, skies stop
+          // twinkling until the tab is shown again.
+          TickerMode(enabled: i == selected.value.clamp(0, 4), child: tab),
       ],
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: selected.value.clamp(0, 4),
-      onDestinationSelected: (index) {
-        tapFeedback();
-        setState(() => selected.value = index);
-      },
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home),
-          label: MiyoriStrings.of(context).home,
+    bottomNavigationBar: FloatingNavBar(
+      selected: selected.value.clamp(0, 4),
+      onSelected: (index) => setState(() => selected.value = index),
+      items: [
+        FloatingNavItem(
+          MiyoriStrings.of(context).home,
+          Icons.home_outlined,
+          Icons.home_rounded,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.menu_book_outlined),
-          selectedIcon: const Icon(Icons.menu_book),
-          label: context.miyoriLabel('Journal'),
+        FloatingNavItem(
+          context.miyoriLabel('Journal'),
+          Icons.menu_book_outlined,
+          Icons.menu_book_rounded,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.handshake_outlined),
-          selectedIcon: const Icon(Icons.handshake),
-          label: context.miyoriLabel('Together'),
+        FloatingNavItem(
+          context.miyoriLabel('Together'),
+          Icons.favorite_border_rounded,
+          Icons.favorite_rounded,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.widgets_outlined),
-          selectedIcon: const Icon(Icons.widgets),
-          label: context.miyoriLabel('Widgets'),
+        FloatingNavItem(
+          context.miyoriLabel('Widgets'),
+          Icons.widgets_outlined,
+          Icons.widgets_rounded,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.people_outline),
-          selectedIcon: const Icon(Icons.people),
-          label: context.miyoriLabel('Us'),
+        FloatingNavItem(
+          context.miyoriLabel('Us'),
+          Icons.people_outline_rounded,
+          Icons.people_alt_rounded,
         ),
       ],
     ),

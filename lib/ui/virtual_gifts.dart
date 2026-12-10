@@ -170,6 +170,7 @@ class VirtualGiftDetail extends StatefulWidget {
 class _VirtualGiftDetailState extends State<VirtualGiftDetail> {
   final _preview = GlobalKey();
   bool _busy = false;
+  bool _unwrapped = false, _opening = false;
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -254,53 +255,83 @@ class _VirtualGiftDetailState extends State<VirtualGiftDetail> {
           ),
       ],
       children: [
-        RepaintBoundary(
-          key: _preview,
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: const Color(0xffffedf1),
-              borderRadius: BorderRadius.circular(22),
-            ),
+        if (!mine && !_unwrapped)
+          Panel(
+            tone: CandyTone.rose,
+            stitched: true,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: Image.asset(artwork.asset, fit: BoxFit.cover),
+                Treasure(
+                  kind: TreasureKind.gift,
+                  opening: _opening,
+                  size: 170,
+                  onOpened: () {
+                    if (!mounted) return;
+                    setState(() => _unwrapped = true);
+                    celebrate(context, text: 'A gift for you!');
+                  },
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LocalizedText(
-                        artwork.label,
-                        style: const TextStyle(
-                          fontFamily: 'Fraunces',
-                          fontSize: 24,
-                          color: Color(0xff38243d),
-                        ),
-                      ),
-                      if (gift.body.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            gift.body,
-                            style: const TextStyle(
-                              fontFamily: 'Jakarta',
-                              fontSize: 16,
-                              color: Color(0xff38243d),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                const SizedBox(height: 12),
+                CandyButton(
+                  label: const LocalizedText('Open gift'),
+                  icon: const Icon(Icons.redeem_rounded),
+                  onPressed: _opening
+                      ? null
+                      : () => setState(() => _opening = true),
                 ),
               ],
             ),
+          )
+        else
+          Develop(
+            child: RepaintBoundary(
+              key: _preview,
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: const Color(0xffffedf1),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: Image.asset(artwork.asset, fit: BoxFit.cover),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          LocalizedText(
+                            artwork.label,
+                            style: const TextStyle(
+                              fontFamily: 'Fraunces',
+                              fontSize: 24,
+                              color: Color(0xff38243d),
+                            ),
+                          ),
+                          if (gift.body.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Text(
+                                gift.body,
+                                style: const TextStyle(
+                                  fontFamily: 'Jakarta',
+                                  fontSize: 16,
+                                  color: Color(0xff38243d),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
         const SizedBox(height: 14),
         if (plan != null)
           LocalizedText(

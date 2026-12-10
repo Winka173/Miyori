@@ -2,6 +2,7 @@ import 'calendar.dart';
 import 'coupons.dart';
 import 'destination.dart';
 import 'domain.dart';
+import 'event_reminders.dart';
 import 'memories.dart';
 import 'model.dart';
 
@@ -235,6 +236,31 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       );
     }
   }
+  // Extra lead times chosen on this device (see event_reminders.dart).
+  for (final event in world.list('event')) {
+    final leads = eventReminderLeads(world.preferences, event.id);
+    if (leads.isEmpty || parseCalendarDay(event.date) == null) continue;
+    final first = civil(now);
+    final slots = eventRepeat(event) == 'None'
+        ? [?eventOccurrence(event, event.date)]
+        : calendarOccurrences(
+            [event],
+            first,
+            first.add(Duration(days: 367 + leads.last)),
+          );
+    for (final slot in slots) {
+      for (final lead in leads) {
+        add(
+          '${event.id}/${slot.key}/lead$lead',
+          ReminderCategory.calendar,
+          slot.reminderOn(slot.day.subtract(Duration(days: lead))),
+          Destination.event,
+          event,
+          slot.key,
+        );
+      }
+    }
+  }
   for (final entry in [
     ...world.list('letter').where((e) => !e.isPrivate),
     ...world.list('capsule'),
@@ -275,4 +301,37 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
   }
   items.sort((a, b) => a.at.compareTo(b.at));
   return items.take(48).toList();
+}
+
+/// Notification action ids. Each action routes through an existing
+/// destination, so the app never needs a separate action handler.
+const reminderOpenAction = 'miyori_open';
+const reminderCheckinAction = 'miyori_checkin_now';
+
+/// iOS categories that carry the same buttons as the Android actions.
+const reminderCategoryId = 'miyori_reminder';
+const checkinCategoryId = 'miyori_checkin';
+
+/// The single action button shown on a reminder. A generic preview keeps the
+/// generic "Open" label so the button never reveals the category.
+({String id, String label}) reminderAction(
+  ReminderCategory category, {
+  bool vietnamese = false,
+  bool showCategory = true,
+}) => category == ReminderCategory.checkin && showCategory
+    ? (
+        id: reminderCheckinAction,
+        label: vietnamese ? 'Check-in ngay' : 'Check in now',
+      )
+    : (id: reminderOpenAction, label: vietnamese ? 'Mở' : 'Open');
+
+/// The destination a notification tap or action button should open.
+String? notificationLink(String? payload, String? actionId) {
+  if (payload == null) return null;
+  final parsed = AppDestination.parse(payload);
+  if (parsed == null) return payload;
+  if (actionId == reminderCheckinAction) {
+    return AppDestination(Destination.checkin, space: parsed.space).link;
+  }
+  return payload;
 }

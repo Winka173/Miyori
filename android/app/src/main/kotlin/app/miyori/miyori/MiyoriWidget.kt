@@ -8,8 +8,10 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.Base64
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
@@ -29,6 +31,7 @@ abstract class MiyoriWidget(
 ) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (appWidgetIds.isNotEmpty()) WidgetClock.schedule(context)
         val raw = context.getSharedPreferences("miyori_widget", Context.MODE_PRIVATE)
             .getString("snapshot", "{}").orEmpty()
         val snapshot = runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
@@ -42,28 +45,42 @@ abstract class MiyoriWidget(
         val stored = if (snapshot.optInt("version") == 1) snapshot.optJSONObject(section) else null
         val published = if (section == "memories" && stored != null) memoryForDay(stored, today) else stored
         val settings = widgetInstances(context)
-        val publicPicture by lazy { published?.optString("picture")?.takeIf { it.isNotEmpty() && it.length <= 140_000 }
-            ?.let { encoded -> runCatching {
-                val data = Base64.decode(encoded, Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(data, 0, data.size)
-            }.getOrNull() } }
+        val publicPicture by lazy { decodePicture(published) }
         val home = "miyori://open/v1/$fallback"
         val filtered by lazy { published?.let { redacted(it, today) } }
+        // Optional Widget Studio style (design tokens only). Without it every
+        // widget keeps its original layout and colours.
+        val style = stored?.optJSONObject("style")
+        val stylePicture by lazy {
+            when (style?.optString("photo")) {
+                "none" -> null
+                "avatar" -> decodePicture(if (snapshot.optInt("version") == 1) snapshot.optJSONObject("avatar") else null)
+                "memory" -> decodePicture((if (snapshot.optInt("version") == 1) snapshot.optJSONObject("memories") else null)
+                    ?.let { memoryForDay(it, today) })
+                else -> publicPicture
+            }
+        }
         for (id in appWidgetIds) {
-            val privateMode = settings.getBoolean("private/$id", false)
+            val privateMode = settings.getBoolean("private/$id", false) || style?.optBoolean("private") == true
             val row = if (privateMode) filtered else published
             val events = if (section == "calendar" && row != null) calendarRows(row, today) else emptyList()
             val value = if (row == null) display.getString(R.string.widget_open)
                 else render(display, snapshot, row, today, events)
             val route = (if (section == "calendar") events.firstOrNull() else row)
                 ?.optString("link")?.ifBlank { null } ?: home
-            val picture = if (privateMode) null else publicPicture
+            val picture = if (privateMode) null else if (style != null) stylePicture else publicPicture
             val options = manager.getAppWidgetOptions(id)
             val expanded = !settings.getBoolean("compact/$id", false) &&
+                style?.optBoolean("compact") != true &&
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >= 146 &&
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= 180
-            val root = RemoteViews(context.packageName,
-                if (expanded) R.layout.widget_expanded else R.layout.together_widget)
+            val centered = style?.optString("layout") == "centered"
+            val root = RemoteViews(context.packageName, when {
+                style == null -> if (expanded) R.layout.widget_expanded else R.layout.together_widget
+                centered -> if (expanded) R.layout.widget_centered_expanded else R.layout.widget_centered
+                else -> if (expanded) R.layout.widget_styled_expanded else R.layout.widget_styled
+            })
+            if (style != null) applyStyle(context, root, style, expanded, centered)
             root.setTextViewText(R.id.widget_heading, display.getString(heading))
             root.setTextViewText(R.id.widget_days, value)
             root.setViewVisibility(R.id.widget_picture, if (picture == null) View.GONE else View.VISIBLE)
@@ -86,6 +103,73 @@ abstract class MiyoriWidget(
             }
             manager.updateAppWidget(id, root)
         }
+    }
+
+    private fun decodePicture(row: JSONObject?): Bitmap? =
+        row?.optString("picture")?.takeIf { it.isNotEmpty() && it.length <= 140_000 }
+            ?.let { encoded -> runCatching {
+                val data = Base64.decode(encoded, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(data, 0, data.size)
+            }.getOrNull() }
+
+    /** Colours of one Studio palette; mirrors widgetPaletteColors in Dart. */
+    private class Palette(val background: Int, val heading: Int, val primary: Int, val secondary: Int)
+
+    /**
+     * Applies the Studio style tokens to a styled layout. Only views present
+     * in both the compact and expanded variants, plus the variant's own detail
+     * views, are touched, so RemoteViews never targets a missing view.
+     */
+    private fun applyStyle(context: Context, root: RemoteViews, style: JSONObject,
+                           expanded: Boolean, centered: Boolean) {
+        val details = if (expanded) listOf(R.id.widget_secondary, R.id.widget_tertiary)
+            else listOf(R.id.widget_ping)
+        palettes[style.optString("palette")]?.let { palette ->
+            root.setInt(R.id.widget_root, "setBackgroundResource", palette.background)
+            root.setTextColor(R.id.widget_heading, palette.heading)
+            root.setTextColor(R.id.widget_days, palette.primary)
+            for (view in details) root.setTextColor(view, palette.secondary)
+        }
+        val scale = when (style.optString("size")) {
+            "small" -> .86f
+            "large" -> 1.16f
+            else -> 1f
+        }
+        if (scale != 1f) {
+            val heading = if (!expanded && !centered) 15f else 13f
+            val value = when {
+                centered && expanded -> 23f
+                centered -> 20f
+                expanded -> 21f
+                else -> 19f
+            }
+            root.setTextViewTextSize(R.id.widget_heading, TypedValue.COMPLEX_UNIT_SP, heading * scale)
+            root.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, value * scale)
+            for (view in details) root.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, 14f * scale)
+        }
+        val art = style.optString("art")
+        root.setViewVisibility(R.id.widget_art_clouds, if (art == "clouds") View.VISIBLE else View.GONE)
+        root.setViewVisibility(R.id.widget_art_hill, if (art == "hill") View.VISIBLE else View.GONE)
+        val sticker = stickers[style.optString("sticker")]
+        val corner = style.optString("corner").takeIf { it in corners } ?: "topEnd"
+        for ((name, view) in corners) {
+            val shown = sticker != null && name == corner
+            root.setViewVisibility(view, if (shown) View.VISIBLE else View.GONE)
+            if (shown) root.setImageViewResource(view, sticker!!)
+        }
+        // Keep text off the art and the sticker so every pair stays legible.
+        val density = context.resources.displayMetrics.density
+        fun px(dp: Int) = (dp * density + .5f).toInt()
+        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val stickerEnd = sticker != null && corner.endsWith("End")
+        val stickerStart = sticker != null && corner.endsWith("Start")
+        val start = px(if (stickerStart) 36 else 14)
+        val end = px(if (stickerEnd) 36 else 14)
+        root.setViewPadding(R.id.widget_content,
+            if (rtl) end else start,
+            px(if (art == "clouds") 30 else 14),
+            if (rtl) start else end,
+            px(if (art == "hill") 34 else 14))
     }
 
     private fun memoryForDay(row: JSONObject, today: LocalDate): JSONObject {
@@ -151,11 +235,15 @@ abstract class MiyoriWidget(
                         today: LocalDate, events: List<JSONObject>): List<Pair<String, String?>> {
         return when (section) {
             "counter" -> {
-                val start = date(row, "start") ?: return emptyList()
-                var next = start.withYear(today.year)
-                if (next.isBefore(today) || next == start) next = start.withYear(today.year + 1)
-                val label = dateLabel(context, next)
-                listOf(context.getString(R.string.widget_next_anniversary, label) to null)
+                val rows = mutableListOf<Pair<String, String?>>()
+                date(row, "start")?.let { start ->
+                    var next = start.withYear(today.year)
+                    if (next.isBefore(today) || next == start) next = start.withYear(today.year + 1)
+                    val label = dateLabel(context, next)
+                    rows.add(context.getString(R.string.widget_next_anniversary, label) to null)
+                }
+                distanceLabel(context, row)?.let { rows.add(it to null) }
+                rows
             }
             "checkin" -> if (snapshot.optString("day") == today.toString() && row.has("partnerChecked"))
                 listOf(context.getString(if (row.optBoolean("partnerChecked"))
@@ -234,6 +322,18 @@ abstract class MiyoriWidget(
         }
     }
 
+    /** Partner distance, present only when the person opted in from the app. */
+    private fun distanceLabel(context: Context, row: JSONObject): String? {
+        val distance = row.optJSONObject("distance") ?: return null
+        val unit = distance.optString("unit").takeIf { it == "km" || it == "mi" } ?: return null
+        val value = distance.optInt("value", -1)
+        return when {
+            value < 0 -> null
+            value == 0 -> context.getString(R.string.widget_distance_near, unit)
+            else -> context.getString(R.string.widget_distance, value, unit)
+        }
+    }
+
     private fun date(row: JSONObject, key: String): LocalDate? =
         runCatching { LocalDate.parse(row.optString(key)) }.getOrNull()
 
@@ -267,6 +367,32 @@ abstract class MiyoriWidget(
     }
 
     companion object {
+        private val palettes = mapOf(
+            "strawberry" to Palette(R.drawable.widget_bg_strawberry, 0xFFA02C4E.toInt(), 0xFF4A2C33.toInt(), 0xFF62323F.toInt()),
+            "cherry" to Palette(R.drawable.widget_bg_cherry, 0xFF8E1534.toInt(), 0xFF4A1622.toInt(), 0xFF5F1F2D.toInt()),
+            "sunshine" to Palette(R.drawable.widget_bg_sunshine, 0xFF6E4A00.toInt(), 0xFF3F2F05.toInt(), 0xFF54420F.toInt()),
+            "grape" to Palette(R.drawable.widget_bg_grape, 0xFF52339A.toInt(), 0xFF2E1F52.toInt(), 0xFF46336E.toInt()),
+            "bubble" to Palette(R.drawable.widget_bg_bubble, 0xFF1B5590.toInt(), 0xFF16304D.toInt(), 0xFF2A4A6B.toInt()),
+            "matcha" to Palette(R.drawable.widget_bg_matcha, 0xFF2A6125.toInt(), 0xFF22381F.toInt(), 0xFF33502E.toInt()),
+            "peach" to Palette(R.drawable.widget_bg_peach, 0xFF8A3727.toInt(), 0xFF4A2418.toInt(), 0xFF66382A.toInt()),
+            "midnight" to Palette(R.drawable.widget_bg_midnight, 0xFFFFC94D.toInt(), 0xFFFFF6F3.toInt(), 0xFFE3D7FF.toInt()),
+            "paper" to Palette(R.drawable.widget_bg_paper, 0xFF7A5560.toInt(), 0xFF4A2C33.toInt(), 0xFF5E474D.toInt()),
+        )
+        private val stickers = mapOf(
+            "heart" to R.drawable.widget_sticker_heart,
+            "star" to R.drawable.widget_sticker_star,
+            "sparkle" to R.drawable.widget_sticker_sparkle,
+            "cloud" to R.drawable.widget_sticker_cloud,
+            "strawberry" to R.drawable.widget_sticker_strawberry,
+            "daisy" to R.drawable.widget_sticker_daisy,
+        )
+        private val corners = linkedMapOf(
+            "topStart" to R.id.widget_sticker_top_start,
+            "topEnd" to R.id.widget_sticker_top_end,
+            "bottomStart" to R.id.widget_sticker_bottom_start,
+            "bottomEnd" to R.id.widget_sticker_bottom_end,
+        )
+
         val providers: List<MiyoriWidget> = listOf(
             TogetherWidget(), CheckinWidget(), CalendarWidget(), PingWidget(),
             MemoriesWidget(), GoalsWidget(), TreeWidget(), AvatarWidget(),

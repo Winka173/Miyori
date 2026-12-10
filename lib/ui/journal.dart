@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/checkin_streak.dart';
 import '../core/domain.dart';
 import 'cloud_mood_card.dart';
 import 'cloud_space.dart' show CloudScope;
@@ -9,6 +10,7 @@ import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'memory_library.dart';
+import 'trash.dart';
 import 'couple_journal.dart' show journalFromSource;
 
 export 'memory_library.dart';
@@ -82,13 +84,29 @@ String _checkinTitle(BuildContext context, Entry entry) {
   return entry.title == 'Custom' ? title : context.miyoriLabel(title);
 }
 
+// Parameterised copy kept here until it moves to MiyoriStrings.
 class Checkins extends StatefulWidget {
   const Checkins({super.key});
   @override
   State<Checkins> createState() => _CheckinsState();
 }
 
+ChibiMood chibiMoodFor(String mood) => switch (mood) {
+  'Happy' || 'Excited' || 'Grateful' => ChibiMood.happy,
+  'Loved' || 'Missing you' => ChibiMood.love,
+  'Relaxed' || 'Calm' => ChibiMood.smile,
+  'Tired' => ChibiMood.sleep,
+  'Sad' ||
+  'Lonely' ||
+  'Stressed' ||
+  'Anxious' ||
+  'Overwhelmed' ||
+  'Angry' => ChibiMood.cry,
+  _ => ChibiMood.wink,
+};
+
 class _CheckinsState extends State<Checkins> {
+  String? picked;
   String mode = 'Today';
   String author = 'Both';
   String? selectedDay;
@@ -215,12 +233,58 @@ class _CheckinsState extends State<Checkins> {
         )
         .toList();
 
+    final streak = world.preferences[checkinStreakSetting] == true
+        ? checkinStreak(entries, world.me, now)
+        : null;
     return Frame(
       title: context.miyoriLabel('Check-in'),
+      actions: const [TrashButton(kind: 'checkin', title: 'Check-in trash')],
       children: [
         const Section(
           'How is your heart today?',
           subtitle: 'Share as much as feels right.',
+        ),
+        if (streak != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Panel(
+              tone: CandyTone.mint,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  const ExcludeSemantics(
+                    child: Icon(Icons.local_fire_department_outlined),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      MiyoriStrings.of(context).checkinStreak(streak),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Center(
+          child: Column(
+            children: [
+              if ((picked ?? mine?.title ?? '').isNotEmpty)
+                Stamp(
+                  key: ValueKey('sticker-${picked ?? mine?.title}'),
+                  angle: -.06,
+                  child: Sticker(context.miyoriLabel(picked ?? mine!.title)),
+                ),
+              LivelyChibi(
+                Chibi.of(
+                  world.profile?.data['avatar'] as Json?,
+                  mood: chibiMoodFor(picked ?? mine?.title ?? ''),
+                  size: 104,
+                ),
+                key: ValueKey('chibi-${picked ?? mine?.title}'),
+                hop: true,
+              ),
+            ],
+          ),
         ),
         if (mine == null)
           Wrap(
@@ -231,7 +295,15 @@ class _CheckinsState extends State<Checkins> {
                 ActionChip(
                   avatar: Icon(moodIcons[i], size: 18),
                   label: Text(context.miyoriLabel(moods[i])),
-                  onPressed: () => edit(moods[i]),
+                  onPressed: () async {
+                    setState(() => picked = moods[i]);
+                    if (!KeoBong.still(context)) {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 450),
+                      );
+                    }
+                    if (context.mounted) edit(moods[i]);
+                  },
                 ),
               ActionChip(
                 avatar: const Icon(Icons.edit_note, size: 18),
@@ -320,6 +392,7 @@ class _CheckinsState extends State<Checkins> {
             'A little room for today',
             'Check-ins show up here once you share them.',
             Icons.spa_outlined,
+            art: 'journal',
           ),
         for (final item in visible)
           Padding(
@@ -390,21 +463,16 @@ class CheckinDetail extends StatelessWidget {
               final approved = await confirm(
                 context,
                 'Delete this check-in?',
-                'This removes the check-in from your timeline.',
+                'This moves the check-in to Trash. You can restore it from Check-in.',
                 'Delete check-in',
               );
               if (!approved || !context.mounted) return;
-              await protect(context, () async {
-                await world.save(
-                  'checkin',
-                  {},
-                  id: item.id,
-                  deleted: true,
-                  merge: true,
-                  expectedOperation: item.operation,
-                );
-                if (context.mounted) Navigator.pop(context);
-              });
+              final removed = await moveToTrash(
+                context,
+                item,
+                'Check-in moved to trash.',
+              );
+              if (removed != null && context.mounted) Navigator.pop(context);
             },
           ),
       ],

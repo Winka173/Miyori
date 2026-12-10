@@ -6,12 +6,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/calendar.dart';
+import '../core/date_ideas.dart';
 import '../core/domain.dart';
+import '../core/event_reminders.dart';
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
 import 'journal.dart';
+import 'trash.dart';
 import 'world_views.dart' show Galaxy, TreeView;
 
 const goalCategories = [
@@ -24,19 +27,14 @@ const goalCategories = [
   'Photography',
   'Everyday activities',
   'Anniversary',
+  'Dates',
+  'Learning',
+  'Home',
+  'Fitness & wellbeing',
+  'Creative',
+  'Milestones',
   'Other',
 ];
-const dateIdeas = [
-  'Make a playlist for each other',
-  'Buy ingredients for a new recipe',
-  'Take a sunset walk and trade photographs',
-  'Visit a bookshop and pick a book for each other',
-  'Pick a place neither of you has visited',
-  'Watch the same film with snacks on a video call',
-  'Do a café sketchbook date',
-  'Plan a breakfast picnic',
-];
-
 Widget goalEditor({
   Entry? entry,
   String? idea,
@@ -133,6 +131,7 @@ class _GoalsState extends State<Goals> {
 
     return Frame(
       title: context.miyoriLabel('Bucket list'),
+      actions: const [TrashButton(kind: 'goal', title: 'Bucket list trash')],
       fab: FloatingActionButton.extended(
         label: const LocalizedText('Add a goal'),
         icon: const Icon(Icons.add),
@@ -179,11 +178,16 @@ class _GoalsState extends State<Goals> {
                 Frame(
                   title: 'Weekend ideas',
                   children: [
-                    for (final idea in dateIdeas)
+                    for (final idea in dateIdeaCatalog)
                       ListTile(
-                        title: Text(idea),
+                        title: Text(idea.title(MiyoriStrings.of(context).vi)),
                         trailing: const Icon(Icons.add_circle_outline),
-                        onTap: () => page(context, goalEditor(idea: idea)),
+                        onTap: () => page(
+                          context,
+                          goalEditor(
+                            idea: idea.title(MiyoriStrings.of(context).vi),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -354,7 +358,9 @@ class GoalDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final item = world.entry(id);
-    if (item == null) return const Frame(title: 'Adventure', children: []);
+    if (item == null || item.deleted) {
+      return const Frame(title: 'Adventure', children: []);
+    }
     final status = GoalStatus.of(item);
     final done = status == GoalStatus.completed;
     final pinned = world.preferences['favorite/${item.id}'] == true;
@@ -389,6 +395,25 @@ class GoalDetail extends StatelessWidget {
           onPressed: () => page(context, goalEditor(entry: item)),
           icon: const Icon(Icons.edit_outlined),
         ),
+        IconButton(
+          tooltip: context.miyoriLabel('Delete goal'),
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () async {
+            final approved = await confirm(
+              context,
+              'Delete this goal?',
+              'This moves the goal to Trash. You can restore it from the Bucket list.',
+              'Delete',
+            );
+            if (!approved || !context.mounted) return;
+            final removed = await moveToTrash(
+              context,
+              item,
+              'Goal moved to trash.',
+            );
+            if (removed != null && context.mounted) Navigator.pop(context);
+          },
+        ),
       ],
       children: [
         if (item.body.isNotEmpty) Text(item.body),
@@ -408,19 +433,34 @@ class GoalDetail extends StatelessWidget {
             icon: const Icon(Icons.more_horiz),
             onSelected: (next) async {
               if (next == GoalStatus.completed) {
-                await page(context, _CompleteGoal(item));
-              } else {
-                await protect(
-                  context,
-                  () => world.save(
-                    'goal',
-                    {'status': next.name, 'done': false, 'statusBy': world.me},
-                    id: id,
-                    merge: true,
-                    expectedOperation: item.operation,
-                  ),
-                );
+                final saved = await page<Entry>(context, _CompleteGoal(item));
+                if (saved != null && context.mounted) {
+                  offerUndo(
+                    context,
+                    'Adventure completed.',
+                    before: item,
+                    after: saved,
+                  );
+                }
+                return;
               }
+              await protect(context, () async {
+                final saved = await world.save(
+                  'goal',
+                  {'status': next.name, 'done': false, 'statusBy': world.me},
+                  id: id,
+                  merge: true,
+                  expectedOperation: item.operation,
+                );
+                if (context.mounted) {
+                  offerUndo(
+                    context,
+                    'Status changed.',
+                    before: item,
+                    after: saved,
+                  );
+                }
+              });
             },
             itemBuilder: (_) => [
               for (final next in GoalStatus.values)
@@ -453,8 +493,13 @@ class GoalDetail extends StatelessWidget {
             onPressed: () async {
               final saved = await page<Entry>(context, _CompleteGoal(item));
               if (saved != null && context.mounted) {
-                tapFeedback();
-                note(context, 'Adventure completed.');
+                tapFeedback(context);
+                offerUndo(
+                  context,
+                  'Adventure completed.',
+                  before: item,
+                  after: saved,
+                );
               }
             },
           ),
@@ -562,20 +607,24 @@ class _CompleteGoal extends StatelessWidget {
         Field('completed', 'Completion date', date: true, required: true),
         Field('completionNote', 'What made it special?', lines: 4),
       ],
-      onSave: (data, _, _) => world.save(
-        'goal',
-        {
-          'completed': data['completed'],
-          'completionNote': data['completionNote'],
-          'media': data['media'],
-          'status': GoalStatus.completed.name,
-          'done': true,
-          'statusBy': world.me,
-        },
-        id: goal.id,
-        merge: true,
-        expectedOperation: goal.operation,
-      ),
+      onSave: (data, _, _) async {
+        final saved = await world.save(
+          'goal',
+          {
+            'completed': data['completed'],
+            'completionNote': data['completionNote'],
+            'media': data['media'],
+            'status': GoalStatus.completed.name,
+            'done': true,
+            'statusBy': world.me,
+          },
+          id: goal.id,
+          merge: true,
+          expectedOperation: goal.operation,
+        );
+        if (context.mounted) celebrate(context, text: 'Adventure complete!');
+        return saved;
+      },
     );
   }
 }
@@ -726,8 +775,15 @@ Widget eventEditor({
           ? 'All day'
           : 'Timed',
       if (entry != null) 'endDate': eventEndDate(entry),
+      if (entry != null)
+        'extraReminders': _leadsText(
+          context,
+          eventReminderLeads(WorldScope.of(context).preferences, entry.id),
+        ),
+      'linkedRecord': _linkLabel(context, entry?.data ?? initial),
       ...initial,
     },
+    description: 'Reminders are saved on this device only, so your partner sets their own. They follow your reminder settings and quiet hours.',
     visibility: true,
     media: true,
     fields: const [
@@ -764,38 +820,226 @@ Widget eventEditor({
         pick: _pickEventClock,
         clearable: true,
       ),
+      Field(
+        'extraReminders',
+        'More reminders on this device',
+        pick: _pickLeads,
+        clearable: true,
+      ),
+      Field(
+        'linkedRecord',
+        'Linked goal or memory',
+        pick: _pickLink,
+        clearable: true,
+      ),
     ],
     normalize: normalizeEventTiming,
-    onSave: entry == null
-        ? null
-        : (data, personal, _) async {
-            final world = WorldScope.of(context);
-            final changedSchedule =
-                entry.date != data['date'] ||
-                eventRepeat(entry) != (data['repeat'] ?? 'None');
-            if (changedSchedule && eventExceptions(entry).isNotEmpty) {
-              if (!await confirm(
+    onSave: (data, personal, _) async {
+      final world = WorldScope.of(context);
+      final values = {...data};
+      final leads = _parseLeads(
+        context,
+        values.remove('extraReminders') as String? ?? '',
+      );
+      if (leads == null) {
+        throw const FormatException('Choose reminder times from the list.');
+      }
+      final link = (values.remove('linkedRecord') as String? ?? '').trim();
+      if (link != _linkLabel(context, entry?.data ?? initial)) {
+        values
+          ..remove('goalSource')
+          ..remove('memorySource');
+        if (link.isNotEmpty) {
+          final target = _linkable(context)
+              .where((record) => _recordLabel(context, record) == link)
+              .firstOrNull;
+          if (target == null) {
+            throw const FormatException(
+              'Choose the goal or memory to link again.',
+            );
+          }
+          values['${target.kind}Source'] = target.id;
+        }
+      }
+      final Entry saved;
+      if (entry == null) {
+        saved = await world.save('event', values, id: id, personal: personal);
+      } else {
+        final changedSchedule =
+            entry.date != values['date'] ||
+            eventRepeat(entry) != (values['repeat'] ?? 'None');
+        if (changedSchedule && eventExceptions(entry).isNotEmpty) {
+          if (!context.mounted ||
+              !await confirm(
                 context,
                 'Change the series schedule?',
                 'This clears changes and skipped dates saved for the old schedule.',
                 'Change schedule',
               )) {
-                throw const FormatException(
-                  'Your series changes are still here.',
-                );
-              }
-              data = {...data}..remove('exceptions');
-            }
-            return world.save(
-              'event',
-              data,
-              id: entry.id,
-              personal: personal,
-              expectedOperation: entry.operation,
-            );
-          },
+            throw const FormatException('Your series changes are still here.');
+          }
+          values.remove('exceptions');
+        }
+        saved = await world.save(
+          'event',
+          values,
+          id: entry.id,
+          personal: personal,
+          expectedOperation: entry.operation,
+        );
+      }
+      final key = eventRemindersKey(saved.id);
+      if (leads.isNotEmpty || world.preferences.containsKey(key)) {
+        await world.setting(key, leads);
+      }
+      return saved;
+    },
   ),
 );
+
+const _leadLabels = {
+  0: 'On the day',
+  1: '1 day before',
+  2: '2 days before',
+  3: '3 days before',
+  7: '1 week before',
+  14: '2 weeks before',
+  30: '30 days before',
+};
+
+String _leadsText(BuildContext context, Iterable<int> leads) => [
+  for (final lead in leads)
+    if (_leadLabels[lead] case final label?) context.miyoriLabel(label),
+].join(', ');
+
+List<int>? _parseLeads(BuildContext context, String text) {
+  if (text.trim().isEmpty) return const [];
+  final byLabel = {
+    for (final option in _leadLabels.entries) ...{
+      option.value: option.key,
+      context.miyoriLabel(option.value): option.key,
+    },
+  };
+  final values = <int>[];
+  for (final part in text.split(',')) {
+    final lead = byLabel[part.trim()];
+    if (lead == null) return null;
+    values.add(lead);
+  }
+  return cleanEventReminderLeads(values);
+}
+
+Future<String?> _pickLeads(BuildContext context, String current) async {
+  final chosen = {...?_parseLeads(context, current)};
+  final saved = await showDialog<Set<int>>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const LocalizedText('More reminders'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LocalizedText(
+                'Choose up to five. They use the reminder time above.',
+              ),
+              for (final option in _leadLabels.entries)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: chosen.contains(option.key),
+                  title: LocalizedText(option.value),
+                  onChanged:
+                      !chosen.contains(option.key) &&
+                          chosen.length >= eventReminderLimit
+                      ? null
+                      : (value) => setState(() {
+                          if (value == true) {
+                            chosen.add(option.key);
+                          } else {
+                            chosen.remove(option.key);
+                          }
+                        }),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const LocalizedText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, chosen),
+            child: const LocalizedText('Save'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (saved == null || !context.mounted) return null;
+  return _leadsText(context, saved.toList()..sort());
+}
+
+/// Goals and memories an event can point to.
+List<Entry> _linkable(BuildContext context) {
+  final world = WorldScope.of(context);
+  return [
+    ...world.list('goal'),
+    ...world.list('memory'),
+  ].where((record) => record.title.trim().isNotEmpty).toList();
+}
+
+String _recordLabel(BuildContext context, Entry record) =>
+    '${context.miyoriLabel(record.kind == 'goal' ? 'Adventure' : 'Memory')}: ${record.title.trim()}';
+
+String _linkLabel(BuildContext context, Json data) {
+  final world = WorldScope.of(context);
+  for (final kind in ['goal', 'memory']) {
+    if (data['${kind}Source'] case final String source) {
+      final record = world.entry(source);
+      if (record != null && record.kind == kind && !record.deleted) {
+        return _recordLabel(context, record);
+      }
+    }
+  }
+  return '';
+}
+
+Future<String?> _pickLink(BuildContext context, String current) =>
+    showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) {
+        final records = _linkable(context);
+        return FractionallySizedBox(
+          heightFactor: .7,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Section('Link a goal or memory', localize: true),
+              if (records.isEmpty)
+                const LocalizedText('Add a goal or memory first.'),
+              for (final record in records)
+                ListTile(
+                  leading: Icon(
+                    record.kind == 'goal'
+                        ? Icons.flag_outlined
+                        : Icons.photo_outlined,
+                  ),
+                  title: Text(record.title),
+                  subtitle: record.date.isEmpty
+                      ? null
+                      : Text(displayDate(context, record.date)),
+                  selected: _recordLabel(context, record) == current,
+                  onTap: () =>
+                      Navigator.pop(context, _recordLabel(context, record)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
 
 class CalendarRecordAction extends StatelessWidget {
   const CalendarRecordAction(this.record, {super.key});
@@ -896,6 +1140,7 @@ class _CalendarViewState extends State<CalendarView> {
       );
       return Frame(
         title: context.miyoriLabel('Calendar'),
+        actions: const [TrashButton(kind: 'event', title: 'Calendar trash')],
         fab: addEvent,
         children: [
           Center(child: tab),
@@ -943,6 +1188,7 @@ class _CalendarViewState extends State<CalendarView> {
     final mine = availability.where((e) => e.owner == world.me).firstOrNull;
     return Frame(
       title: context.miyoriLabel('Calendar'),
+      actions: const [TrashButton(kind: 'event', title: 'Calendar trash')],
       fab: addEvent,
       children: [
         Center(child: tab),
@@ -988,7 +1234,9 @@ class _CalendarViewState extends State<CalendarView> {
               eventEditor(
                 initial: {
                   'date': selected,
-                  'title': dateIdeas[Random().nextInt(dateIdeas.length)],
+                  'title':
+                      dateIdeaCatalog[Random().nextInt(dateIdeaCatalog.length)]
+                          .title(MiyoriStrings.of(context).vi),
                   'category': 'Date',
                 },
               ),
@@ -1046,10 +1294,10 @@ class _CalendarEventTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (slot.value('color')) {
-      'Lavender' => lavender,
-      'Mint' => mint,
-      'Apricot' => apricot,
-      _ => petal,
+      'Lavender' => CandyTone.lavender.fill,
+      'Mint' => CandyTone.mint.fill,
+      'Apricot' => CandyTone.butter.fill,
+      _ => CandyTone.rose.fill,
     };
     final category = slot.value('category');
     final details = [
@@ -1061,7 +1309,7 @@ class _CalendarEventTile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: color,
-        foregroundColor: ink,
+        foregroundColor: KeoBong.line,
         child: Icon(switch (category) {
           'Anniversary' || 'Milestone' => Icons.celebration_outlined,
           'Birthday' => Icons.cake_outlined,
@@ -1086,7 +1334,9 @@ class EventDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final item = world.entry(id);
-    final slot = item == null ? null : eventOccurrence(item, date);
+    final slot = item == null || item.deleted
+        ? null
+        : eventOccurrence(item, date);
     if (item == null || slot == null) {
       return const Frame(
         title: 'Event',
@@ -1217,22 +1467,18 @@ class EventDetail extends StatelessWidget {
               if (!await confirm(
                 context,
                 'Delete this event?',
-                'This removes all occurrences from the calendar.',
+                'This moves all occurrences to Trash. You can restore the event from the Calendar.',
                 'Delete event',
               )) {
                 return;
               }
               if (!context.mounted) return;
-              await protect(context, () async {
-                await world.save(
-                  'event',
-                  item.data,
-                  id: item.id,
-                  deleted: true,
-                  expectedOperation: item.operation,
-                );
-                if (context.mounted) Navigator.pop(context);
-              });
+              final removed = await moveToTrash(
+                context,
+                item,
+                'Event moved to trash.',
+              );
+              if (removed != null && context.mounted) Navigator.pop(context);
             },
           ),
       ],

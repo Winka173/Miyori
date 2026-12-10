@@ -164,8 +164,11 @@ class CloudExport {
 
       Json cursor = {};
       for (var page = 1; ; page++) {
-        final result =
-            await _read('ping_list', {'room': room, ...cursor}) as Map;
+        final result = await _read('ping_list', {
+          'room': room,
+          'presets': 2,
+          ...cursor,
+        }) as Map;
         if (page == 1) {
           section('scheduled-pings', page, _rows(result['scheduled']));
         }

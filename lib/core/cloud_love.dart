@@ -13,16 +13,48 @@ enum LoveSignal {
   thinking('Thinking of you', 'Thinking of you', '✦'),
   love('I love you', 'I love you', '♥'),
   morning('Good morning', 'Good morning', '☀'),
-  night('Good night', 'Good night', '☽');
+  night('Good night', 'Good night', '☽'),
+  proud('Proud of you', 'Proud of you', '★'),
+  call('Call me?', 'Call me?', '☏'),
+  coming('On my way', 'On my way', '➜');
 
   const LoveSignal(this.action, this.title, this.symbol);
   final String action, title, symbol;
+
+  /// Unknown codes (from a newer app) read as a gentle "thinking of you".
+  static LoveSignal parse(Object? code) =>
+      values.asNameMap()[code] ?? LoveSignal.thinking;
+}
+
+/// Longest optional note on a Love Ping, in Unicode code points. The server
+/// enforces the same bound (migration 0025).
+const loveNoteLimit = 80;
+
+final _unsafe = RegExp(
+  r'[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]',
+);
+
+/// Removes control and bidirectional override characters, folds runs of
+/// spaces and trims. Returns null for an empty note and throws when the
+/// cleaned note is longer than [loveNoteLimit].
+String? cleanLoveNote(String? text) {
+  if (text == null) return null;
+  final cleaned = text
+      .replaceAll(_unsafe, ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (cleaned.isEmpty) return null;
+  if (cleaned.runes.length > loveNoteLimit) {
+    throw const FormatException('Keep your note to 80 characters.');
+  }
+  return cleaned;
 }
 
 class LovePingRecord {
   LovePingRecord(Json json)
     : id = json['id'] as String,
-      signal = LoveSignal.values.byName(json['signal'] as String),
+      signal = LoveSignal.parse(json['signal']),
+      note = _note(json['note']),
       instant = DateTime.parse(
         (json['released_at'] ?? json['send_at']) as String,
       ),
@@ -35,6 +67,18 @@ class LovePingRecord {
   final DateTime instant;
   final bool mine;
   final String? reply, zone;
+
+  /// The sender's optional short note, cleaned again for display.
+  final String? note;
+
+  static String? _note(Object? value) {
+    if (value is! String) return null;
+    try {
+      return cleanLoveNote(value);
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 class QueuedLove {
@@ -45,6 +89,7 @@ class QueuedLove {
     this.reply,
     this.deliverAt,
     this.zone,
+    this.note,
     this.problem,
     this.attempts = 0,
     this.nextAttempt,
@@ -52,8 +97,9 @@ class QueuedLove {
 
   QueuedLove.read(Json data)
     : id = data['id'] as String,
-      signal = LoveSignal.values.byName(data['signal'] as String),
+      signal = LoveSignal.parse(data['signal']),
       added = DateTime.parse(data['added'] as String),
+      note = data['note'] as String?,
       reply = data['reply'] as String?,
       deliverAt = DateTime.tryParse(data['deliverAt'] as String? ?? ''),
       zone = data['zone'] as String?,
@@ -64,7 +110,7 @@ class QueuedLove {
   final String id;
   final LoveSignal signal;
   final DateTime added;
-  final String? reply, zone, problem;
+  final String? reply, zone, note, problem;
   final DateTime? deliverAt, nextAttempt;
   final int attempts;
 
@@ -75,6 +121,7 @@ class QueuedLove {
     'reply': reply,
     'deliverAt': deliverAt?.toIso8601String(),
     'zone': zone,
+    'note': note,
     'problem': problem,
     'attempts': attempts,
     'nextAttempt': nextAttempt?.toIso8601String(),
@@ -91,6 +138,7 @@ class QueuedLove {
     reply: reply,
     deliverAt: deliverAt,
     zone: zone,
+    note: note,
     attempts: attempts,
     nextAttempt: nextAttempt,
     problem: problem,
@@ -184,8 +232,10 @@ class CloudLove extends ChangeNotifier {
     String? reply,
     DateTime? deliverAt,
     String? zone,
+    String? note,
   }) async {
     if (!available) throw const FormatException('Love Ping is unavailable.');
+    final message = cleanLoveNote(note);
     final generation = _generation;
     final now = DateTime.now().toUtc();
     if ((deliverAt == null) != (zone == null) ||
@@ -204,6 +254,7 @@ class CloudLove extends ChangeNotifier {
       reply: reply,
       deliverAt: deliverAt?.toUtc(),
       zone: zone,
+      note: message,
     );
     await _write(item.id, item, generation, adding: true);
     if (_valid(generation)) wake(Duration.zero);
@@ -290,6 +341,7 @@ class CloudLove extends ChangeNotifier {
         if (item.deliverAt != null)
           'delivery_time': item.deliverAt!.toIso8601String(),
         if (item.zone != null) 'zone': item.zone,
+        if (item.note != null) 'message': item.note,
       }) as Map;
       if (!_valid(generation)) return;
       final message = switch (response['status']) {
@@ -339,6 +391,7 @@ class CloudLove extends ChangeNotifier {
     try {
       final payload = await request('ping_list', {
         'room': _room!,
+        'presets': 2,
         if (older) 'before_time': recent.last.instant.toUtc().toIso8601String(),
         if (older) 'before_id': recent.last.id,
       }) as Map;

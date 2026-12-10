@@ -606,10 +606,36 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();
+    Future<void> next() async {
+      final button = find.text('Continue');
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(button);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    // An empty name is refused, then the flow walks name → look → partner.
+    await next();
+    expect(find.text('Enter your name.'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Your name'),
       'Ari',
     );
+    await next();
+    expect(find.text('Make your chibi'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Surprise me'));
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pumpAndSettle();
+    await next();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Partner’s name'),
       'June',
@@ -630,8 +656,10 @@ void main() {
     });
     await tester.pumpWidget(const SizedBox.shrink());
     await mountWelcome();
-    expect(find.widgetWithText(TextFormField, 'Ari'), findsOneWidget);
+    // The draft reopens on the partner step with everything kept.
     expect(find.widgetWithText(TextFormField, 'June'), findsOneWidget);
+    await next();
+    expect(find.text('Bring June in'), findsOneWidget);
     final button = find.text('Start our little world');
     await tester.scrollUntilVisible(
       button,
@@ -649,6 +677,8 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(world.profile?.title, 'Ari');
+    expect(world.profile?.data['avatar'], isA<Map>());
+    expect((world.profile?.data['avatar'] as Map)['hair'], isNotNull);
     final draft = await tester.runAsync(
       () => world.vault.setting('draft/onboarding', <String, dynamic>{}),
     );
@@ -946,6 +976,7 @@ void main() {
       final world = World(vault);
       await world.initialize(tick: false);
       await world.localSpace('Ari', 'June', DateTime.now());
+      await world.setting('momentApproval', 'automatic');
       final goal = await world.save('goal', {
         'title': 'Picnic by the lake',
         'done': true,

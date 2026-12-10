@@ -51,9 +51,17 @@ enum Destination {
   fortune,
   gifts,
   gift,
+  wrapped,
+  challenges,
+  challenge,
+  relationshipBook,
+  voiceNotes,
+  scrapbook,
+  wallpapers,
 }
 
 const _targetKinds = {
+  Destination.challenge: 'challenge',
   Destination.journalEntry: 'journal',
   Destination.memory: 'memory',
   Destination.letter: 'letter',

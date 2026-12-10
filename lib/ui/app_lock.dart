@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
+import 'motion.dart' show Wiggle;
 import 'strings.dart';
 
 class AppLockScope extends InheritedNotifier<AppLock> {
@@ -50,7 +51,7 @@ class PrivacyGate extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Icon(Icons.lock_outline, size: 38),
+                            _LockIcon(failure: failure, busy: lock.busy),
                             const SizedBox(height: 20),
                             Text(
                               strings.lockedSpace,
@@ -98,5 +99,37 @@ class PrivacyGate extends StatelessWidget {
         ],
       );
     },
+  );
+}
+
+/// The padlock shakes once each time an unlock attempt fails.
+class _LockIcon extends StatefulWidget {
+  const _LockIcon({required this.failure, required this.busy});
+  final AppLockFailure? failure;
+  final bool busy;
+
+  @override
+  State<_LockIcon> createState() => _LockIconState();
+}
+
+class _LockIconState extends State<_LockIcon> {
+  int _failures = 0;
+
+  @override
+  void didUpdateWidget(_LockIcon old) {
+    super.didUpdateWidget(old);
+    // A new failure, or the same failure again after an attempt ended (the
+    // cleared and new failure can land in one rebuild, hiding the change).
+    final attemptEnded = old.busy && !widget.busy;
+    if (widget.failure != null &&
+        (widget.failure != old.failure || attemptEnded)) {
+      _failures++;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Wiggle(
+    trigger: _failures,
+    child: const Icon(Icons.lock_outline, size: 38),
   );
 }

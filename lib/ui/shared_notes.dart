@@ -146,6 +146,7 @@ class SharedNoteDetail extends StatelessWidget {
             'It may have been removed or stored on another device.',
             Icons.link_off,
             localize: true,
+            art: 'error',
           ),
         ],
       );
@@ -169,6 +170,12 @@ class SharedNoteDetail extends StatelessWidget {
     Future<void> saveTasks(List<NoteTask> changed) =>
         protect(context, () async {
           await save({'tasks': changed.map((task) => task.encode()).toList()});
+          // The last open step was just ticked off: a small celebration.
+          if (context.mounted &&
+              tasks.any((task) => !task.done) &&
+              changed.every((task) => task.done)) {
+            flyHearts(context, count: 6);
+          }
         });
 
     return Frame(

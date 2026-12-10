@@ -1,0 +1,1329 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../core/backup.dart';
+import '../core/domain.dart';
+import '../core/voice.dart';
+import 'booth.dart' show openAppSettings;
+import 'design.dart';
+import 'forms.dart';
+import 'strings.dart';
+import 'transfer.dart';
+
+// ---------------------------------------------------------------------------
+// Recorder backend
+// ---------------------------------------------------------------------------
+
+/// The microphone, behind a seam so widget tests can use a fake.
+abstract class VoiceRecorderBackend {
+  Future<bool> hasPermission({required bool request});
+  Future<void> start(String path);
+  Future<void> pause();
+  Future<void> resume();
+  Future<String?> stop();
+  Future<void> cancel();
+
+  /// Input levels (0..1), roughly every 100 ms while recording.
+  Stream<double> levels();
+  Future<void> dispose();
+}
+
+/// AAC-LC mono at 64 kbps: about 1.5 MB for the 3-minute limit.
+class RecordVoiceBackend implements VoiceRecorderBackend {
+  final _recorder = AudioRecorder();
+
+  @override
+  Future<bool> hasPermission({required bool request}) =>
+      _recorder.hasPermission(request: request);
+
+  @override
+  Future<void> start(String path) => _recorder.start(
+    const RecordConfig(
+      encoder: AudioEncoder.aacLc,
+      bitRate: 64000,
+      sampleRate: 44100,
+      numChannels: 1,
+    ),
+    path: path,
+  );
+
+  @override
+  Future<void> pause() => _recorder.pause();
+  @override
+  Future<void> resume() => _recorder.resume();
+  @override
+  Future<String?> stop() => _recorder.stop();
+  @override
+  Future<void> cancel() => _recorder.cancel();
+
+  @override
+  Stream<double> levels() => _recorder
+      .onAmplitudeChanged(const Duration(milliseconds: 100))
+      .map((amplitude) => levelFromDbfs(amplitude.current));
+
+  @override
+  Future<void> dispose() => _recorder.dispose();
+}
+
+/// Replaced in tests.
+VoiceRecorderBackend Function() voiceRecorderFactory = RecordVoiceBackend.new;
+
+/// Where unsaved recordings live until the user keeps them. Replaced in
+/// tests, where path_provider has no platform implementation.
+Future<Directory> Function() voiceTemporaryDirectory = getTemporaryDirectory;
+
+// ---------------------------------------------------------------------------
+// Microphone permission
+// ---------------------------------------------------------------------------
+
+enum MicIssue { denied, blocked, unavailable, failed }
+
+String micIssueMessage(MicIssue issue) => switch (issue) {
+  MicIssue.denied => 'Miyori needs the microphone to record your voice. Allow microphone access to continue.',
+  MicIssue.blocked => 'Microphone access is turned off for Miyori. Turn it on in Settings to record.',
+  MicIssue.unavailable => 'Recording is not available on this device.',
+  MicIssue.failed => 'The recording could not start. Try again.',
+};
+
+const _boothChannel = MethodChannel('miyori/booth');
+int _micDenials = 0;
+
+/// After a denial, decides whether the system will still ask. iOS never asks
+/// twice. Android answers through `micRationale` when the host supports it;
+/// otherwise Android stops asking after the second denial.
+Future<MicIssue> _deniedIssue() async {
+  _micDenials++;
+  if (Platform.isIOS) return MicIssue.blocked;
+  try {
+    final rationale = await _boothChannel
+        .invokeMethod<bool>('micRationale')
+        .timeout(const Duration(seconds: 2));
+    if (rationale != null) {
+      return rationale ? MicIssue.denied : MicIssue.blocked;
+    }
+  } catch (_) {
+    // Older hosts do not implement micRationale.
+  }
+  return _micDenials >= 2 ? MicIssue.blocked : MicIssue.denied;
+}
+
+// ---------------------------------------------------------------------------
+// Recorder widget
+// ---------------------------------------------------------------------------
+
+/// A finished, not yet saved recording in a temporary file.
+class VoiceClip {
+  const VoiceClip(this.path, this.durationMs, this.waveform);
+  final String path;
+  final int durationMs;
+  final List<int> waveform;
+}
+
+enum _Phase { ready, rationale, recording, paused, review, issue }
+
+/// Tap to start and stop, or hold to record and release to stop. Stops on
+/// its own at [voiceMaxDuration]. Then offers "Record again" or "Keep".
+class VoiceRecorder extends StatefulWidget {
+  const VoiceRecorder({super.key, required this.onKept});
+
+  /// Receives the kept clip. The caller owns (moves or deletes) its file.
+  final ValueChanged<VoiceClip> onKept;
+
+  @override
+  State<VoiceRecorder> createState() => _VoiceRecorderState();
+}
+
+class _VoiceRecorderState extends State<VoiceRecorder>
+    with WidgetsBindingObserver {
+  static const _tick = Duration(milliseconds: 100);
+  late final VoiceRecorderBackend _backend = voiceRecorderFactory();
+  _Phase _phase = _Phase.ready;
+  MicIssue? _issue;
+  final _levels = <double>[];
+  int _ticks = 0;
+  Timer? _ticker;
+  StreamSubscription<double>? _levelSub;
+  String? _path;
+  VoiceClip? _clip;
+  bool _busy = false, _hold = false, _kept = false;
+
+  Duration get _elapsed => _tick * _ticks;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_phase == _Phase.recording &&
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden)) {
+      unawaited(_pause());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker?.cancel();
+    _levelSub?.cancel();
+    final recording = _phase == _Phase.recording || _phase == _Phase.paused;
+    final path = _path;
+    final backend = _backend;
+    unawaited(() async {
+      try {
+        if (recording) await backend.cancel();
+      } catch (_) {}
+      try {
+        await backend.dispose();
+      } catch (_) {}
+      if (!_kept && path != null) {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      }
+    }());
+    super.dispose();
+  }
+
+  Future<void> _guard(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _record({bool hold = false}) => _guard(() async {
+    _hold = hold;
+    bool granted;
+    try {
+      granted = await _backend.hasPermission(request: false);
+    } on MissingPluginException {
+      return _fail(MicIssue.unavailable);
+    } catch (_) {
+      return _fail(MicIssue.failed);
+    }
+    if (!granted) {
+      if (mounted) setState(() => _phase = _Phase.rationale);
+      return;
+    }
+    await _begin();
+  });
+
+  Future<void> _allow() => _guard(() async {
+    bool granted;
+    try {
+      granted = await _backend.hasPermission(request: true);
+    } on MissingPluginException {
+      return _fail(MicIssue.unavailable);
+    } catch (_) {
+      return _fail(MicIssue.failed);
+    }
+    if (!granted) return _fail(await _deniedIssue());
+    _hold = false;
+    await _begin();
+  });
+
+  void _fail(MicIssue issue) {
+    if (!mounted) return;
+    setState(() {
+      _issue = issue;
+      _phase = _Phase.issue;
+    });
+  }
+
+  Future<void> _begin() async {
+    await _discardTemp();
+    final folder = await voiceTemporaryDirectory();
+    final path = '${folder.path}/miyori-voice-${uuid.v4()}$voiceExtension';
+    try {
+      await _backend.start(path);
+    } on MissingPluginException {
+      return _fail(MicIssue.unavailable);
+    } catch (_) {
+      return _fail(MicIssue.failed);
+    }
+    _path = path;
+    _levels.clear();
+    _ticks = 0;
+    _levelSub = _backend.levels().listen((level) {
+      if (_levels.length < voiceMaxDuration.inMilliseconds ~/ 50) {
+        _levels.add(level);
+      }
+    });
+    _startTicker();
+    if (mounted) setState(() => _phase = _Phase.recording);
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(_tick, (_) {
+      if (!mounted) return;
+      setState(() => _ticks++);
+      if (_elapsed >= voiceMaxDuration) unawaited(_finish());
+    });
+  }
+
+  Future<void> _pause() async {
+    if (_phase != _Phase.recording) return;
+    _ticker?.cancel();
+    try {
+      await _backend.pause();
+      if (mounted) setState(() => _phase = _Phase.paused);
+    } catch (_) {
+      // Pausing is not supported everywhere; finish the take instead.
+      await _finish();
+    }
+  }
+
+  Future<void> _resume() async {
+    if (_phase != _Phase.paused) return;
+    try {
+      await _backend.resume();
+    } catch (_) {
+      return _fail(MicIssue.failed);
+    }
+    _startTicker();
+    if (mounted) setState(() => _phase = _Phase.recording);
+  }
+
+  Future<void> _finish() async {
+    if (_phase != _Phase.recording && _phase != _Phase.paused) return;
+    _ticker?.cancel();
+    await _levelSub?.cancel();
+    _levelSub = null;
+    _hold = false;
+    String? path;
+    try {
+      path = await _backend.stop() ?? _path;
+    } catch (_) {
+      path = null;
+    }
+    _path = path;
+    final file = path == null ? null : File(path);
+    if (file == null || !await file.exists() || await file.length() == 0) {
+      return _fail(MicIssue.failed);
+    }
+    if (_elapsed < voiceMinDuration) {
+      await _discardTemp();
+      if (!mounted) return;
+      setState(() => _phase = _Phase.ready);
+      note(context, 'Hold a little longer to record your voice.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _clip = VoiceClip(
+        path!,
+        voiceMilliseconds(_elapsed),
+        downsampleWaveform(_levels),
+      );
+      _phase = _Phase.review;
+    });
+  }
+
+  Future<void> _discardTemp() async {
+    final path = _path;
+    _path = null;
+    _clip = null;
+    if (path == null) return;
+    final file = File(path);
+    if (await file.exists()) await file.delete();
+  }
+
+  Future<void> _again() => _guard(() async {
+    await _discardTemp();
+    if (mounted) setState(() => _phase = _Phase.ready);
+  });
+
+  void _keep() {
+    final clip = _clip;
+    if (clip == null) return;
+    _kept = true;
+    widget.onKept(clip);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Panel(
+      tone: CandyTone.rose,
+      child: switch (_phase) {
+        _Phase.rationale => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.mic_none_rounded, size: 40),
+            const SizedBox(height: 8),
+            const LocalizedText(
+              'Miyori uses the microphone only while you record. Your voice stays on this device unless you choose to share it.',
+              style: TextStyle(fontSize: 15),
+            ),
+            const SizedBox(height: 14),
+            CandyButton(
+              label: const LocalizedText('Allow microphone'),
+              icon: const Icon(Icons.mic_rounded),
+              onPressed: _busy ? null : _allow,
+            ),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _phase = _Phase.ready),
+              child: const LocalizedText('Not now'),
+            ),
+          ],
+        ),
+        _Phase.issue => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.mic_off_rounded, size: 40),
+            const SizedBox(height: 8),
+            LocalizedText(micIssueMessage(_issue ?? MicIssue.failed)),
+            const SizedBox(height: 14),
+            if (_issue == MicIssue.blocked)
+              CandyButton(
+                label: const LocalizedText('Open settings'),
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () async {
+                  if (!await openAppSettings() && context.mounted) {
+                    note(context, 'Open Settings to allow the microphone.');
+                  }
+                },
+              ),
+            if (_issue != MicIssue.unavailable)
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _phase = _Phase.ready),
+                child: const LocalizedText('Try again'),
+              ),
+          ],
+        ),
+        _Phase.review => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            VoiceNotePlayer(
+              file: File(_clip!.path),
+              duration: Duration(milliseconds: _clip!.durationMs),
+              waveform: _clip!.waveform,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _again,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const LocalizedText('Record again'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CandyButton(
+                    label: const LocalizedText('Keep'),
+                    icon: const Icon(Icons.check_rounded),
+                    onPressed: _busy || _kept ? null : _keep,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        _ => _recorderControls(scheme),
+      },
+    );
+  }
+
+  Widget _recorderControls(ColorScheme scheme) {
+    final live = _phase == _Phase.recording || _phase == _Phase.paused;
+    final labels = context.miyoriLabel;
+    final remaining = voiceMaxDuration - _elapsed;
+    final recent = _levels.length <= 40
+        ? _levels
+        : _levels.sublist(_levels.length - 40);
+    return Column(
+      children: [
+        SizedBox(
+          height: 56,
+          child: Semantics(
+            label: labels('Input level'),
+            child: CustomPaint(
+              size: const Size.fromHeight(56),
+              painter: WaveformPainter(
+                [for (final level in recent) (level * 100).round()],
+                progress: 1,
+                color: scheme.primary,
+                track: scheme.outlineVariant,
+                fixedBars: 40,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          live
+              ? '${voiceClock(_elapsed)} / ${voiceClock(voiceMaxDuration)}'
+              : voiceClock(voiceMaxDuration),
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        if (live && remaining <= const Duration(seconds: 15))
+          const LocalizedText('Almost at the 3-minute limit'),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (live)
+              IconButton.filledTonal(
+                tooltip: labels(
+                  _phase == _Phase.paused ? 'Resume recording' : 'Pause',
+                ),
+                onPressed: _busy
+                    ? null
+                    : _phase == _Phase.paused
+                    ? _resume
+                    : _pause,
+                icon: Icon(
+                  _phase == _Phase.paused
+                      ? Icons.fiber_manual_record_rounded
+                      : Icons.pause_rounded,
+                ),
+              ),
+            if (live) const SizedBox(width: 16),
+            Semantics(
+              key: const ValueKey('voice-record'),
+              button: true,
+              label: labels(live ? 'Stop recording' : 'Start recording'),
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: _busy
+                    ? null
+                    : live
+                    ? () => _guard(_finish)
+                    : () => _record(),
+                onLongPressStart: live || _busy
+                    ? null
+                    : (_) => _record(hold: true),
+                onLongPressEnd: (_) {
+                  if (_hold && _phase == _Phase.recording) {
+                    unawaited(_guard(_finish));
+                  }
+                },
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: live ? scheme.error : scheme.primary,
+                  ),
+                  child: Icon(
+                    live ? Icons.stop_rounded : Icons.mic_rounded,
+                    size: 38,
+                    color: live ? scheme.onError : scheme.onPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        LocalizedText(
+          live
+              ? 'Tap to stop, or let go if you are holding.'
+              : 'Tap to record, or hold and let go to stop.',
+          style: const TextStyle(fontSize: 13),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Playback
+// ---------------------------------------------------------------------------
+
+/// Draws stored bars (0..100). Bars before [progress] use [color].
+class WaveformPainter extends CustomPainter {
+  WaveformPainter(
+    this.bars, {
+    required this.progress,
+    required this.color,
+    required this.track,
+    this.fixedBars,
+  });
+  final List<int> bars;
+  final double progress;
+  final Color color, track;
+
+  /// When set, the strip always has this many slots (live meter).
+  final int? fixedBars;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final slots = fixedBars ?? max(1, bars.length);
+    final slot = size.width / slots;
+    final width = max(1.5, slot * .6);
+    final paint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width;
+    final offset = slots - bars.length;
+    for (var i = 0; i < slots; i++) {
+      final index = i - offset;
+      final value = index < 0 ? 0 : bars[index];
+      final height = max(width, size.height * value / 100);
+      final x = slot * i + slot / 2;
+      paint.color = (i + .5) / slots <= progress ? color : track;
+      canvas.drawLine(
+        Offset(x, (size.height - height) / 2 + width / 2),
+        Offset(x, (size.height + height) / 2 - width / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(WaveformPainter old) =>
+      old.progress != progress ||
+      old.bars != bars ||
+      old.color != color ||
+      old.track != track;
+}
+
+/// Play/pause, a waveform with a seek bar and the time. The platform player
+/// is created on first play, so lists of notes stay cheap.
+class VoiceNotePlayer extends StatefulWidget {
+  const VoiceNotePlayer({
+    super.key,
+    required this.file,
+    required this.duration,
+    required this.waveform,
+  });
+  final File file;
+  final Duration duration;
+  final List<int> waveform;
+
+  @override
+  State<VoiceNotePlayer> createState() => _VoiceNotePlayerState();
+}
+
+class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
+  AudioPlayer? _player;
+  final _subs = <StreamSubscription<Object?>>[];
+  Duration _position = Duration.zero;
+  late Duration _total = widget.duration;
+  bool _playing = false, _failed = false;
+  double? _dragging;
+
+  @override
+  void didUpdateWidget(VoiceNotePlayer old) {
+    super.didUpdateWidget(old);
+    if (old.file.path != widget.file.path) {
+      unawaited(_release());
+      _position = Duration.zero;
+      _total = widget.duration;
+      _playing = _failed = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_release());
+    super.dispose();
+  }
+
+  Future<void> _release() async {
+    final player = _player;
+    _player = null;
+    for (final sub in _subs) {
+      await sub.cancel();
+    }
+    _subs.clear();
+    await player?.dispose();
+  }
+
+  Future<AudioPlayer> _ensure() async {
+    final existing = _player;
+    if (existing != null) return existing;
+    final player = AudioPlayer();
+    _player = player;
+    _subs.addAll([
+      player.onPositionChanged.listen((value) {
+        if (mounted && _dragging == null) setState(() => _position = value);
+      }),
+      player.onDurationChanged.listen((value) {
+        if (mounted && value > Duration.zero) setState(() => _total = value);
+      }),
+      player.onPlayerStateChanged.listen((state) {
+        if (mounted) setState(() => _playing = state == PlayerState.playing);
+      }),
+      player.onPlayerComplete.listen((_) {
+        if (mounted) {
+          setState(() {
+            _playing = false;
+            _position = Duration.zero;
+          });
+        }
+      }),
+    ]);
+    return player;
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_playing) {
+        await _player?.pause();
+        return;
+      }
+      final fresh = _player == null;
+      final player = await _ensure();
+      if (fresh || player.state == PlayerState.completed) {
+        await player.play(
+          DeviceFileSource(widget.file.path),
+          position: _position,
+        );
+      } else {
+        await player.resume();
+      }
+    } catch (_) {
+      await _release();
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _seek(double fraction) async {
+    final target = _total * fraction;
+    setState(() {
+      _dragging = null;
+      _position = target;
+    });
+    try {
+      await _player?.seek(target);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final labels = context.miyoriLabel;
+    if (!widget.file.existsSync()) {
+      return const LocalizedText('This recording is not on this device.');
+    }
+    final totalMs = max(1, _total.inMilliseconds);
+    final fraction =
+        _dragging ?? (_position.inMilliseconds / totalMs).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            IconButton.filled(
+              tooltip: labels(_playing ? 'Pause' : 'Play voice note'),
+              onPressed: _failed ? null : _toggle,
+              icon: Icon(
+                _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: WaveformPainter(
+                      widget.waveform,
+                      progress: fraction,
+                      color: scheme.primary,
+                      track: scheme.outlineVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: fraction,
+          semanticFormatterCallback: (value) =>
+              '${voiceClock(_total * value)} / ${voiceClock(_total)}',
+          onChanged: _failed
+              ? null
+              : (value) => setState(() => _dragging = value),
+          onChangeEnd: _failed ? null : _seek,
+        ),
+        Row(
+          children: [
+            Text(voiceClock(_total * fraction)),
+            const Spacer(),
+            Text(voiceClock(_total)),
+          ],
+        ),
+        if (_failed)
+          const LocalizedText(
+            'This recording cannot be played on this device.',
+          ),
+      ],
+    );
+  }
+}
+
+/// A player for a saved Voice Diary entry or voice note.
+class VoiceEntryPlayer extends StatelessWidget {
+  const VoiceEntryPlayer(this.entry, {super.key});
+  final Entry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final vault = WorldScope.of(context).vault;
+    if (!validVoiceAudio(entry.data)) {
+      return const LocalizedText('This recording is not on this device.');
+    }
+    return VoiceNotePlayer(
+      file: vault.file(entry.media.first),
+      duration: voiceDuration(entry.data),
+      waveform: voiceWaveform(entry.data),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Voice Diary
+// ---------------------------------------------------------------------------
+
+const voiceMoods = [
+  'None',
+  'Happy',
+  'Loved',
+  'Calm',
+  'Grateful',
+  'Tired',
+  'Sad',
+  'Anxious',
+  'Not sure',
+];
+
+/// Creates or edits a Voice Diary journal entry (`entryType: voice`).
+/// Pops with the saved [Entry].
+class VoiceDiaryPage extends StatefulWidget {
+  const VoiceDiaryPage({super.key, this.existing});
+  final Entry? existing;
+
+  @override
+  State<VoiceDiaryPage> createState() => _VoiceDiaryPageState();
+}
+
+class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
+  late final _title = TextEditingController(
+    text: widget.existing?.title == voiceDiaryTitle
+        ? ''
+        : widget.existing?.title ?? '',
+  );
+  late final _transcript = TextEditingController(
+    text: widget.existing?.body ?? '',
+  );
+  late String _mood = voiceMoods.contains(widget.existing?.data['mood'])
+      ? widget.existing!.data['mood'] as String
+      : 'None';
+  late bool _personal = widget.existing?.isPrivate ?? true;
+  VoiceClip? _clip;
+  bool _rerecord = false, _busy = false, _saved = false;
+
+  bool get _hasAudio =>
+      _clip != null ||
+      !_rerecord &&
+          widget.existing != null &&
+          validVoiceAudio(widget.existing!.data);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _transcript.dispose();
+    final clip = _clip;
+    if (!_saved && clip != null) {
+      unawaited(File(clip.path).delete().then((_) {}, onError: (Object _) {}));
+    }
+    super.dispose();
+  }
+
+  Future<void> _dropClip() async {
+    final clip = _clip;
+    setState(() {
+      _clip = null;
+      _rerecord = true;
+    });
+    if (clip != null) {
+      final file = File(clip.path);
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  Future<void> _save() async {
+    if (_busy || !_hasAudio) return;
+    setState(() => _busy = true);
+    final world = WorldScope.of(context);
+    await protect(context, () async {
+      final existing = widget.existing;
+      final clip = _clip;
+      String? stored;
+      try {
+        if (clip != null) {
+          stored = await storeVoiceRecording(world.vault, clip.path);
+        }
+        final media = stored ?? existing!.media.first;
+        final data = {
+          ...?existing?.data,
+          ...voiceDiaryData(
+            media: media,
+            durationMs:
+                clip?.durationMs ?? existing!.data[voiceDurationKey] as int,
+            waveform: clip?.waveform ?? voiceWaveform(existing!.data),
+            title: _title.text,
+            transcript: _transcript.text,
+            mood: _mood,
+            existing: existing?.data,
+          ),
+        };
+        if (_mood == 'None') data.remove('mood');
+        final saved = await world.save(
+          'journal',
+          data,
+          id: existing?.id,
+          personal: _personal,
+          expectedOperation: existing?.operation,
+        );
+        _saved = true;
+        if (mounted) Navigator.pop(context, saved);
+      } finally {
+        if (!_saved && stored != null) {
+          await discardVoiceMedia(world.vault, stored);
+        }
+      }
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.existing;
+    final labels = context.miyoriLabel;
+    final clip = _clip;
+    return Frame(
+      title: voiceDiaryTitle,
+      localizeTitle: true,
+      children: [
+        if (clip != null) ...[
+          Panel(
+            tone: CandyTone.rose,
+            child: VoiceNotePlayer(
+              file: File(clip.path),
+              duration: Duration(milliseconds: clip.durationMs),
+              waveform: clip.waveform,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _busy ? null : _dropClip,
+            icon: const Icon(Icons.replay_rounded),
+            label: const LocalizedText('Record again'),
+          ),
+        ] else if (_hasAudio) ...[
+          Panel(tone: CandyTone.rose, child: VoiceEntryPlayer(existing!)),
+          TextButton.icon(
+            onPressed: _busy ? null : () => setState(() => _rerecord = true),
+            icon: const Icon(Icons.replay_rounded),
+            label: const LocalizedText('Record again'),
+          ),
+        ] else
+          VoiceRecorder(onKept: (clip) => setState(() => _clip = clip)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _title,
+          maxLength: 170,
+          decoration: InputDecoration(labelText: labels('Title (optional)')),
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: _mood,
+          decoration: InputDecoration(labelText: labels('Mood')),
+          items: [
+            for (final mood in voiceMoods)
+              DropdownMenuItem(value: mood, child: LocalizedText(mood)),
+          ],
+          onChanged: (value) => setState(() => _mood = value ?? 'None'),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _transcript,
+          maxLength: voiceTranscriptLimit,
+          minLines: 3,
+          maxLines: 8,
+          decoration: InputDecoration(
+            labelText: labels('Transcript note (optional)'),
+            helperText: labels(
+              'Type what you said if you like. Miyori does not transcribe audio.',
+            ),
+            helperMaxLines: 3,
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: !_personal,
+          onChanged: (value) => setState(() => _personal = !value),
+          title: const LocalizedText('Share with partner'),
+          subtitle: LocalizedText(
+            _personal
+                ? 'Only you can see this entry.'
+                : 'Included when you share selected items with your partner.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        CandyButton(
+          label: const LocalizedText('Save voice diary'),
+          icon: const Icon(Icons.check_rounded),
+          onPressed: _busy || !_hasAudio ? null : _save,
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Voice of Love
+// ---------------------------------------------------------------------------
+
+Iterable<Entry> _voiceNotes(BuildContext context) =>
+    WorldScope.of(context)
+        .list(voiceNoteKind)
+        .where((item) => validVoiceNote(item.data));
+
+class VoiceOfLovePage extends StatelessWidget {
+  const VoiceOfLovePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final notes = _voiceNotes(context).toList()
+      ..sort(
+        (a, b) => (b.data['createdAt'] as String).compareTo(
+          a.data['createdAt'] as String,
+        ),
+      );
+    final mine = notes.where((item) => item.owner == world.me);
+    final received = notes.where((item) => item.owner != world.me);
+    return Frame(
+      title: voiceNoteTitle,
+      localizeTitle: true,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.file_open_outlined),
+          tooltip: context.miyoriLabel('Import a voice note file'),
+          onPressed: () => page(context, const TransferView()),
+        ),
+      ],
+      children: [
+        Panel(
+          tone: CandyTone.rose,
+          stitched: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const LocalizedText(
+                'Record a short voice message for your partner. It stays on this device until you share it.',
+              ),
+              const SizedBox(height: 12),
+              CandyButton(
+                label: const LocalizedText('Record a voice note'),
+                icon: const Icon(Icons.mic_rounded),
+                onPressed: () async {
+                  final saved = await page<Entry>(
+                    context,
+                    const VoiceNoteComposer(),
+                  );
+                  if (saved != null && context.mounted) {
+                    await page(context, VoiceNoteDetail(saved.id));
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        const Section('My voice notes', localize: true),
+        if (mine.isEmpty)
+          const LocalizedText('Voice notes you record appear here.'),
+        for (final item in mine) _VoiceNoteLink(item),
+        const Section('From your partner', localize: true),
+        if (received.isEmpty)
+          const LocalizedText(
+            'Import a voice note from your partner to keep it here.',
+          ),
+        for (final item in received) _VoiceNoteLink(item),
+      ],
+    );
+  }
+}
+
+class _VoiceNoteLink extends StatelessWidget {
+  const _VoiceNoteLink(this.item);
+  final Entry item;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.graphic_eq_rounded),
+    title: Text(item.title),
+    subtitle: Text(
+      [
+        voiceClock(voiceDuration(item.data)),
+        if (item.body.isNotEmpty) item.body,
+      ].join(' · '),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => page(context, VoiceNoteDetail(item.id)),
+  );
+}
+
+/// Records and saves a new `voice_note`. Pops with the saved [Entry].
+class VoiceNoteComposer extends StatefulWidget {
+  const VoiceNoteComposer({super.key});
+
+  @override
+  State<VoiceNoteComposer> createState() => _VoiceNoteComposerState();
+}
+
+class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
+  final _name = TextEditingController();
+  final _caption = TextEditingController();
+  VoiceClip? _clip;
+  bool _busy = false, _saved = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _caption.dispose();
+    final clip = _clip;
+    if (!_saved && clip != null) {
+      unawaited(File(clip.path).delete().then((_) {}, onError: (Object _) {}));
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final clip = _clip;
+    if (_busy || clip == null) return;
+    final data = voiceNoteData(
+      media: '00000000-0000-4000-8000-000000000000$voiceExtension',
+      durationMs: clip.durationMs,
+      waveform: clip.waveform,
+      name: _name.text,
+      caption: _caption.text,
+    );
+    if (!validVoiceNote(data)) {
+      note(context, 'Names can be up to 80 characters and captions up to 280.');
+      return;
+    }
+    setState(() => _busy = true);
+    final world = WorldScope.of(context);
+    await protect(context, () async {
+      String? stored;
+      try {
+        stored = await storeVoiceRecording(world.vault, clip.path);
+        final saved = await world.save(voiceNoteKind, {
+          ...data,
+          'media': [stored],
+        }, personal: false);
+        _saved = true;
+        if (mounted) Navigator.pop(context, saved);
+      } finally {
+        if (!_saved && stored != null) {
+          await discardVoiceMedia(world.vault, stored);
+        }
+      }
+    });
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.miyoriLabel;
+    final clip = _clip;
+    return Frame(
+      title: 'New voice note',
+      localizeTitle: true,
+      children: [
+        if (clip == null)
+          VoiceRecorder(onKept: (clip) => setState(() => _clip = clip))
+        else ...[
+          Panel(
+            tone: CandyTone.rose,
+            child: VoiceNotePlayer(
+              file: File(clip.path),
+              duration: Duration(milliseconds: clip.durationMs),
+              waveform: clip.waveform,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() => _clip = null);
+                    final file = File(clip.path);
+                    if (await file.exists()) await file.delete();
+                  },
+            icon: const Icon(Icons.replay_rounded),
+            label: const LocalizedText('Record again'),
+          ),
+        ],
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          maxLength: voiceNoteNameLimit,
+          decoration: InputDecoration(labelText: labels('Name (optional)')),
+        ),
+        TextField(
+          controller: _caption,
+          maxLength: voiceNoteCaptionLimit,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(labelText: labels('Caption (optional)')),
+        ),
+        const SizedBox(height: 12),
+        CandyButton(
+          label: const LocalizedText('Save voice note'),
+          icon: const Icon(Icons.check_rounded),
+          onPressed: _busy || clip == null ? null : _save,
+        ),
+      ],
+    );
+  }
+}
+
+class VoiceNoteDetail extends StatefulWidget {
+  const VoiceNoteDetail(this.id, {super.key});
+  final String id;
+
+  @override
+  State<VoiceNoteDetail> createState() => _VoiceNoteDetailState();
+}
+
+class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await protect(context, action);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final item = world.entry(widget.id);
+    if (item == null ||
+        item.kind != voiceNoteKind ||
+        item.deleted ||
+        !validVoiceNote(item.data)) {
+      return const Frame(
+        title: voiceNoteTitle,
+        localizeTitle: true,
+        children: [LocalizedText('This item is unavailable')],
+      );
+    }
+    final mine = item.owner == world.me;
+    final labels = context.miyoriLabel;
+    return Frame(
+      title: voiceNoteTitle,
+      localizeTitle: true,
+      actions: [
+        if (mine)
+          IconButton(
+            tooltip: labels('Rename'),
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    final name = await askText(
+                      context,
+                      'Rename voice note',
+                      'Name',
+                      initial: item.title,
+                    );
+                    if (name == null) return;
+                    final data = {
+                      ...item.data,
+                      'title': name.isEmpty ? voiceNoteTitle : name,
+                    };
+                    if (!validVoiceNote(data)) {
+                      throw const FormatException(
+                        'Names can be up to 80 characters and captions up to 280.',
+                      );
+                    }
+                    await world.save(
+                      voiceNoteKind,
+                      data,
+                      id: item.id,
+                      expectedOperation: item.operation,
+                    );
+                  }),
+          ),
+        if (mine)
+          IconButton(
+            tooltip: labels('Delete voice note'),
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    if (!await confirm(
+                      context,
+                      'Delete voice note?',
+                      'Copies already shared may still be with your partner.',
+                      'Delete',
+                    )) {
+                      return;
+                    }
+                    await world.save(
+                      voiceNoteKind,
+                      item.data,
+                      id: item.id,
+                      deleted: true,
+                      expectedOperation: item.operation,
+                    );
+                    if (context.mounted) Navigator.pop(context);
+                  }),
+          ),
+      ],
+      children: [
+        Text(item.title, style: Theme.of(context).textTheme.headlineSmall),
+        LocalizedText(mine ? 'From me' : 'From your partner'),
+        const SizedBox(height: 12),
+        Panel(tone: CandyTone.rose, child: VoiceEntryPlayer(item)),
+        if (item.body.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(item.body),
+          ),
+        const SizedBox(height: 14),
+        if (mine && canSendTransfer(item, world.me))
+          OutlinedButton.icon(
+            icon: const Icon(Icons.ios_share),
+            label: const LocalizedText('Share selected items'),
+            onPressed: _busy
+                ? null
+                : () => page(context, TransferView(selection: [item])),
+          ),
+      ],
+    );
+  }
+}

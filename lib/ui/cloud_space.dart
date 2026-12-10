@@ -9,6 +9,7 @@ import '../core/cloud_alerts.dart';
 import '../core/cloud_link.dart';
 import '../core/cloud_plans.dart';
 import '../core/domain.dart';
+import 'date_planner.dart';
 import 'cloud_account_deletion.dart';
 import 'cloud_counter_card.dart';
 import 'cloud_photo_gallery.dart';
@@ -26,6 +27,7 @@ import 'virtual_gifts.dart' show VirtualGiftDetail;
 import 'playlist.dart' show PlaylistDetail;
 import 'shared_notes.dart' show SharedNoteDetail;
 import 'strings.dart';
+import 'transfer.dart' show TransferView;
 import 'wishlist.dart' show WishDetail;
 
 class CloudScope extends InheritedNotifier<CloudAccount> {
@@ -37,6 +39,42 @@ class CloudScope extends InheritedNotifier<CloudAccount> {
 
   static CloudAccount? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CloudScope>()?.notifier;
+}
+
+/// Asks before leaving a couple space and offers to save a backup first.
+/// "Back up first" opens the existing backup and transfer flow and does not
+/// leave; the person can come back and leave once the package is saved.
+Future<bool> confirmLeave(BuildContext context) async {
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const LocalizedText('Leave this cloud space?'),
+      content: const LocalizedText(
+        'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain. Save a backup first to keep a copy of your space on this device.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const LocalizedText('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, 'backup'),
+          child: const LocalizedText('Back up first'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, 'leave'),
+          child: LocalizedText(
+            'Leave cloud space',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (choice == 'backup' && context.mounted) {
+    await page(context, const TransferView());
+  }
+  return choice == 'leave';
 }
 
 class CloudSpaceView extends StatefulWidget {
@@ -310,6 +348,10 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
             const LocalizedText(
               'Share the code only with your partner. They have 30 minutes to join.',
             ),
+            const SizedBox(height: 6),
+            const LocalizedText(
+              'An invite is for one person only. A couple space holds just the two of you, and the code stops working once your partner joins.',
+            ),
           ] else if (ledger != null) ...[
             CloudCounterCard(account),
             ListTile(
@@ -347,6 +389,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   'partner_care' => const PartnerCare(),
                   'passport' => PassportDetail(plan.id),
                   'virtual_gift' => VirtualGiftDetail(plan.id),
+                  'date_idea' => DateIdeaDetail(plan.id),
+                  'date_jar' => DateIdeaDetail(plan.data['idea'] as String),
                   _ => MilestoneDetail(plan.id),
                 }),
               ),
@@ -453,12 +497,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   onPressed: _busy
                       ? null
                       : () => _run(() async {
-                          if (await confirm(
-                            context,
-                            'Leave this cloud space?',
-                            'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain.',
-                            'Leave cloud space',
-                          )) {
+                          if (await confirmLeave(context)) {
                             await account.leave();
                           }
                         }),

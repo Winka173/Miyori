@@ -255,8 +255,14 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
     ];
   }
 
+  bool _unlocked(PrintTemplate template, bool premium) => templateUnlocked(
+    template,
+    premium: premium,
+    start: _world!.relationshipStart,
+  );
+
   PrintTemplate _availableTemplate(bool premium) =>
-      _template.plus && !premium ? templates.first : _template;
+      _unlocked(_template, premium) ? _template : templates.first;
 
   File _sourceFile(String name) =>
       widget.sourceFiles?[name] ?? _world!.vault.file(name);
@@ -607,6 +613,11 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
             (value) => _frames[_selected] = edit.copyWith(y: value),
           ),
           Section(context.miyoriLabel('Designs')),
+          if (!premium &&
+              nearAnniversary(world.relationshipStart, DateTime.now()))
+            const LocalizedText(
+              'Happy anniversary! Anniversary Edition is free around your special day.',
+            ),
           Wrap(
             spacing: 8,
             children: [
@@ -616,14 +627,14 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
               ])
                 ChoiceChip(
                   selected: layout == _template,
-                  avatar: layout.plus && !premium
+                  avatar: !_unlocked(layout, premium)
                       ? const Icon(Icons.lock_outline, size: 15)
                       : CircleAvatar(backgroundColor: layout.paper),
                   label: Text(layout.name),
                   onSelected: _busy
                       ? null
                       : (_) {
-                          if (layout.plus && !premium) {
+                          if (!_unlocked(layout, premium)) {
                             page(context, const Paywall());
                           } else {
                             _change(() => _template = layout);
@@ -700,7 +711,8 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                             final template = templates
                                 .where((e) => e.name == recipe.data['template'])
                                 .firstOrNull;
-                            if (template?.plus == true && !premium) {
+                            if (template != null &&
+                                !_unlocked(template, premium)) {
                               page(context, const Paywall());
                             } else {
                               _change(
@@ -814,7 +826,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                 knob.value.$2,
                 (value) => _values[knob.key] = value,
               ),
-          if ((_template.plus || advancedLocked) && !premium)
+          if (!_unlocked(_template, premium) || advancedLocked)
             const Text(
               'This draft includes Plus choices. Its preview and export use the available design and filter.',
             ),

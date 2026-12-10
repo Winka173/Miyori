@@ -4,9 +4,59 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/domain.dart';
+import '../core/memories.dart';
+import '../core/model.dart';
 import 'design.dart';
 import 'journal.dart';
+import 'strings.dart';
 import 'transfer.dart';
+
+/// Albums a saved memory may join: a private memory only fits private albums.
+List<Entry> albumsFor(World world, Entry memory) => [
+  for (final album in memoryAlbums(world))
+    if (!album.deleted && (!memory.isPrivate || album.isPrivate)) album,
+];
+
+/// After a shared photo is saved as a memory, lets the person file it into
+/// one of their existing albums. Skipping leaves the memory as it is.
+Future<void> offerAlbum(BuildContext context, Entry memory) async {
+  final world = WorldScope.of(context);
+  final albums = albumsFor(world, memory);
+  if (albums.isEmpty || memory.media.isEmpty) return;
+  final album = await showDialog<Entry>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const LocalizedText('Add to an album?'),
+      children: [
+        for (final album in albums)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, album),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.photo_album_outlined),
+              title: Text(album.title),
+            ),
+          ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(context),
+          child: const LocalizedText('Not now'),
+        ),
+      ],
+    ),
+  );
+  if (album == null) return;
+  final current = world.entry(album.id) ?? album;
+  await world.save(
+    'album',
+    {
+      'members': {...memoryAlbumMembers(current), memory.id}.toList(),
+    },
+    id: current.id,
+    merge: true,
+    expectedOperation: current.operation,
+  );
+}
 
 class IncomingContent {
   static const _channel = MethodChannel('miyori/share_in');
@@ -111,6 +161,9 @@ class IncomingContent {
                 ),
               );
               saved = result != null;
+              if (result is Entry && context.mounted) {
+                await offerAlbum(context, result);
+              }
             } finally {
               if (!saved) {
                 for (final name in imported) {

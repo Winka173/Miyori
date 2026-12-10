@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
+import '../core/letters_capsules.dart';
+import '../core/model.dart' show World;
 import 'cloud_love_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'memory_library.dart' show memoryEditor;
 import 'strings.dart';
 import 'forms.dart';
 import 'transfer.dart';
@@ -32,7 +35,11 @@ const letterFields = [
 ];
 
 Widget writeLetter({Entry? draft, Json initial = const {}}) => EntryEditor(
-  title: draft == null ? 'Write a letter' : 'Edit draft',
+  title: draft == null
+      ? initial[replyToKey] == null
+            ? 'Write a letter'
+            : 'Reply with a letter'
+      : 'Edit draft',
   kind: 'letter',
   personal: true,
   schedule: true,
@@ -41,7 +48,41 @@ Widget writeLetter({Entry? draft, Json initial = const {}}) => EntryEditor(
   existing: draft,
   initial: {'mode': 'Open immediately', ...initial},
   submit: 'Save draft',
+  normalize: (data) => stampCreated(data, fallback: draft?.updated),
 );
+
+/// Local copy of the opening marker for letters and capsules.
+Entry? openedMarker(World world, Entry item) => world
+    .list('opened')
+    .where((e) => e.data['parent'] == item.id && e.owner == world.me)
+    .firstOrNull;
+
+Future<void> markOpened(World world, Entry item) => world.save(
+  'opened',
+  {'parent': item.id},
+  id: world.singleton('opened', '${world.me}/${item.id}'),
+  personal: true,
+  createOnly: true,
+);
+
+String _onDate(BuildContext context, String label, DateTime instant) =>
+    '${context.miyoriLabel(label)} ${displayLocalMoment(context, instant)}';
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.icon, this.text, {this.onTap});
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    leading: Icon(icon, size: 20),
+    title: Text(text),
+    trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+    onTap: onTap,
+  );
+}
 
 class Letters extends StatefulWidget {
   const Letters({super.key});
@@ -54,6 +95,7 @@ class _LettersState extends State<Letters> {
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
+    final now = DateTime.now();
     final items = world.list('letter').where((item) {
       final favorite = world.preferences['favorite/${item.id}'] == true;
       final archive = world.preferences['archive/${item.id}'] == true;
@@ -69,7 +111,7 @@ class _LettersState extends State<Letters> {
       title: 'Love letters',
       actions: [
         IconButton(
-          tooltip: 'Letter templates',
+          tooltip: context.miyoriLabel('Letter templates'),
           icon: const Icon(Icons.style_outlined),
           onPressed: () => page(
             context,
@@ -113,6 +155,7 @@ class _LettersState extends State<Letters> {
         const Section(
           'The postbox',
           subtitle: 'A few words can go a long way.',
+          localize: true,
         ),
         Wrap(
           spacing: 8,
@@ -125,7 +168,7 @@ class _LettersState extends State<Letters> {
               'Archive',
             ])
               ChoiceChip(
-                label: Text(name),
+                label: LocalizedText(name),
                 selected: filter == name,
                 onSelected: (_) => setState(() => filter = name),
               ),
@@ -136,42 +179,79 @@ class _LettersState extends State<Letters> {
             'The postbox is quiet',
             'Letters in this collection will appear here.',
             Icons.markunread_mailbox_outlined,
+            localize: true,
           ),
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Panel(
-              onTap: () => page(context, LetterDetail(item.id)),
-              child: Row(
-                children: [
-                  const Icon(Icons.mail_outline, size: 33),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        Text(
-                          item.isPrivate
-                              ? 'Draft'
-                              : item.owner == world.me
-                              ? 'Saved for sharing'
-                              : 'From ${world.partnerName}',
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (item.sealed(DateTime.now()) ||
-                      item.data['sealed'] == true)
-                    const Icon(Icons.lock_outline),
-                ],
-              ),
-            ),
+            child: _LetterTile(item, now: now),
           ),
       ],
+    );
+  }
+}
+
+class _LetterTile extends StatelessWidget {
+  const _LetterTile(this.item, {required this.now});
+  final Entry item;
+  final DateTime now;
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final opened = openedMarker(world, item);
+    final state = letterState(
+      item,
+      me: world.me,
+      opened: opened != null,
+      now: now,
+    );
+    final created = createdAt(item);
+    final when = switch (state) {
+      LetterState.scheduled when item.releaseAt != null => _onDate(
+        context,
+        'Opens',
+        item.releaseAt!,
+      ),
+      LetterState.opened => _onDate(context, 'Opened on', opened!.updated),
+      _ when created != null => _onDate(context, 'Written on', created),
+      _ => null,
+    };
+    final from = item.isPrivate
+        ? null
+        : item.owner == world.me
+        ? '${context.miyoriLabel('To')} ${world.partnerName}'
+        : '${context.miyoriLabel('From')} ${world.partnerName}';
+    return Panel(
+      onTap: () => page(context, LetterDetail(item.id)),
+      child: Row(
+        children: [
+          Icon(switch (state) {
+            LetterState.draft => Icons.edit_note,
+            LetterState.scheduled => Icons.lock_clock_outlined,
+            LetterState.ready => Icons.mark_email_unread_outlined,
+            LetterState.opened => Icons.drafts_outlined,
+            LetterState.saved => Icons.mail_outline,
+          }, size: 33),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.title, style: Theme.of(context).textTheme.titleLarge),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Sticker(
+                    context.miyoriLabel(letterStateLabel(state)),
+                    angle: 0,
+                  ),
+                ),
+                if (from != null) Text(from),
+                if (when != null) Text(when),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -184,7 +264,35 @@ class LetterDetail extends StatefulWidget {
 }
 
 class _LetterDetailState extends State<LetterDetail> {
-  bool open = false, busy = false;
+  bool open = false, busy = false, opening = false;
+
+  Future<void> _delete(Entry item) async {
+    final world = WorldScope.of(context);
+    final ok = await confirm(
+      context,
+      item.isPrivate ? 'Delete this draft?' : 'Delete this letter?',
+      item.isPrivate ? 'The draft will be removed from this device.' : 'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
+      'Delete',
+    );
+    if (!ok || !mounted) return;
+    await protect(context, () async {
+      await world.save('letter', item.data, id: item.id, deleted: true);
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
+  Future<void> _reply(Entry item) async {
+    final draft = await page<Entry>(
+      context,
+      writeLetter(
+        initial: letterReplyInitial(item, prefix: context.miyoriLabel('Re:')),
+      ),
+    );
+    if (draft != null && mounted) {
+      await page(context, LetterDetail(draft.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
@@ -192,14 +300,19 @@ class _LetterDetailState extends State<LetterDetail> {
     if (item == null || item.deleted) {
       return const Frame(title: 'Letter', children: []);
     }
+    final now = DateTime.now();
     final received = item.owner != world.me;
-    final locked =
-        received &&
-        (item.sealed(DateTime.now()) || item.data['sealed'] == true);
+    final locked = received && isSealed(item, now);
     final favorite = world.preferences['favorite/${item.id}'] == true;
     final archived = world.preferences['archive/${item.id}'] == true;
-    final opened = world.list('opened').any((e) => e.data['parent'] == item.id);
+    final marker = openedMarker(world, item);
+    final opened = marker != null;
     final show = !locked && (open || !received || opened);
+    final created = createdAt(item);
+    final replyTo = item.data[replyToKey] as String?;
+    final original = replyTo == null ? null : world.entry(replyTo);
+    final originalTitle =
+        original?.title ?? item.data[replyTitleKey] as String? ?? '';
     final sheet = switch (item.data['paper']) {
       'Lavender' => const Color(0xffece0fb),
       'Rose' => const Color(0xffffe0e6),
@@ -210,23 +323,107 @@ class _LetterDetailState extends State<LetterDetail> {
       title: item.title,
       actions: [
         IconButton(
-          tooltip: favorite ? 'Remove favorite' : 'Favorite letter',
+          tooltip: context.miyoriLabel(
+            favorite ? 'Remove favorite' : 'Favorite letter',
+          ),
           onPressed: () => world.setting('favorite/${item.id}', !favorite),
           icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_outline),
         ),
         IconButton(
-          tooltip: archived ? 'Unarchive letter' : 'Archive letter',
+          tooltip: context.miyoriLabel(
+            archived ? 'Unarchive letter' : 'Archive letter',
+          ),
           onPressed: () => world.setting('archive/${item.id}', !archived),
           icon: Icon(
             archived ? Icons.unarchive_outlined : Icons.archive_outlined,
           ),
         ),
+        IconButton(
+          tooltip: context.miyoriLabel('Delete letter'),
+          onPressed: busy ? null : () => _delete(item),
+          icon: const Icon(Icons.delete_outline),
+        ),
       ],
       children: [
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Sticker(
+                    context.miyoriLabel(
+                      letterStateLabel(
+                        letterState(
+                          item,
+                          me: world.me,
+                          opened: opened,
+                          now: now,
+                        ),
+                      ),
+                    ),
+                    angle: 0,
+                  ),
+                ),
+              ),
+              if (!item.isPrivate)
+                _Fact(
+                  Icons.person_outline,
+                  received
+                      ? '${context.miyoriLabel('From')} ${world.partnerName}'
+                      : '${context.miyoriLabel('To')} ${world.partnerName}',
+                ),
+              if (created != null)
+                _Fact(
+                  Icons.edit_calendar_outlined,
+                  _onDate(context, 'Written on', created),
+                ),
+              if (item.releaseAt != null)
+                _Fact(
+                  Icons.lock_clock_outlined,
+                  _onDate(
+                    context,
+                    item.sealed(now) ? 'Opens' : 'Could open from',
+                    item.releaseAt!,
+                  ),
+                ),
+              if (marker != null)
+                _Fact(
+                  Icons.drafts_outlined,
+                  _onDate(context, 'Opened on', marker.updated),
+                ),
+              if (replyTo != null)
+                _Fact(
+                  Icons.reply,
+                  '${context.miyoriLabel('In reply to')} “$originalTitle”',
+                  onTap: original == null || original.deleted
+                      ? null
+                      : () => page(context, LetterDetail(original.id)),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 450),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, .08), end: Offset.zero)
+                  .animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutBack,
+                    ),
+                  ),
+              child: child,
+            ),
+          ),
           child: show
               ? DecoratedBox(
                   key: const ValueKey('paper'),
@@ -248,7 +445,7 @@ class _LetterDetailState extends State<LetterDetail> {
                           ),
                         ),
                         const Divider(color: dusk),
-                        Text(
+                        TypeText(
                           item.body,
                           style: TextStyle(
                             height: 1.55,
@@ -283,35 +480,40 @@ class _LetterDetailState extends State<LetterDetail> {
                   key: const ValueKey('envelope'),
                   child: Column(
                     children: [
-                      Icon(
-                        locked ? Icons.lock_outline : Icons.mail_outline,
-                        size: 82,
+                      Envelope(
+                        locked: locked,
+                        opening: opening,
+                        onOpened: () {
+                          if (mounted) setState(() => open = true);
+                        },
                         color: switch (item.data['envelope']) {
-                          'Apricot' => const Color(0xffa44d36),
-                          'Orchid' => dusk,
-                          _ => Theme.of(context).colorScheme.primary,
+                          'Apricot' => const Color(0xffffd9b8),
+                          'Orchid' => const Color(0xffe4d4fb),
+                          _ => const Color(0xffffd3dc),
                         },
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        locked
-                            ? '${context.miyoriLabel('Opens')} ${displayLocalMoment(context, item.releaseAt!)}'
-                            : 'A letter from ${world.partnerName}',
+                        locked && item.releaseAt != null
+                            ? _onDate(context, 'Opens', item.releaseAt!)
+                            : locked
+                            ? context.miyoriLabel('Sealed for the future')
+                            : '${context.miyoriLabel('A letter from')} ${world.partnerName}',
                       ),
+                      if (locked)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            scheduleClockNote(context),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
                       if (!locked)
                         FilledButton(
                           onPressed: () => protect(context, () async {
                             tapFeedback();
-                            await world.save(
-                              'opened',
-                              {'parent': item.id},
-                              id: world.singleton(
-                                'opened',
-                                '${world.me}/${item.id}',
-                              ),
-                              personal: true,
-                            );
-                            if (mounted) setState(() => open = true);
+                            await markOpened(world, item);
+                            if (mounted) setState(() => opening = true);
                           }),
                           child: const LocalizedText('Open envelope'),
                         ),
@@ -328,6 +530,14 @@ class _LetterDetailState extends State<LetterDetail> {
                 child: MediaTile(item, image, full: true, fit: BoxFit.contain),
               ),
             ),
+        const SizedBox(height: 12),
+        LocalizedText(
+          item.isPrivate
+              ? 'Drafts stay on this device. You can edit a draft until you seal it.'
+              : received
+              ? 'Letters can’t be changed after they arrive. Archive or delete only affects this device.'
+              : 'Sealed letters can’t be edited. Once a letter is shared in a transfer, it can’t be unsent.',
+        ),
         if (item.isPrivate) ...[
           const SizedBox(height: 12),
           OutlinedButton(
@@ -353,7 +563,9 @@ class _LetterDetailState extends State<LetterDetail> {
                     setState(() => busy = true);
                     await protect(context, () async {
                       final sentId = world.singleton('sent-letter', item.id);
-                      final data = {...item.data}..remove('_uploaders');
+                      final data = stampCreated({
+                        ...item.data,
+                      }, fallback: item.updated)..remove('_uploaders');
                       if (world.entry(sentId) == null) {
                         await world.save(
                           'letter',
@@ -385,6 +597,12 @@ class _LetterDetailState extends State<LetterDetail> {
             onPressed: () => page(context, TransferView(selection: [item])),
             label: const LocalizedText('Share encrypted letter'),
           ),
+        if (show && received)
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.reply),
+            onPressed: () => _reply(item),
+            label: const LocalizedText('Reply with a letter'),
+          ),
         if (show && !item.isPrivate)
           OutlinedButton.icon(
             icon: const Icon(Icons.inventory_2_outlined),
@@ -405,39 +623,60 @@ class _LetterDetailState extends State<LetterDetail> {
   }
 }
 
+const capsuleSealingNote =
+    'Sealing hides the capsule in Miyori until its opening time on this phone’s clock. It’s a promise to each other, not a tamper-proof lock.';
+const capsuleForMeNote =
+    'A capsule for me stays private on this device and isn’t included in transfers.';
+
 Widget capsuleEditor({
   Json initial = const {},
   String? parent,
   DateTime? opens,
-}) => EntryEditor(
-  title: parent == null ? 'Seal a time capsule' : 'Contribute to a capsule',
-  kind: parent == null ? 'capsule' : 'contribution',
-  schedule: parent == null,
-  mustSchedule: parent == null,
-  media: true,
-  video: true,
-  submit: parent == null ? 'Seal capsule' : 'Seal contribution',
-  initial: initial,
-  fields: [
-    const Field('title', 'Title', required: true),
-    const Field('body', 'Letter to our future selves', lines: 6),
-    const Field('predictions', 'Predictions', lines: 3),
-    const Field('promises', 'Promises', lines: 3),
-    const Field('questions', 'Questions for us', lines: 3),
-    if (parent == null)
-      const Field(
-        'occasion',
-        'Occasion',
-        choices: [
-          'Anniversary',
-          'Birthday',
-          'One year',
-          'Five years',
-          'Custom',
+}) => Builder(
+  builder: (context) {
+    final world = WorldScope.of(context);
+    return EntryEditor(
+      title: parent == null ? 'Seal a time capsule' : 'Contribute to a capsule',
+      kind: parent == null ? 'capsule' : 'contribution',
+      schedule: parent == null,
+      mustSchedule: parent == null,
+      media: true,
+      video: true,
+      submit: parent == null ? 'Seal capsule' : 'Seal contribution',
+      description: parent == null ? capsuleSealingNote : null,
+      initial: {if (parent == null) recipientKey: recipientBoth, ...initial},
+      fields: [
+        const Field('title', 'Title', required: true),
+        const Field('body', 'Letter to our future selves', lines: 6),
+        const Field('predictions', 'Predictions', lines: 3),
+        const Field('promises', 'Promises', lines: 3),
+        const Field('questions', 'Questions for us', lines: 3),
+        if (parent == null) ...[
+          const Field('recipient', 'For', choices: capsuleRecipients),
+          const Field(
+            'occasion',
+            'Occasion',
+            choices: [
+              'Anniversary',
+              'Birthday',
+              'One year',
+              'Five years',
+              'Custom',
+            ],
+          ),
         ],
-      ),
-  ],
-  onSave: null,
+      ],
+      onSave: parent != null
+          ? null
+          : (data, _, release) => world.save(
+              'capsule',
+              stampCreated(data),
+              personal: data[recipientKey] == recipientMe,
+              releaseAt: release,
+              replaceRelease: true,
+            ),
+    );
+  },
 );
 
 class Capsules extends StatelessWidget {
@@ -445,7 +684,23 @@ class Capsules extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
+    final now = DateTime.now();
     final capsules = world.list('capsule');
+    final groups = <CapsuleState, List<Entry>>{
+      for (final state in CapsuleState.values) state: [],
+    };
+    for (final item in capsules) {
+      groups[capsuleState(
+            item,
+            opened: openedMarker(world, item) != null,
+            archived: world.preferences['archive/${item.id}'] == true,
+            now: now,
+          )]!
+          .add(item);
+    }
+    groups[CapsuleState.sealed]!.sort(
+      (a, b) => (a.releaseAt ?? now).compareTo(b.releaseAt ?? now),
+    );
     return Frame(
       title: 'Time capsules',
       fab: FloatingActionButton.extended(
@@ -460,41 +715,81 @@ class Capsules extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'For someday',
+                context.miyoriLabel('For someday'),
                 style: Theme.of(context).textTheme.headlineLarge!
                     .copyWith(color: paper),
               ),
-              const Text(
-                'Leave a little of today\nfor the people you’ll become.',
-                style: TextStyle(color: paper),
+              Text(
+                context.miyoriLabel(
+                  'Leave a little of today\nfor the people you’ll become.',
+                ),
+                style: const TextStyle(color: paper),
               ),
             ],
           ),
         ),
-        const Section('Your capsules'),
-        if (capsules.isEmpty)
+        if (capsules.isEmpty) ...[
+          const Section('Your capsules', localize: true),
           const Empty(
             'Waiting for someday',
             'Choose an opening date and save a letter, photo, or video for later.',
             Icons.inventory_2_outlined,
+            localize: true,
           ),
-        for (final item in capsules)
-          ListTile(
-            leading: Icon(
-              item.sealed(DateTime.now()) || item.data['sealed'] == true
-                  ? Icons.lock_outline
-                  : Icons.inventory_2_outlined,
-            ),
-            title: Text(item.title),
-            subtitle: Text(
-              item.releaseAt == null
-                  ? ''
-                  : displayLocalMoment(context, item.releaseAt!),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, CapsuleDetail(item.id)),
-          ),
+        ],
+        for (final group in groups.entries)
+          if (group.value.isNotEmpty) ...[
+            Section(switch (group.key) {
+              CapsuleState.sealed => 'Sealed',
+              CapsuleState.ready => 'Ready to open',
+              CapsuleState.opened => 'Opened',
+              CapsuleState.archived => 'Archived',
+            }, localize: true),
+            for (final item in group.value)
+              _CapsuleTile(item, state: group.key, now: now),
+          ],
       ],
+    );
+  }
+}
+
+String _recipientText(BuildContext context, Entry item) =>
+    '${context.miyoriLabel('For')}: ${context.miyoriLabel(switch (capsuleRecipient(item.data)) {
+      CapsuleRecipient.both => recipientBoth,
+      CapsuleRecipient.partner => recipientPartner,
+      CapsuleRecipient.me => recipientMe,
+    })}';
+
+class _CapsuleTile extends StatelessWidget {
+  const _CapsuleTile(this.item, {required this.state, required this.now});
+  final Entry item;
+  final CapsuleState state;
+  final DateTime now;
+  @override
+  Widget build(BuildContext context) {
+    final release = item.releaseAt;
+    return ListTile(
+      leading: Icon(switch (state) {
+        CapsuleState.sealed => Icons.lock_outline,
+        CapsuleState.ready => Icons.card_giftcard_outlined,
+        CapsuleState.opened => Icons.inventory_2_outlined,
+        CapsuleState.archived => Icons.archive_outlined,
+      }),
+      title: Text(item.title),
+      subtitle: Text(
+        [
+          if (release != null)
+            _onDate(
+              context,
+              isSealed(item, now) ? 'Opens' : 'Could open from',
+              release,
+            ),
+          _recipientText(context, item),
+        ].join('\n'),
+      ),
+      isThreeLine: release != null,
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => page(context, CapsuleDetail(item.id)),
     );
   }
 }
@@ -507,39 +802,127 @@ class CapsuleDetail extends StatefulWidget {
 }
 
 class _CapsuleDetailState extends State<CapsuleDetail> {
-  bool opened = false;
+  bool opened = false, opening = false;
+
+  Future<void> _delete(Entry item, {required bool locked}) async {
+    final world = WorldScope.of(context);
+    final ok = await confirm(
+      context,
+      locked ? 'Cancel this capsule?' : 'Delete this capsule?',
+      'The capsule and its contents will be deleted from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
+      locked ? 'Cancel capsule' : 'Delete capsule',
+    );
+    if (!ok || !mounted) return;
+    await protect(context, () async {
+      await world.save('capsule', item.data, id: item.id, deleted: true);
+      // Tombstone this device's own contributions so they don't outlive the
+      // capsule; a partner's contributions stay theirs to delete.
+      for (final part in world.list('contribution').toList()) {
+        if (part.data['capsule'] == item.id && part.owner == world.me) {
+          await world.save(
+            'contribution',
+            part.data,
+            id: part.id,
+            deleted: true,
+          );
+        }
+      }
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
+  Future<void> _respond(Entry item) async {
+    final world = WorldScope.of(context);
+    final current =
+        ((item.data[responsesKey] as Map?)?[world.me] as Map?)?['text']
+            as String?;
+    final text = await askText(
+      context,
+      'Your response',
+      'A few words back to the past',
+      initial: current,
+    );
+    if (text == null || !mounted) return;
+    await protect(context, () async {
+      await world.save(
+        'capsule',
+        capsuleWithResponse(item, world.me, text),
+        id: item.id,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final item = world.entry(widget.id);
-    if (item == null) return const Frame(title: 'Capsule', children: []);
+    if (item == null || item.deleted) {
+      return const Frame(title: 'Capsule', children: []);
+    }
+    final now = DateTime.now();
     final release = item.releaseAt;
-    final duration = release?.difference(DateTime.now());
-    final locked = item.sealed(DateTime.now()) || item.data['sealed'] == true;
+    final duration = release?.difference(now);
+    final locked = isSealed(item, now);
+    final marker = openedMarker(world, item);
+    final archived = world.preferences['archive/${item.id}'] == true;
+    final revealed = !locked && (opened || marker != null);
+    final mine = item.owner == world.me;
+    final created = createdAt(item) ?? item.updated;
     final contributions = world
         .list('contribution')
         .where((e) => e.data['capsule'] == item.id);
+    final responses = Map<String, dynamic>.from(
+      item.data[responsesKey] as Map? ?? const {},
+    );
+    final savedMemory = world
+        .list('memory')
+        .any((e) => e.data[memorySourceKey] == item.id);
     return Frame(
       title: item.title,
+      actions: [
+        IconButton(
+          tooltip: context.miyoriLabel(
+            archived ? 'Unarchive capsule' : 'Archive capsule',
+          ),
+          onPressed: () => world.setting('archive/${item.id}', !archived),
+          icon: Icon(
+            archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+          ),
+        ),
+        IconButton(
+          tooltip: context.miyoriLabel(
+            locked ? 'Cancel capsule' : 'Delete capsule',
+          ),
+          onPressed: () => _delete(item, locked: locked),
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ],
       children: [
         AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 500),
-          child: !opened || locked
+          child: !revealed
               ? Panel(
                   key: const ValueKey('sealed'),
                   child: Column(
                     children: [
-                      Icon(
-                        locked
-                            ? Icons.lock_clock_outlined
-                            : Icons.inventory_2_outlined,
-                        size: 68,
+                      Treasure(
+                        kind: TreasureKind.capsule,
+                        locked: locked,
+                        opening: opening,
+                        size: 140,
+                        onOpened: () {
+                          if (!mounted) return;
+                          setState(() => opened = true);
+                          celebrate(context, text: 'Hello from the past!');
+                        },
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        locked ? 'Sealed for the future' : 'It’s time',
+                        context.miyoriLabel(
+                          locked ? 'Sealed for the future' : 'It’s time',
+                        ),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       if (duration != null && duration.inSeconds > 0)
@@ -550,20 +933,37 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                         ),
                       if (release != null)
                         Text(displayLocalMoment(context, release)),
+                      Text(_recipientText(context, item)),
                       Text('${1 + contributions.length} contributions'),
                       if (!locked)
                         FilledButton(
-                          onPressed: () {
-                            tapFeedback();
-                            setState(() => opened = true);
-                          },
+                          onPressed: opening
+                              ? null
+                              : () => protect(context, () async {
+                                  tapFeedback();
+                                  await markOpened(world, item);
+                                  if (mounted) setState(() => opening = true);
+                                }),
                           child: const LocalizedText('Open capsule'),
                         ),
                       if (item.data['sealed'] == true)
-                        const Text(
+                        const LocalizedText(
                           'This older capsule was never downloaded to this device.',
                         ),
-                      if (item.owner == world.me && item.data['sealed'] != true)
+                      if (locked) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          context.miyoriLabel(capsuleSealingNote),
+                          textAlign: TextAlign.center,
+                        ),
+                        Text(
+                          scheduleClockNote(context),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                      if (mine &&
+                          !item.isPrivate &&
+                          item.data['sealed'] != true)
                         OutlinedButton(
                           onPressed: () =>
                               page(context, TransferView(selection: [item])),
@@ -576,6 +976,12 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                   key: const ValueKey('opened'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(_onDate(context, 'Written on', created)),
+                    ),
+                    if (marker != null)
+                      Text(_onDate(context, 'Opened on', marker.updated)),
                     for (final part in [
                       item,
                       ...contributions,
@@ -598,10 +1004,65 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                           child: MediaTile(part, name, full: true),
                         ),
                     ],
+                    const Section('Responses', localize: true),
+                    for (final response in responses.entries)
+                      if (response.value is Map)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.chat_bubble_outline),
+                          title: Text(
+                            (response.value as Map)['text'] as String? ?? '',
+                          ),
+                          subtitle: Text(
+                            response.key == world.me
+                                ? world.myName
+                                : world.partnerName,
+                          ),
+                        ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () => _respond(item),
+                          label: LocalizedText(
+                            responses.containsKey(world.me)
+                                ? 'Edit your response'
+                                : 'Write a response',
+                          ),
+                        ),
+                        FilledButton.tonalIcon(
+                          icon: Icon(
+                            savedMemory
+                                ? Icons.check
+                                : Icons.photo_album_outlined,
+                          ),
+                          onPressed: savedMemory
+                              ? null
+                              : () => page(
+                                  context,
+                                  memoryEditor(
+                                    initial: capsuleMemoryData(item),
+                                    personal: item.isPrivate,
+                                    id: world.singleton(
+                                      'capsule-memory',
+                                      item.id,
+                                    ),
+                                  ),
+                                ),
+                          label: LocalizedText(
+                            savedMemory
+                                ? 'Saved to Memories'
+                                : 'Save to Memories',
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
         ),
-        if (locked && release != null && release.isAfter(DateTime.now()))
+        if (locked && release != null && release.isAfter(now))
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: FilledButton.tonal(
@@ -633,6 +1094,12 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
               child: const LocalizedText('Add a contribution'),
             ),
           ),
+        const SizedBox(height: 12),
+        LocalizedText(
+          item.isPrivate
+              ? capsuleForMeNote
+              : 'If you unpair, this capsule stays on this device.',
+        ),
       ],
     );
   }
@@ -661,12 +1128,19 @@ class LovePing extends StatefulWidget {
 class _LovePingState extends State<LovePing> {
   String? animation;
   bool saving = false;
-  Future<void> send(String title, String symbol, {String? reply}) async {
+  Future<void> send(
+    String title,
+    String symbol, {
+    String? reply,
+    BuildContext? from,
+  }) async {
     if (saving) return;
     saving = true;
     final world = WorldScope.of(context);
     await protect(context, () async {
       tapFeedback();
+      final origin = from ?? context;
+      if (origin.mounted) flyHearts(origin, count: 6);
       await world.save('ping', {
         'title': title,
         'symbol': symbol,
@@ -713,10 +1187,11 @@ class _LovePingState extends State<LovePing> {
                     : const Duration(milliseconds: 320),
                 transitionBuilder: (child, movement) =>
                     ScaleTransition(scale: movement, child: child),
-                child: Text(
+                child: KineticText(
                   animation?.split('/').first ??
                       'Keep a little thought or share it.',
                   key: ValueKey(animation),
+                  effect: Kinetic.pop,
                   style: TextStyle(
                     color: apricot,
                     fontSize: animation == null ? 15 : 42,
@@ -732,9 +1207,12 @@ class _LovePingState extends State<LovePing> {
             spacing: 8,
             children: [
               for (final title in favorites)
-                ActionChip(
-                  label: Text(title),
-                  onPressed: () => send(title, pings[title] ?? '✦'),
+                Builder(
+                  builder: (chip) => ActionChip(
+                    label: Text(title),
+                    onPressed: () =>
+                        send(title, pings[title] ?? '✦', from: chip),
+                  ),
                 ),
             ],
           ),
@@ -745,23 +1223,25 @@ class _LovePingState extends State<LovePing> {
               'Saved to history here. Use Share on a saved ping to send it.',
         ),
         for (final ping in pings.entries)
-          ListTile(
-            leading: Text(
-              ping.value,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            title: Text(ping.key),
-            onTap: () => send(ping.key, ping.value),
-            trailing: IconButton(
-              tooltip: 'Favorite ${ping.key}',
-              icon: Icon(
-                favorites.contains(ping.key) ? Icons.star : Icons.star_border,
+          Builder(
+            builder: (tileContext) => ListTile(
+              leading: Text(
+                ping.value,
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-              onPressed: () => world.setting(
-                'pings',
-                favorites.contains(ping.key)
-                    ? favorites.where((e) => e != ping.key).toList()
-                    : [...favorites, ping.key],
+              title: Text(ping.key),
+              onTap: () => send(ping.key, ping.value, from: tileContext),
+              trailing: IconButton(
+                tooltip: 'Favorite ${ping.key}',
+                icon: Icon(
+                  favorites.contains(ping.key) ? Icons.star : Icons.star_border,
+                ),
+                onPressed: () => world.setting(
+                  'pings',
+                  favorites.contains(ping.key)
+                      ? favorites.where((e) => e != ping.key).toList()
+                      : [...favorites, ping.key],
+                ),
               ),
             ),
           ),

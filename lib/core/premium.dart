@@ -6,12 +6,54 @@ import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
+import 'diagnostics.dart';
+import 'storage.dart';
+
 const plusProduct = String.fromEnvironment('MIYORI_LIFETIME_PRODUCT');
 const playLicenseKey = String.fromEnvironment('MIYORI_PLAY_LICENSE_KEY');
 const termsUrl = String.fromEnvironment('MIYORI_TERMS_URL');
 const privacyUrl = String.fromEnvironment('MIYORI_PRIVACY_URL');
 
+/// Remembers the last entitlement the store verified on this device.
+abstract interface class EntitlementCache {
+  Future<bool> read(String product);
+  Future<void> write(String product, bool owned);
+}
+
+/// Keeps the verified entitlement in the Vault's encrypted settings.
+class VaultEntitlementCache implements EntitlementCache {
+  VaultEntitlementCache(this.vault);
+  final Vault vault;
+  static const key = 'plusEntitlement';
+
+  @override
+  Future<bool> read(String product) async {
+    if (product.isEmpty) return false;
+    final stored = await vault.setting(key, <String, dynamic>{});
+    return stored['product'] == product && stored['owned'] == true;
+  }
+
+  @override
+  Future<void> write(String product, bool owned) => owned
+      ? vault.commit(
+          settings: {
+            key: {
+              'product': product,
+              'owned': true,
+              'verified': DateTime.now().toUtc().toIso8601String(),
+            },
+          },
+        )
+      : vault.commit(deleteSettings: [key]);
+}
+
 class Premium extends ChangeNotifier {
+  Premium({this.cache, this.product = plusProduct});
+
+  /// Optional: keeps Plus unlocked while the store is unreachable. Pass
+  /// `VaultEntitlementCache(world.vault)` from the app shell.
+  final EntitlementCache? cache;
+  final String product;
   static const _native = MethodChannel('miyori/billing');
   InAppPurchase get _store => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
@@ -20,13 +62,21 @@ class Premium extends ChangeNotifier {
   Future<void> _events = Future.value();
   ProductDetails? lifetime;
   String status = '';
-  bool active = false, ready = false, waiting = false, _disposed = false;
+  bool ready = false, waiting = false, _disposed = false;
+  bool? _verified;
+  bool _cached = false;
+
+  /// The single Plus check. A fresh store answer wins; until the store
+  /// answers (offline, store unavailable) the last verified purchase counts.
+  bool get active => _verified ?? _cached;
 
   bool get configured =>
       plusProduct.isNotEmpty &&
       (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
 
   Future<void> initialize() async {
+    if (_disposed) return;
+    await _loadCache();
     if (!configured || _disposed) return;
     _subscription ??= _store.purchaseStream.listen(
       (orders) => _events = _events.then((_) => _receive(orders)),
@@ -55,7 +105,8 @@ class Premium extends ChangeNotifier {
       final offers = await _store.queryProductDetails({plusProduct});
       lifetime = offers.productDetails.firstOrNull;
       status = lifetime == null ? 'Lifetime is unavailable in this store.' : '';
-    } catch (_) {
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/refresh');
       status = 'Could not refresh store access. Try again shortly.';
     } finally {
       _notify();
@@ -95,8 +146,31 @@ class Premium extends ChangeNotifier {
       }
       owned = verified;
     }
-    active = owned;
+    await _remember(owned);
+  }
+
+  Future<void> _loadCache() async {
+    final store = cache;
+    if (store == null) return;
+    try {
+      _cached = await store.read(product);
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/cache-read');
+    }
     _notify();
+  }
+
+  /// Records an authoritative store answer and updates the cache.
+  Future<void> _remember(bool owned) async {
+    _verified = owned;
+    _notify();
+    if (_cached == owned) return;
+    _cached = owned;
+    try {
+      await cache?.write(product, owned);
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/cache-write');
+    }
   }
 
   Future<bool> _verifyPlay(PurchaseDetails purchase) async {
@@ -170,7 +244,7 @@ class Premium extends ChangeNotifier {
             if (order.pendingCompletePurchase) {
               await _store.completePurchase(order);
             }
-            active = true;
+            await _remember(true);
             _setStatus('Miyori Plus is active.');
           } catch (_) {
             _setStatus(

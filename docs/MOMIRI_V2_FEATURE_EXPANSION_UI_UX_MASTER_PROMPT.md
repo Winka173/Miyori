@@ -1,6 +1,6 @@
 # MOMIRI — V2 FEATURE EXPANSION & UI/UX REDESIGN MASTER PROMPT
 
-## Sweetheart Pop — A Colorful Private World for Two People
+## Kẹo bông — A Sweet Private World for Two People
 
 You are the Principal Product Designer, Creative Director, Senior Flutter Engineer, Mobile Architect, Illustration Director, Accessibility Specialist and QA Engineer responsible for evolving Momiri into a production-quality, colorful, emotionally engaging couples application.
 
@@ -200,49 +200,89 @@ Use WidgetKit/App Groups and supported App Intents on iOS; Android App Widgets/G
 
 Test actual widget installation, configuration, resize, multiple instances, refresh, offline behavior, lock-screen rendering, privacy, deep links and stale partner data on supported platforms. Do not claim device verification without running it.
 
-# 10. SWEETHEART POP — VISUAL DESIGN SYSTEM
+# 10. KẸO BÔNG — VISUAL DESIGN SYSTEM
 
-Replace the old muted, restrained romantic direction with a vibrant, colorful, kawaii-inspired, cozy and premium visual identity. Cute does not mean childish. Use bold color, original expressive illustrations, rounded forms, editorial scrapbook details and generous breathing room. Avoid generic admin dashboards, monochrome icon grids, excessive pale pastel, uncontrolled rainbow clutter, stock emoji as brand identity, and copied competitor artwork.
+> **Revision, December 2026.** Kẹo bông ("cotton candy") replaces the earlier Sweetheart Pop direction. It was chosen from 14 explored directions and refined over four rounds on the design canvas. The bundled Fredoka proposal is withdrawn because Fredoka has no Vietnamese glyphs. The bunny and bear mascots are replaced by the couple's own chibi avatars.
+
+Build a soft, sweet, tactile world: pastel surfaces, candy-like controls that look pressable, original chibi characters and a few purposeful decorations. Cute must still feel crafted and premium. Avoid flat stock Material screens, monochrome icon lists, uncontrolled decoration, emoji as brand identity, and copied artwork or characters from other apps and games.
 
 ## 10.1 Color tokens
 
 | Token | Hex | Role |
 |---|---|---|
-| Candy Pink | #FF4D8D | Signature brand accent |
-| Love Red | #FF365E | Affection and celebration |
-| Cherry Pink | #E82B75 | Strong accent |
-| Tangerine | #FF8645 | Journal and memories |
-| Sunshine | #FFD447 | Mood and optimism |
-| Grape Purple | #9561F5 | Questions and creative tools |
-| Bubble Blue | #459EFF | Planning and calendar |
-| Fresh Mint | #2DCEA0 | Growth and calm |
-| Orchid | #E66CE8 | Decorative accents |
-| Milk White | #FFFCF8 | Main light surface |
-| Pink Milk | #FFF0F6 | Soft secondary surface |
-| Cream | #FFF5DB | Warm secondary surface |
-| Dark Plum | #38243D | Main light-mode text |
-| Cocoa | #52343F | Warm text |
-| Midnight | #211B36 | Dark-mode base |
+| Strawberry | #DE4A74 | Brand accent, the candy number |
+| Candy gradient | #E4507A → #C73A61, edge #A42C4D | Primary action button (white text, ≥ 16 px, weight 900) |
+| Keyword pink | #B8345A | Highlighted words in sentences; Strawberry Love primary |
+| Powder pink | #F7B7C3 | Fills, selected outlines |
+| Blush | #FDE3E9 | Primary container |
+| Ink | #4A2C33 | Main text |
+| Line | #5E3340 | Illustration and icon outlines |
+| Muted | #83616A | Secondary text (5.0:1 on Cream) |
+| Cream | #FFF6F3 | Base surface |
+| Heart | #F0607A | Hearts and love accents |
+| Sparkle | #FFC94D | Four-point sparkles |
+| Grass | #B4DFAA | Hills |
 
-Use saturated accents for hero cards, illustrations, selected states and key actions, with neutral or tinted surfaces for reading and editing. Define semantic foreground/background pairs, focus, error, warning, success, disabled and pressed states. Do not blindly place white text on bright pink, orange, mint or blue; measure contrast and use dark text or darker action variants as required. Target WCAG AA contrast for text and meaningful controls. Do not rely on color alone. Dark mode needs its own tested semantic tokens, not simple inversion.
+Candy tones for cards and tiles, each a top-to-bottom gradient with its own edge color and dark text color:
 
-## 10.2 Typography and components
+| Tone | Fill | Edge | Text |
+|---|---|---|---|
+| Primary (follows the Theme Studio palette) | white → tinted Blush | palette-derived | Ink |
+| Mint | #F7FDF4 → #E4F4DD | #A7D29C | #2F4A2A |
+| Butter | #FFFCEE → #FFF0C4 | #E5C366 | #4D3A07 |
+| Sky | #F6FBFF → #E1EFFC | #9CC2E6 | #1F3E5C |
+| Lavender | #FBF8FF → #ECE3FD | #BCA6EC | #3A2B66 |
+| Rose | #FFF1F5 → #FBD8E2 | #E79AB0 | #5C1F33 |
 
-Proposed font families: Fredoka for wordmark/display, Nunito for rounded headings and counters, Be Vietnam Pro for body, Caveat for optional short handwritten accents. Verify license, local bundling and Vietnamese glyph coverage; substitute a compatible bundled font if needed. Support dynamic text, screen readers, large accessibility sizes, tabular counters and readable long-form Journal content.
+White text appears only on the candy gradient and on the evening hero sky. Everything else uses dark text on light tones. All text and meaningful controls meet WCAG AA; color is never the only signal. Dark mode derives each tone as a low-alpha tint over the palette's night surface, with light text, and is tested separately.
 
-Build reusable design tokens for spacing (4/8-point rhythm), radius, elevation, borders, illustration scale and motion. Create buttons, cards, chips, tabs, fields, sheets, dialogs, calendar cells, media tiles, empty states, skeletons, badges, widget previews and editor toolbars with complete interaction states. Use consistent rounded iconography and original decorative artwork. Provide minimum native touch targets (44 pt iOS / 48 dp Android), safe areas, keyboard-safe forms and responsive layouts. Avoid fixed-height text containers that clip translations.
+## 10.2 Depth, texture and decoration
 
-## 10.3 Mascots and asset direction
+- **Candy card.** Radius 24, 2 px border, a 5 px bottom edge in the tone's edge color, an inner white top highlight, and a two-layer tinted shadow (`0 2 4` at 8% and `0 12 28` at 12% of the tone). Pressing shrinks the edge to 2 px and moves the card down 3 px.
+- **Candy button.** The gradient above, a white gloss strip across the top 38%, and a 5 px darker edge.
+- **Background.** A mesh of four soft blobs (pink top-left, peach top-right, white middle, mint bottom-right). Add a faint heart-and-dot pattern at 6% in the top 320 px and fade it out. Add paper grain at about 4%.
+- **Decoration, used on purpose.** Up to three puffy clouds per screen, two to four four-point sparkles in yellow and white, outlined glossy hearts, and section titles on a paper ribbon with notched tails. Handwritten stickers (at most three words) are tilted 6–10°. Use washi tape on journal cards, dashed "stitch" borders on special cards, wave or scallop dividers, and a flower hill behind the tab bar.
+- **Icons.** Use "3D lite" icons: a warm brown outline, a darker tone on the lower right, a white highlight on the upper left, and a soft ground shadow. Until the illustrated set is bundled, rounded Material icons sit in tinted blobs.
 
-Momo: original peach-pink bunny. Miri: original cream bear. Create a coherent 2D illustration system with consistent silhouettes, proportions, line weights and expressive faces. Include affection, greeting, gratitude, sadness/support, celebration, travel, writing, camera, sleep and seasonal poses. Use mascots in onboarding, empty states, stickers, widgets and meaningful celebrations, not every control. They are decorative characters, not virtual pets or simulated agents. Bundle original or appropriately licensed vector/raster assets and record provenance. No runtime image-generation service or copied characters.
+## 10.3 Typography
 
-## 10.4 Theme Studio
+Use **Baloo 2** (700/800) for titles, numbers and ribbons, and **Nunito** (400–900) for everything else. **Mali** (600/700) is reserved for stickers. All three are bundled under the OFL and cover Vietnamese. The main counter uses the "candy number" treatment: Baloo 2 800, a white outline, and two stacked pink shadows plus a soft drop. Use it for one number per screen. Support dynamic text and large accessibility sizes. The tab bar clamps its label scale at 1.2×. Avoid fixed-height text containers.
 
-Provide Strawberry Love, Lavender Dream, Matcha Together, Peach Sunset, Cloud Nine, Midnight Love, Teddy Cafe and Candy Rainbow, reinterpreted with vivid accents. Support preview, apply, restore default, light/dark/system appearance and saved preferences. Theme changes propagate through semantic tokens, compatible illustrations, widget presets and editors without altering user content. Keep user-created scrapbook colors unless explicitly changed. Offer selected premium cosmetic packs under existing billing policy; preserve accessible free defaults.
+## 10.4 Components and layout
 
-## 10.5 Motion and emotional polish
+Build buttons, candy cards, tinted feature tiles in three-column grids with equal row heights, chips, fields (white, 2 px border, radius 18), sheets and dialogs (radius 28), ribbons, stickers, empty states, badges and editor toolbars, each with complete interaction states. Use a 4/8-point rhythm, but vary spacing: generous around heroes, tight inside groups. Primary navigation is a **floating rounded tab bar** with 12 px side margins, and the selected tab rises above the bar as a candy circle. Respect 48 dp touch targets, safe areas and keyboard insets.
 
-Use local Flutter/native animation or licensed bundled Rive/Lottie assets. Animate heart reactions, envelope opening, journal page transitions, Polaroid insertion, star appearance, tree growth, gift opening and capsule reveal. Use short responsive transitions and optional milestone celebrations. Respect Reduce Motion, avoid flashing, avoid repeated blocking intro animations, and provide haptic/sound controls. Never animate fake partner activity. Profile on modest devices and pause offscreen animations.
+## 10.5 Characters and asset direction
+
+The couple's own **chibi avatars** are the mascots: big heads, cel shading, glossy two-catchlight eyes and blush with a sparkle. They are built from the existing avatar settings (hair, skin, clothes). Moods are smile, happy, love, wink, sleep and cry. Poses are wave, cheer, holding a heart, holding a camera, full body and peeking over a card. Use them in heroes, empty states, onboarding, celebrations and widgets, not on every control. They are decorative, not pets or simulated agents, and never fake partner activity.
+
+Vector chibis ship in code. Painted art is generated offline from the prompt pack in [art-direction-keobong.md](art-direction-keobong.md), bundled as WebP with provenance recorded. There is no runtime image generation.
+
+## 10.6 Theme Studio
+
+Keep Strawberry Love (the Kẹo bông default), Lavender Dream, Matcha Together, Peach Sunset, Cloud Nine, Midnight Love, Teddy Cafe and Candy Rainbow. The palette drives the primary tone, ribbons, the backdrop's pink blob and selection. Fixed candy tones (mint, butter, sky, lavender, rose) stay constant so the screens remain recognisable. Support preview, apply, restore default, light/dark/system and saved preferences, and keep user-created scrapbook colors.
+
+## 10.7 Motion and emotional polish
+
+| Moment | Motion |
+|---|---|
+| Press a card or button | Edge 5→2 px, down 3 px; 90 ms in, spring out (~240 ms) |
+| Idle chibi | Blink every 4–6 s; slow breathing scale 1→1.015; tap tilts the head 8° and shows the happy mood |
+| Send love | 3–6 hearts float up a curve, rotate ±15° and fade over 900 ms, with a light haptic |
+| Counter | On a new day, the digits roll in with a 40 ms stagger (500 ms, ease-out-back) and a sparkle bursts once |
+| Tab change | The raised circle grows over 260 ms (ease-out cubic); the icon pops 0.6→1 with its own move (home hops, book flips, heart beats, grid spins, people wiggle), sparkles burst and the label waves |
+| Sparkles and skies | Sparkles twinkle, hearts beat and clouds drift in one gentle cycle every few seconds |
+| Page change | The new page lands with a jelly overshoot (0.94→1) over the platform transition |
+| Titles and sections | Page titles drop in letter by letter (30 ms stagger); section ribbons unroll from the left tail |
+| List content | Page content slides up 18 px one after another (40 ms stagger, first appearance only) |
+| Handwritten text | Questions, fortunes and opened letters appear character by character; the newest glows pink |
+| Candy button | Releasing a candy button puffs sparkles |
+| Celebration | Gift opened, capsule opened, coupon used and adventure completed rain candy confetti while the chibi pops up cheering with a sticker |
+| Reduce Motion | No travel, rotation, breathing or twinkling. Presses only change color, counters change instantly, and haptics stay. |
+
+Module moments: the letter envelope pops its heart seal, lifts its flap and slides the letter up; the photobooth counts down with bouncing candy numbers, closes a shutter iris with a flash, and new frames develop like Polaroids; a received gift shakes, loses its lid and bursts confetti; a time capsule rises from the soil and pops its cap; the fortune cookie cracks and slips out its note; a used coupon gets a rubber stamp; Our Firsts cards unfold like album pages; daily answers flip over when both partners have replied; check-in chibis change mood and hop; expenses drop coins and roll totals; galaxy stars pop in and constellation lines draw themselves; the tree grows from a seed each time it opens.
+
+Implementation rules (lib/ui/motion.dart): hand-written Flutter animation only; keep a plain findable `Text` for semantics; ambient loops are timer-started one-shots (tests settle, nothing ticks between cycles); offscreen tabs are wrapped in `TickerMode`; no flashing faster than 3 Hz and no blocking intros.
 
 # 11. REDESIGN EVERY EXISTING MODULE
 

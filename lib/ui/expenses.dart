@@ -134,17 +134,21 @@ class _CoupleExpensesState extends State<CoupleExpenses> {
       localizeTitle: true,
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.tangerine.withValues(alpha: .18),
-            colors.surface,
-          ),
+          tone: CandyTone.butter,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.receipt_long_outlined,
-                size: 38,
-                color: colors.primary,
+              Burst(
+                trigger: all.length,
+                kind: BurstKind.coins,
+                count: 9,
+                radius: 54,
+                child: Icon(
+                  Icons.savings_rounded,
+                  size: 40,
+                  color: colors.primary,
+                ),
               ),
               const SizedBox(height: 12),
               LocalizedText(
@@ -189,6 +193,16 @@ class _CoupleExpensesState extends State<CoupleExpenses> {
                 ),
             ],
           ),
+          if (filter != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Center(
+                child: RollingNumber(
+                  _amountLabel(context, totals[filter]!, filter),
+                  size: 40,
+                ),
+              ),
+            ),
           OutlinedButton.icon(
             onPressed: _exporting ? null : () => _export(shown),
             icon: const Icon(Icons.ios_share),
@@ -238,6 +252,7 @@ class ExpenseDetail extends StatelessWidget {
             'It may have been removed or stored on another device.',
             Icons.receipt_long_outlined,
             localize: true,
+            art: 'error',
           ),
         ],
       );

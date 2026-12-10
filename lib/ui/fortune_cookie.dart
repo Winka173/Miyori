@@ -16,6 +16,7 @@ class _LoveFortuneCookieState extends State<LoveFortuneCookie> {
   bool _favourites = false;
   bool _daily = true;
   bool _working = false;
+  bool _cracking = false;
 
   Future<void> _update(Future<void> Function() operation) async {
     if (_working) return;
@@ -36,7 +37,6 @@ class _LoveFortuneCookieState extends State<LoveFortuneCookie> {
     final reveal = world.preferences['fortuneOpened'] == dayKey(now);
     final current = _daily ? (reveal ? daily : null) : previous;
     final vi = MiyoriStrings.of(context).vi;
-    final colors = Theme.of(context).colorScheme;
     String message(Fortune item) => vi ? item.vi : item.en;
 
     return Frame(
@@ -88,17 +88,26 @@ class _LoveFortuneCookieState extends State<LoveFortuneCookie> {
             child: current == null
                 ? Panel(
                     key: const ValueKey('closed'),
-                    color: Color.alphaBlend(
-                      SweetheartPop.tangerine.withValues(alpha: .19),
-                      colors.surface,
-                    ),
+                    tone: CandyTone.butter,
+                    stitched: true,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.bakery_dining_outlined,
-                          size: 44,
-                          color: colors.primary,
+                        Center(
+                          child: Treasure(
+                            kind: TreasureKind.cookie,
+                            opening: _cracking,
+                            size: 120,
+                            onOpened: () => _update(() async {
+                              await world.setting('fortuneOpened', dayKey(now));
+                              if (mounted) {
+                                setState(() {
+                                  _daily = true;
+                                  _cracking = false;
+                                });
+                              }
+                            }),
+                          ),
                         ),
                         const SizedBox(height: 14),
                         LocalizedText(
@@ -136,8 +145,10 @@ class _LoveFortuneCookieState extends State<LoveFortuneCookie> {
               label: LocalizedText(
                 reveal ? 'Show today’s note' : 'Open today’s note',
               ),
-              onPressed: _working
+              onPressed: _working || _cracking
                   ? null
+                  : current == null
+                  ? () => setState(() => _cracking = true)
                   : () => _update(() async {
                       await world.setting('fortuneOpened', dayKey(now));
                       if (mounted) setState(() => _daily = true);
@@ -174,18 +185,18 @@ class _FortuneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Panel(
-      color: Color.alphaBlend(
-        SweetheartPop.grape.withValues(alpha: .17),
-        colors.surface,
-      ),
+      tone: CandyTone.lavender,
+      stitched: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(
             liveRegion: true,
-            child: Text(text, style: Theme.of(context).textTheme.headlineSmall),
+            child: TypeText(
+              text,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(

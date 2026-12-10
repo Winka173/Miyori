@@ -10,6 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/domain.dart';
+import '../core/galaxy.dart';
+import '../core/model.dart' show World;
+import '../core/storage.dart' show isVideo;
 import '../core/tree_growth.dart';
 import 'avatar_art.dart';
 import 'cloud_distance_card.dart';
@@ -21,17 +24,132 @@ import 'home.dart' show MilestoneDetail;
 import 'journal.dart';
 import 'paywall.dart';
 import 'plans.dart';
+import 'wardrobe_editor.dart';
 
 export 'avatar_art.dart' show AvatarArt;
 
-int fingerprint(String value) =>
-    value.codeUnits.fold(0, (hash, code) => (hash * 31 + code) & 0x7fffffff);
+int fingerprint(String value) => starSeed(value);
 
-String _starKey(Entry entry) => entry.data['source'] as String? ?? entry.id;
+/// A star as the sky shows it: a shared source event, a hand-made star, the
+/// relationship start or a reached anniversary.
+class _SkyStar {
+  const _SkyStar({
+    required this.key,
+    required this.kind,
+    required this.title,
+    required this.day,
+    required this.prefs,
+    this.source,
+    this.custom,
+  });
+  final String key, kind, title, day;
+  final StarPrefs prefs;
+  final Entry? source, custom;
+}
 
-String _starDate(Entry entry) => entry.kind == 'goal'
-    ? entry.data['completed'] as String? ?? entry.date
-    : entry.date;
+Color _starTint(String? name, Color fallback) => switch (name) {
+  'Gold' => apricot,
+  'Pink' => const Color(0xffffa9c4),
+  'Mint' => mint,
+  'Lavender' => lavender,
+  'Sky' => const Color(0xff9ccdf5),
+  _ => fallback,
+};
+
+IconData _starIcon(String? style) => switch (style) {
+  'Heart' => Icons.favorite,
+  'Moon' => Icons.nightlight_round,
+  'Flower' => Icons.local_florist,
+  _ => Icons.auto_awesome,
+};
+
+String _momentLabel(String kind) => switch (kind) {
+  'anniversary' => 'Anniversary',
+  'goal' => 'Completed adventure',
+  'milestone' => 'Shared milestone',
+  'capsule' => 'Time capsule',
+  _ => 'Shared memory',
+};
+
+List<_SkyStar> _skyStars(World world, DateTime now) {
+  final galaxy = galaxyOf(world)?.data;
+  final custom = world.list('star');
+  final overridden = {
+    for (final star in custom)
+      if (star.data['source'] is String && !star.isPrivate)
+        star.data['source'] as String: star,
+  };
+  final chosen = overridden.keys.toSet();
+  final stars = <_SkyStar>[
+    for (final source in skySources(world, now))
+      if (starApproved(world, galaxy, source, named: chosen))
+        () {
+          final prefs = starPrefs(galaxy, source.id);
+          final named = overridden[source.id];
+          return _SkyStar(
+            key: source.id,
+            kind: source.kind,
+            title: named != null && named.title.isNotEmpty
+                ? named.title
+                : source.title,
+            day: prefs.date ?? starDateOf(named ?? source),
+            prefs: prefs,
+            source: source,
+            custom: named,
+          );
+        }(),
+    for (final star in custom)
+      if (star.data['source'] == null && !star.isPrivate)
+        _SkyStar(
+          key: star.id,
+          kind: 'star',
+          title: star.title,
+          day: starPrefs(galaxy, star.id).date ?? starDateOf(star),
+          prefs: starPrefs(galaxy, star.id),
+          custom: star,
+        ),
+  ];
+  final start = DateTime.tryParse(world.relationshipStart);
+  if (start != null) {
+    final prefs = starPrefs(galaxy, startStarKey);
+    stars.add(
+      _SkyStar(
+        key: startStarKey,
+        kind: 'start',
+        title: prefs.title ?? '',
+        day: prefs.date ?? dayKey(start),
+        prefs: prefs,
+      ),
+    );
+  }
+  for (final mark in readGrowth(world.preferences['treeGrowth'])) {
+    if (mark.kind != 'anniversary') continue;
+    final key = anniversaryStarKey(mark.source);
+    final prefs = starPrefs(galaxy, key);
+    stars.add(
+      _SkyStar(
+        key: key,
+        kind: 'anniversary',
+        title: prefs.title ?? '',
+        day: prefs.date ?? mark.day,
+        prefs: prefs,
+      ),
+    );
+  }
+  return stars;
+}
+
+String _starTitle(BuildContext context, _SkyStar star) {
+  if (star.title.isNotEmpty) return star.title;
+  return context.miyoriLabel(switch (star.kind) {
+    'start' => 'Where it all began',
+    'anniversary' => 'Our anniversary',
+    _ => 'Star',
+  });
+}
+
+Future<void> _updateStar(World world, String key, Json changes) =>
+    saveGalaxy(world, withStarPrefs(galaxyOf(world)?.data, key, changes));
 
 class Galaxy extends StatefulWidget {
   const Galaxy({super.key, this.initialStar});
@@ -40,85 +158,97 @@ class Galaxy extends StatefulWidget {
   State<Galaxy> createState() => _GalaxyState();
 }
 
-class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
+class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
   bool openedInitial = false;
   late final AnimationController shimmer = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 8),
-  )..repeat();
+  );
+
+  /// Stars pop in one by one and constellation lines draw themselves.
+  late final AnimationController appear = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (KeoBong.still(context)) {
+        appear.value = 1;
+      } else {
+        appear.forward();
+        if (KeoBong.loops) shimmer.repeat();
+      }
+    });
+  }
+
   final transform = TransformationController();
   bool theater = false;
   String period = 'All years';
+  int shown = 40;
+  String? layoutKey;
+  Map<String, Offset> layout = const {};
+
   @override
   void dispose() {
+    appear.dispose();
     shimmer.dispose();
     transform.dispose();
     super.dispose();
   }
 
+  Map<String, Offset> placements(List<String> keys, double width, double h) {
+    final signature = '${width.round()}x${h.round()}:${keys.join(',')}';
+    if (signature != layoutKey) {
+      layoutKey = signature;
+      layout = {
+        for (final placed in placeStars(keys, width, h).entries)
+          placed.key: Offset(placed.value.x, placed.value.y),
+      };
+    }
+    return layout;
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
-    final timeline = world.timeline;
-    final goalIds = {
-      for (final entry in timeline)
-        if (entry.kind == 'goal') entry.id,
-    };
-    final today = dayKey(DateTime.now());
-    final all = timeline
-        .where(
-          (entry) =>
-              !goalIds.contains(entry.data['goalSource']) &&
-              (entry.kind != 'milestone' || entry.date.compareTo(today) <= 0),
-        )
-        .toList();
-    final custom = world.list('star');
-    final settings = world.list('galaxy').firstOrNull;
+    final now = DateTime.now();
+    final settings = galaxyOf(world);
     final sky = settings?.data['sky'] as String? ?? 'Twilight';
-    final starColor = switch (settings?.data['color']) {
-      'Pink' => const Color(0xffffa9c4),
-      'Mint' => mint,
-      'Lavender' => lavender,
-      _ => apricot,
-    };
-    final overridden = {
-      for (final star in custom)
-        if (star.data['source'] != null) star.data['source'] as String: star,
-    };
+    final starColor = _starTint(settings?.data['color'] as String?, apricot);
+    final everything = _skyStars(world, now);
+    final hidden = everything.where((star) => star.prefs.hidden).toList();
+    final visible = everything.where((star) => !star.prefs.hidden).toList()
+      ..sort((a, b) {
+        if (a.prefs.pinned != b.prefs.pinned) return a.prefs.pinned ? -1 : 1;
+        final byDay = b.day.compareTo(a.day);
+        return byDay == 0 ? a.key.compareTo(b.key) : byDay;
+      });
     final years =
-        all
-            .map((e) => _starDate(e).split('-').first)
-            .where((e) => e.isNotEmpty)
+        visible
+            .map((star) => star.day.split('-').first)
+            .where((year) => year.isNotEmpty)
             .toSet()
             .toList()
           ..sort();
-    final candidates = [
-      ...all
-          .where(
-            (e) => period == 'All years' || _starDate(e).startsWith(period),
-          )
-          .map((e) => overridden[e.id] ?? e),
-      ...custom.where((e) => e.data['source'] == null && !e.isPrivate),
-    ];
-    final records = candidates.take(75).toList();
-    final initialStar = widget.initialStar;
-    if (initialStar != null &&
-        period == 'All years' &&
-        !records.any((entry) => _starKey(entry) == initialStar)) {
-      final target = candidates
-          .where((entry) => _starKey(entry) == initialStar)
-          .firstOrNull;
-      if (target != null) {
-        if (records.length == 75) records.removeLast();
-        records.add(target);
-      }
-    }
-    final priorKeys = {for (final star in custom) star.id: _starKey(star)};
+    if (period != 'All years' && !years.contains(period)) period = 'All years';
+    final records = visible
+        .where((star) => period == 'All years' || star.day.startsWith(period))
+        .toList();
+    final byKey = {for (final star in everything) star.key: star};
+    final priorKeys = {
+      for (final star in world.list('star')) star.id: starKeyOf(star),
+    };
+    String keyOf(String key) => priorKeys[key] ?? key;
     final connections = {
       for (final edge
           in (settings?.data['edges'] as List? ?? []).whereType<String>())
-        _skyEdge(edge.split('/').map((key) => priorKeys[key] ?? key)),
+        skyEdge(edge.split('/').map(keyOf)),
     }.where((edge) => edge.isNotEmpty).toList();
+    final groups = constellationsOf(settings?.data, connections);
     final start = DateTime.tryParse(world.relationshipStart);
     final anniversary =
         start != null && Together(start, DateTime.now()).countdown == 0;
@@ -132,7 +262,7 @@ class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
           kind: 'galaxy',
           existing: settings,
           id: world.singleton('galaxy'),
-          initial: {'sky': sky},
+          initial: {...?settings?.data, 'sky': sky},
           fields: [
             Field(
               'sky',
@@ -152,136 +282,47 @@ class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
       );
     }
 
-    Future<void> detail(Entry star) async {
-      await page(
-        context,
-        Builder(
-          builder: (context) {
-            final current = WorldScope.of(context);
-            final source = current.entry(_starKey(star));
-            if (source == null || source.isPrivate || source.deleted) {
-              return const Frame(
-                title: 'Star',
-                children: [LocalizedText('This moment is no longer shared.')],
-              );
-            }
-            return Frame(
-              title: star.title,
-              children: [
-                Scene(
-                  height: 138,
-                  pair: false,
-                  child: Text(
-                    star.title,
-                    style: Theme.of(context).textTheme.headlineLarge!
-                        .copyWith(color: paper),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(displayDate(context, _starDate(source))),
-                if (source.body.isNotEmpty) Text(source.body),
-                if (source.kind == 'memory')
-                  TextButton(
-                    onPressed: () => page(context, MemoryDetail(source.id)),
-                    child: const LocalizedText('Open memory'),
-                  ),
-                if (source.kind == 'goal')
-                  TextButton(
-                    onPressed: () => page(context, GoalDetail(source.id)),
-                    child: const LocalizedText('Open adventure'),
-                  ),
-                if (source.kind == 'milestone')
-                  TextButton(
-                    onPressed: () => page(context, MilestoneDetail(source.id)),
-                    child: const LocalizedText('Open milestone'),
-                  ),
-                OutlinedButton(
-                  onPressed: () async {
-                    final name = await askText(
-                      context,
-                      'Name this star',
-                      'Star name',
-                    );
-                    if (name == null || name.isEmpty || !context.mounted) {
-                      return;
-                    }
-                    await protect(context, () async {
-                      await world.save(
-                        'star',
-                        {
-                          'title': name,
-                          if (source.kind != 'star') 'source': source.id,
-                          'date': _starDate(source).isEmpty
-                              ? dayKey(DateTime.now())
-                              : _starDate(source),
-                        },
-                        id: star.kind == 'star'
-                            ? star.id
-                            : world.singleton('star', source.id),
-                      );
-                      if (context.mounted) Navigator.pop(context);
-                    });
-                  },
-                  child: const LocalizedText('Name star'),
-                ),
-                if (records.length > 1)
-                  const Section('Connect a constellation'),
-                for (final other in records.where(
-                  (entry) => _starKey(entry) != _starKey(star),
-                ))
-                  Builder(
-                    builder: (context) {
-                      final visible = current.entry(_starKey(other));
-                      if (visible == null ||
-                          visible.isPrivate ||
-                          visible.deleted) {
-                        return const SizedBox.shrink();
-                      }
-                      final key = _skyEdge([_starKey(star), _starKey(other)]);
-                      return CheckboxListTile(
-                        title: Text(other.title),
-                        value: connections.contains(key),
-                        onChanged: (add) => protect(context, () async {
-                          final next = {...connections};
-                          if (add == true) {
-                            next.add(key);
-                          } else {
-                            next.remove(key);
-                          }
-                          await world.save(
-                            'galaxy',
-                            {...?settings?.data, 'edges': next.toList()},
-                            id: world.singleton('galaxy'),
-                            expectedOperation: settings?.operation,
-                          );
-                          if (context.mounted) Navigator.pop(context);
-                        }),
-                      );
-                    },
-                  ),
-              ],
-            );
-          },
-        ),
-      );
-    }
+    Future<void> detail(_SkyStar star) => page(
+      context,
+      _StarDetail(
+        starKey: star.key,
+        others: [
+          for (final other in visible)
+            if (other.key != star.key) other.key,
+        ],
+        connections: connections,
+      ),
+    );
 
     final reduce = MediaQuery.disableAnimationsOf(context);
     if (!openedInitial && widget.initialStar != null) {
       openedInitial = true;
-      final initial = records
-          .where(
-            (entry) =>
-                entry.id == widget.initialStar ||
-                _starKey(entry) == widget.initialStar,
-          )
-          .firstOrNull;
-      if (initial != null) {
+      final wanted = widget.initialStar!;
+      final initial =
+          byKey[wanted] ??
+          everything.where((star) => star.custom?.id == wanted).firstOrNull;
+      final waiting = initial != null
+          ? null
+          : pendingMoments(
+              world,
+              now,
+            ).where((moment) => moment.key == wanted).firstOrNull;
+      if (initial != null || waiting != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(detail(initial));
+          if (!mounted) return;
+          unawaited(
+            initial != null
+                ? detail(initial)
+                : page(context, _MomentDetail(waiting!)),
+          );
         });
       }
     }
+
+    final tints = {
+      for (final star in records)
+        star.key: _starTint(star.prefs.color, starColor),
+    };
 
     return Frame(
       title: 'Our Galaxy',
@@ -305,63 +346,94 @@ class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
                 ? 'Anniversary skies are glowing tonight.'
                 : 'Every star holds a moment.',
           ),
+        if (!theater) const MomentsTray(),
         ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
             height: theater ? MediaQuery.sizeOf(context).height * .72 : 410,
             child: LayoutBuilder(
               builder: (context, size) {
-                final placements = <String, Offset>{};
-                for (final entry in records) {
-                  final key = _starKey(entry);
-                  final random = Random(fingerprint(key));
-                  placements[key] = Offset(
-                    24 + random.nextDouble() * (size.maxWidth - 48),
-                    28 + random.nextDouble() * (size.maxHeight - 56),
-                  );
-                }
+                final width = size.maxWidth;
+                final height = skyHeight(
+                  records.length,
+                  width,
+                  minHeight: size.maxHeight,
+                );
+                final placed = placements(
+                  [for (final star in records) star.key],
+                  width,
+                  height,
+                );
                 return InteractiveViewer(
                   transformationController: transform,
+                  constrained: false,
                   maxScale: 4,
                   minScale: 1,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const SceneImage(SceneArtwork.galaxy),
-                      CustomPaint(
-                        painter: SkyPainter(
-                          sky,
-                          starColor,
-                          placements,
-                          connections,
-                          anniversary,
-                          reduce ? null : shimmer,
-                        ),
-                      ),
-                      for (final entry in records)
-                        Positioned(
-                          left: placements[_starKey(entry)]!.dx - 23,
-                          top: placements[_starKey(entry)]!.dy - 23,
-                          child: IconButton(
-                            tooltip: entry.title,
-                            color: starColor,
-                            iconSize: 20,
-                            onPressed: () => detail(entry),
-                            icon: const Icon(Icons.auto_awesome),
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const SceneImage(SceneArtwork.galaxy),
+                        CustomPaint(
+                          painter: SkyPainter(
+                            sky,
+                            starColor,
+                            placed,
+                            connections,
+                            anniversary,
+                            reduce ? null : shimmer,
+                            appear,
+                            tints,
+                            {
+                              for (final star in records)
+                                if (star.prefs.pinned) star.key,
+                            },
                           ),
                         ),
-                      if (records.isEmpty)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'Add a memory or milestone to light the first star.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: paper),
+                        for (var i = 0; i < records.length; i++)
+                          Positioned(
+                            left: placed[records[i].key]!.dx - 23,
+                            top: placed[records[i].key]!.dy - 23,
+                            child: AnimatedBuilder(
+                              animation: appear,
+                              builder: (context, child) {
+                                final start = min(i, 12) * .045;
+                                final t = ((appear.value - start) / .4).clamp(
+                                  0.0,
+                                  1.0,
+                                );
+                                return Transform.scale(
+                                  scale: Curves.elasticOut.transform(t),
+                                  child: Transform.rotate(
+                                    angle: (1 - t) * pi,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: IconButton(
+                                tooltip: _starTitle(context, records[i]),
+                                color: tints[records[i].key],
+                                iconSize: records[i].prefs.pinned ? 26 : 20,
+                                onPressed: () => detail(records[i]),
+                                icon: Icon(_starIcon(records[i].prefs.style)),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                        if (records.isEmpty)
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text(
+                                'Add a memory or milestone to light the first star.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: paper),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -412,16 +484,104 @@ class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
                 ChoiceChip(
                   label: Text(year),
                   selected: period == year,
-                  onSelected: (_) => setState(() => period = year),
+                  onSelected: (_) => setState(() {
+                    period = year;
+                    shown = 40;
+                  }),
                 ),
             ],
           ),
-          for (final item in records)
+          for (final item in records.take(shown))
             ListTile(
-              leading: const Icon(Icons.star_outline),
-              title: Text(item.title),
-              subtitle: Text(displayDate(context, _starDate(item))),
+              leading: _StarThumb(item),
+              title: Text(_starTitle(context, item)),
+              subtitle: Text(displayDate(context, item.day)),
+              trailing: item.prefs.pinned
+                  ? Icon(
+                      Icons.push_pin,
+                      semanticLabel: context.miyoriLabel('Pinned'),
+                    )
+                  : null,
               onTap: () => detail(item),
+            ),
+          if (records.length > shown)
+            TextButton(
+              onPressed: () => setState(() => shown += 40),
+              child: const LocalizedText('Show more stars'),
+            ),
+          if (groups.isNotEmpty) ...[
+            const Section('Constellations', localize: true),
+            for (final group in groups)
+              ListTile(
+                leading: const Icon(Icons.hub_outlined),
+                title: Text(
+                  group.name.isEmpty
+                      ? context.miyoriLabel('Unnamed constellation')
+                      : group.name,
+                ),
+                subtitle: Text(
+                  group.description.isNotEmpty
+                      ? group.description
+                      : group.stars
+                            .map((key) => byKey[key])
+                            .nonNulls
+                            .map((star) => _starTitle(context, star))
+                            .take(4)
+                            .join(' · '),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: context.miyoriLabel('Edit'),
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _editConstellation(context, group),
+                    ),
+                    IconButton(
+                      tooltip: context.miyoriLabel('Delete'),
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => protect(context, () async {
+                        if (!await confirm(
+                          context,
+                          'Delete this constellation?',
+                          'The stars stay in your sky. Only their links are removed.',
+                          'Delete',
+                        )) {
+                          return;
+                        }
+                        await saveGalaxy(
+                          world,
+                          deleteConstellation(
+                            galaxyOf(world)?.data,
+                            group,
+                            keyOf,
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (hidden.isNotEmpty)
+            ExpansionTile(
+              leading: const Icon(Icons.visibility_off_outlined),
+              title: const LocalizedText('Hidden stars'),
+              children: [
+                for (final star in hidden)
+                  ListTile(
+                    title: Text(_starTitle(context, star)),
+                    subtitle: Text(displayDate(context, star.day)),
+                    onTap: () => detail(star),
+                    trailing: TextButton(
+                      onPressed: () => protect(
+                        context,
+                        () => _updateStar(world, star.key, {'hidden': null}),
+                      ),
+                      child: const LocalizedText('Show star'),
+                    ),
+                  ),
+              ],
             ),
         ],
       ],
@@ -429,9 +589,506 @@ class _GalaxyState extends State<Galaxy> with SingleTickerProviderStateMixin {
   }
 }
 
-String _skyEdge(Iterable<String> endpoints) {
-  final pair = endpoints.toSet().toList()..sort();
-  return pair.length == 2 ? pair.join('/') : '';
+Future<void> _editConstellation(
+  BuildContext context,
+  Constellation group,
+) async {
+  var name = group.name, description = group.description;
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const LocalizedText('Name this constellation'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            initialValue: name,
+            maxLength: 60,
+            autofocus: true,
+            onChanged: (value) => name = value,
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Constellation name'),
+            ),
+          ),
+          TextFormField(
+            initialValue: description,
+            maxLength: 280,
+            maxLines: 3,
+            minLines: 1,
+            onChanged: (value) => description = value,
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Short description'),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const LocalizedText('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const LocalizedText('Save'),
+        ),
+      ],
+    ),
+  );
+  if (saved != true || !context.mounted) return;
+  final world = WorldScope.of(context);
+  await protect(
+    context,
+    () => saveGalaxy(
+      world,
+      nameConstellation(galaxyOf(world)?.data, group.id, name, description),
+    ),
+  );
+}
+
+/// Thumbnail of a memory star's first photo, or its star glyph.
+class _StarThumb extends StatelessWidget {
+  const _StarThumb(this.star);
+  final _SkyStar star;
+
+  @override
+  Widget build(BuildContext context) {
+    final source = star.source;
+    final vault = WorldScope.of(context).vault;
+    if (source != null && source.kind == 'memory') {
+      for (final name in source.media) {
+        if (isVideo(name)) continue;
+        final File thumb;
+        try {
+          thumb = vault.thumbnail(name);
+        } on FormatException {
+          continue;
+        }
+        if (!thumb.existsSync()) continue;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.file(
+            thumb,
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+            cacheWidth: 132,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => Icon(_starIcon(star.prefs.style)),
+          ),
+        );
+      }
+    }
+    return Icon(switch (star.kind) {
+      'start' => Icons.favorite_outline,
+      'anniversary' => Icons.celebration_outlined,
+      _ =>
+        star.prefs.style == null
+            ? Icons.star_outline
+            : _starIcon(star.prefs.style),
+    });
+  }
+}
+
+class _StarDetail extends StatelessWidget {
+  const _StarDetail({
+    required this.starKey,
+    required this.others,
+    required this.connections,
+  });
+  final String starKey;
+  final List<String> others;
+  final List<String> connections;
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final stars = {
+      for (final star in _skyStars(world, DateTime.now())) star.key: star,
+    };
+    final star = stars[starKey];
+    final source = star?.source;
+    if (star == null ||
+        (star.kind != 'start' &&
+            star.kind != 'anniversary' &&
+            star.kind != 'star' &&
+            (source == null || source.isPrivate || source.deleted))) {
+      return const Frame(
+        title: 'Star',
+        children: [LocalizedText('This moment is no longer shared.')],
+      );
+    }
+    final galaxy = galaxyOf(world);
+    final prefs = star.prefs;
+    final title = _starTitle(context, star);
+    final body = prefs.note ?? (source ?? star.custom)?.body ?? '';
+    final edges = {
+      for (final edge
+          in (galaxy?.data['edges'] as List? ?? []).whereType<String>())
+        skyEdge(
+          edge.split('/').map((key) {
+            final custom = world.entry(key);
+            return custom?.kind == 'star' ? starKeyOf(custom!) : key;
+          }),
+        ),
+    }..remove('');
+    Future<void> change(Json changes) =>
+        protect(context, () => _updateStar(world, star.key, changes));
+
+    Future<void> rename() async {
+      final name = await askText(
+        context,
+        'Name this star',
+        'Star name',
+        initial: star.title,
+      );
+      if (name == null || name.isEmpty || !context.mounted) return;
+      await protect(context, () async {
+        if (star.kind == 'start' || star.kind == 'anniversary') {
+          await _updateStar(world, star.key, {'title': name});
+        } else if (star.kind == 'star') {
+          await world.save('star', {
+            ...star.custom!.data,
+            'title': name,
+          }, id: star.custom!.id);
+        } else {
+          await world.save('star', {
+            'title': name,
+            'source': source!.id,
+            'date': starDateOf(source).isEmpty
+                ? dayKey(DateTime.now())
+                : starDateOf(source),
+          }, id: star.custom?.id ?? world.singleton('star', source.id));
+        }
+      });
+    }
+
+    return Frame(
+      title: title,
+      children: [
+        Scene(
+          height: 138,
+          pair: false,
+          child: Row(
+            children: [
+              Icon(
+                _starIcon(prefs.style),
+                color: _starTint(prefs.color, apricot),
+                size: 34,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.headlineLarge!
+                      .copyWith(color: paper),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _StarThumb(star),
+            const SizedBox(width: 12),
+            Expanded(child: Text(displayDate(context, star.day))),
+          ],
+        ),
+        if (body.isNotEmpty) Text(body),
+        if (source?.kind == 'memory')
+          TextButton(
+            onPressed: () => page(context, MemoryDetail(source!.id)),
+            child: const LocalizedText('Open memory'),
+          ),
+        if (source?.kind == 'goal')
+          TextButton(
+            onPressed: () => page(context, GoalDetail(source!.id)),
+            child: const LocalizedText('Open adventure'),
+          ),
+        if (source?.kind == 'milestone')
+          TextButton(
+            onPressed: () => page(context, MilestoneDetail(source!.id)),
+            child: const LocalizedText('Open milestone'),
+          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: rename,
+              icon: const Icon(Icons.edit_outlined),
+              label: const LocalizedText('Name star'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final note = await askText(
+                  context,
+                  'Edit description',
+                  'Star description',
+                  initial: body,
+                );
+                if (note == null || !context.mounted) return;
+                await change({'note': note});
+              },
+              icon: const Icon(Icons.notes),
+              label: const LocalizedText('Edit description'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final day = await selectDate(
+                  context,
+                  initial: DateTime.tryParse(star.day),
+                );
+                if (day == null || !context.mounted) return;
+                await change({'date': dayKey(day)});
+              },
+              icon: const Icon(Icons.event_outlined),
+              label: const LocalizedText('Change date'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => change({'pinned': !prefs.pinned}),
+              icon: Icon(
+                prefs.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+              ),
+              label: LocalizedText(prefs.pinned ? 'Unpin star' : 'Pin star'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await change({'hidden': !prefs.hidden});
+                if (!prefs.hidden && context.mounted) {
+                  note(context, 'Moved to Hidden stars.');
+                }
+              },
+              icon: Icon(
+                prefs.hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              label: LocalizedText(prefs.hidden ? 'Show star' : 'Hide star'),
+            ),
+          ],
+        ),
+        const Section('Star colour', localize: true),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final color in starColors)
+              ChoiceChip(
+                avatar: Icon(
+                  Icons.circle,
+                  color: _starTint(color, apricot),
+                  size: 16,
+                ),
+                label: LocalizedText(color),
+                selected: (prefs.color ?? 'Gold') == color,
+                onSelected: (_) =>
+                    change({'color': color == 'Gold' ? null : color}),
+              ),
+          ],
+        ),
+        const Section('Star style', localize: true),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final style in starStyles)
+              ChoiceChip(
+                avatar: Icon(_starIcon(style), size: 16),
+                label: LocalizedText(style),
+                selected: (prefs.style ?? 'Sparkle') == style,
+                onSelected: (_) =>
+                    change({'style': style == 'Sparkle' ? null : style}),
+              ),
+          ],
+        ),
+        if (others.isNotEmpty) const Section('Connect a constellation'),
+        for (final other in others)
+          if (stars[other] case final target?)
+            CheckboxListTile(
+              title: Text(_starTitle(context, target)),
+              value: edges.contains(skyEdge([star.key, other])),
+              onChanged: (add) => protect(context, () async {
+                final key = skyEdge([star.key, other]);
+                final next = {...edges};
+                if (add == true) {
+                  next.add(key);
+                } else {
+                  next.remove(key);
+                }
+                await saveGalaxy(world, {
+                  ...?galaxyOf(world)?.data,
+                  'edges': next.toList(),
+                });
+              }),
+            ),
+      ],
+    );
+  }
+}
+
+/// A moment waiting for approval, opened from a deep link or the tray.
+class _MomentDetail extends StatelessWidget {
+  const _MomentDetail(this.moment);
+  final Moment moment;
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final entry = moment.entry;
+    return Frame(
+      title: entry?.title.isNotEmpty == true
+          ? entry!.title
+          : context.miyoriLabel(_momentLabel(moment.kind)),
+      children: [
+        LocalizedText(_momentLabel(moment.kind)),
+        Text(displayDate(context, moment.day)),
+        if (entry != null && entry.body.isNotEmpty) Text(entry.body),
+        const SizedBox(height: 12),
+        const LocalizedText('This moment is waiting in New moments.'),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          children: [
+            CandyButton(
+              label: const LocalizedText('Add to our sky and tree'),
+              icon: const Icon(Icons.auto_awesome),
+              onPressed: () => protect(context, () async {
+                await acceptMoments(world, [moment]);
+                if (context.mounted) Navigator.pop(context);
+              }),
+            ),
+            TextButton(
+              onPressed: () => protect(context, () async {
+                await dismissMomentKeys(world, [moment.key]);
+                if (context.mounted) Navigator.pop(context);
+              }),
+              child: const LocalizedText('Dismiss'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// New moments tray shared by Galaxy and Tree. Events only join the sky
+/// and the tree after the user accepts them, unless Automatic is chosen.
+class MomentsTray extends StatelessWidget {
+  const MomentsTray({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final now = DateTime.now();
+    final automatic = automaticMoments(world.preferences);
+    final pending = pendingMoments(world, now);
+    final dismissed = dismissedMomentList(world, now);
+    Widget tile(Moment moment, List<Widget> actions) {
+      final entry = moment.entry;
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          moment.kind == 'anniversary'
+              ? Icons.celebration_outlined
+              : Icons.auto_awesome_outlined,
+        ),
+        title: Text(
+          entry != null && entry.title.isNotEmpty
+              ? entry.title
+              : context.miyoriLabel(_momentLabel(moment.kind)),
+        ),
+        subtitle: Text(
+          '${context.miyoriLabel(_momentLabel(moment.kind))} · '
+          '${displayDate(context, moment.day)}',
+        ),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
+        onTap: () => page(context, _MomentDetail(moment)),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (pending.isNotEmpty) ...[
+          Section(
+            'New moments',
+            localize: true,
+            subtitle: 'Choose which moments join your sky and tree.',
+            action: TextButton(
+              onPressed: () =>
+                  protect(context, () => acceptMoments(world, pending)),
+              child: const LocalizedText('Add all'),
+            ),
+          ),
+          Panel(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(
+              children: [
+                for (final moment in pending.take(20))
+                  tile(moment, [
+                    IconButton(
+                      tooltip: context.miyoriLabel('Add to our sky and tree'),
+                      icon: const Icon(Icons.check_circle_outline),
+                      onPressed: () => protect(
+                        context,
+                        () => acceptMoments(world, [moment]),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.miyoriLabel('Dismiss'),
+                      icon: const Icon(Icons.close),
+                      onPressed: () => protect(
+                        context,
+                        () => dismissMomentKeys(world, [moment.key]),
+                      ),
+                    ),
+                  ]),
+              ],
+            ),
+          ),
+        ],
+        if (dismissed.isNotEmpty)
+          ExpansionTile(
+            leading: const Icon(Icons.inbox_outlined),
+            title: const LocalizedText('Dismissed moments'),
+            children: [
+              for (final moment in dismissed.take(40))
+                tile(moment, [
+                  TextButton(
+                    onPressed: () => protect(
+                      context,
+                      () => restoreMomentKeys(world, [moment.key]),
+                    ),
+                    child: const LocalizedText('Bring back'),
+                  ),
+                ]),
+            ],
+          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.how_to_reg_outlined),
+          title: const LocalizedText('Add new moments'),
+          subtitle: const LocalizedText(
+            'Ask lets you choose each moment. Automatic adds them as they happen.',
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (label, value) in const [
+              ('Ask', false),
+              ('Automatic', true),
+            ])
+              ChoiceChip(
+                label: LocalizedText(label),
+                selected: automatic == value,
+                onSelected: (_) =>
+                    protect(context, () => setMomentApproval(world, value)),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class SkyPainter extends CustomPainter {
@@ -441,17 +1098,26 @@ class SkyPainter extends CustomPainter {
     this.placements,
     this.links,
     this.anniversary,
-    this.motion,
-  ) : super(repaint: motion);
+    this.motion, [
+    this.appear,
+    this.tints = const {},
+    this.pinned = const {},
+  ]) : super(repaint: Listenable.merge([motion, appear]));
   final String sky;
   final Color star;
   final Map<String, Offset> placements;
   final List<String> links;
   final bool anniversary;
   final Animation<double>? motion;
+  final Animation<double>? appear;
+  final Map<String, Color> tints;
+  final Set<String> pinned;
   @override
   void paint(Canvas c, Size s) {
     final bounds = Offset.zero & s;
+    final shown = appear?.value ?? 1;
+    final lines = ((shown - .45) / .55).clamp(0.0, 1.0);
+    final glow = (shown / .6).clamp(0.0, 1.0);
     final colors = switch (sky) {
       'Aurora' => [
         const Color(0xff101b32),
@@ -502,12 +1168,18 @@ class SkyPainter extends CustomPainter {
       final pair = link.split('/');
       if (pair.length != 2) continue;
       final a = placements[pair.first], b = placements[pair.last];
-      if (a != null && b != null) c.drawLine(a, b, paint);
+      if (a != null && b != null && lines > 0) {
+        c.drawLine(a, Offset.lerp(a, b, lines)!, paint);
+      }
     }
-    for (final center in placements.values) {
-      final r = anniversary ? 26.0 : 17.0;
+    for (final placed in placements.entries) {
+      final center = placed.value;
+      final tint = tints[placed.key] ?? star;
+      final r =
+          (anniversary || pinned.contains(placed.key) ? 26.0 : 17.0) * glow;
+      if (r <= 0) continue;
       paint.shader = RadialGradient(
-        colors: [star.withValues(alpha: .42), star.withValues(alpha: 0)],
+        colors: [tint.withValues(alpha: .42), tint.withValues(alpha: 0)],
       ).createShader(Rect.fromCircle(center: center, radius: r));
       c.drawCircle(center, r, paint);
     }
@@ -534,6 +1206,11 @@ class TreeView extends StatelessWidget {
     return Frame(
       title: 'Relationship tree',
       actions: [
+        IconButton(
+          tooltip: context.miyoriLabel('How your tree grows'),
+          icon: const Icon(Icons.help_outline),
+          onPressed: () => showGrowthRules(context, stage),
+        ),
         IconButton(
           tooltip: 'Customize garden',
           icon: const Icon(Icons.tune),
@@ -582,20 +1259,28 @@ class TreeView extends StatelessWidget {
       children: [
         Section(
           growthStages[stage],
-          subtitle:
-              'Your garden has grown through $count shared moments and anniversaries.',
+          localize: true,
+          subtitle: growthStageNotes[stage],
         ),
+        Text(MiyoriStrings.of(context).gardenGrown(count)),
+        const SizedBox(height: 10),
         ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
             height: 320,
-            child: AnimatedSwitcher(
-              duration: MediaQuery.disableAnimationsOf(context)
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(stage),
+              tween: Tween(begin: 0, end: 1),
+              duration: KeoBong.still(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 420),
-              child: CustomPaint(
-                key: ValueKey(stage),
-                painter: TreePainter(stage, data),
+                  : const Duration(milliseconds: 1900),
+              builder: (context, grow, _) => CustomPaint(
+                painter: TreePainter(
+                  stage,
+                  data,
+                  grow: grow,
+                  dark: Theme.of(context).brightness == Brightness.dark,
+                ),
                 size: Size.infinite,
               ),
             ),
@@ -604,28 +1289,43 @@ class TreeView extends StatelessWidget {
         if (next != null) ...[
           const SizedBox(height: 12),
           Text(
-            '$count of $next shared moments to ${growthStages[stage + 1].toLowerCase()}',
+            MiyoriStrings.of(context).growthProgress(
+              count,
+              next,
+              context.miyoriLabel(growthStages[stage + 1]),
+            ),
           ),
           const SizedBox(height: 6),
           LinearProgressIndicator(
             value:
                 (count - growthThresholds[stage]) /
                 (next - growthThresholds[stage]),
-            semanticsLabel: 'Progress to ${growthStages[stage + 1]}',
+            semanticsLabel: MiyoriStrings.of(context)
+                .progressTo(context.miyoriLabel(growthStages[stage + 1])),
           ),
         ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => showGrowthRules(context, stage),
+            icon: const Icon(Icons.eco_outlined),
+            label: const LocalizedText('How your tree grows'),
+          ),
+        ),
         if (!premium.active)
           TextButton(
             onPressed: () => page(context, const Paywall()),
             child: const LocalizedText('Explore more tree species'),
           ),
+        const MomentsTray(),
         if (stage > 0) const Section('Stages reached'),
         for (var level = stage; level > 0; level--)
           ListTile(
             leading: const Icon(Icons.park_outlined),
-            title: Text(growthStages[level]),
+            title: LocalizedText(growthStages[level]),
             subtitle: Text(
-              displayDate(context, ledger[growthThresholds[level] - 1].day),
+              '${context.miyoriLabel(growthStageNotes[level])}\n'
+              '${displayDate(context, ledger[growthThresholds[level] - 1].day)}',
             ),
           ),
         const Section('Growth history'),
@@ -639,6 +1339,46 @@ class TreeView extends StatelessWidget {
   }
 }
 
+/// "How your tree grows": the growth rules and what every stage needs.
+Future<void> showGrowthRules(
+  BuildContext context,
+  int current,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (context) => SafeArea(
+    child: ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: [
+        const Section('How your tree grows', localize: true),
+        for (final rule in const [
+          'Each shared memory, milestone, completed adventure and reached anniversary adds one moment.',
+          'Private entries never count.',
+          'A memory made from an adventure shares that adventure’s moment.',
+          'A moment stays counted even if you rename, reopen or delete it later.',
+          'In Ask mode, new moments wait in New moments until you add them.',
+        ])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.favorite_outline),
+            title: LocalizedText(rule),
+          ),
+        const Section('Stages', localize: true),
+        for (var level = 0; level < growthStages.length; level++)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            selected: level == current,
+            leading: CircleAvatar(child: Text('${growthThresholds[level]}')),
+            title: LocalizedText(growthStages[level]),
+            subtitle: LocalizedText(growthStageNotes[level]),
+          ),
+      ],
+    ),
+  ),
+);
+
 class _GrowthTile extends StatelessWidget {
   const _GrowthTile(this.mark);
   final GrowthMark mark;
@@ -647,12 +1387,7 @@ class _GrowthTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final entry = WorldScope.of(context).entry(mark.source);
     final shared = entry != null && !entry.isPrivate && !entry.deleted;
-    final title = switch (mark.kind) {
-      'anniversary' => 'Anniversary',
-      'goal' => 'Completed adventure',
-      'milestone' => 'Shared milestone',
-      _ => 'Shared memory',
-    };
+    final title = context.miyoriLabel(_momentLabel(mark.kind));
     final target = shared
         ? switch (entry.kind) {
             'goal' => GoalDetail(entry.id),
@@ -675,79 +1410,180 @@ class _GrowthTile extends StatelessWidget {
   }
 }
 
+/// Kẹo bông relationship tree: outlined trunk, puffy candy canopy, hearts
+/// for decorations. [grow] (0→1) plays the sprout → branches → leaves →
+/// blossoms growth on screen open.
 class TreePainter extends CustomPainter {
-  TreePainter(this.stage, this.data);
+  TreePainter(this.stage, this.data, {this.grow = 1, this.dark = false});
   final int stage;
   final Json data;
+  final double grow;
+  final bool dark;
+
+  static double _span(double t, double a, double b) =>
+      ((t - a) / (b - a)).clamp(0.0, 1.0);
+
   @override
   void paint(Canvas c, Size s) {
     final paint = Paint();
+    final line = Paint()
+      ..color = KeoBong.line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
     final season = data['season'] ?? 'Spring';
-    final sky = season == 'Winter'
-        ? const Color(0xffddd9ef)
-        : const Color(0xffffe7c8);
+    final area = Offset.zero & s;
+    c.drawRect(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xff2b1d3d), Color(0xff4a2f52)]
+              : season == 'Winter'
+              ? const [Color(0xffe3e4f7), Color(0xfff6f1ff)]
+              : season == 'Autumn'
+              ? const [Color(0xffffe1c9), Color(0xfffff3e6)]
+              : const [Color(0xffffdbe6), Color(0xfffff4f1)],
+        ).createShader(area),
+    );
     final leaves = switch (data['species']) {
-      'Cherry blossom' => const Color(0xffdf89b1),
-      'Golden maple' => const Color(0xffc88131),
+      'Cherry blossom' => const Color(0xfff7a8c4),
+      'Golden maple' => const Color(0xfff2b54d),
       _ => switch (season) {
-        'Autumn' => const Color(0xffd88455),
-        'Winter' => const Color(0xffa5a0ba),
-        _ => const Color(0xff57947d),
+        'Autumn' => const Color(0xfff09a5d),
+        'Winter' => const Color(0xffc9c3e3),
+        _ => const Color(0xff8fd3a0),
       },
     };
-    c.drawRect(Offset.zero & s, paint..color = sky);
-    final middle = s.width / 2, floor = s.height * .84;
+    final leavesShade = Color.lerp(leaves, KeoBong.line, .18)!;
+    final sun = Offset(s.width * .82, s.height * .2);
     c.drawCircle(
-      Offset(s.width * .79, s.height * .22),
-      25,
-      paint..color = const Color(0xffffb980),
+      sun,
+      34,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xffffe08a).withValues(alpha: .9),
+            const Color(0xffffe08a).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: sun, radius: 34)),
     );
+    c.drawCircle(sun, 16, paint..color = const Color(0xffffd36b));
+    c.drawCircle(sun, 16, line);
+    for (final (x, y, k) in const [(.18, .18, 1.0), (.55, .1, .7)]) {
+      final at = Offset(s.width * x + 6 * grow, s.height * y);
+      final cloud = Path();
+      for (final (dx, dy, r) in const [
+        (-18.0, 4.0, 12.0),
+        (0.0, -4.0, 16.0),
+        (18.0, 4.0, 12.0),
+      ]) {
+        cloud.addOval(
+          Rect.fromCircle(center: at + Offset(dx * k, dy * k), radius: r * k),
+        );
+      }
+      c.drawPath(
+        cloud,
+        paint..color = Colors.white.withValues(alpha: dark ? .15 : .9),
+      );
+    }
+    final middle = s.width / 2, floor = s.height * .84;
+    final ground = Path()
+      ..moveTo(0, floor)
+      ..quadraticBezierTo(
+        s.width * .3,
+        data['yard'] == 'Hills' ? floor - 70 : floor - 30,
+        s.width,
+        floor - 14,
+      )
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
     c.drawPath(
-      Path()
-        ..moveTo(0, floor)
-        ..quadraticBezierTo(
-          s.width * .30,
-          data['yard'] == 'Hills' ? floor - 97 : floor - 40,
-          s.width,
-          floor - 18,
-        )
-        ..lineTo(s.width, s.height)
-        ..lineTo(0, s.height)
-        ..close(),
+      ground,
       paint
         ..color = season == 'Winter'
-            ? paper
+            ? const Color(0xfff4f2ff)
             : data['yard'] == 'Lakeside'
-            ? const Color(0xff8bbfc5)
-            : mint,
+            ? const Color(0xff9ccdf5)
+            : KeoBong.grass,
     );
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(middle, floor + 5),
-        width: 55 + stage * 8,
-        height: 20,
-      ),
-      paint..color = leaves.withValues(alpha: .45),
-    );
-    if (stage == 0) {
-      c.drawOval(
-        Rect.fromCenter(
-          center: Offset(middle, floor - 4),
-          width: 18,
-          height: 10,
-        ),
-        paint..color = dusk,
+    c.drawPath(ground, line);
+    final flowers = Random(9);
+    for (var i = 0; i < 9; i++) {
+      final at = Offset(
+        flowers.nextDouble() * s.width,
+        floor + 10 + flowers.nextDouble() * (s.height - floor - 18),
       );
+      final pop = _span(grow, .55 + i * .03, .75 + i * .03);
+      if (pop == 0) continue;
+      for (var p = 0; p < 5; p++) {
+        final a = p * 2 * pi / 5;
+        c.drawCircle(
+          at + Offset(cos(a), sin(a)) * 3.2 * pop,
+          2.6 * pop,
+          paint..color = i.isEven ? Colors.white : const Color(0xffffc2d1),
+        );
+      }
+      c.drawCircle(at, 1.8 * pop, paint..color = KeoBong.sparkle);
+    }
+    final sprout = Curves.easeOutBack.transform(_span(grow, 0, .25));
+    if (stage == 0) {
+      final top = Offset(middle, floor - 22 * sprout);
+      c.drawLine(Offset(middle, floor), top, line..strokeWidth = 3);
+      for (final side in [-1.0, 1.0]) {
+        final leaf = Path()
+          ..moveTo(top.dx, top.dy)
+          ..quadraticBezierTo(
+            top.dx + side * 16 * sprout,
+            top.dy - 14 * sprout,
+            top.dx + side * 22 * sprout,
+            top.dy + 2,
+          )
+          ..quadraticBezierTo(
+            top.dx + side * 10 * sprout,
+            top.dy + 6,
+            top.dx,
+            top.dy,
+          );
+        c.drawPath(leaf, paint..color = leaves);
+        c.drawPath(leaf, line..strokeWidth = 2.2);
+      }
       return;
     }
     final random = Random(631);
-    void branch(Offset root, double angle, double length, int levels) {
-      final end = root + Offset(cos(angle) * length, sin(angle) * length);
-      paint
-        ..color = const Color(0xff725369)
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 2 + levels * 2.5;
-      c.drawLine(root, end, paint);
+    final twigs = <(Offset, double)>[];
+    final branchGrow = Curves.easeOutCubic.transform(_span(grow, .08, .6));
+    final bark = const Color(0xffa8724f);
+    void branch(
+      Offset root,
+      double angle,
+      double length,
+      int levels,
+      int depth,
+    ) {
+      final local = _span(branchGrow, depth * .12, depth * .12 + .5);
+      final end = root + Offset(cos(angle), sin(angle)) * length * local;
+      final width = 2.5 + levels * 2.6;
+      c.drawLine(
+        root,
+        end,
+        Paint()
+          ..color = KeoBong.line
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = width + 4,
+      );
+      c.drawLine(
+        root,
+        end,
+        Paint()
+          ..color = bark
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = width,
+      );
       if (levels > 0) {
         for (var j = 0; j < 2; j++) {
           final sway = data['species'] == 'Willow' ? .65 : .44;
@@ -756,55 +1592,103 @@ class TreePainter extends CustomPainter {
             angle + (j == 0 ? -sway : sway) + random.nextDouble() * .21,
             length * (.57 + random.nextDouble() * .17),
             levels - 1,
+            depth + 1,
           );
         }
-      } else if (season != 'Winter' || stage > 4) {
-        for (var i = 0; i < 7; i++) {
-          final at =
-              end +
-              Offset(
-                random.nextDouble() * 32 - 16,
-                random.nextDouble() * 26 - 13,
-              );
-          final bright = i % 3 == 0 && stage >= 5;
-          paint.color = bright
-              ? (stage == 6 ? const Color(0xffed8a9d) : apricot)
-              : leaves.withValues(alpha: .58 + random.nextDouble() * .42);
-          c.drawOval(
-            Rect.fromCenter(
-              center: at,
-              width: 8 + stage * 1.8,
-              height: 5.0 + stage,
-            ),
-            paint,
-          );
-        }
+      } else {
+        twigs.add((end, random.nextDouble()));
       }
     }
 
-    branch(Offset(middle, floor), -pi / 2, 18 + stage * 9, min(stage - 1, 5));
+    branch(
+      Offset(middle, floor),
+      -pi / 2,
+      min(18 + stage * 9.0, s.height * .2),
+      min(stage - 1, 5),
+      0,
+    );
+    if (season != 'Winter' || stage > 4) {
+      // Outline every puff first, then fill them, so the canopy reads as
+      // one fluffy cotton-candy cloud.
+      final puffs = <(Offset, double)>[];
+      final hearts = <Offset>[];
+      final rand = Random(77);
+      for (var i = 0; i < twigs.length; i++) {
+        final (end, jitter) = twigs[i];
+        final pop = Curves.easeOutBack.transform(
+          _span(grow, .45 + jitter * .25, .7 + jitter * .25),
+        );
+        if (pop == 0) continue;
+        final r = (10 + stage * 1.2) * pop;
+        for (final d in const [
+          Offset(0, -.7),
+          Offset(-.75, .15),
+          Offset(.75, .15),
+        ]) {
+          puffs.add((end + d * r + Offset(rand.nextDouble() * 4 - 2, 0), r));
+        }
+        if (stage >= 5 && i % 2 == 0) hearts.add(end + Offset(r * .3, -r * .5));
+      }
+      for (final (at, r) in puffs) {
+        c.drawCircle(at, r + 2.6, paint..color = KeoBong.line);
+      }
+      for (final (at, r) in puffs) {
+        c.drawCircle(at, r, paint..color = leaves);
+      }
+      for (final (at, r) in puffs) {
+        c.drawCircle(
+          at + Offset(r * .3, r * .35),
+          r * .5,
+          paint..color = leavesShade.withValues(alpha: .22),
+        );
+      }
+      for (final (at, r) in puffs.take(puffs.length)) {
+        if (at.dy.round().isEven) {
+          c.drawCircle(
+            at - Offset(r * .35, r * .4),
+            r * .2,
+            paint..color = Colors.white.withValues(alpha: .55),
+          );
+        }
+      }
+      final bloom = _span(grow, .8, 1);
+      for (final at in hearts) {
+        paintHeart(
+          c,
+          at,
+          5.5 * bloom,
+          stage == 6 ? KeoBong.heart : const Color(0xffff8fab),
+        );
+      }
+    }
     if (data['decor'] == 'Lanterns' ||
         data['decor'] == 'Birdhouse' ||
         data['decor'] == 'Ribbon') {
-      paintLantern(
-        c,
-        Offset(middle + 37, floor - 25),
-        47,
-        data['decor'] == 'Ribbon' ? lavender : apricot,
-      );
+      final swing = _span(grow, .85, 1);
+      final at = Offset(middle + 40, floor - 40 - stage * 6);
+      if (swing > 0) {
+        c.drawLine(at - const Offset(0, 16), at, line..strokeWidth = 1.8);
+        paintHeart(
+          c,
+          at + const Offset(0, 8),
+          10 * swing,
+          data['decor'] == 'Ribbon' ? const Color(0xffb9a4f0) : KeoBong.sparkle,
+        );
+      }
     }
     if (data['weather'] == 'Rain' || data['weather'] == 'Snow') {
-      paint.color = Colors.white.withValues(alpha: .72);
-      paint.strokeWidth = 1.3;
-      for (var i = 0; i < 75; i++) {
+      paint.color = Colors.white.withValues(alpha: .8);
+      paint.strokeWidth = 1.6;
+      paint.strokeCap = StrokeCap.round;
+      for (var i = 0; i < 60; i++) {
         final at = Offset(
           random.nextDouble() * s.width,
-          random.nextDouble() * s.height,
+          (random.nextDouble() * s.height + grow * 40) % s.height,
         );
         if (data['weather'] == 'Snow') {
-          c.drawCircle(at, 1.6, paint);
+          c.drawCircle(at, 2, paint);
         } else {
-          c.drawLine(at, at + const Offset(-4, 11), paint);
+          c.drawLine(at, at + const Offset(-3, 9), paint);
         }
       }
     }
@@ -812,7 +1696,10 @@ class TreePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant TreePainter oldDelegate) =>
-      oldDelegate.stage != stage || oldDelegate.data != data;
+      oldDelegate.stage != stage ||
+      oldDelegate.data != data ||
+      oldDelegate.grow != grow ||
+      oldDelegate.dark != dark;
 }
 
 class Avatars extends StatefulWidget {
@@ -896,6 +1783,51 @@ class _AvatarsState extends State<Avatars> {
       children: [
         Panel(
           child: SizedBox(
+            height: 236,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                LivelyChibi(Chibi.of(config, full: true, size: 150)),
+                LivelyChibi(
+                  Chibi.of(config, size: 132),
+                  delay: const Duration(milliseconds: 900),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton(
+              onPressed: profile == null
+                  ? null
+                  : () => protect(context, () async {
+                      await world.update(profile, {
+                        'avatar': Json.from(config),
+                      });
+                      if (context.mounted) note(context, 'Avatar saved.');
+                    }),
+              child: const LocalizedText('Save avatar'),
+            ),
+          ],
+        ),
+        WardrobeEditor(
+          config: config,
+          premium: premium.active,
+          onLocked: () => page(context, const Paywall()),
+          onChange: (key, value) => setState(() {
+            if (value == null) {
+              config.remove(key);
+            } else {
+              config[key] = value;
+            }
+          }),
+        ),
+        const Section('Sticker portrait', localize: true),
+        Panel(
+          child: SizedBox(
             height: 198,
             child: AvatarArt(config: config, other: other, pose: pose),
           ),
@@ -914,17 +1846,6 @@ class _AvatarsState extends State<Avatars> {
         Wrap(
           spacing: 8,
           children: [
-            FilledButton(
-              onPressed: profile == null
-                  ? null
-                  : () => protect(context, () async {
-                      await world.update(profile, {
-                        'avatar': Json.from(config),
-                      });
-                      if (context.mounted) note(context, 'Avatar saved.');
-                    }),
-              child: const LocalizedText('Save avatar'),
-            ),
             OutlinedButton.icon(
               icon: const Icon(Icons.ios_share),
               label: const LocalizedText('Share portrait'),
@@ -959,7 +1880,7 @@ class _AvatarsState extends State<Avatars> {
           ],
         ),
         if (exporting) const LinearProgressIndicator(),
-        const Section('Make your character'),
+        const Section('Portrait details', localize: true),
         for (final part in avatarParts.entries) ...[
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -1011,6 +1932,50 @@ const knownCities = <String, (double, double)>{
   'Manila, Philippines': (14.60, 120.98),
   'Mumbai, India': (19.08, 72.88),
 };
+
+/// Explains that the device's location services (GPS) are off, which is a
+/// different fix from a denied permission, and offers the system setting.
+Future<void> locationServicesOff(BuildContext context) async {
+  final open = await confirm(
+    context,
+    'Location services are off',
+    'Turn on location in your device settings, or choose a city manually.',
+    'Open location settings',
+  );
+  if (open) await Geolocator.openLocationSettings();
+}
+
+/// Checks location services first, then permission. Returns true when a
+/// position can be requested.
+Future<bool> locationReady(BuildContext context) async {
+  if (!await Geolocator.isLocationServiceEnabled()) {
+    if (context.mounted) await locationServicesOff(context);
+    return false;
+  }
+  var permission = await Geolocator.checkPermission();
+  if (permission == LocationPermission.denied) {
+    permission = await Geolocator.requestPermission();
+  }
+  if (permission == LocationPermission.deniedForever) {
+    if (context.mounted &&
+        await confirm(
+          context,
+          'Location permission is off',
+          'Allow location for Miyori in app settings, or choose a city manually.',
+          'Open app settings',
+        )) {
+      await Geolocator.openAppSettings();
+    }
+    return false;
+  }
+  if (permission == LocationPermission.denied) {
+    if (context.mounted) {
+      note(context, 'Location permission is off. Choose a city manually.');
+    }
+    return false;
+  }
+  return true;
+}
 
 class DistanceView extends StatelessWidget {
   const DistanceView({super.key});
@@ -1102,6 +2067,16 @@ class DistanceView extends StatelessWidget {
           value: miles,
           onChanged: (value) => world.setting('miles', value),
           title: const LocalizedText('Show miles'),
+        ),
+        SwitchListTile(
+          value: world.preferences['widgetDistance'] == true,
+          onChanged: (value) => world.setting('widgetDistance', value),
+          title: const LocalizedText(
+            'Show distance on the Love Counter widget',
+          ),
+          subtitle: const LocalizedText(
+            'Only when widget details are on, app lock is off and both places were updated in the last 14 days.',
+          ),
         ),
         if (cloud?.paired == true)
           CloudDistanceCard(cloud!.distance, localPlace: mine, miles: miles),
@@ -1200,26 +2175,19 @@ class DistanceView extends StatelessWidget {
               return;
             }
             if (!context.mounted) return;
-            var permission = await Geolocator.checkPermission();
-            if (permission == LocationPermission.denied) {
-              permission = await Geolocator.requestPermission();
-            }
-            if (permission == LocationPermission.denied ||
-                permission == LocationPermission.deniedForever) {
-              if (context.mounted) {
-                note(
-                  context,
-                  'Location permission is off. Choose a city manually.',
-                );
-              }
+            if (!await locationReady(context)) return;
+            final Position position;
+            try {
+              position = await Geolocator.getCurrentPosition(
+                locationSettings: const LocationSettings(
+                  accuracy: LocationAccuracy.low,
+                  timeLimit: Duration(seconds: 15),
+                ),
+              );
+            } on LocationServiceDisabledException {
+              if (context.mounted) await locationServicesOff(context);
               return;
             }
-            final position = await Geolocator.getCurrentPosition(
-              locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.low,
-                timeLimit: Duration(seconds: 15),
-              ),
-            );
             await save(
               'Approximate device location',
               position.latitude,

@@ -30,17 +30,18 @@ class PartnerCare extends StatelessWidget {
       localizeTitle: true,
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.candyPink.withValues(alpha: .15),
-            colors.surface,
-          ),
+          tone: CandyTone.rose,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.volunteer_activism_outlined,
-                size: 36,
-                color: colors.primary,
+              IconHop(
+                style: 2,
+                child: Icon(
+                  Icons.volunteer_activism_outlined,
+                  size: 36,
+                  color: colors.primary,
+                ),
               ),
               const SizedBox(height: 10),
               LocalizedText(
@@ -176,13 +177,16 @@ class _CareDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      for (final field in CareField.values)
+      for (final (index, field) in CareField.values.indexed)
         if (data[field.name] case final String value
             when value.trim().isNotEmpty)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: LocalizedText(field.label),
-            subtitle: Text(value),
+          StaggerIn(
+            index: index,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: LocalizedText(field.label),
+              subtitle: Text(value),
+            ),
           ),
     ],
   );
@@ -227,7 +231,9 @@ class _CareSelectionState extends State<_CareSelection> {
         id: widget.shared?.id,
         expectedOperation: widget.shared?.operation,
       );
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      flyHearts(context);
+      Navigator.pop(context);
     });
     if (mounted) setState(() => _saving = false);
   }

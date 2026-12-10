@@ -24,6 +24,8 @@
     <string name="widget_goal_count">%d active goals</string>
     <string name="widget_tree_count">%d shared moments</string>
     <string name="widget_next_anniversary">Next anniversary · %s</string>
+    <string name="widget_distance">About %1$d %2$s apart</string>
+    <string name="widget_distance_near">Within 10 %s of each other</string>
     <string name="widget_partner_checked">Your partner checked in</string>
     <string name="widget_partner_pending">No shared check-in from your partner</string>
     <string name="widget_customize">Widget settings</string>

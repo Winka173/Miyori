@@ -311,6 +311,7 @@ void main() {
     'milestone dates and local reminders honor civil dates and timing',
     () async {
       final world = await fixture();
+      await world.setting('momentApproval', 'automatic');
       final start = DateTime(2020, 2, 29);
       expect(dayKey(milestoneDay(start, months: 12)), '2021-02-28');
       expect(
@@ -375,6 +376,7 @@ void main() {
     'tree records each shared completion once and retains it after reopening',
     () async {
       final world = await fixture();
+      await world.setting('momentApproval', 'automatic');
       final goal = await world.save('goal', {
         'title': 'Climb a hill',
         'done': true,

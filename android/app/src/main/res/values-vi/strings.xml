@@ -17,6 +17,8 @@
     <string name="widget_goal_count">%d mục tiêu đang làm</string>
     <string name="widget_tree_count">%d khoảnh khắc chung</string>
     <string name="widget_next_anniversary">Kỷ niệm sắp tới · %s</string>
+    <string name="widget_distance">Cách nhau khoảng %1$d %2$s</string>
+    <string name="widget_distance_near">Ở gần nhau trong vòng 10 %s</string>
     <string name="widget_partner_checked">Người ấy đã check-in</string>
     <string name="widget_partner_pending">Chưa có check-in được người ấy chia sẻ</string>
     <string name="widget_customize">Cài đặt widget</string>

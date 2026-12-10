@@ -13,6 +13,7 @@ import 'shared_notes.dart';
 import 'storage.dart';
 import 'virtual_gifts.dart';
 import 'wishlist.dart';
+import 'date_ideas.dart';
 
 const cloudPlanKinds = {
   'event',
@@ -27,6 +28,8 @@ const cloudPlanKinds = {
   partnerCareKind,
   passportKind,
   virtualGiftKind,
+  dateIdeaKind,
+  dateJarKind,
 };
 
 const _common = {'title', 'body', 'date', 'category', 'location', 'reminder'};
@@ -61,6 +64,8 @@ const _extra = {
 };
 
 Json? cloudPlanPayload(String kind, Json data) {
+  if (kind == dateIdeaKind) return validDateIdea(data) ? data : null;
+  if (kind == dateJarKind) return validDateJarPick(data) ? data : null;
   if (kind == virtualGiftKind) return validVirtualGift(data) ? data : null;
   if (kind == partnerCareKind) {
     return validPartnerCare(data, cloud: true) ? data : null;

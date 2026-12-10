@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kẹo bông widget colours (light). Text pairs pass WCAG AA on the surface. -->
+<resources>
+    <color name="widget_top">#FFFFFF</color>
+    <color name="widget_bottom">#FDE3E9</color>
+    <color name="widget_border">#F7B7C3</color>
+    <color name="widget_edge">#E79AB0</color>
+    <color name="widget_heading">#B8345A</color>
+    <color name="widget_primary">#4A2C33</color>
+    <color name="widget_secondary">#7A4F5B</color>
+</resources>

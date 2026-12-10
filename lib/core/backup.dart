@@ -8,15 +8,20 @@ import 'package:path/path.dart' as p;
 
 import 'backup_crypto.dart';
 import 'couple_journal.dart';
+import 'challenges.dart';
 import 'coupons.dart';
+import 'date_ideas.dart';
 import 'domain.dart';
 import 'expenses.dart';
 import 'firsts.dart';
+import 'letters_capsules.dart';
 import 'partner_care.dart';
 import 'passport.dart';
 import 'playlist.dart';
+import 'scrapbook.dart';
 import 'storage.dart';
 import 'virtual_gifts.dart';
+import 'voice.dart';
 
 enum PackagePurpose { backup, transfer }
 
@@ -35,6 +40,9 @@ const transferableKinds = {
   partnerCareKind,
   passportKind,
   virtualGiftKind,
+  voiceNoteKind,
+  challengeKind,
+  scrapbookKind,
   'checkin',
   'letter',
   'capsule',
@@ -51,6 +59,7 @@ const _supportedKinds = {
   privateCareKind,
   'album',
   'date_idea',
+  dateJarKind,
   'availability',
   'booth_local',
   'booth_template',
@@ -75,11 +84,14 @@ bool canTransfer(Entry entry) =>
     (entry.kind != couponKind ||
         !entry.deleted && entry.data['status'] != 'draft') &&
     (entry.kind != virtualGiftKind || !entry.deleted) &&
+    (entry.kind != voiceNoteKind || !entry.deleted) &&
     entry.data['sealed'] != true;
 
 bool canSendTransfer(Entry entry, String author) =>
     canTransfer(entry) &&
-    ((entry.kind != partnerCareKind && entry.kind != virtualGiftKind) ||
+    ((entry.kind != partnerCareKind &&
+            entry.kind != virtualGiftKind &&
+            entry.kind != voiceNoteKind) ||
         entry.owner == author);
 
 class PackageData {
@@ -384,6 +396,12 @@ bool _validPayload(Entry e) {
   switch (e.kind) {
     case virtualGiftKind:
       return validVirtualGift(data);
+    case scrapbookKind:
+      return validScrapbook(data);
+    case challengeKind:
+      return !e.isPrivate && e.media.isEmpty && validChallenge(data);
+    case voiceNoteKind:
+      return !e.isPrivate && validVoiceNote(data);
     case privateCareKind:
       return e.isPrivate &&
           e.media.isEmpty &&
@@ -398,6 +416,10 @@ bool _validPayload(Entry e) {
       return validFirstMoment(data);
     case 'expense':
       return e.media.isEmpty && validExpense(data);
+    case 'letter':
+      return validLetter(data);
+    case 'capsule':
+      return validCapsule(data);
     case 'journal':
       return validJournal(e);
     case 'profile':

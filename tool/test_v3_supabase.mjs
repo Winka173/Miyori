@@ -277,6 +277,16 @@ async function sharedQuestionScenario(owner, partner, outsider, room) {
   })).status, 'submitted');
   assert.equal((await rpc(partner, 'question_list', { room })).days[0].partner_answer, reply.response);
   assert.equal((await rpc(owner, 'question_list', { room })).days[0].partner_answer, 'My reply');
+  // Catalog version 2 (the bilingual bank) works beside version 1 clients that omit catalog.
+  assert.equal(assignment.catalog_version, 1);
+  const bank = await rpc(owner, 'question_list', { room, catalog: 2 });
+  assert.equal(bank.catalog_version, 2);
+  assert(Number.isInteger(bank.prompt_id) && bank.prompt_id >= 0 && bank.prompt_id <= 1070);
+  assert.equal(bank.days[0].catalog_version, 1, 'The first answer fixed the day to the catalog it used');
+  assert.equal(bank.days[0].partner_answer, 'My reply');
+  await assert.rejects(rpc(owner, 'question_list', { room, catalog: 7 }), { code: '22023' });
+  await assert.rejects(rpc(outsider, 'question_list', { room, catalog: 2 }), { code: '42501' });
+  assert.equal((await rpc(owner, 'question_submit', { ...reply, catalog: 2 })).status, 'submitted');
   await hint.stop();
 }
 
@@ -657,6 +667,41 @@ try {
   }
   if (input.MIYORI_TEST_CHECKINS === '1') {
     await checkinScenario(first, linked, outsider, room);
+  }
+  if (input.MIYORI_TEST_DATE_IDEAS === '1') {
+    // Migration 0024: custom date ideas and the shared Date Jar.
+    const idea = {title:'Bánh xèo night',body:'Pour, flip, share.',category:'Food',
+      budget:'Small budget',cost:'120.000 ₫',duration:'One to two hours'};
+    const ideaArgs = {room,entity:randomUUID(),kind:'date_idea',removed:false,values_json:idea};
+    await assert.rejects(rpc(first,'push_plan',{...ideaArgs,op:randomUUID(),base:0,
+      values_json:{...idea,category:'Secret'}}),{code:'22023'});
+    assert.equal((await rpc(first,'push_plan',{...ideaArgs,op:randomUUID(),base:0})).status,'applied');
+    const edited = {...idea,duration:'Half a day'};
+    assert.equal((await rpc(linked,'push_plan',{...ideaArgs,op:randomUUID(),base:1,values_json:edited})).status,'applied');
+    await assert.rejects(rpc(outsider,'push_plan',{...ideaArgs,op:randomUUID(),base:2}),{code:'42501'});
+    const pickArgs = {room,entity:randomUUID(),kind:'date_jar',removed:false,
+      values_json:{title:idea.title,idea:ideaArgs.entity}};
+    assert.equal((await rpc(linked,'push_plan',{...pickArgs,op:randomUUID(),base:0})).status,'applied');
+    const shared = (await rpc(first,'pull_plans',{room,after_cursor:0})).records;
+    assert.deepEqual(shared.find(row=>row.id===ideaArgs.entity).payload,edited);
+    assert.equal(shared.find(row=>row.id===pickArgs.entity).payload.idea,ideaArgs.entity);
+    assert.equal((await rpc(first,'push_plan',{...pickArgs,op:randomUUID(),base:1,removed:true})).status,'applied');
+    assert(!JSON.stringify(await rpc(linked,'inbox',{room})).includes('Bánh xèo'));
+    // Migration 0025: Love Ping presets 2 and the bounded custom note.
+    const message = 'On my way with bánh mì';
+    const sent = await rpc(first,'ping_send',{room,operation:randomUUID(),preset:'coming',message});
+    assert.equal(sent.status,'sent');
+    await assert.rejects(rpc(first,'ping_send',{room,operation:randomUUID(),preset:'proud',
+      message:'x'.repeat(81)}),{code:'22023'});
+    await assert.rejects(rpc(first,'ping_send',{room,operation:randomUUID(),preset:'proud',
+      message:'tab\there'}),{code:'22023'});
+    const received = (await rpc(linked,'ping_list',{room,presets:2})).recent.find(row=>row.id===sent.id);
+    assert.equal((await rpc(linked,'ping_list',{room})).recent.find(row=>row.id===sent.id).signal,'thinking');
+    assert.deepEqual([received.signal,received.note,received.mine],['coming',message,false]);
+    assert.equal((await rpc(linked,'ping_send',{room,operation:randomUUID(),preset:'call',reply:sent.id})).status,'sent');
+    assert(!JSON.stringify(await rpc(linked,'inbox',{room})).includes(message));
+    await assert.rejects(rpc(outsider,'ping_list',{room}),{code:'42501'});
+    console.log('Date ideas and the shared Date Jar synchronized between partners. Love Ping notes reached only the paired partner.');
   }
   await rpc(first, 'leave_couple', { room });
   await assert.rejects(rpc(linked, 'pull_plans', { room, after_cursor: 0 }), { code: '42501' });

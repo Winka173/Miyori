@@ -4,12 +4,14 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'domain.dart';
+import 'question_bank.dart';
 import 'storage.dart';
 
 class CloudQuestionDay {
   const CloudQuestionDay({
     required this.date,
     required this.prompt,
+    this.catalog = 1,
     this.mine,
     this.partner,
     this.partnerSubmitted = false,
@@ -18,6 +20,7 @@ class CloudQuestionDay {
   factory CloudQuestionDay.read(Json json) => CloudQuestionDay(
     date: json['day'] as String,
     prompt: json['prompt_id'] as int,
+    catalog: json['catalog_version'] as int? ?? 1,
     mine: json['my_answer'] as String?,
     partner: json['my_answer'] == null
         ? null
@@ -27,7 +30,14 @@ class CloudQuestionDay {
 
   final String date;
   final int prompt;
+
+  /// The cloud catalog [prompt] belongs to: 1 for the original 31 prompts,
+  /// 2 for the bundled bank. Old rows without a version are catalog 1.
+  final int catalog;
   final String? mine, partner;
+
+  /// The bundled question for this day, or null for an unknown catalog.
+  Question? get question => catalogQuestion(catalog, prompt);
   final bool partnerSubmitted;
 }
 
@@ -241,6 +251,7 @@ class CloudQuestions extends ChangeNotifier {
         'answer_day': day,
         'operation': draft.operation,
         'response': draft.body,
+        'catalog': questionCatalog,
       }) as Map;
       if (!_current(generation)) return;
       final status = result['status'];
@@ -298,6 +309,7 @@ class CloudQuestions extends ChangeNotifier {
     try {
       final data = await request('question_list', {
         'room': _room!,
+        'catalog': questionCatalog,
         if (older) 'before_day': history.last.date,
       }) as Map;
       if (!_current(generation)) return;
@@ -308,7 +320,11 @@ class CloudQuestions extends ChangeNotifier {
       if (!older) {
         today =
             entries.where((item) => item.date == date).firstOrNull ??
-            CloudQuestionDay(date: date, prompt: data['prompt_id'] as int);
+            CloudQuestionDay(
+              date: date,
+              prompt: data['prompt_id'] as int,
+              catalog: data['catalog_version'] as int? ?? 1,
+            );
       }
       timezone = data['timezone'] as String;
       history = [

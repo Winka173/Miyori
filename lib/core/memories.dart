@@ -1,11 +1,14 @@
 import 'domain.dart';
 import 'model.dart';
 import 'storage.dart';
+import 'voice.dart';
 
 enum MemoryMedia { photo, video, text }
 
 bool memoryHasMedia(Entry entry, MemoryMedia type) => switch (type) {
-  MemoryMedia.photo => entry.media.any((name) => !isVideo(name)),
+  MemoryMedia.photo => entry.media.any(
+    (name) => !isVideo(name) && !isAudio(name),
+  ),
   MemoryMedia.video => entry.media.any(isVideo),
   MemoryMedia.text => entry.media.isEmpty,
 };

@@ -390,8 +390,10 @@ class _MemoriesState extends State<Memories> {
                         )
                       : SliverList.builder(
                           itemCount: albums.length,
-                          itemBuilder: (context, index) =>
-                              _AlbumTile(albums[index]),
+                          itemBuilder: (context, index) => StaggerIn(
+                            index: index % 12,
+                            child: _AlbumTile(albums[index]),
+                          ),
                         ),
                 )
               else if (shown.isEmpty)
@@ -539,11 +541,14 @@ class _MemoryGrid extends StatelessWidget {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          return MemoryPrint(
-            item,
-            key: ValueKey(item.id),
-            onOpen: () => open(item),
-            grid: true,
+          return StaggerIn(
+            index: index % 12,
+            child: MemoryPrint(
+              item,
+              key: ValueKey(item.id),
+              onOpen: () => open(item),
+              grid: true,
+            ),
           );
         },
       ),

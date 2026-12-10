@@ -24,22 +24,24 @@ class Paywall extends StatelessWidget {
     return Frame(
       title: 'Miyori Plus',
       children: [
-        Scene(
-          height: 215,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LocalizedText(
-                'More room\nfor the two of you',
-                style: Theme.of(context).textTheme.headlineLarge!
-                    .copyWith(color: paper),
-              ),
-              const SizedBox(height: 8),
-              const LocalizedText(
-                'Creative extras for your little world.',
-                style: TextStyle(color: paper),
-              ),
-            ],
+        Shine(
+          child: Scene(
+            height: 215,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalizedText(
+                  'More room\nfor the two of you',
+                  style: Theme.of(context).textTheme.headlineLarge!
+                      .copyWith(color: paper),
+                ),
+                const SizedBox(height: 8),
+                const LocalizedText(
+                  'Creative extras for your little world.',
+                  style: TextStyle(color: paper),
+                ),
+              ],
+            ),
           ),
         ),
         const Section('Make it yours', localize: true),
@@ -61,7 +63,7 @@ class Paywall extends StatelessWidget {
         ),
         if (premium.active)
           const ListTile(
-            leading: Icon(Icons.verified_outlined),
+            leading: Stamp(child: Icon(Icons.verified_outlined)),
             title: LocalizedText('Plus is active'),
           )
         else if (product != null &&

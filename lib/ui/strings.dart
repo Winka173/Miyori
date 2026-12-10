@@ -31,6 +31,35 @@ class MiyoriStrings {
   String daysTogether(int days) => vi
       ? '$days ngày bên nhau'
       : '$days ${days == 1 ? 'day' : 'days'} together';
+
+  /// The words after a big rolling day count ("days together so far").
+  String daysSoFar(int days) => vi
+      ? 'ngày bên nhau rồi đó'
+      : '${days == 1 ? 'day' : 'days'} together so far';
+  String checkinStreak(int days) => days == 0
+      ? (vi
+            ? 'Lần check-in tới sẽ bắt đầu một chuỗi mới.'
+            : 'Your next check-in starts a new streak.')
+      : vi
+      ? '$days ngày liên tiếp có check-in'
+      : days == 1
+      ? '1 day of check-ins so far'
+      : '$days days in a row with a check-in';
+  String questionCount(int n) =>
+      vi ? '$n câu hỏi' : '$n ${n == 1 ? 'question' : 'questions'}';
+  String gardenGrown(int count) => vi
+      ? 'Khu vườn đã lớn lên qua $count khoảnh khắc chung và ngày kỷ niệm.'
+      : 'Your garden has grown through $count shared moments and anniversaries.';
+  String growthProgress(int count, int next, String stage) => vi
+      ? '$count trên $next khoảnh khắc chung để thành ${stage.toLowerCase()}'
+      : '$count of $next shared moments to ${stage.toLowerCase()}';
+  String progressTo(String stage) =>
+      vi ? 'Tiến độ đến $stage' : 'Progress to $stage';
+  String stepOf(int step, int total) =>
+      vi ? 'Bước $step trên $total' : 'Step $step of $total';
+  String connectWith(String name) =>
+      vi ? 'Kết nối với $name' : 'Bring $name in';
+  String get yourPartner => vi ? 'người ấy' : 'your person';
   String weeksTogether(int weeks) =>
       vi ? '$weeks tuần' : '$weeks ${weeks == 1 ? 'week' : 'weeks'}';
   String calendarAge(int years, int months, int days, {bool spoken = false}) {

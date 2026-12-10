@@ -63,6 +63,16 @@ void main() {
       ).toJson(),
     ]);
     expect(layers.last.locked, isTrue);
+    // Painted stickers keep their glyph for older readers; unknown art ids
+    // are dropped so only the glyph prints.
+    final stickers = PrintLayer.read([
+      const PrintLayer('♡', art: 'heart').toJson(),
+      {...const PrintLayer('✿').toJson(), 'art': 'not-a-sticker'},
+    ]);
+    expect(stickers.first.art, 'heart');
+    expect(stickers.first.text, '♡');
+    expect(stickers.first.copyWith(x: .2).art, 'heart');
+    expect(stickers.last.art, isNull);
     final template = templates.firstWhere((e) => e.layout == PrintLayout.split);
     final image = im.decodePng(
       await composePrint(

@@ -88,6 +88,7 @@ class _CloudPhotoGalleryState extends State<CloudPhotoGallery> {
               'Pair with your partner to open your shared gallery.',
               Icons.cloud_off_outlined,
               localize: true,
+              art: 'nopartner',
             )
           else ...[
             Panel(

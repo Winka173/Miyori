@@ -27,14 +27,19 @@ class CouplePlaylists extends StatelessWidget {
       localizeTitle: true,
       children: [
         Panel(
-          color: Color.alphaBlend(
-            SweetheartPop.grape.withValues(alpha: .21),
-            scheme.surface,
-          ),
+          tone: CandyTone.lavender,
+          stitched: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.album_outlined, size: 48, color: scheme.primary),
+              IconHop(
+                style: 3,
+                child: Icon(
+                  Icons.album_outlined,
+                  size: 48,
+                  color: scheme.primary,
+                ),
+              ),
               const SizedBox(height: 14),
               LocalizedText(
                 'Songs that sound like us',
@@ -111,6 +116,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
             'It may have been removed or stored on another device.',
             Icons.link_off,
             localize: true,
+            art: 'error',
           ),
         ],
       );
@@ -536,7 +542,9 @@ class _TrackFormState extends State<_TrackForm> {
         merge: true,
         expectedOperation: playlist.operation,
       );
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      if (previous == null) flyHearts(context);
+      Navigator.pop(context);
     });
     if (mounted) setState(() => _saving = false);
   }

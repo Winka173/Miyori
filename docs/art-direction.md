@@ -1,5 +1,7 @@
 # ImageGen artwork
 
+> The Kẹo bông direction (V2 §10, December 2026) replaces the Momo and Miri scenes below with the couple's chibi avatars. Generate new art from [art-direction-keobong.md](art-direction-keobong.md). The files listed here remain bundled until replacements land.
+
 The built-in ImageGen tool generated these illustrations. The app bundles optimized WebP copies.
 
 | Scene | Asset |

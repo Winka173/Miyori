@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="2"
-        android:textColor="#FFCEAD"
+        android:textColor="@color/widget_heading" android:textStyle="bold"
         android:textSize="13sp" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -25,7 +25,7 @@
             android:layout_height="wrap_content"
             android:maxLines="2"
             android:ellipsize="end"
-            android:textColor="#FFF8EC"
+            android:textColor="@color/widget_primary" android:textStyle="bold"
             android:textSize="20sp" />
         <ImageView android:id="@id/widget_picture" android:layout_width="78dp"
             android:layout_height="70dp" android:scaleType="fitCenter" android:visibility="gone"
@@ -40,7 +40,7 @@
         android:paddingVertical="4dp"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textColor="#F4BFD3"
+        android:textColor="@color/widget_secondary"
         android:textSize="14sp"
         android:visibility="gone" />
 
@@ -52,7 +52,7 @@
         android:paddingVertical="4dp"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textColor="#F4BFD3"
+        android:textColor="@color/widget_secondary"
         android:textSize="14sp"
         android:visibility="gone" />
 </LinearLayout>
