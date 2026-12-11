@@ -47,3 +47,9 @@ Re-verify each item below against the current tree before fixing it.
 | C13 | Medium | **Billing.** Replacement Play tokens (`linkedPurchaseToken`) can leave two accounts entitled. Make the claim path supersede the linked token. |
 
 Out of scope for Codex: Play Console, Google Cloud, Firebase, Supabase dashboard and secrets, signing, store listing, and pushing a release.
+
+## Status (2026-12-11)
+
+- Merged and deployed: C1 (0040, `miyori-sealed-cleanup`, cron job 12), C2 (0041), C10 (0043), C13 (0044, billing functions redeployed).
+- C8 is on branch `codex/C8` (ca04bc6), **not merged**. Its upload policy relies on Storage passing `size`/`contentLength` to RLS. Before deploying it, run the loopback Storage suite (`tool/v3_supabase/memories.mjs`) against a local stack on the same Storage version as the hosted one. Its migration number 0042 is below 0043/0044: renumber it (for example to 0046) or push with `--include-all`.
+- Running: C12.
