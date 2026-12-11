@@ -3287,4 +3287,14 @@ const miyoriViLabels = <String, String>{
   'Which plan should we pick?': 'Nên chọn gói nào?',
   'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.': 'Gói nào cũng mở cùng các tiện ích cho cả hai. Gói định kỳ có dung lượng đám mây lớn nhất, và gói năm rẻ nhất tính theo tháng.',
   'Every plan unlocks the same extras and the same cloud space for both of you. Yearly costs the least per month, and Lifetime is a single payment.': 'Gói nào cũng mở cùng các tiện ích và cùng dung lượng đám mây cho cả hai. Gói năm rẻ nhất tính theo tháng, còn gói trọn đời chỉ trả một lần.',
+  'Sign in with Apple again to confirm it is you.':
+      'Đăng nhập lại bằng Apple để xác nhận đó là bạn.',
+  'Sign in with Google again to confirm it is you.':
+      'Đăng nhập lại bằng Google để xác nhận đó là bạn.',
+  'Confirm with Apple': 'Xác nhận bằng Apple',
+  'Confirm with Google': 'Xác nhận bằng Google',
+  'Confirm with Apple again': 'Xác nhận lại bằng Apple',
+  'Confirm with Google again': 'Xác nhận lại bằng Google',
+  'The request could not be confirmed. Check its status or confirm again.':
+      'Chưa xác nhận được yêu cầu. Hãy kiểm tra trạng thái hoặc xác nhận lại.',
 };

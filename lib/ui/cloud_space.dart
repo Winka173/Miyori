@@ -547,76 +547,83 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
   Widget _signIn(BuildContext context, CloudAccount account) {
     final labels = context.miyoriLabel;
     final sentTo = _codeAddress;
+    final email = signInOffered('email');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        TextField(
-          controller: _email,
-          enabled: !_busy && sentTo == null,
-          autofillHints: const [AutofillHints.email],
-          keyboardType: TextInputType.emailAddress,
-          autocorrect: false,
-          decoration: InputDecoration(labelText: labels('Email address')),
-        ),
-        if (sentTo != null) ...[
-          const SizedBox(height: 12),
-          const LocalizedText('Check your email for a 6-digit sign-in code.'),
+        if (email) ...[
           TextField(
-            controller: _code,
-            enabled: !_busy,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: labels('Sign-in code'),
-              counterText: '',
+            controller: _email,
+            enabled: !_busy && sentTo == null,
+            autofillHints: const [AutofillHints.email],
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(labelText: labels('Email address')),
+          ),
+          if (sentTo != null) ...[
+            const SizedBox(height: 12),
+            const LocalizedText('Check your email for a 6-digit sign-in code.'),
+            TextField(
+              controller: _code,
+              enabled: !_busy,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: labels('Sign-in code'),
+                counterText: '',
+              ),
             ),
-          ),
-        ],
-        const SizedBox(height: 10),
-        FilledButton(
-          onPressed: _busy
-              ? null
-              : () => _run(() async {
-                  if (sentTo != null) {
-                    final code = _code.text.trim();
-                    if (code.length != 6) {
-                      throw const FormatException('Enter the 6-digit code.');
-                    }
-                    await account.verifyCode(sentTo, code);
-                    if (!mounted) return;
-                    _code.clear();
-                    setState(() => _codeAddress = null);
-                    return;
-                  }
-                  final address = _email.text.trim();
-                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                      .hasMatch(address)) {
-                    throw const FormatException('Enter a valid email address.');
-                  }
-                  await account.requestCode(address);
-                  if (mounted) setState(() => _codeAddress = address);
-                }),
-          child: LocalizedText(
-            sentTo == null ? 'Send sign-in code' : 'Verify code',
-          ),
-        ),
-        if (sentTo != null)
-          TextButton(
+          ],
+          const SizedBox(height: 10),
+          FilledButton(
             onPressed: _busy
                 ? null
-                : () => setState(() {
-                    _code.clear();
-                    _codeAddress = null;
+                : () => _run(() async {
+                    if (sentTo != null) {
+                      final code = _code.text.trim();
+                      if (code.length != 6) {
+                        throw const FormatException('Enter the 6-digit code.');
+                      }
+                      await account.verifyCode(sentTo, code);
+                      if (!mounted) return;
+                      _code.clear();
+                      setState(() => _codeAddress = null);
+                      return;
+                    }
+                    final address = _email.text.trim();
+                    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                        .hasMatch(address)) {
+                      throw const FormatException(
+                        'Enter a valid email address.',
+                      );
+                    }
+                    await account.requestCode(address);
+                    if (mounted) setState(() => _codeAddress = address);
                   }),
-            child: const LocalizedText('Change email or resend code'),
-          )
-        else ...[
+            child: LocalizedText(
+              sentTo == null ? 'Send sign-in code' : 'Verify code',
+            ),
+          ),
+          if (sentTo != null)
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                      _code.clear();
+                      _codeAddress = null;
+                    }),
+              child: const LocalizedText('Change email or resend code'),
+            ),
+        ],
+        if (sentTo == null) ...[
           for (final (provider, label) in [
-            (OAuthProvider.google, 'Continue with Google'),
-            (OAuthProvider.apple, 'Continue with Apple'),
+            if (signInOffered('google'))
+              (OAuthProvider.google, 'Continue with Google'),
+            if (signInOffered('apple'))
+              (OAuthProvider.apple, 'Continue with Apple'),
           ])
             OutlinedButton(
               onPressed: _busy

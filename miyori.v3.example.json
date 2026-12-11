@@ -1,6 +1,7 @@
 {
   "MIYORI_SUPABASE_URL": "",
   "MIYORI_SUPABASE_PUBLISHABLE_KEY": "",
+  "MIYORI_SIGN_IN_METHODS": "google",
   "MIYORI_APP_LINK_HOST": "",
   "MIYORI_LINK_HOST": "",
   "MIYORI_PRIVACY_URL": "https://winka.top/en/apps/miyori/privacy/",

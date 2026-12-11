@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
 import '../core/cloud_account.dart';
 import '../core/domain.dart';
@@ -75,6 +76,15 @@ class _CloudAccountDeletionState extends State<CloudAccountDeletion> {
     _sent = true;
   }, 'The email code could not be sent. Wait a moment and try again.');
 
+  // Google and Apple accounts confirm with a fresh provider sign-in. The
+  // server accepts it for 10 minutes; the browser returns to the app.
+  Future<void> _reauthenticate(OAuthProvider provider) => _run(() async {
+    if (!await _account.signInWith(provider)) {
+      throw const FormatException('Could not open the sign-in page.');
+    }
+    if (mounted) _verified = true;
+  }, 'Could not open the sign-in page.');
+
   Future<void> _verifyEmail() => _run(() async {
     await _account.verifyDeletionCode(_code.text.trim());
     if (!mounted) return;
@@ -97,7 +107,9 @@ class _CloudAccountDeletionState extends State<CloudAccountDeletion> {
         final receipt = _receipt ??= uuid.v4();
         _status = await _account.deleteAccount(receipt);
       },
-      'The request could not be confirmed. Check its status or request a new email code.',
+      _account.oauthProvider == null
+          ? 'The request could not be confirmed. Check its status or request a new email code.'
+          : 'The request could not be confirmed. Check its status or confirm again.',
     );
   }
 
@@ -150,66 +162,114 @@ class _CloudAccountDeletionState extends State<CloudAccountDeletion> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Semantics(liveRegion: true, child: LocalizedText(message)),
             ),
-          if (!hasRequest && _account.signedIn && _account.email != null) ...[
-            const SizedBox(height: 20),
-            if (!_verified) ...[
-              Text(_account.email!),
-              if (_sent) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _code,
-                  enabled: !_working,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: context.miyoriLabel('Email verification code'),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) {
-                    if (_code.text.length == 6) _verifyEmail();
-                  },
-                ),
+          if (!hasRequest && _account.signedIn)
+            if (_account.oauthProvider case final provider?) ...[
+              const SizedBox(height: 20),
+              if (_account.email case final email?) Text(email),
+              const SizedBox(height: 8),
+              LocalizedText(
+                provider == OAuthProvider.apple
+                    ? 'Sign in with Apple again to confirm it is you.'
+                    : 'Sign in with Google again to confirm it is you.',
+              ),
+              const SizedBox(height: 8),
+              if (!_verified)
                 FilledButton(
-                  onPressed: _working || _code.text.length != 6
+                  onPressed: _working ? null : () => _reauthenticate(provider),
+                  child: LocalizedText(
+                    provider == OAuthProvider.apple
+                        ? 'Confirm with Apple'
+                        : 'Confirm with Google',
+                  ),
+                )
+              else if (_account.needsFactor)
+                FilledButton(
+                  onPressed: _working
                       ? null
-                      : _verifyEmail,
-                  child: const LocalizedText('Verify email code'),
+                      : () => _run(
+                          () => verifyCloudFactor(context, _account),
+                          'Authenticator verification failed. Try again.',
+                        ),
+                  child: const LocalizedText('Verify with your authenticator'),
+                )
+              else ...[
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: error),
+                  onPressed: _working ? null : _delete,
+                  icon: const Icon(Icons.delete_forever_outlined),
+                  label: const LocalizedText('Delete account'),
+                ),
+                TextButton(
+                  onPressed: _working ? null : () => _reauthenticate(provider),
+                  child: LocalizedText(
+                    provider == OAuthProvider.apple
+                        ? 'Confirm with Apple again'
+                        : 'Confirm with Google again',
+                  ),
                 ),
               ],
-              OutlinedButton(
-                onPressed: _working ? null : _sendCode,
-                child: LocalizedText(_sent ? 'Resend code' : 'Send email code'),
-              ),
-            ] else if (_account.needsFactor)
-              FilledButton(
-                onPressed: _working
-                    ? null
-                    : () => _run(
-                        () => verifyCloudFactor(context, _account),
-                        'Authenticator verification failed. Try again.',
-                      ),
-                child: const LocalizedText('Verify with your authenticator'),
-              )
-            else ...[
-              FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: error),
-                onPressed: _working ? null : _delete,
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: const LocalizedText('Delete account'),
-              ),
-              TextButton(
-                onPressed: _working
-                    ? null
-                    : () {
-                        setState(() => _verified = false);
-                        _sendCode();
-                      },
-                child: const LocalizedText('Send a new email code'),
-              ),
+            ] else if (_account.email != null) ...[
+              const SizedBox(height: 20),
+              if (!_verified) ...[
+                Text(_account.email!),
+                if (_sent) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _code,
+                    enabled: !_working,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(
+                      labelText: context.miyoriLabel('Email verification code'),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) {
+                      if (_code.text.length == 6) _verifyEmail();
+                    },
+                  ),
+                  FilledButton(
+                    onPressed: _working || _code.text.length != 6
+                        ? null
+                        : _verifyEmail,
+                    child: const LocalizedText('Verify email code'),
+                  ),
+                ],
+                OutlinedButton(
+                  onPressed: _working ? null : _sendCode,
+                  child: LocalizedText(
+                    _sent ? 'Resend code' : 'Send email code',
+                  ),
+                ),
+              ] else if (_account.needsFactor)
+                FilledButton(
+                  onPressed: _working
+                      ? null
+                      : () => _run(
+                          () => verifyCloudFactor(context, _account),
+                          'Authenticator verification failed. Try again.',
+                        ),
+                  child: const LocalizedText('Verify with your authenticator'),
+                )
+              else ...[
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: error),
+                  onPressed: _working ? null : _delete,
+                  icon: const Icon(Icons.delete_forever_outlined),
+                  label: const LocalizedText('Delete account'),
+                ),
+                TextButton(
+                  onPressed: _working
+                      ? null
+                      : () {
+                          setState(() => _verified = false);
+                          _sendCode();
+                        },
+                  child: const LocalizedText('Send a new email code'),
+                ),
+              ],
             ],
-          ],
           if (_status == 'unknown')
             const LocalizedText(
               'No deletion request was found for this receipt.',

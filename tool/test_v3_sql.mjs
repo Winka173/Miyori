@@ -641,6 +641,17 @@ try {
   await sql.exec('reset role');
   await sql.query("update auth.sessions set created_at=now() where id=$1",[b]);
   await identity(b);
+  // A fresh Google or Apple sign-in confirms deletion too; a refresh does not.
+  await sql.exec('reset role');
+  await sql.exec(`select set_config('request.jwt.claim.amr',
+    jsonb_build_array(jsonb_build_object('method','token_refresh','timestamp',extract(epoch from now())::bigint))::text,false)`);
+  await identity(b);
+  await assert.rejects(rpc('request_account_deletion',[receipt]),
+    {code:'42501', message:'Verify a new email code first'});
+  await sql.exec('reset role');
+  await sql.exec(`select set_config('request.jwt.claim.amr',
+    jsonb_build_array(jsonb_build_object('method','oauth','timestamp',extract(epoch from now())::bigint))::text,false)`);
+  await identity(b);
   assert.equal(await rpc('request_account_deletion',[receipt]),'queued');
   assert.equal(await rpc('request_account_deletion',[receipt]),'queued');
   assert.equal(await rpc('session_active'),false);

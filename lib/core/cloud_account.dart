@@ -28,6 +28,15 @@ import 'e2ee.dart' show SecureKeyStore;
 import 'package:flutter_timezone/flutter_timezone.dart';
 
 const _projectUrl = String.fromEnvironment('MIYORI_SUPABASE_URL');
+
+/// Sign-in methods offered, as a comma list of `email`, `google` and `apple`.
+/// Empty means all three (local and test stacks). Release builds list only the
+/// providers configured in Supabase.
+const _signInMethods = String.fromEnvironment('MIYORI_SIGN_IN_METHODS');
+
+bool signInOffered(String method) =>
+    _signInMethods.isEmpty ||
+    _signInMethods.split(',').map((part) => part.trim()).contains(method);
 const _publishableKey = String.fromEnvironment(
   'MIYORI_SUPABASE_PUBLISHABLE_KEY',
 );
@@ -219,6 +228,16 @@ class CloudAccount extends ChangeNotifier {
   int _attempt = 0;
 
   String? get email => _client.auth.currentUser?.email;
+
+  /// The provider the account signed up with: `email`, `google` or `apple`.
+  String? get provider =>
+      _client.auth.currentUser?.appMetadata['provider'] as String?;
+
+  OAuthProvider? get oauthProvider => switch (provider) {
+    'google' => OAuthProvider.google,
+    'apple' => OAuthProvider.apple,
+    _ => null,
+  };
   bool get signedIn => _account != null;
   bool get hasRoom => _room != null;
   bool get paired => _paired;
