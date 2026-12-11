@@ -31,9 +31,8 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - §5 Play Console: app Miyori created (com.apps.winka.miyori). versionCode 1 is a draft on `alpha`. Products created and active: miyori_plus_monthly, miyori_plus_6months, miyori_plus_yearly, miyori_plus_lifetime. Listing texts, contact email and website set.
 
 ## Next
-- §5.5 App content: needs the privacy URL live (merge `miyori-pages`) and a demo account (needs Supabase).
-- Closed testing: tester groups, all countries, opt-in link, `play.py complete alpha 1`, send for review.
-- Record the Play app id here.
+- Owner: Publishing overview → "Gửi 16 nội dung thay đổi để được xem xét" → confirm. (Claude was blocked from this final click.)
+- After approval: record the opt-in link (https://play.google.com/apps/testing/com.apps.winka.miyori) and run 12 testers × 14 days.
 - §2 Supabase: project `Miyori`, ref `joayairmaoytocagvted`, Singapore, Free plan (owner accepts pausing risk during testing; move to Pro before production).
   - Done: migrations 0001–0034 applied, 6 Edge Functions deployed, cron secrets + package + products set as Edge secrets (`~/.secrets/miyori-edge.env`), 10 Vault entries, 11 cron jobs, Auth site URL / redirect / OTP 6 digits 300 s / TOTP.
   - DB password `~/.secrets/miyori-supabase-db.txt`; CLI token `~/.secrets/supabase-access-token.txt` (expires after 7 days). `miyori.v3.local.json` holds the public URL and publishable key.
@@ -42,6 +41,10 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 
 - Google sign-in (2026-12-11): Cloud project `miyori` (quota raised). Consent screen Miyori, External, **In production**, support/contact apps.winka.studio@gmail.com, home https://winka.top/, privacy/terms on winka.top, authorized domains winka.top + joayairmaoytocagvted.supabase.co, no logo (avoids brand verification). Web OAuth client "Miyori Supabase Auth" with redirect https://joayairmaoytocagvted.supabase.co/auth/v1/callback; id/secret in `~/.secrets/miyori-google-oauth.env`. Supabase Google provider enabled; /auth/v1/authorize redirects to Google with this client. Not yet tested end to end on a device.
 - Website live: winka.top/{en,vi}/apps/miyori/{privacy,terms,data-deletion}/ return 200.
+
+- Play app id 4972259427847607995 (2026-12-11). App content all done: privacy URL, no ads, no Ad ID, not government, trader = yes, finance/health none, IARC questionnaire (category "other", UGC between invited partners, digital purchases, no precise location; result 12+/ESRB Teen), testing credentials = none needed (guest mode covers the app; owner decision), target audience 18+, Data safety (collected, not shared, encrypted in transit, OAuth accounts, deletion URL data-deletion page; all types optional, purposes app functionality ± account management). Mood check-in treated as not a health feature.
+- Store settings: category Lifestyle (Lối sống); contact apps.winka.studio@gmail.com + https://winka.top/.
+- versionCode 2 (1.0.0, cloud defines from `miyori.v3.local.json`, sign-in google only, FCM empty) uploaded to alpha and saved as the closed-testing release; testers: Google Groups testers-community@ + winka-tester@googlegroups.com; 178 countries. `play.py complete` fails while the app is a draft app ("Only releases with status draft"); use the Console instead.
 
 ## Open issues
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
