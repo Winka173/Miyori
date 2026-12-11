@@ -55,12 +55,7 @@ For verified links, provision a release HTTPS domain, serve Android `/.well-know
 - **Vault secrets.** Create `miyori_media_url` and `miyori_media_cron_secret`.
 - **Cron scripts.** As the database owner, run `supabase/operations/schedule_jobs.sql`, `schedule_media.sql` and `schedule_admin_audit_prune.sql`.
 - **Store consoles.** Create the subscription and lifetime products in Play Console and App Store Connect. Put their IDs in the dart-defines; never hard-code them.
-- **Granting admin access.**
-  1. The admin enrolls TOTP in the app.
-  2. The DB owner runs `insert into miyori_cloud.admins(account_id, role) values ('<uuid>', 'viewer'|'operator')`.
-  3. If the admin re-enrolls a factor, update `granted_at`.
-  4. To revoke, delete the row.
-  5. Use dedicated admin accounts.
+- **Granting admin access.** Follow the [admin provisioning instructions](admin/README.md) to bind each grant to a verified TOTP authenticator.
 - **Hosting `docs/admin/`.**
   - Serve it from a private static HTTPS host.
   - Its `config.json` (gitignored) holds only the URL and the publishable key.
