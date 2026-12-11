@@ -54,6 +54,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 
 ## Kết quả kiểm thử và build
 
+- Kiểm thử widget cho luồng xóa tài khoản kiểm tra lời nhắc xác thực lại bằng Google bằng tiếng Anh và tiếng Việt, thông báo trung tính khi yêu cầu xóa của người dùng Google thất bại và luồng xác minh bằng mã email.
 - `flutter analyze --no-pub` không báo lỗi. **200 bài kiểm thử Flutter** đã qua.
 - Đã kiểm tra **26 migration Supabase** bằng bộ kiểm thử SQL. Hai tài khoản trên stack Supabase cục bộ đã kiểm tra quyền sửa và thu hồi hồ sơ chia sẻ, chặn đồng bộ mục nhạy cảm, sửa Hộ chiếu dùng chung và nhận thiệp.
 - Máy ảo Android API 36 mở từ Device Manager của Android Studio đã chạy APK QA. Đã lưu hồ sơ và chỉ chia sẻ mục được chọn, đóng dấu Hộ chiếu và mở Kỷ niệm Photobooth gốc từ chuyến đi liên kết, giữ lời nhắn yêu thích sau khi khởi động lại và mở bảng chia sẻ Android.
