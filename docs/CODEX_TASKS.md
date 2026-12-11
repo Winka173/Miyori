@@ -28,4 +28,22 @@ Claude works on consoles, secrets and the release (Play, Supabase, Google Cloud,
 | C6 | **Account deletion tests.** Add widget tests for the OAuth re-auth path in `lib/ui/cloud_account_deletion.dart` (Google user: the button reads "Confirm with Google"; the error text is neutral). | Tests pass. |
 | C7 | **E2EE identity hardening (design first).** Identity changes are not signed by the previous identity, and sessions are not bound to a device. Write a short design in `docs/e2ee-identity-hardening.md`, then implement it. | The design PR is reviewed by the owner before any code. |
 
+## From Codex security reviews (2026-12-11 morning, read-only)
+
+Already fixed in the current tree:
+- `verify_jwt = false` for every function.
+- RTDN looks up the purchase by token without `subscriptionId`.
+- Unbound Lifetime claims are off unless `MIYORI_BILLING_UNBOUND_LIFETIME=allow`.
+
+Re-verify each item below against the current tree before fixing it.
+
+| ID | Severity | Task |
+| --- | --- | --- |
+| C8 | High | **Media uploads.** Signed upload URLs can still land after cancel, unpair or cleanup, leaving uncharged orphans that block account deletion. The Storage object size is not bound to the reserved bytes. Limit signed upload URL lifetime, sweep late objects, and enforce the size at reservation and verification. Files: `202612110029_*`, `functions/miyori-media`. |
+| C9 | High | **Sky moments.** A partner can forge sky moments that permanently reserve sources and eat the 10,000-row shared quota. Sky keys can be squatted or moved. Derive claims from verified sources and enforce canonical IDs server-side. Make star keys immutable and add per-member quotas. File: `202612110032_*`. |
+| C10 | High | **Admin TOTP.** An admin granted before enrolling TOTP can self-enroll and gain access. Require a factor verified at provisioning, and require the session to have used that factor. Also: retrying a job must revalidate the sealed release time; job rows should show coarse lag, not exact due times; fix the overview throttle race. File: `202612110031_*` and `tool/v3_supabase/admin.mjs`. |
+| C11 | High | **E2EE.** Bundle this with C7. Sessions are not bound to a device. `device_certify` accepts any 64 bytes. `identity_set` needs no proof from the old identity. A capsule owner can release a contribution earlier than the contributor saw. Design first, owner review before code. |
+| C12 | Medium | **Push.** A queued push can show a preview after the recipient switched to generic. Re-render in `authorize_push`, set an explicit APNs/FCM expiry, and make sure ordinary activity cannot delay security alerts. Fix the job cancel and lease races. Files: `202612110030_*`, `functions/dispatch-miyori-push`. |
+| C13 | Medium | **Billing.** Replacement Play tokens (`linkedPurchaseToken`) can leave two accounts entitled. Make the claim path supersede the linked token. |
+
 Out of scope for Codex: Play Console, Google Cloud, Firebase, Supabase dashboard and secrets, signing, store listing, and pushing a release.
