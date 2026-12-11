@@ -7,6 +7,7 @@ import {
   base64Decode,
   base64UrlEncode,
   buffer,
+  linkedKey,
   mapAppleTransaction,
   mapPlayProduct,
   mapPlaySubscription,
@@ -137,13 +138,6 @@ export class StoreError extends Error {
   constructor(readonly kind: "config" | "store" | "gone" | "invalid" | "forbidden" | "database", readonly status = 0) {
     super(kind);
   }
-}
-
-/** Hex purchase key of the purchase this record replaces, if any. */
-export async function linkedKey(record: StoreRecord): Promise<string | null> {
-  return record.linkedReference && record.linkedReference !== record.reference
-    ? await purchaseKey(record.platform, record.linkedReference)
-    : null;
 }
 
 /** Writes a store answer from a notification or reconciliation.

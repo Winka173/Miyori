@@ -9,12 +9,11 @@
 //
 // The store is always asked directly (Play Developer API, App Store Server
 // API); nothing the client says about state, expiry or ownership is trusted.
-import { grants, ownership, purchaseKey, seal } from "../_shared/billing_core.ts";
+import { grants, linkedKey, ownership, purchaseKey, seal } from "../_shared/billing_core.ts";
 import type { StoreRecord } from "../_shared/billing_core.ts";
 import {
   acknowledgePlay,
   billingConfig,
-  linkedKey,
   readLimited,
   rpc,
   StoreError,
@@ -96,6 +95,9 @@ Deno.serve(async (request) => {
       linked_hex: await linkedKey(record),
     });
     if (claim.status === "owned_elsewhere") return reply("owned_elsewhere", 409);
+    if (claim.status === "superseded") {
+      return reply("inactive", 200, { plan: record.plan, state: "expired", entitlement: claim.entitlement });
+    }
     if (claim.status !== "recorded") return reply("unavailable", 503);
     // Acknowledge only purchases recorded for their owner. The app also
     // acknowledges after this answer; whichever lands first wins.

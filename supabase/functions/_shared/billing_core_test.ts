@@ -9,6 +9,7 @@ import {
   appleRootG3Sha256,
   base64UrlEncode,
   grants,
+  linkedKey,
   mapAppleTransaction,
   mapPlayProduct,
   mapPlaySubscription,
@@ -103,6 +104,28 @@ test("Play subscription states map to entitlement states", () => {
     ...base, subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
     lineItems: [{ productId: "test.premium.lifetime", expiryTime: base.lineItems[0].expiryTime }],
   }, products, now), { ok: false, reason: "product" });
+});
+
+test("a verified Play replacement uses the previous token's purchase key", async () => {
+  const current = "replacement-token";
+  const previous = "previous-token";
+  const subscription = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    lineItems: [{ productId: "test.premium.monthly", expiryTime: new Date(now + 86_400_000).toISOString() }],
+  };
+  const keyFor = async (linkedPurchaseToken?: string, subscriptionState = subscription.subscriptionState) => {
+    const mapped = mapPlaySubscription(current, { ...subscription, linkedPurchaseToken, subscriptionState },
+      products, now);
+    assert(mapped.ok);
+    return await linkedKey(mapped.record);
+  };
+  const previousKey = await purchaseKey("google", previous);
+  assert.equal(await keyFor(previous), previousKey);
+  assert.equal(await keyFor(previous, "SUBSCRIPTION_STATE_EXPIRED"), previousKey);
+  assert.equal(await keyFor(previous, "SUBSCRIPTION_STATE_PENDING"), previousKey);
+  assert.equal(await keyFor(previous, "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED"), null);
+  assert.equal(await keyFor(), null);
+  assert.equal(await keyFor(current), null);
 });
 
 test("Play one-time Lifetime states", () => {

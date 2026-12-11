@@ -79,6 +79,13 @@ export async function purchaseKey(platform: Platform, reference: string): Promis
   return hex(new Uint8Array(digest));
 }
 
+/** Purchase key of the previous token on a verified Play subscription. */
+export async function linkedKey(record: StoreRecord): Promise<string | null> {
+  const { platform, plan, reference, linkedReference } = record;
+  if (platform !== "google" || plan !== "monthly" || !linkedReference || linkedReference === reference) return null;
+  return await purchaseKey(platform, linkedReference);
+}
+
 // ---------------------------------------------------------------- sealing
 
 async function sealKey(secret: string): Promise<CryptoKey> {
@@ -225,7 +232,9 @@ export function mapPlaySubscription(
       renewing: renewing && (state === "active" || state === "grace" || state === "on_hold"),
       account: sub.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null,
       acknowledged: sub.acknowledgementState === "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-      linkedReference: typeof sub.linkedPurchaseToken === "string" ? sub.linkedPurchaseToken : undefined,
+      // A canceled pending purchase points to the still-current subscription.
+      linkedReference: sub.subscriptionState !== "SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED" &&
+          typeof sub.linkedPurchaseToken === "string" ? sub.linkedPurchaseToken : undefined,
     },
   };
 }
