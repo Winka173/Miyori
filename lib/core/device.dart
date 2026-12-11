@@ -15,12 +15,20 @@ import 'inbox.dart';
 import 'model.dart';
 import 'reminders.dart';
 import 'widget_snapshot.dart';
+import 'cloud_avatar.dart';
 
 class DeviceServices {
   final notifications = FlutterLocalNotificationsPlugin();
   static const widgetChannel = MethodChannel('miyori/widgets');
   String? _reminderSignature, _widgetState;
   (int, bool)? _badgeState;
+
+  /// Synced unread notices from the cloud inbox for the launcher badge. The
+  /// app sets this to the signed-in account's summary; null in guest mode.
+  ({int count, Set<String> events})? Function()? remoteUnread;
+
+  /// Cloud data for the widget snapshot, null when not paired.
+  CloudWidgetFeed? Function()? cloudFeed;
   static const _activityNotification = 1200;
   Future<void>? _updating;
   bool _needsRefresh = false;
@@ -211,7 +219,13 @@ class DeviceServices {
     bool allowed,
     bool vietnamese,
   ) async {
-    final count = launcherUnread(world, allowed: allowed);
+    final remote = remoteUnread?.call();
+    final count = launcherUnread(
+      world,
+      allowed: allowed,
+      remoteCount: remote?.count ?? 0,
+      remoteEvents: remote?.events ?? const {},
+    );
     final state = (count, vietnamese);
     if (state == _badgeState) return;
     try {
@@ -222,12 +236,12 @@ class DeviceServices {
           id: _activityNotification,
           title: 'Miyori',
           body: vietnamese
-              ? 'Có cập nhật đã nhập.'
-              : 'Imported updates are available.',
+              ? 'Có cập nhật chưa đọc.'
+              : 'You have unread updates.',
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'miyori_imported_activity',
-              vietnamese ? 'Cập nhật đã nhập' : 'Imported activity',
+              vietnamese ? 'Cập nhật chưa đọc' : 'Unread activity',
               importance: Importance.low,
               priority: Priority.low,
               playSound: false,
@@ -251,7 +265,9 @@ class DeviceServices {
 
   Future<void> _widgets(World world, DateTime now) async {
     final pictures = await _widgetPictures(world, now);
-    final snapshot = jsonEncode(widgetSnapshot(world, now, pictures: pictures));
+    final snapshot = jsonEncode(
+      widgetSnapshot(world, now, pictures: pictures, cloud: cloudFeed?.call()),
+    );
     if (snapshot == _widgetState) return;
     try {
       await widgetChannel.invokeMethod<void>('update', {'snapshot': snapshot});
@@ -299,10 +315,8 @@ class DeviceServices {
         // Missing or corrupt previews leave the text widget usable.
       }
     }
-    final mine = Json.from(world.profile?.data['avatar'] as Map? ?? {});
-    final theirs = Json.from(
-      world.partner?.data['avatar'] as Map? ?? {'clothes': 1, 'skin': 2},
-    );
+    final mine = Json.from(myAvatar(world) ?? {});
+    final theirs = Json.from(partnerAvatar(world) ?? {'clothes': 1, 'skin': 2});
     final pose = world.preferences['widgetAvatarPose'] as String? ?? 'Hugging';
     final style = jsonEncode([mine, theirs, pose]);
     if (style != _avatarArtKey) {

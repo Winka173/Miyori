@@ -31,7 +31,9 @@ String anniversaryStarKey(String source) => source.replaceFirst('/', '-');
 Entry? galaxyOf(World world) {
   final own = world.entry(world.singleton('galaxy'));
   if (own != null && !own.deleted) return own;
-  return world.list('galaxy').firstOrNull;
+  // The shared `galaxy` cloud record is mirrored into this device's entry
+  // by `reconcileSky` (cloud_sky.dart); it is never read directly here.
+  return world.list('galaxy', includeCloud: false).firstOrNull;
 }
 
 Future<Entry> saveGalaxy(World world, Json data) {

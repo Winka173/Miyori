@@ -5,6 +5,7 @@ import 'domain.dart';
 import 'event_reminders.dart';
 import 'memories.dart';
 import 'model.dart';
+import 'notification_prefs.dart';
 
 enum ReminderCategory {
   anniversary,
@@ -105,6 +106,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
   final space = world.space;
   if (!prefs.enabled || space == null) return [];
   final items = <DeviceReminder>[];
+  final notices = NotificationPrefs.fromSettings(world.preferences);
   void add(
     String key,
     ReminderCategory category,
@@ -113,7 +115,10 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
     Entry? entry,
     String? occurrence,
   ]) {
-    if (!prefs.allowed.contains(category.name)) return;
+    if (!prefs.allowed.contains(category.name) ||
+        !notices.allows(reminderNoticeCategory(category))) {
+      return;
+    }
     final scheduled = prefs.nextAllowed(at);
     if (!scheduled.isAfter(now)) return;
     items.add(
@@ -132,7 +137,12 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
   }
 
   final start = DateTime.tryParse(world.relationshipStart);
-  if (start != null) {
+  // The server sends the same-day anniversary notice when cloud push covers
+  // it; the device keeps only earlier lead reminders then.
+  final remoteAnniversary =
+      world.preferences[remoteAnniversaryKey] == true &&
+      (world.preferences['anniversaryLead'] as int? ?? 0) == 0;
+  if (start != null && !remoteAnniversary) {
     final lead = (world.preferences['anniversaryLead'] as int? ?? 0).clamp(
       0,
       365,

@@ -16,6 +16,7 @@ import 'forms.dart';
 import 'paywall.dart';
 import 'print_frame_crop.dart';
 import 'print_layers_editor.dart';
+import '../core/cloud_avatar.dart';
 
 const _knobs = {
   'Brightness': (-60.0, 60.0, 0.0),
@@ -291,10 +292,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
     final decoration = _decoration == 'Our avatars'
         ? await renderAvatarImage(
             Json.from(world.profile?.data['avatar'] as Map? ?? {}),
-            Json.from(
-              world.partner?.data['avatar'] as Map? ??
-                  {'clothes': 1, 'skin': 2},
-            ),
+            Json.from(partnerAvatar(world) ?? {'clothes': 1, 'skin': 2}),
             'Hugging',
             size: 256,
           )

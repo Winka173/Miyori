@@ -27,6 +27,7 @@ import 'strings.dart';
 import 'transfer.dart';
 import 'trash.dart';
 import 'world_views.dart';
+import '../core/cloud_avatar.dart';
 
 const dashboardSections = [
   'Daily ritual',
@@ -201,7 +202,14 @@ class Home extends StatelessWidget {
               !SessionPhase.values.byName(e.data['phase'] as String).terminal,
         )
         .firstOrNull;
-    final unread = openLink == null ? 0 : inboxUnread(world);
+    final alerts = CloudScope.maybeOf(context)?.alerts;
+    final unread = openLink == null
+        ? 0
+        : inboxUnread(
+            world,
+            remoteCount: alerts?.signedIn == true ? alerts!.unread : 0,
+            remoteEvents: alerts?.unreadEvents ?? const {},
+          );
     final activity = openLink == null || hidden.contains('Recent activity')
         ? const <ActivityItem>[]
         : recentActivity(world).take(3);
@@ -266,7 +274,7 @@ class Home extends StatelessWidget {
           const SizedBox(height: 4),
           _LoveHero(
             me: world.profile?.data['avatar'] as Json?,
-            partner: world.partner?.data['avatar'] as Json?,
+            partner: partnerAvatar(world),
             names: '${world.myName} & ${world.partnerName}',
             semantic: switch (counter) {
               'Calendar' =>
@@ -1229,7 +1237,7 @@ class WorldDirectory extends StatelessWidget {
                   const SizedBox(width: 6),
                   LivelyChibi(
                     Chibi.of(
-                      world.partner?.data['avatar'] as Json?,
+                      partnerAvatar(world),
                       partner: true,
                       mood: ChibiMood.love,
                       pose: ChibiPose.heart,

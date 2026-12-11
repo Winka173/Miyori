@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_sealed.dart';
 import '../core/couple_journal.dart';
 import '../core/domain.dart';
 import '../core/memories.dart';
@@ -7,11 +8,13 @@ import '../core/storage.dart';
 import '../core/voice.dart';
 import 'design.dart';
 import 'doodle.dart';
+import 'e2ee_settings.dart' show SealedSyncButton;
 import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'journal_book.dart';
 import 'passport.dart';
+import 'post.dart' show withSealedSpace;
 import 'relationship_book.dart';
 import 'strings.dart';
 import 'scrapbook.dart';
@@ -466,12 +469,23 @@ class _CoupleJournalState extends State<CoupleJournal> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
     final colors = Theme.of(context).colorScheme;
     final trash = view == 'Trash';
     final query = foldMemorySearch(search.trim());
-    final source = world.list('journal', trash: trash);
+    // Entries from the encrypted space are decrypted on this device, so
+    // search and filters below stay local.
+    final source = trash
+        ? world.list('journal', trash: true)
+        : withSealed(
+            world,
+            sealed,
+            'journal',
+          ).where((entry) => entry.data[sealedPlaceholderKey] == null).toList();
     final all = source
         .where(
           (entry) =>
@@ -830,10 +844,16 @@ class JournalEntryView extends StatelessWidget {
   final bool trash;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
-    final item = world.entry(id);
-    if (item == null || item.kind != 'journal' || item.deleted != trash) {
+    final item = trash ? world.entry(id) : entryWithSealed(world, sealed, id);
+    if (item == null ||
+        item.kind != 'journal' ||
+        item.deleted != trash ||
+        item.data[sealedPlaceholderKey] != null) {
       return const Frame(
         title: 'Our Journal',
         localizeTitle: true,
@@ -981,6 +1001,8 @@ class JournalEntryView extends StatelessWidget {
             label: const LocalizedText('Share encrypted entry'),
             onPressed: () => page(context, TransferView(selection: [item])),
           ),
+        if (!trash && !item.isPrivate && own && world.entry(id) != null)
+          SealedSyncButton(sealed, item),
         if (!trash)
           OutlinedButton.icon(
             icon: const Icon(Icons.image_outlined),

@@ -34,6 +34,8 @@ class Vault {
       'v3-booth/$account/',
       'v3-questions/$account/',
       'v3-love/$account/',
+      'v3-media/$account/',
+      'v3-memories/$account/',
     ];
     final batch = db.batch();
     for (final prefix in prefixes) {

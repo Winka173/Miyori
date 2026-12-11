@@ -193,6 +193,27 @@ class _AlbumDetail extends StatelessWidget {
               label: const LocalizedText('Manage memories'),
               onPressed: () => page(context, _ManageAlbum(album)),
             ),
+            if (CloudScope.maybeOf(context) case final account?
+                when account.paired &&
+                    !album.isPrivate &&
+                    album.owner == world.me &&
+                    account.plans != null &&
+                    account.plans!.row(album.id) == null)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const LocalizedText('Share album to cloud space'),
+                onPressed: () => protect(context, () async {
+                  if (!await confirm(
+                    context,
+                    'Share this album?',
+                    'The album name, description and the list of its memories go to your couple cloud space. Share each memory to show it there. Shared memories are protected by server access control, not end-to-end encryption.',
+                    'Share',
+                  )) {
+                    return;
+                  }
+                  await account.publish(album.id, album.operation);
+                }),
+              ),
             if (entries.where((item) => item.media.isNotEmpty).length > 1)
               OutlinedButton.icon(
                 icon: const Icon(Icons.photo_outlined),

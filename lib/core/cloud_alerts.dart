@@ -1,22 +1,36 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:timezone/timezone.dart' as tz;
+
 import 'cloud_push.dart';
 import 'domain.dart';
 import 'model.dart';
+import 'notification_prefs.dart';
 
 class CloudNotice {
   CloudNotice(Json data)
     : id = data['id'] as String,
       kind = data['kind'] as String,
       record = data['record_id'] as String?,
+      event = data['event_key'] as String?,
+      recordKind = data['record_kind'] as String?,
+      category =
+          data['category'] as String? ??
+          noticeCategoryOf(
+            data['kind'] as String,
+            data['record_kind'] as String?,
+          ),
       created = DateTime.parse(data['created_at'] as String),
       read = data['read_at'] != null;
 
-  final String id, kind;
-  final String? record;
+  final String id, kind, category;
+  final String? record, event, recordKind;
   final DateTime created;
   final bool read;
+
+  /// Account security notices are not tied to a shared space.
+  bool get security => category == securityCategory;
 }
 
 class CloudAlerts {
@@ -51,8 +65,17 @@ class CloudAlerts {
   String? _couple;
   int _generation = 0;
   bool hasOlder = false;
+
+  /// Synced across the account's devices by `notice_summary`.
+  int unreadCount = 0;
+  Set<String> unreadEvents = const {};
+
+  /// Account notification settings, null until loaded.
+  NotificationPrefs? settings;
   bool get available => CloudPush.available;
-  int get unread => notices.where((notice) => !notice.read).length;
+  bool get signedIn => _account != null;
+  bool get paired => _couple != null;
+  int get unread => unreadCount;
 
   void scope(String? account, String? couple) {
     final accountChanged = account != _account;
@@ -61,11 +84,14 @@ class CloudAlerts {
     _couple = couple;
     notices = const [];
     hasOlder = false;
+    unreadCount = 0;
+    unreadEvents = const {};
     _generation++;
     if (accountChanged) {
       enabled = false;
       _restored = false;
       preferences = {};
+      settings = null;
     }
   }
 
@@ -73,9 +99,15 @@ class CloudAlerts {
     final couple = _couple;
     final account = _account;
     final generation = _generation;
-    if (couple != null) {
-      final result = await request('inbox', {'room': couple}) as List;
+    if (account != null) {
+      final result = await request('notices', {'room': couple}) as List;
+      final summary = await request('notice_summary', {'room': couple}) as Map;
       if (generation != _generation) return;
+      unreadCount = (summary['unread'] as num? ?? 0).toInt();
+      unreadEvents = {
+        for (final event in summary['events'] as List? ?? const [])
+          if (event is String) event,
+      };
       final latest = [
         for (final item in result) CloudNotice(Json.from(item as Map)),
       ];
@@ -87,6 +119,7 @@ class CloudAlerts {
       hasOlder =
           latest.length == 30 && (notices.length == latest.length || hasOlder);
       changed();
+      await _remoteAnniversary();
     }
     if (available && account != null && !_restored && !busy) {
       unawaited(_restore(account, generation));
@@ -95,40 +128,38 @@ class CloudAlerts {
 
   Future<void> read(CloudNotice notice) async {
     final couple = _couple;
-    if (couple == null ||
+    final generation = _generation;
+    if (_account == null ||
         notice.read ||
         !notices.any((item) => item.id == notice.id)) {
       return;
     }
-    await request('mark_notification_read', {
+    await request('read_notices', {
       'room': couple,
-      'notification': notice.id,
+      'notices': [notice.id],
     });
-    if (couple == _couple) await refresh();
+    if (generation == _generation) await refresh();
   }
 
-  /// Marks every loaded unread notice as read, then refreshes once.
+  /// Marks every notice up to the newest loaded one as read on all devices.
   Future<void> readAll() async {
     final couple = _couple;
-    if (couple == null) return;
-    final unread = notices.where((notice) => !notice.read).toList();
-    if (unread.isEmpty) return;
-    for (final notice in unread) {
-      if (couple != _couple) return;
-      await request('mark_notification_read', {
-        'room': couple,
-        'notification': notice.id,
-      });
-    }
-    if (couple == _couple) await refresh();
+    final generation = _generation;
+    final newest = notices.firstOrNull;
+    if (_account == null || newest == null || unreadCount == 0) return;
+    await request('read_notices', {
+      'room': couple,
+      'up_to': newest.created.toUtc().toIso8601String(),
+    });
+    if (generation == _generation) await refresh();
   }
 
   Future<void> older() async {
     final couple = _couple;
     final last = notices.lastOrNull;
     final generation = _generation;
-    if (couple == null || last == null || !hasOlder) return;
-    final result = await request('inbox', {
+    if (_account == null || last == null || !hasOlder) return;
+    final result = await request('notices', {
       'room': couple,
       'before_time': last.created.toIso8601String(),
       'before_id': last.id,
@@ -145,6 +176,85 @@ class CloudAlerts {
   }
 
   String _key(String account) => 'v3-push/$account';
+
+  /// Loads the account's notification settings and mirrors them on the
+  /// device so local reminders follow the same choices. An account that has
+  /// never saved settings adopts this device's choices instead.
+  Future<NotificationPrefs?> loadSettings({String? zone}) async {
+    final generation = _generation;
+    if (_account == null) return null;
+    final response = await request('notification_settings', {}) as Map?;
+    if (generation != _generation || response == null) return settings;
+    if (response['saved'] != true) {
+      await saveSettings(
+        NotificationPrefs.fromSettings(world.preferences),
+        zone ?? _zone(),
+      );
+      return settings;
+    }
+    final loaded = NotificationPrefs.fromServer(Json.from(response));
+    settings = loaded;
+    await _mirror(loaded);
+    changed();
+    return loaded;
+  }
+
+  static String _zone() {
+    try {
+      return tz.local.name;
+    } catch (_) {
+      return 'UTC';
+    }
+  }
+
+  /// Saves settings on the account. [zone] is the device's IANA time zone,
+  /// used for quiet hours and anniversary timing.
+  Future<void> saveSettings(NotificationPrefs prefs, String zone) async {
+    final generation = _generation;
+    if (_account == null) return;
+    final response = await request(
+      'set_notification_settings',
+      prefs.toServer(zone),
+    ) as Map?;
+    if (generation != _generation) return;
+    settings = response == null
+        ? prefs
+        : NotificationPrefs.fromServer(Json.from(response));
+    preferences = {
+      ...preferences,
+      if (response != null) ...{
+        'quiet_start': response['quiet_start'],
+        'quiet_end': response['quiet_end'],
+        'quiet_zone': response['quiet_zone'],
+      },
+    };
+    await _mirror(settings!);
+    changed();
+  }
+
+  Future<void> _mirror(NotificationPrefs prefs) async {
+    final local = prefs.toSettings();
+    for (final entry in local.entries) {
+      final current = world.preferences[entry.key];
+      final same = current is List && entry.value is List
+          ? current.join(',') == (entry.value as List).join(',')
+          : current == entry.value;
+      if (!same) await world.setting(entry.key, entry.value);
+    }
+    await _remoteAnniversary();
+  }
+
+  /// Lets the device skip its same-day anniversary reminder while the
+  /// server will push it to this device.
+  Future<void> _remoteAnniversary() async {
+    final covered =
+        enabled &&
+        _couple != null &&
+        (settings?.allows('anniversaries') ?? true);
+    if ((world.preferences[remoteAnniversaryKey] == true) != covered) {
+      await world.setting(remoteAnniversaryKey, covered);
+    }
+  }
 
   Future<void> _restore(String account, int generation) async {
     busy = true;
@@ -163,6 +273,7 @@ class CloudAlerts {
         }
       }
       _restored = true;
+      await loadSettings();
     } catch (_) {
       // The next verified reconciliation can retry registration.
     } finally {
@@ -201,6 +312,7 @@ class CloudAlerts {
         await world.vault.commit(deleteSettings: [_key(account)]);
       }
     }
+    await _remoteAnniversary();
   }
 
   Future<void> setDevicePush(bool value) async {
@@ -229,6 +341,7 @@ class CloudAlerts {
         if (generation != _generation) return;
         await world.vault.commit(settings: {_key(account): true});
         enabled = true;
+        await _remoteAnniversary();
       }
       _restored = true;
     } finally {

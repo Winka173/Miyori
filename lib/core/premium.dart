@@ -6,10 +6,27 @@ import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
+import 'cloud_billing.dart';
 import 'diagnostics.dart';
 import 'storage.dart';
 
+export 'cloud_billing.dart'
+    show
+        BillingBackend,
+        CloudEntitlement,
+        PremiumPlan,
+        PremiumSource,
+        PremiumState,
+        StorageAllowance,
+        StoreProof,
+        SupabaseBilling,
+        VerifyResult,
+        VerifyStatus;
+
+/// Store product ids come from dart-define only. No id or price is
+/// hardcoded; prices shown are the store's own `ProductDetails.price`.
 const plusProduct = String.fromEnvironment('MIYORI_LIFETIME_PRODUCT');
+const plusMonthlyProduct = String.fromEnvironment('MIYORI_MONTHLY_PRODUCT');
 const playLicenseKey = String.fromEnvironment('MIYORI_PLAY_LICENSE_KEY');
 const termsUrl = String.fromEnvironment('MIYORI_TERMS_URL');
 const privacyUrl = String.fromEnvironment('MIYORI_PRIVACY_URL');
@@ -20,11 +37,19 @@ abstract interface class EntitlementCache {
   Future<void> write(String product, bool owned);
 }
 
+/// Remembers the last server-verified Couple Premium answer per account, for
+/// offline use. Holds plan and state only.
+abstract interface class CloudEntitlementCache {
+  Future<CloudEntitlement?> readCloud(String account);
+  Future<void> writeCloud(CloudEntitlement entitlement);
+}
+
 /// Keeps the verified entitlement in the Vault's encrypted settings.
-class VaultEntitlementCache implements EntitlementCache {
+class VaultEntitlementCache implements EntitlementCache, CloudEntitlementCache {
   VaultEntitlementCache(this.vault);
   final Vault vault;
   static const key = 'plusEntitlement';
+  static const cloudKey = 'plusCloudEntitlement';
 
   @override
   Future<bool> read(String product) async {
@@ -45,38 +70,166 @@ class VaultEntitlementCache implements EntitlementCache {
           },
         )
       : vault.commit(deleteSettings: [key]);
+
+  @override
+  Future<CloudEntitlement?> readCloud(String account) async {
+    final stored = CloudEntitlement.fromCache(
+      await vault.setting(cloudKey, <String, dynamic>{}),
+    );
+    return stored?.account == account ? stored : null;
+  }
+
+  @override
+  Future<void> writeCloud(CloudEntitlement entitlement) =>
+      vault.commit(settings: {cloudKey: entitlement.toJson()});
 }
 
+/// Miyori Plus (Couple Premium).
+///
+/// Two paths:
+/// - Guest (no cloud account): the existing Lifetime flow, verified on the
+///   device by the store and cached in the vault.
+/// - Signed in: purchases carry the account id as obfuscatedAccountId /
+///   appAccountToken, the server verifies them with the store, and the
+///   server's entitlement (own purchase or the partner's couple grant) is
+///   cached for offline use.
+///
+/// Plus only gates creative extras. Nothing here hides or deletes data.
 class Premium extends ChangeNotifier {
-  Premium({this.cache, this.product = plusProduct});
+  Premium({
+    this.cache,
+    this.product = plusProduct,
+    this.monthlyProductId = plusMonthlyProduct,
+    BillingBackend? billing,
+  }) {
+    _attachListener(billing);
+    _billing = billing;
+  }
 
   /// Optional: keeps Plus unlocked while the store is unreachable. Pass
   /// `VaultEntitlementCache(world.vault)` from the app shell.
   final EntitlementCache? cache;
+
+  /// The Lifetime product id.
   final String product;
+  final String monthlyProductId;
   static const _native = MethodChannel('miyori/billing');
   InAppPurchase get _store => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   Timer? _pendingTimeout;
   Future<void>? _refresh;
+  Future<void>? _cloudRefresh;
   Future<void> _events = Future.value();
-  ProductDetails? lifetime;
+  ProductDetails? lifetime, monthly;
   String status = '';
-  bool ready = false, waiting = false, _disposed = false;
+  bool ready = false, waiting = false, _disposed = false, _initialized = false;
   bool? _verified;
   bool _cached = false;
+  BillingBackend? _billing;
+  String? _cloudAccount;
+  CloudEntitlement? _cloud;
+  bool _cloudFresh = false;
+  DateTime? _cloudFetched;
 
-  /// The single Plus check. A fresh store answer wins; until the store
-  /// answers (offline, store unavailable) the last verified purchase counts.
-  bool get active => _verified ?? _cached;
+  /// The current server entitlement for the signed-in account (fresh, or the
+  /// cached one while offline). Null when signed out or never fetched.
+  CloudEntitlement? get cloud =>
+      _cloud != null && _cloud!.account == account ? _cloud : null;
+
+  /// True when [cloud] came from the server in this session.
+  bool get cloudFresh => _cloudFresh && cloud != null;
+
+  bool get _localActive => _verified ?? _cached;
+
+  bool get _cloudActive {
+    final current = cloud;
+    if (current == null) return false;
+    final now = DateTime.now().toUtc();
+    return _cloudFresh ? current.activeAt(now) : current.honoredAt(now);
+  }
+
+  /// The single Plus check. The account's own or partner's verified
+  /// entitlement, or a Lifetime this device's store verified.
+  bool get active => _localActive || _cloudActive;
+
+  PremiumSource? get source {
+    if (_cloudActive && cloud!.source == PremiumSource.mine) {
+      return PremiumSource.mine;
+    }
+    if (_localActive) return PremiumSource.device;
+    return _cloudActive ? cloud!.source : null;
+  }
+
+  PremiumPlan get plan {
+    if (_cloudActive && cloud!.source == PremiumSource.mine) return cloud!.plan;
+    if (_localActive) return PremiumPlan.lifetime;
+    return _cloudActive ? cloud!.plan : PremiumPlan.free;
+  }
+
+  /// The signed-in Miyori account, used as the store's account token.
+  String? get account => _billing?.account;
+  bool get signedIn => account != null;
 
   bool get configured =>
-      plusProduct.isNotEmpty &&
+      (product.isNotEmpty || monthlyProductId.isNotEmpty) &&
+      (Platform.isIOS || Platform.isAndroid);
+
+  /// Guests verify Lifetime on the device: iOS via StoreKit 2, Android with
+  /// the Play licence key.
+  bool get _deviceVerification =>
+      product.isNotEmpty &&
       (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
+
+  /// Monthly is sold only to signed-in accounts (it needs the server).
+  bool get canBuyMonthly => signedIn && monthly != null && ready;
+  bool get canBuyLifetime =>
+      lifetime != null && ready && (signedIn || _deviceVerification);
+
+  /// Connects (or disconnects, with null) the cloud account. Call when the
+  /// app's `CloudAccount` appears or goes away.
+  void attach(BillingBackend? billing) {
+    if (identical(billing, _billing) || _disposed) return;
+    _attachListener(billing);
+    _billing = billing;
+    _accountChanged();
+  }
+
+  void _attachListener(BillingBackend? next) {
+    _billing?.changes?.removeListener(_onCloudChanged);
+    next?.changes?.addListener(_onCloudChanged);
+  }
+
+  void _onCloudChanged() {
+    if (_disposed) return;
+    if (account != _cloudAccount) {
+      _accountChanged();
+      return;
+    }
+    // Pairing, unpairing and realtime hints arrive as cloud refreshes.
+    final last = _cloudFetched;
+    if (last == null ||
+        DateTime.now().difference(last) > const Duration(seconds: 20)) {
+      unawaited(refreshCloud());
+    }
+  }
+
+  void _accountChanged() {
+    _cloudAccount = account;
+    _cloud = null;
+    _cloudFresh = false;
+    _cloudFetched = null;
+    _notify();
+    if (!_initialized) return;
+    unawaited(_loadCloudCache().then((_) => refreshCloud()));
+  }
 
   Future<void> initialize() async {
     if (_disposed) return;
+    _initialized = true;
+    _cloudAccount = account;
     await _loadCache();
+    await _loadCloudCache();
+    await refreshCloud();
     if (!configured || _disposed) return;
     _subscription ??= _store.purchaseStream.listen(
       (orders) => _events = _events.then((_) => _receive(orders)),
@@ -90,8 +243,63 @@ class Premium extends ChangeNotifier {
   }
 
   Future<void> refresh() {
-    if (!configured || _disposed) return Future.value();
-    return _refresh ??= _load().whenComplete(() => _refresh = null);
+    if (_disposed) return Future.value();
+    final cloudCheck = refreshCloud();
+    if (!configured) return cloudCheck;
+    return Future.wait([
+      cloudCheck,
+      _refresh ??= _load().whenComplete(() => _refresh = null),
+    ]);
+  }
+
+  /// Asks the server for the signed-in account's entitlement.
+  Future<void> refreshCloud() {
+    final backend = _billing;
+    final id = backend?.account;
+    if (_disposed || backend == null || id == null) return Future.value();
+    return _cloudRefresh ??= () async {
+      try {
+        final answer = await backend.entitlement();
+        if (_disposed || backend.account != id) return;
+        await _applyCloud(answer);
+      } catch (error) {
+        // Offline or unavailable: the cached answer stays in effect.
+        Diagnostics.record(error, where: 'premium/cloud');
+      } finally {
+        _cloudFetched = DateTime.now();
+        _cloudRefresh = null;
+      }
+    }();
+  }
+
+  Future<void> _applyCloud(CloudEntitlement answer) async {
+    if (answer.account != account) return;
+    _cloud = answer;
+    _cloudFresh = true;
+    _notify();
+    final store = cache;
+    if (store is CloudEntitlementCache) {
+      try {
+        await (store as CloudEntitlementCache).writeCloud(answer);
+      } catch (error) {
+        Diagnostics.record(error, where: 'premium/cloud-cache');
+      }
+    }
+  }
+
+  Future<void> _loadCloudCache() async {
+    final store = cache;
+    final id = account;
+    if (store is! CloudEntitlementCache || id == null) return;
+    try {
+      final stored = await (store as CloudEntitlementCache).readCloud(id);
+      if (stored != null && account == id && !_cloudFresh) {
+        _cloud = stored;
+        _notify();
+      }
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/cloud-cache-read');
+    }
   }
 
   Future<void> _load() async {
@@ -102,9 +310,16 @@ class Premium extends ChangeNotifier {
         return;
       }
       await _checkOwned();
-      final offers = await _store.queryProductDetails({plusProduct});
-      lifetime = offers.productDetails.firstOrNull;
-      status = lifetime == null ? 'Lifetime is unavailable in this store.' : '';
+      if (signedIn && Platform.isAndroid) await _syncPending();
+      final ids = {product, monthlyProductId}..remove('');
+      final offers = await _store.queryProductDetails(ids);
+      lifetime = offers.productDetails
+          .where((item) => item.id == product)
+          .firstOrNull;
+      monthly = _monthlyOffer(offers.productDetails);
+      status = lifetime == null && monthly == null
+          ? 'Lifetime is unavailable in this store.'
+          : '';
     } catch (error) {
       Diagnostics.record(error, where: 'premium/refresh');
       status = 'Could not refresh store access. Try again shortly.';
@@ -113,13 +328,57 @@ class Premium extends ChangeNotifier {
     }
   }
 
+  /// Play lists one entry per subscription offer; the base plan (no offer
+  /// id) is the plain monthly price.
+  ProductDetails? _monthlyOffer(List<ProductDetails> items) {
+    final matching = items.where((item) => item.id == monthlyProductId);
+    for (final item in matching) {
+      if (item is GooglePlayProductDetails) {
+        final offers = item.productDetails.subscriptionOfferDetails;
+        final index = item.subscriptionIndex;
+        if (offers != null &&
+            index != null &&
+            index < offers.length &&
+            offers[index].offerId == null) {
+          return item;
+        }
+      }
+    }
+    return matching.firstOrNull;
+  }
+
+  /// Play purchases that were never acknowledged (the app closed before the
+  /// server answered) are sent to the server again.
+  Future<void> _syncPending() async {
+    final android = _store
+        .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+    final past = await android.queryPastPurchases();
+    if (past.error != null) return;
+    for (final order in past.pastPurchases.where(
+      (e) =>
+          _ours(e.productID) &&
+          e.status == PurchaseStatus.purchased &&
+          e.pendingCompletePurchase,
+    )) {
+      final proof = _proof(order);
+      if (proof == null) continue;
+      final result = await verifyProof(proof);
+      if (result == VerifyStatus.verified || result == VerifyStatus.inactive) {
+        await _store.completePurchase(order);
+      }
+    }
+  }
+
+  /// Device-side Lifetime check (guest path, and a fallback when the server
+  /// is unreachable).
   Future<void> _checkOwned({bool restore = false}) async {
+    if (!_deviceVerification) return;
     final bool owned;
     if (Platform.isIOS) {
       owned =
           await _native.invokeMethod<bool>(
             restore ? 'restoreApple' : 'verifyApple',
-            {'product': plusProduct},
+            {'product': product},
           ) ??
           false;
     } else {
@@ -131,14 +390,14 @@ class Premium extends ChangeNotifier {
       }
       var verified = false;
       for (final purchase in past.pastPurchases.where(
-        (e) => e.productID == plusProduct,
+        (e) => e.productID == product,
       )) {
         if (purchase.status != PurchaseStatus.purchased &&
             purchase.status != PurchaseStatus.restored) {
           continue;
         }
         if (await _verifyPlay(purchase)) {
-          if (purchase.pendingCompletePurchase) {
+          if (purchase.pendingCompletePurchase && !signedIn) {
             await _store.completePurchase(purchase);
           }
           verified = true;
@@ -174,25 +433,45 @@ class Premium extends ChangeNotifier {
   }
 
   Future<bool> _verifyPlay(PurchaseDetails purchase) async {
-    if (purchase is! GooglePlayPurchaseDetails) return false;
+    if (purchase is! GooglePlayPurchaseDetails || playLicenseKey.isEmpty) {
+      return false;
+    }
     final receipt = purchase.billingClientPurchase;
     return await _native.invokeMethod<bool>('verifyPlay', {
           'data': receipt.originalJson,
           'signature': receipt.signature,
-          'product': plusProduct,
+          'product': product,
           'publicKey': playLicenseKey,
         }) ??
         false;
   }
 
-  Future<void> purchase(ProductDetails product) async {
-    if (!ready || waiting || active || product.id != plusProduct) return;
+  bool _ownsPlan(PremiumPlan wanted) =>
+      source != null && source != PremiumSource.partner && plan == wanted;
+
+  Future<void> purchase(ProductDetails item) async {
+    if (!ready || waiting) return;
+    final isMonthly =
+        monthlyProductId.isNotEmpty && item.id == monthlyProductId;
+    final isLifetime = product.isNotEmpty && item.id == product;
+    if (!isMonthly && !isLifetime) return;
+    if (isMonthly && (!signedIn || _ownsPlan(PremiumPlan.monthly))) return;
+    if (isLifetime &&
+        (_ownsPlan(PremiumPlan.lifetime) ||
+            (!signedIn && !_deviceVerification))) {
+      return;
+    }
     waiting = true;
     status = '';
     _notify();
     try {
       final started = await _store.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
+        purchaseParam: PurchaseParam(
+          productDetails: item,
+          // obfuscatedAccountId (Play) / appAccountToken (App Store): lets the
+          // server check the purchase belongs to this Miyori account.
+          applicationUserName: account,
+        ),
       );
       if (!started) {
         _setStatus('The store could not open checkout.');
@@ -212,9 +491,25 @@ class Premium extends ChangeNotifier {
     }
   }
 
+  bool _ours(String id) =>
+      id.isNotEmpty && (id == product || id == monthlyProductId);
+
+  StoreProof? _proof(PurchaseDetails order) {
+    if (order is GooglePlayPurchaseDetails) {
+      return StoreProof.google(
+        product: order.productID,
+        token: order.billingClientPurchase.purchaseToken,
+      );
+    }
+    final signed = order.verificationData.serverVerificationData;
+    return Platform.isIOS && signed.isNotEmpty
+        ? StoreProof.apple(transaction: signed)
+        : null;
+  }
+
   Future<void> _receive(List<PurchaseDetails> orders) async {
     if (_disposed) return;
-    for (final order in orders.where((e) => e.productID == plusProduct)) {
+    for (final order in orders.where((e) => _ours(e.productID))) {
       switch (order.status) {
         case PurchaseStatus.pending:
           _setStatus(
@@ -228,43 +523,177 @@ class Premium extends ChangeNotifier {
           );
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          try {
-            final verified = Platform.isIOS
-                ? await _native.invokeMethod<bool>('verifyApple', {
-                        'product': plusProduct,
-                      }) ==
-                      true
-                : await _verifyPlay(order);
-            if (!verified) {
-              _setStatus(
-                'Miyori could not verify this purchase on the device.',
-              );
-              continue;
-            }
-            if (order.pendingCompletePurchase) {
-              await _store.completePurchase(order);
-            }
-            await _remember(true);
-            _setStatus('Miyori Plus is active.');
-          } catch (_) {
-            _setStatus(
-              'Confirmation is still pending. Check Restore purchases.',
-            );
+          if (signedIn) {
+            await _confirmWithServer(order);
+          } else {
+            await _confirmOnDevice(order);
           }
       }
     }
   }
 
+  /// Guest path: Lifetime verified by the store on this device.
+  Future<void> _confirmOnDevice(PurchaseDetails order) async {
+    if (order.productID != product) {
+      _setStatus('Sign in to Miyori to use Plus Monthly.');
+      return;
+    }
+    try {
+      final verified = Platform.isIOS
+          ? await _native.invokeMethod<bool>('verifyApple', {
+                  'product': product,
+                }) ==
+                true
+          : await _verifyPlay(order);
+      if (!verified) {
+        _setStatus('Miyori could not verify this purchase on the device.');
+        return;
+      }
+      if (order.pendingCompletePurchase) {
+        await _store.completePurchase(order);
+      }
+      await _remember(true);
+      _setStatus('Miyori Plus is active.');
+    } catch (_) {
+      _setStatus('Confirmation is still pending. Check Restore purchases.');
+    }
+  }
+
+  /// Signed-in path: the server verifies with the store and records it.
+  Future<void> _confirmWithServer(PurchaseDetails order) async {
+    final proof = _proof(order);
+    final result = proof == null
+        ? VerifyStatus.rejected
+        : await verifyProof(proof);
+    final finish = switch (result) {
+      VerifyStatus.verified ||
+      VerifyStatus.inactive ||
+      VerifyStatus.mismatch ||
+      VerifyStatus.ownedElsewhere => true,
+      _ => false,
+    };
+    try {
+      if (finish && order.pendingCompletePurchase) {
+        await _store.completePurchase(order);
+      }
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/complete');
+    }
+    if (result == VerifyStatus.verified && order.productID == product) {
+      await _remember(true);
+    }
+    if (result == VerifyStatus.unavailable &&
+        order.productID == product &&
+        _deviceVerification) {
+      // The server is unreachable: a Lifetime the device can verify still
+      // opens Plus now; the server records it on the next refresh.
+      await _confirmOnDevice(order);
+      return;
+    }
+    _setStatus(statusFor(result, order.status == PurchaseStatus.restored));
+  }
+
+  /// Sends a purchase to the server for verification and applies the
+  /// answer. Returns the server's verdict.
+  Future<VerifyStatus> verifyProof(StoreProof proof) async {
+    final backend = _billing;
+    final id = backend?.account;
+    if (backend == null || id == null) return VerifyStatus.unavailable;
+    try {
+      final result = await backend.verify(proof);
+      if (_disposed || backend.account != id) return result.status;
+      final answer = result.entitlement;
+      if (answer != null) {
+        await _applyCloud(answer);
+      } else if (result.status == VerifyStatus.verified ||
+          result.status == VerifyStatus.pending ||
+          result.status == VerifyStatus.inactive) {
+        await refreshCloud();
+      }
+      return result.status;
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/verify');
+      return VerifyStatus.unavailable;
+    }
+  }
+
+  /// User-facing status line for a server verdict (localized by the UI).
+  static String statusFor(
+    VerifyStatus result,
+    bool restored,
+  ) => switch (result) {
+    VerifyStatus.verified =>
+      restored ? 'Your purchase has been restored.' : 'Miyori Plus is active.',
+    VerifyStatus.pending =>
+      'Payment is pending. Plus opens after store confirmation.',
+    VerifyStatus.inactive =>
+      'This subscription has ended. Your memories stay safe.',
+    VerifyStatus.mismatch =>
+      'This purchase was made for a different Miyori account.',
+    VerifyStatus.ownedElsewhere =>
+      'This purchase is already linked to another Miyori account.',
+    VerifyStatus.rejected => 'Miyori could not verify this purchase. Contact support if you were charged.',
+    VerifyStatus.throttled => 'Too many checks. Try again in a few minutes.',
+    VerifyStatus.unavailable =>
+      'Confirmation is still pending. Check Restore purchases.',
+  };
+
   Future<void> restore() async {
-    if (!ready || waiting) return;
+    if (waiting) return;
+    if (!ready) {
+      // Partner grants and server records restore without the store.
+      if (signedIn) await refreshCloud();
+      return;
+    }
     waiting = true;
     _notify();
     try {
-      await _checkOwned(restore: true);
+      if (!signedIn) {
+        await _checkOwned(restore: true);
+        _setStatus(
+          active
+              ? 'Your Lifetime access has been restored.'
+              : 'The store did not find a Lifetime purchase.',
+        );
+        return;
+      }
+      if (Platform.isIOS) {
+        // Restored transactions arrive on the purchase stream and are sent
+        // to the server from there.
+        await _store.restorePurchases(applicationUserName: account);
+        await refreshCloud();
+        _setStatus(
+          active
+              ? 'Your purchase has been restored.'
+              : 'Checking your store purchases…',
+        );
+        return;
+      }
+      final android = _store
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      final past = await android.queryPastPurchases();
+      if (past.error != null) {
+        throw StateError('Purchase inventory unavailable.');
+      }
+      VerifyStatus? last;
+      for (final order in past.pastPurchases.where(
+        (e) => _ours(e.productID) && e.status == PurchaseStatus.purchased,
+      )) {
+        final proof = _proof(order);
+        if (proof == null) continue;
+        last = await verifyProof(proof);
+        if ((last == VerifyStatus.verified || last == VerifyStatus.inactive) &&
+            order.pendingCompletePurchase) {
+          await _store.completePurchase(order);
+        }
+      }
+      await refreshCloud();
       _setStatus(
         active
-            ? 'Your Lifetime access has been restored.'
-            : 'The store did not find a Lifetime purchase.',
+            ? 'Your purchase has been restored.'
+            : last == null
+            ? 'The store did not find a purchase for this account.'
+            : statusFor(last, true),
       );
     } catch (_) {
       _setStatus(
@@ -287,6 +716,7 @@ class Premium extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _billing?.changes?.removeListener(_onCloudChanged);
     _pendingTimeout?.cancel();
     _subscription?.cancel();
     super.dispose();

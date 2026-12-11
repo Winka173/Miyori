@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/cloud_booth.dart';
+import '../core/cloud_memories.dart';
 import '../core/cloud_photos.dart';
 import '../core/composition.dart';
 import '../core/destination.dart';
@@ -702,6 +703,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
               ? null
               : () => _run(() => _openOrSaveMemory(session, print)),
         ),
+        _SharePrintAsMemory(session),
         OutlinedButton.icon(
           icon: const Icon(Icons.ios_share),
           label: const LocalizedText('Share print'),
@@ -868,4 +870,73 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
                 );
         },
       );
+}
+
+/// Saves the approved print as one shared memory of the couple. The memory
+/// references the canonical print instead of copying it, and its record id
+/// is the session id, so it exists at most once.
+class _SharePrintAsMemory extends StatefulWidget {
+  const _SharePrintAsMemory(this.session);
+  final CloudBoothSession session;
+  @override
+  State<_SharePrintAsMemory> createState() => _SharePrintAsMemoryState();
+}
+
+class _SharePrintAsMemoryState extends State<_SharePrintAsMemory> {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      CloudMemoryHub.prepare().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final account = CloudScope.maybeOf(context);
+    final hub = account == null ? null : CloudMemoryHub.of(account);
+    final print = widget.session.printId;
+    if (account == null || hub == null || print == null) {
+      return const SizedBox.shrink();
+    }
+    final shared = account.plans?.row(widget.session.id) != null;
+    return OutlinedButton.icon(
+      icon: Icon(
+        shared ? Icons.cloud_done_outlined : Icons.cloud_upload_outlined,
+      ),
+      label: LocalizedText(
+        shared ? 'Open shared memory' : 'Save as shared memory',
+      ),
+      onPressed: _busy || !hub.memories.available
+          ? null
+          : () async {
+              if (shared) {
+                await page(context, MemoryDetail(widget.session.id));
+                return;
+              }
+              setState(() => _busy = true);
+              await protect(context, () async {
+                final session = widget.session;
+                await hub.memories.publishBoothPrint(
+                  session: session.id,
+                  print: print,
+                  title: session.mode,
+                  date: dayKey((session.finished ?? session.created).toLocal()),
+                  me: WorldScope.of(context).me,
+                );
+                if (context.mounted) {
+                  note(
+                    context,
+                    'Saved to your shared Memories. It uses the shared print, so it takes no extra storage.',
+                  );
+                }
+              });
+              if (mounted) setState(() => _busy = false);
+            },
+    );
+  }
 }

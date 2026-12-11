@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
@@ -52,31 +52,16 @@ await sql.exec(`
   grant usage on schema storage to authenticated;
   grant select, insert on storage.objects to authenticated;
 `);
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080001_miyori_v3_cloud.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080002_miyori_v3_realtime.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080003_miyori_v3_notifications.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080004_miyori_v3_mfa.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080005_miyori_v3_photos.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080006_miyori_v3_questions.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080007_miyori_v3_love_pings.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080008_miyori_v3_presence.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080009_miyori_v3_distance.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080010_miyori_v3_counter.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080011_miyori_v3_sessions.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080012_miyori_v3_checkins.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080013_miyori_v3_wishlist.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080014_miyori_v3_notes.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080015_miyori_v3_booth.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080016_miyori_v3_account_deletion.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080017_miyori_v3_playlist.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080018_miyori_v3_expenses.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080019_miyori_v3_firsts.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612080020_miyori_v3_coupons.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612090021_miyori_v3_care_passport.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612090022_miyori_v3_virtual_gifts.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612100023_miyori_v3_question_catalog.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612100024_miyori_v3_date_ideas.sql', import.meta.url), 'utf8'));
-await sql.exec(await readFile(new URL('../supabase/migrations/202612100025_miyori_v3_ping_text.sql', import.meta.url), 'utf8'));
+const migrations = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
+  .filter((name) => /^\d{12}_miyori_v3_[a-z0-9_]+\.sql$/.test(name)).sort();
+for (const name of migrations) {
+  try {
+    await sql.exec(await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8'));
+  } catch (error) {
+    error.message = `${name}: ${error.message}`;
+    throw error;
+  }
+}
 
 async function identity(user) {
   await sql.exec('reset role');
@@ -606,6 +591,34 @@ try {
       '2026-03-08 06:30:00+00')::text as allowed_at
   `);
   assert.equal(spring.rows[0].allowed_at, '2026-03-08 11:00:00+00');
+  // Feature suites live in tool/v3_sql/*.mjs. Each exports
+  // `default async function (t)` and should pair its own fresh accounts with
+  // t.pair() so it does not depend on the state left by other suites.
+  const suites = (await readdir(new URL('./v3_sql/', import.meta.url)).catch(() => []))
+    .filter((name) => name.endsWith('.mjs')).sort();
+  let nextUser = 1000;
+  const newUser = async () => {
+    const id = key(nextUser++).replace(/^10000000/, '30000000');
+    await sql.exec('reset role');
+    await sql.query('insert into auth.users values ($1)', [id]);
+    await sql.query('insert into auth.sessions(id,user_id) values ($1,$1)', [id]);
+    return id;
+  };
+  const pair = async () => {
+    const [x, y] = [await newUser(), await newUser()];
+    await identity(x);
+    const pairedRoom = (await rpc('create_couple')).id;
+    const code = (await rpc('create_invite', [pairedRoom])).code;
+    await identity(y);
+    assert.equal((await rpc('join_couple', [code])).status, 'paired');
+    return { room: pairedRoom, x, y };
+  };
+  for (const name of suites) {
+    const suite = await import(new URL(`./v3_sql/${name}`, import.meta.url));
+    await suite.default({ sql, assert, rpc, push, identity, key, newUser, pair, outsider });
+    await sql.exec('reset role');
+    console.log(`${name}: passed.`);
+  }
   await sql.query('delete from auth.sessions where id = $1',[a]);
   await identity(a);
   assert.equal(await rpc('session_active'),false);

@@ -108,6 +108,43 @@ Json? widgetDistance(World world, DateTime now) {
   };
 }
 
+/// Shared state from the paired cloud space that the local entries do not
+/// hold (V3 §13): the partner's chosen status, the last Love Ping they sent,
+/// the shared distance and today's cloud question. Built by
+/// `cloudWidgetFeed` (cloud_widget_feed.dart) after a sync. It carries no
+/// message text: ping notes and answers never reach a widget.
+class CloudWidgetFeed {
+  const CloudWidgetFeed({
+    this.synced,
+    this.partnerStatus,
+    this.partnerPing,
+    this.partnerPingAt,
+    this.distanceKm,
+    this.distanceStale = false,
+    this.questionDay,
+    this.questionAnswered = false,
+    this.partnerAnswered = false,
+  });
+
+  /// Last successful cloud sync, so a widget can show how fresh it is.
+  final DateTime? synced;
+
+  /// `PartnerStatus.name` the partner chose (Presence opt-in only).
+  final String? partnerStatus;
+
+  /// `LoveSignal.name` and instant of the newest ping from the partner.
+  final String? partnerPing;
+  final DateTime? partnerPingAt;
+
+  /// Straight-line distance between the two shared samples.
+  final double? distanceKm;
+  final bool distanceStale;
+
+  /// Civil day of the cloud question and who answered it.
+  final String? questionDay;
+  final bool questionAnswered, partnerAnswered;
+}
+
 bool widgetVisualsAllowed(World world) =>
     world.exists &&
     world.preferences['widget'] == true &&
@@ -118,6 +155,7 @@ Json widgetSnapshot(
   World world,
   DateTime now, {
   Map<String, String> pictures = const {},
+  CloudWidgetFeed? cloud,
 }) {
   if (world.preferences['widget'] != true || !world.exists) return {};
   final exposeDetails =
@@ -125,13 +163,28 @@ Json widgetSnapshot(
       world.preferences['appLock'] != true;
   final space = world.space!;
   final date = dayKey(now);
-  final start = DateTime.tryParse(space.date);
+  // The shared start date wins when the couple set one in the cloud.
+  final start =
+      DateTime.tryParse(world.relationshipStart) ??
+      DateTime.tryParse(space.date);
   final memories = widgetMemories(world);
   final rotate = world.preferences['widgetMemoryRotate'] == true;
   final memory = _highlight(memories, rotate, now);
   final visuals = widgetVisualsAllowed(world);
+  final cloudKm = cloud?.distanceKm;
   final distance = exposeDetails && world.preferences['widgetDistance'] == true
-      ? widgetDistance(world, now)
+      ? widgetDistance(world, now) ??
+            (cloudKm == null
+                ? null
+                : () {
+                    final miles = world.preferences['miles'] == true;
+                    final value = cloudKm * (miles ? .621371 : 1);
+                    return {
+                      'value': value < 10 ? 0 : (value / 10).round() * 10,
+                      'unit': miles ? 'mi' : 'km',
+                      if (cloud!.distanceStale) 'stale': true,
+                    };
+                  }())
       : null;
   final avatarImage = visuals ? pictures['avatar'] : null;
   final goals = world
@@ -154,9 +207,12 @@ Json widgetSnapshot(
   // Same civil day as the Question of the day page (device midnight).
   final questionDay = dayKey(now.toLocal());
   final waiting = {for (final m in pendingMoments(world, now)) m.key};
-  final answered = world
-      .list('daily_answer')
-      .any((e) => e.owner == world.me && e.date == questionDay);
+  final cloudQuestion = cloud?.questionDay == questionDay ? cloud : null;
+  final answered =
+      world
+          .list('daily_answer')
+          .any((e) => e.owner == world.me && e.date == questionDay) ||
+      cloudQuestion?.questionAnswered == true;
   final firstId = world.preferences['widgetFirstMoment'];
   final first = exposeDetails && firstId is String
       ? world.entry(firstId)
@@ -214,6 +270,8 @@ Json widgetSnapshot(
   final snapshot = <String, dynamic>{
     'version': 1,
     'day': date,
+    if (cloud?.synced case final DateTime synced)
+      'cloudSynced': synced.toUtc().toIso8601String(),
     'language': ?world.language,
     'counter': {
       if (start != null) 'start': dayKey(start),
@@ -247,7 +305,14 @@ Json widgetSnapshot(
           },
       ],
     },
-    'ping': {'link': link(Destination.ping)},
+    'ping': {
+      if (exposeDetails && cloud?.partnerPing != null) ...{
+        'signal': cloud!.partnerPing,
+        if (cloud.partnerPingAt case final DateTime at)
+          'at': at.toUtc().toIso8601String(),
+      },
+      'link': link(Destination.ping),
+    },
     'memories': {
       'count': memories.length,
       ...memoryRow(memory),
@@ -270,6 +335,8 @@ Json widgetSnapshot(
     },
     'avatar': {
       if (exposeDetails) 'text': '${world.myName} & ${world.partnerName}',
+      if (exposeDetails && cloud?.partnerStatus != null)
+        'status': cloud!.partnerStatus,
       'picture': ?avatarImage,
       'link': link(Destination.avatar),
     },
@@ -283,6 +350,8 @@ Json widgetSnapshot(
     },
     'question': {
       if (exposeDetails) 'checked': answered,
+      if (exposeDetails && cloudQuestion != null)
+        'partnerChecked': cloudQuestion.partnerAnswered,
       'date': questionDay,
       'link': link(Destination.questions),
     },

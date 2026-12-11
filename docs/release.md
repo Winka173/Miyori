@@ -46,6 +46,33 @@ The Android save picker uses the Storage Access Framework. On iOS it uses a nati
 
 For verified links, provision a release HTTPS domain, serve Android `/.well-known/assetlinks.json` with the production signing fingerprint and Apple `/.well-known/apple-app-site-association` with the Team ID and bundle ID. Add the corresponding Android verified intent filter and Apple Associated Domains entitlement. Serve a browser fallback from the same domain. The custom scheme and local file transfer work without a domain. [Android App Links](https://developer.android.com/training/app-links/verify-android-applinks) · [Apple associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains)
 
+## Wave 3 operations
+
+- **Migrations.** Apply 0027–0032 in order.
+- **Edge Functions.** Deploy `verify-miyori-purchase`, `miyori-store-notifications` and `miyori-media`, each with `verify_jwt = false`. Set `MIYORI_MEDIA_CRON_SECRET`.
+- **Vault secrets.** Create `miyori_media_url` and `miyori_media_cron_secret`.
+- **Cron scripts.** As the database owner, run `supabase/operations/schedule_jobs.sql`, `schedule_media.sql` and `schedule_admin_audit_prune.sql`.
+- **Store consoles.** Create the subscription and lifetime products in Play Console and App Store Connect. Put their IDs in the dart-defines; never hard-code them.
+- **Granting admin access.**
+  1. The admin enrolls TOTP in the app.
+  2. The DB owner runs `insert into miyori_cloud.admins(account_id, role) values ('<uuid>', 'viewer'|'operator')`.
+  3. If the admin re-enrolls a factor, update `granted_at`.
+  4. To revoke, delete the row.
+  5. Use dedicated admin accounts.
+- **Hosting `docs/admin/`.**
+  - Serve it from a private static HTTPS host.
+  - Its `config.json` (gitignored) holds only the URL and the publishable key.
+  - Send `frame-ancestors 'none'`, a `connect-src` pinned to the project origin, `X-Frame-Options: DENY` and `Cache-Control: no-store`.
+  - When upgrading supabase-js, update the URL, the CSP path and the SRI hash together.
+- **Retention.**
+  - Admin audit log: 400 days.
+  - Finished jobs and outbox rows: 30 days.
+  - Push devices: 120 days.
+  - Deletion receipts: 30 days.
+  - Unfinished media uploads: 2 hours.
+  - Media after unpairing: 30 days.
+- **Legal.** `docs/legal/` (privacy policy and terms) contains placeholders and [CONFIRM] items that need an owner decision and legal review.
+
 ## Android acceptance before release
 
 - Install signed Android builds on two phones. Create two distinct local identities, exchange an encrypted package in both directions, then test replay, conflicting edits, partner disconnect, offline restore and failed export.

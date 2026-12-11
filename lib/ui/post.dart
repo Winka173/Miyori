@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_sealed.dart';
 import '../core/domain.dart';
 import '../core/letters_capsules.dart';
 import '../core/model.dart' show World;
 import 'cloud_love_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'e2ee_settings.dart' show SealedSyncButton;
 import 'memory_library.dart' show memoryEditor;
 import 'strings.dart';
 import 'forms.dart';
@@ -65,6 +67,32 @@ Future<void> markOpened(World world, Entry item) => world.save(
   createOnly: true,
 );
 
+/// The encrypted couple space, when cloud sync is configured and paired.
+CloudSealed? sealedSpace(BuildContext context) =>
+    CloudSealed.of(CloudScope.maybeOf(context));
+
+/// Rebuilds [builder] when the encrypted space changes.
+Widget withSealedSpace(
+  BuildContext context,
+  Widget Function(BuildContext context, CloudSealed? sealed) builder,
+) {
+  final sealed = sealedSpace(context);
+  return sealed == null
+      ? builder(context, null)
+      : ListenableBuilder(
+          listenable: sealed,
+          builder: (context, _) => builder(context, sealed),
+        );
+}
+
+/// Title for a record whose content is not available on this device.
+String sealedTitle(BuildContext context, Entry item, String sealed) =>
+    switch (item.data[sealedPlaceholderKey]) {
+      null => item.title,
+      'sealed' => context.miyoriLabel(sealed),
+      _ => context.miyoriLabel('Can’t be opened on this device yet'),
+    };
+
 String _onDate(BuildContext context, String label, DateTime instant) =>
     '${context.miyoriLabel(label)} ${displayLocalMoment(context, instant)}';
 
@@ -93,10 +121,13 @@ class Letters extends StatefulWidget {
 class _LettersState extends State<Letters> {
   var filter = 'Inbox';
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
     final now = DateTime.now();
-    final items = world.list('letter').where((item) {
+    final items = withSealed(world, sealed, 'letter').where((item) {
       final favorite = world.preferences['favorite/${item.id}'] == true;
       final archive = world.preferences['archive/${item.id}'] == true;
       return switch (filter) {
@@ -237,7 +268,10 @@ class _LetterTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.title, style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  sealedTitle(context, item, 'A sealed letter'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Sticker(
@@ -294,12 +328,18 @@ class _LetterDetailState extends State<LetterDetail> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
-    final item = world.entry(widget.id);
+    final item = entryWithSealed(world, sealed, widget.id);
     if (item == null || item.deleted) {
       return const Frame(title: 'Letter', children: []);
     }
+    final unreadable =
+        item.data[sealedPlaceholderKey] != null &&
+        !isSealed(item, DateTime.now());
     final now = DateTime.now();
     final received = item.owner != world.me;
     final locked = received && isSealed(item, now);
@@ -307,7 +347,7 @@ class _LetterDetailState extends State<LetterDetail> {
     final archived = world.preferences['archive/${item.id}'] == true;
     final marker = openedMarker(world, item);
     final opened = marker != null;
-    final show = !locked && (open || !received || opened);
+    final show = !locked && !unreadable && (open || !received || opened);
     final created = createdAt(item);
     final replyTo = item.data[replyToKey] as String?;
     final original = replyTo == null ? null : world.entry(replyTo);
@@ -320,7 +360,7 @@ class _LetterDetailState extends State<LetterDetail> {
       _ => paper,
     };
     return Frame(
-      title: item.title,
+      title: sealedTitle(context, item, 'A sealed letter'),
       actions: [
         IconButton(
           tooltip: context.miyoriLabel(
@@ -508,7 +548,12 @@ class _LetterDetailState extends State<LetterDetail> {
                             textAlign: TextAlign.center,
                           ),
                         ),
-                      if (!locked)
+                      if (unreadable)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: LocalizedText(sealedUnreadableNote),
+                        ),
+                      if (!locked && !unreadable)
                         FilledButton(
                           onPressed: () => protect(context, () async {
                             tapFeedback();
@@ -591,12 +636,19 @@ class _LetterDetailState extends State<LetterDetail> {
                     if (mounted) setState(() => busy = false);
                   },
           ),
-        ] else if (!received)
+        ] else if (!received) ...[
           OutlinedButton.icon(
             icon: const Icon(Icons.ios_share),
             onPressed: () => page(context, TransferView(selection: [item])),
             label: const LocalizedText('Share encrypted letter'),
           ),
+          if (world.entry(item.id) != null)
+            SealedSyncButton(
+              sealed,
+              item,
+              label: 'Send encrypted to our space',
+            ),
+        ],
         if (show && received)
           FilledButton.tonalIcon(
             icon: const Icon(Icons.reply),
@@ -622,6 +674,9 @@ class _LetterDetailState extends State<LetterDetail> {
     );
   }
 }
+
+const sealedUnreadableNote =
+    'This device has no key for it yet. It opens after your partner’s app shares it with this device, or after you approve this device or restore your recovery secret.';
 
 const capsuleSealingNote =
     'Sealing hides the capsule in Miyori until its opening time on this phone’s clock. It’s a promise to each other, not a tamper-proof lock.';
@@ -682,10 +737,13 @@ Widget capsuleEditor({
 class Capsules extends StatelessWidget {
   const Capsules({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
     final now = DateTime.now();
-    final capsules = world.list('capsule');
+    final capsules = withSealed(world, sealed, 'capsule');
     final groups = <CapsuleState, List<Entry>>{
       for (final state in CapsuleState.values) state: [],
     };
@@ -775,7 +833,7 @@ class _CapsuleTile extends StatelessWidget {
         CapsuleState.opened => Icons.inventory_2_outlined,
         CapsuleState.archived => Icons.archive_outlined,
       }),
-      title: Text(item.title),
+      title: Text(sealedTitle(context, item, 'A sealed capsule')),
       subtitle: Text(
         [
           if (release != null)
@@ -853,24 +911,34 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      withSealedSpace(context, (context, sealed) => _build(context, sealed));
+
+  Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
-    final item = world.entry(widget.id);
+    final item = entryWithSealed(world, sealed, widget.id);
     if (item == null || item.deleted) {
       return const Frame(title: 'Capsule', children: []);
     }
+    final local = world.entry(item.id) != null;
+    // Contributions can follow a capsule that is in the encrypted space.
+    final inSpace = !local || sealed?.syncOf(item.id) == SealedSync.synced;
     final now = DateTime.now();
     final release = item.releaseAt;
     final duration = release?.difference(now);
-    final locked = isSealed(item, now);
+    final unreadable =
+        item.data[sealedPlaceholderKey] != null && !isSealed(item, now);
+    final locked = isSealed(item, now) || unreadable;
     final marker = openedMarker(world, item);
     final archived = world.preferences['archive/${item.id}'] == true;
     final revealed = !locked && (opened || marker != null);
     final mine = item.owner == world.me;
     final created = createdAt(item) ?? item.updated;
-    final contributions = world
-        .list('contribution')
-        .where((e) => e.data['capsule'] == item.id);
+    final contributions = withSealed(
+      world,
+      sealed,
+      'contribution',
+    ).where((e) => e.data['capsule'] == item.id);
     final responses = Map<String, dynamic>.from(
       item.data[responsesKey] as Map? ?? const {},
     );
@@ -878,7 +946,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
         .list('memory')
         .any((e) => e.data[memorySourceKey] == item.id);
     return Frame(
-      title: item.title,
+      title: sealedTitle(context, item, 'A sealed capsule'),
       actions: [
         IconButton(
           tooltip: context.miyoriLabel(
@@ -935,6 +1003,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                         Text(displayLocalMoment(context, release)),
                       Text(_recipientText(context, item)),
                       Text('${1 + contributions.length} contributions'),
+                      if (unreadable) const LocalizedText(sealedUnreadableNote),
                       if (!locked)
                         FilledButton(
                           onPressed: opening
@@ -963,12 +1032,28 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                       ],
                       if (mine &&
                           !item.isPrivate &&
-                          item.data['sealed'] != true)
+                          item.data['sealed'] != true) ...[
                         OutlinedButton(
                           onPressed: () =>
                               page(context, TransferView(selection: [item])),
                           child: const LocalizedText('Share encrypted capsule'),
                         ),
+                        if (local)
+                          SealedSyncButton(
+                            sealed,
+                            item,
+                            label: 'Send encrypted to our space',
+                          ),
+                      ],
+                      for (final part in contributions)
+                        if (inSpace &&
+                            part.owner == world.me &&
+                            world.entry(part.id) != null)
+                          SealedSyncButton(
+                            sealed,
+                            part,
+                            label: 'Send my contribution encrypted',
+                          ),
                     ],
                   ),
                 )
@@ -982,10 +1067,11 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                     ),
                     if (marker != null)
                       Text(_onDate(context, 'Opened on', marker.updated)),
-                    for (final part in [
-                      item,
-                      ...contributions,
-                    ].where((e) => e.data['sealed'] != true)) ...[
+                    for (final part in [item, ...contributions].where(
+                      (e) =>
+                          e.data['sealed'] != true &&
+                          e.data[sealedPlaceholderKey] == null,
+                    )) ...[
                       Section(part.title),
                       for (final key in [
                         'body',
@@ -1023,15 +1109,16 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _respond(item),
-                          label: LocalizedText(
-                            responses.containsKey(world.me)
-                                ? 'Edit your response'
-                                : 'Write a response',
+                        if (local)
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _respond(item),
+                            label: LocalizedText(
+                              responses.containsKey(world.me)
+                                  ? 'Edit your response'
+                                  : 'Write a response',
+                            ),
                           ),
-                        ),
                         FilledButton.tonalIcon(
                           icon: Icon(
                             savedMemory

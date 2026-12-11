@@ -1,6 +1,7 @@
 import 'destination.dart';
 import 'domain.dart';
 import 'model.dart';
+import 'notification_prefs.dart';
 
 typedef InboxItem = ({Entry entry, Destination destination, String title});
 
@@ -35,16 +36,35 @@ List<InboxItem> importedUpdates(World world) {
 Set<String> inboxKeys(World world, String key) =>
     Set<String>.from(world.preferences[key] as List? ?? const []);
 
-int inboxUnread(World world) {
+/// Operation ids of imported updates not yet read on this device.
+Iterable<String> unreadImports(World world) {
   final read = inboxKeys(world, 'inboxRead');
   return importedUpdates(world)
-      .where((e) => !read.contains(e.entry.operation))
-      .length;
+      .map((e) => e.entry.operation)
+      .where((op) => !read.contains(op));
 }
 
-int launcherUnread(World world, {required bool allowed}) =>
+/// Unread activity. With cloud notices, [remoteCount] is the account's
+/// synced unread count and [remoteEvents] its unread event keys, so a local
+/// import of the same operation is counted once.
+int inboxUnread(
+  World world, {
+  int remoteCount = 0,
+  Set<String> remoteEvents = const {},
+}) => combinedUnread(
+  localUnread: unreadImports(world),
+  remoteCount: remoteCount,
+  remoteEvents: remoteEvents,
+);
+
+int launcherUnread(
+  World world, {
+  required bool allowed,
+  int remoteCount = 0,
+  Set<String> remoteEvents = const {},
+}) =>
     allowed &&
         world.preferences['launcherActivityBadge'] == true &&
         world.preferences['appLock'] != true
-    ? inboxUnread(world)
+    ? inboxUnread(world, remoteCount: remoteCount, remoteEvents: remoteEvents)
     : 0;

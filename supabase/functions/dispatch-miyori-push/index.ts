@@ -4,7 +4,62 @@ type PushJob = {
   lease_id: string;
   token: string;
   locale: "en" | "vi";
+  kind?: string;
+  category?: string;
+  record_kind?: string | null;
+  preview?: "generic" | "safe";
+  badge?: number;
 };
+
+type Text = { en: string; vi: string };
+const generic: Text = {
+  en: "Your shared space has an update.",
+  vi: "Không gian chung có cập nhật.",
+};
+
+// Safe previews name the kind of update only. They never include titles,
+// messages, answers, moods, places or any record content.
+const recordTexts: Record<string, Text> = {
+  virtual_gift: { en: "Your partner sent you a gift", vi: "Người ấy đã gửi bạn một món quà" },
+  coupon: { en: "Your partner updated a love coupon", vi: "Người ấy đã cập nhật một phiếu yêu thương" },
+  date_idea: { en: "Your partner added a date idea", vi: "Người ấy đã thêm một ý tưởng hẹn hò" },
+  date_jar: { en: "Your partner updated the Date Jar", vi: "Người ấy đã cập nhật Hũ hẹn hò" },
+  event: { en: "Your partner updated the calendar", vi: "Người ấy đã cập nhật lịch" },
+  counter: { en: "Your relationship date was updated", vi: "Ngày bắt đầu yêu đã được cập nhật" },
+  first_moment: { en: "Your partner saved a first moment", vi: "Người ấy đã lưu một lần đầu tiên" },
+  passport: { en: "Your partner added a passport stamp", vi: "Người ấy đã thêm một con dấu hộ chiếu" },
+};
+const kindTexts: Record<string, Text> = {
+  partner_joined: { en: "Your partner joined your space", vi: "Người ấy đã vào không gian chung" },
+  question_answered: { en: "Your partner answered today's question", vi: "Người ấy đã trả lời câu hỏi hôm nay" },
+  love_ping: { en: "Your partner sent a Love Ping", vi: "Người ấy đã gửi một Love Ping" },
+  booth_invited: { en: "Your partner invited you to Photobooth", vi: "Người ấy mời bạn vào Photobooth" },
+  booth_review: { en: "Your Photobooth print is ready to review", vi: "Ảnh Photobooth đã sẵn sàng để duyệt" },
+  booth_progress: { en: "Your partner is ready in Photobooth", vi: "Người ấy đã sẵn sàng trong Photobooth" },
+  booth_completed: { en: "Your Photobooth print is finished", vi: "Ảnh Photobooth đã hoàn tất" },
+  memory_comment: { en: "Your partner commented on a memory", vi: "Người ấy đã bình luận một kỷ niệm" },
+  memory_reaction: { en: "Your partner reacted to a memory", vi: "Người ấy đã thả cảm xúc cho một kỷ niệm" },
+  anniversary: { en: "Happy anniversary!", vi: "Chúc mừng ngày kỷ niệm!" },
+  security_sign_in: { en: "New sign-in to your Miyori account", vi: "Có lần đăng nhập mới vào tài khoản Miyori" },
+  security_couple_closed: { en: "Your shared space was closed", vi: "Không gian chung đã đóng" },
+};
+const releaseTexts: Record<string, Text> = {
+  letter: { en: "A letter is ready to open", vi: "Có một lá thư đã đến lúc mở" },
+  capsule: { en: "A time capsule unlocked", vi: "Một hộp thời gian đã mở khóa" },
+};
+
+export function previewText(job: PushJob): string {
+  const language = job.locale === "vi" ? "vi" : "en";
+  if (job.preview !== "safe") return generic[language];
+  const kind = job.kind ?? "";
+  const record = job.record_kind ?? "";
+  const text = kind === "content_released"
+    ? releaseTexts[record] ?? { en: "Something is ready to open", vi: "Có điều bất ngờ đã đến lúc mở" }
+    : kind.startsWith("plan_")
+    ? recordTexts[record] ?? { en: "Your partner updated a plan", vi: "Người ấy đã cập nhật một kế hoạch" }
+    : kindTexts[kind] ?? generic;
+  return text[language];
+}
 
 type Credentials = { client_email: string; private_key: string };
 type Outcome = "provider_accepted" | "retry" | "failed" | "invalid_token" | "cancelled";
@@ -81,22 +136,34 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 
 async function send(job: PushJob, project: string, token: string): Promise<Outcome> {
+  const badge = Number.isInteger(job.badge) && job.badge! >= 0 ? Math.min(job.badge!, 999) : undefined;
   const result = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
     method: "POST",
     headers: { "authorization": `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
       message: {
         token: job.token,
-        notification: {
-          title: "Miyori",
-          body: job.locale === "vi" ? "Không gian chung có cập nhật." : "Your shared space has an update.",
-        },
+        notification: { title: "Miyori", body: previewText(job) },
+        // No identifiers or content: the app reloads the inbox through the API.
         data: { miyori: "partner_updates" },
         android: {
-          priority: "NORMAL",
-          collapse_key: "partner_updates",
-          ttl: "600s",
-          notification: { channel_id: "miyori_partner_updates", tag: job.notification_id },
+          priority: job.category === "security" ? "HIGH" : "NORMAL",
+          // A later ordinary update must not replace a pending security alert.
+          collapse_key: job.category === "security" ? "security" : "partner_updates",
+          ttl: job.category === "security" ? "86400s" : "600s",
+          notification: {
+            channel_id: "miyori_partner_updates",
+            tag: job.notification_id,
+            visibility: "PRIVATE",
+            ...(badge === undefined ? {} : { notification_count: badge }),
+          },
+        },
+        apns: {
+          headers: {
+            "apns-collapse-id": job.notification_id,
+            "apns-expiration": String(Math.floor(Date.now() / 1000) + (job.category === "security" ? 86400 : 600)),
+          },
+          payload: { aps: { "thread-id": "miyori", ...(badge === undefined ? {} : { badge }) } },
         },
       },
     }),
@@ -130,9 +197,10 @@ Deno.serve(async (request) => {
     for (let index = 0; index < jobs.length; index += 4) {
       const results = await Promise.allSettled(jobs.slice(index, index + 4).map(async (job) => {
         const key = { notification: job.notification_id, device: job.device_id, lease: job.lease_id };
-        const active = await rpc<boolean>("authorize_push", key);
-        const outcome = !active ? "cancelled" : googleToken
-          ? await send(job, project, googleToken).catch(() => "retry" as const)
+        // Re-read preview, mute and badge right before sending.
+        const fresh = await rpc<Partial<PushJob> | null>("authorize_push_payload", key);
+        const outcome = !fresh ? "cancelled" : googleToken
+          ? await send({ ...job, ...fresh }, project, googleToken).catch(() => "retry" as const)
           : "retry";
         return rpc<boolean>("finish_push", { ...key, outcome });
       }));

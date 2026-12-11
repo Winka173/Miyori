@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Also serve these as HTTP headers (a meta tag cannot set them):
+       Content-Security-Policy: frame-ancestors 'none'; X-Frame-Options: DENY.
+       Narrow connect-src to the project origin when hosting. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self'; connect-src 'self' https:; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Miyori operations</title>
+  <link rel="stylesheet" href="./style.css">
+  <!-- Pinned supabase-js 2.120.0 UMD build. Update the version and the SRI hash together. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+    integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <main>
+    <p class="brand">Miyori</p>
+    <h1>Operations</h1>
+    <p>Internal page for Miyori operators. It shows aggregate counts only and needs an admin account, an email code and an authenticator code. It never shows entries, photos, letters, keys or locations.</p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <noscript><p>JavaScript is required.</p></noscript>
+    <form id="send" hidden>
+      <label for="email">Admin email</label>
+      <input type="email" id="email" autocomplete="email" required maxlength="254">
+      <button>Send email code</button>
+    </form>
+    <form id="verify" hidden>
+      <label for="email-code">Code from your email</label>
+      <input id="email-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
+      <button>Verify email code</button>
+    </form>
+    <form id="factor" hidden>
+      <label for="authenticator">Authenticator</label>
+      <select id="authenticator"></select>
+      <label for="factor-code">Authenticator code</label>
+      <input id="factor-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <button>Verify authenticator</button>
+    </form>
+    <section id="dashboard" hidden>
+      <div class="toolbar">
+        <span id="role"></span>
+        <button id="reload" type="button">Refresh</button>
+        <button id="sign-out" type="button" class="secondary">Sign out</button>
+      </div>
+      <p id="generated"></p>
+      <div id="overview" class="grid"></div>
+      <h2>Jobs</h2>
+      <div class="toolbar">
+        <label for="job-filter">Show</label>
+        <select id="job-filter">
+          <option value="failed">Failed</option>
+          <option value="stuck">Stuck (lease expired)</option>
+          <option value="overdue">Overdue</option>
+          <option value="pending">Pending</option>
+          <option value="running">Running</option>
+        </select>
+        <button id="load-jobs" type="button" class="secondary">Load jobs</button>
+      </div>
+      <table>
+        <thead><tr><th>Kind</th><th>Status</th><th>Attempts</th><th>Lag (min)</th><th>Error</th><th>Action</th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+      <h2>Feature flags</h2>
+      <table>
+        <thead><tr><th>Flag</th><th>Visible to apps</th><th>Description</th><th>Enabled</th></tr></thead>
+        <tbody id="flags"></tbody>
+      </table>
+      <h2>Audit log</h2>
+      <table>
+        <thead><tr><th>Time</th><th>By</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

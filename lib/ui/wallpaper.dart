@@ -15,6 +15,7 @@ import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
 import 'forms.dart';
 import 'strings.dart';
+import '../core/cloud_avatar.dart';
 
 const _wallpaperChannel = MethodChannel('miyori/wallpaper');
 
@@ -665,7 +666,7 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
       myName: world.myName,
       partnerName: world.partnerName,
       me: world.profile?.data['avatar'] as Json?,
-      partner: world.partner?.data['avatar'] as Json?,
+      partner: partnerAvatar(world),
       start: start,
       today: DateTime.now(),
       quote: customQuote ?? context.miyoriLabel(wallpaperQuotes[quote]),

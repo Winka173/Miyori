@@ -12,6 +12,8 @@ import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'quick_actions_help.dart';
+import '../core/cloud_avatar.dart';
+import 'notification_settings.dart' as cloud_notify;
 
 class WidgetSettings extends StatelessWidget {
   const WidgetSettings({super.key});
@@ -309,9 +311,7 @@ class WidgetPreviewCards extends StatelessWidget {
     ];
     Widget? avatar() => AvatarArt(
       config: Json.from(world.profile?.data['avatar'] as Map? ?? {}),
-      other: Json.from(
-        world.partner?.data['avatar'] as Map? ?? {'clothes': 1, 'skin': 2},
-      ),
+      other: Json.from(partnerAvatar(world) ?? {'clothes': 1, 'skin': 2}),
       pose: world.preferences['widgetAvatarPose'] as String? ?? 'Hugging',
     );
     Widget? memory() {
@@ -1007,7 +1007,13 @@ class NotificationSettings extends StatelessWidget {
       title: context.miyoriLabel('Reminders'),
       children: [
         const LocalizedText(
-          'Your device schedules these reminders. Miyori sends no remote notification to your partner.',
+          'Your device schedules these reminders. Partner notifications from your cloud space follow Notification settings.',
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.tune),
+          title: const LocalizedText('Notification settings'),
+          onTap: () => page(context, const cloud_notify.NotificationSettings()),
         ),
         FutureBuilder<bool>(
           future: device.permissionGranted(),

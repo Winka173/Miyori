@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_avatar.dart' show normalizeAvatar;
 import '../core/domain.dart';
 import 'haptics.dart';
 import 'motion.dart';
@@ -1099,7 +1100,9 @@ class Chibi extends StatelessWidget {
     this.frame = 0,
   });
 
-  /// Builds a chibi from a stored avatar map (`hair`, `skin`, `clothes`).
+  /// Builds a chibi from a stored avatar map: an avatar entry's wardrobe
+  /// config or an older profile map, whose retired portrait keys are carried
+  /// over by [normalizeAvatar] (lib/core/cloud_avatar.dart).
   factory Chibi.of(
     Json? avatar, {
     Key? key,
@@ -1109,7 +1112,9 @@ class Chibi extends StatelessWidget {
     bool full = false,
     double size = 120,
   }) {
-    final config = avatar ?? const <String, Object?>{};
+    final config = avatar == null
+        ? const <String, Object?>{}
+        : normalizeAvatar(avatar);
     final hair = (config['hair'] as num?)?.toInt() ?? (partner ? 2 : 0);
     return Chibi(
       key: key,

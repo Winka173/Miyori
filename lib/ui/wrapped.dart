@@ -11,6 +11,7 @@ import '../core/model.dart';
 import '../core/wrapped.dart';
 import 'design.dart';
 import 'strings.dart';
+import '../core/cloud_avatar.dart';
 
 /// Parameterized Love Wrapped strings. The lead may move these into
 /// [MiyoriStrings].
@@ -322,7 +323,7 @@ class _LoveWrappedState extends State<LoveWrapped> {
   List<_CardData> _cards(BuildContext context, World world, WrappedRecap r) {
     final strings = MiyoriStrings.of(context);
     final avatar = world.profile?.data['avatar'] as Json?;
-    final partnerAvatar = world.partner?.data['avatar'] as Json?;
+    final partnerLook = partnerAvatar(world);
     String unit(String key, int n) => strings.wrappedUnit(key, n);
     final hide = _hideDetails;
     return [
@@ -334,7 +335,7 @@ class _LoveWrappedState extends State<LoveWrapped> {
         caption: strings.wrappedDays(r.daysTogether, yearly: r.period.yearly),
         lines: [strings.wrappedActive(r.activeDays, r.period.days)],
         chibi: (avatar, ChibiMood.love, ChibiPose.heart),
-        partner: (partnerAvatar, ChibiMood.happy, ChibiPose.wave),
+        partner: (partnerLook, ChibiMood.happy, ChibiPose.wave),
       ),
       if (r.memories + r.photos + r.journal > 0)
         _CardData(
@@ -420,7 +421,7 @@ class _LoveWrappedState extends State<LoveWrapped> {
         caption: context.miyoriLabel('days with a story'),
         lines: [context.miyoriLabel('Here is to the next chapter.')],
         chibi: (avatar, ChibiMood.love, ChibiPose.heart),
-        partner: (partnerAvatar, ChibiMood.love, ChibiPose.heart),
+        partner: (partnerLook, ChibiMood.love, ChibiPose.heart),
       ),
     ];
   }

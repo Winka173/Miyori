@@ -57,6 +57,9 @@ import 'ui/transfer.dart';
 import 'ui/together.dart';
 import 'ui/world_views.dart';
 import 'ui/strings.dart';
+import 'core/cloud_sky.dart';
+import 'core/cloud_widget_feed.dart';
+import 'core/cloud_memories.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +86,7 @@ class _BootstrapState extends State<Bootstrap> {
   World? world;
   CloudAccount? cloud;
   bool error = false;
+  SkySync? sky;
   @override
   void initState() {
     super.initState();
@@ -108,7 +112,11 @@ class _BootstrapState extends State<Bootstrap> {
       await model.initialize();
       if (!mounted) return;
       setState(() => world = model);
-      if (CloudAccount.configured) unawaited(startCloud(model));
+      if (CloudAccount.configured) {
+        await CloudMemoryHub.prepare();
+        if (!mounted) return;
+        unawaited(startCloud(model));
+      }
     } catch (_) {
       if (mounted) setState(() => error = true);
     }
@@ -119,6 +127,11 @@ class _BootstrapState extends State<Bootstrap> {
       final account = await CloudAccount.open(model);
       if (mounted) {
         setState(() => cloud = account);
+        if (account != null) {
+          final sync = sky = SkySync(model, () => account.plans);
+          account.addListener(sync.schedule);
+          model.addListener(sync.schedule);
+        }
       } else {
         account?.dispose();
       }
@@ -218,6 +231,13 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     lock.addListener(_accessChanged);
+    device.remoteUnread = () {
+      final alerts = widget.cloud?.alerts;
+      return alerts == null || !alerts.signedIn
+          ? null
+          : (count: alerts.unread, events: alerts.unreadEvents);
+    };
+    device.cloudFeed = () => cloudWidgetFeed(widget.cloud);
     widget.cloud?.addListener(_cloudChanged);
     _hadSpace = world.exists;
     world.addListener(_openAfterSetup);
@@ -234,6 +254,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     if (identical(oldWidget.cloud, widget.cloud)) return;
     oldWidget.cloud?.removeListener(_cloudChanged);
     widget.cloud?.addListener(_cloudChanged);
+    _attachBilling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _cloudChanged();
     });
@@ -243,6 +264,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     if (widget.cloud?.takePushOpen() == true) {
       openDestination(const AppDestination(Destination.activity).link);
     }
+    refreshDevice();
   }
 
   Future<void> launch() async {
@@ -278,8 +300,13 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
       );
     }
     unawaited(premium.initialize());
+    _attachBilling();
     refreshDevice();
   }
+
+  void _attachBilling() => premium.attach(
+    widget.cloud == null ? null : SupabaseBilling.shared(changes: widget.cloud),
+  );
 
   void refreshDevice() {
     final hasSpace = world.exists;

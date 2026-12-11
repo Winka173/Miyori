@@ -19,6 +19,7 @@ import 'keobong.dart';
 import 'keobong_icons.dart';
 import 'motion.dart';
 import 'strings.dart';
+import '../core/cloud_avatar.dart';
 
 export 'keobong.dart';
 export 'keobong_icons.dart';
@@ -761,7 +762,7 @@ class SceneImage extends StatelessWidget {
                       ),
                       LivelyChibi(
                         Chibi.of(
-                          world?.partner?.data['avatar'] as Json?,
+                          (world == null ? null : partnerAvatar(world)),
                           partner: true,
                           mood: ChibiMood.love,
                           pose: partnerPose,

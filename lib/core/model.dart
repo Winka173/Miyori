@@ -17,6 +17,7 @@ import 'storage.dart';
 import 'tree_growth.dart';
 import 'virtual_gifts.dart';
 import 'voice.dart';
+import 'cloud_avatar.dart';
 
 typedef ImportResult = ({int applied, int unchanged, int conflicts});
 
@@ -237,6 +238,13 @@ class World extends ChangeNotifier {
           existing?.isPrivate == false && !deleted) {
         throw const FormatException('Only the sender can change this gift.');
       }
+    }
+    if (kind == avatarKind &&
+        (existing != null && existing.owner != me ||
+            !deleted &&
+                !validAvatar({if (merge) ...?existing?.data, ...data}) ||
+            releaseAt != null)) {
+      throw const FormatException('Only the owner can change this avatar.');
     }
     if (kind == scrapbookKind &&
         !deleted &&
@@ -515,7 +523,8 @@ class World extends ChangeNotifier {
       if (!backup &&
           (original.kind == partnerCareKind ||
               original.kind == virtualGiftKind ||
-              original.kind == voiceNoteKind) &&
+              original.kind == voiceNoteKind ||
+              original.kind == avatarKind) &&
           original.owner != archive.author) {
         throw const FormatException(
           'Only the original author can send this item.',

@@ -2,10 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
-import 'package:timezone/timezone.dart' as tz;
 
 import '../core/cloud_account.dart';
-import '../core/cloud_alerts.dart';
 import '../core/cloud_link.dart';
 import '../core/cloud_plans.dart';
 import '../core/domain.dart';
@@ -27,6 +25,10 @@ import 'virtual_gifts.dart' show VirtualGiftDetail;
 import 'playlist.dart' show PlaylistDetail;
 import 'shared_notes.dart' show SharedNoteDetail;
 import 'strings.dart';
+import 'notification_settings.dart';
+import 'cloud_quota.dart';
+import 'guest_migration.dart';
+import 'e2ee_settings.dart';
 import 'transfer.dart' show TransferView;
 import 'wishlist.dart' show WishDetail;
 
@@ -257,6 +259,9 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                         switch (await account.join(code)) {
                           case 'paired':
                             if (mounted) _inviteCode.clear();
+                            if (context.mounted) {
+                              await offerGuestMigration(context, account);
+                            }
                           case 'rate_limited':
                             throw const FormatException(
                               'Too many attempts. Try again in 15 minutes.',
@@ -452,6 +457,17 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                 ? null
                 : () => page(context, CloudAccountDeletion(account)),
           ),
+          CloudQuotaCard(account),
+          if (account.paired)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: const LocalizedText('Encrypted space'),
+              subtitle: const LocalizedText(
+                'What stays private, and what the server can see.',
+              ),
+              onTap: () => page(context, E2eeSettings(account.sealed)),
+            ),
           if (account.alerts.available) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -465,20 +481,12 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   : (enabled) =>
                         _run(() => account.alerts.setDevicePush(enabled)),
             ),
-            if (account.alerts.enabled)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.bedtime_outlined),
-                title: const LocalizedText('Quiet hours'),
-                subtitle: LocalizedText(
-                  account.alerts.preferences['quiet_start'] == null
-                      ? 'Partner notifications can arrive any time.'
-                      : 'Partner notifications pause during quiet hours.',
-                ),
-                onTap: _busy
-                    ? null
-                    : () => _run(() => _quietHours(account.alerts)),
-              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.tune),
+              title: const LocalizedText('Notification settings'),
+              onTap: () => page(context, const NotificationSettings()),
+            ),
           ],
           Wrap(
             spacing: 8,
@@ -511,40 +519,6 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
         ],
       ],
     );
-  }
-
-  Future<void> _quietHours(CloudAlerts alerts) async {
-    final prefs = alerts.preferences;
-    final zone = tz.local.name;
-    if (prefs['quiet_start'] != null &&
-        await confirm(
-          context,
-          'Turn off quiet hours?',
-          'Partner updates will follow your Android notification settings.',
-          'Turn off quiet hours',
-        )) {
-      await alerts.quietHours(null, null, zone);
-      return;
-    }
-    if (!mounted) return;
-    final start = await showTimePicker(
-      context: context,
-      helpText: context.miyoriLabel('Quiet hours start'),
-      initialTime: const TimeOfDay(hour: 22, minute: 0),
-    );
-    if (!mounted || start == null) return;
-    final end = await showTimePicker(
-      context: context,
-      helpText: context.miyoriLabel('Quiet hours end'),
-      initialTime: const TimeOfDay(hour: 7, minute: 0),
-    );
-    if (end == null) return;
-    if (start == end) {
-      throw const FormatException('Choose different start and end times.');
-    }
-    String clock(TimeOfDay time) =>
-        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-    await alerts.quietHours(clock(start), clock(end), zone);
   }
 
   Future<void> _showQr(String code) => showDialog<void>(

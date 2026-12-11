@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const input = process.env;
@@ -702,6 +703,17 @@ try {
     assert(!JSON.stringify(await rpc(linked,'inbox',{room})).includes(message));
     await assert.rejects(rpc(outsider,'ping_list',{room}),{code:'42501'});
     console.log('Date ideas and the shared Date Jar synchronized between partners. Love Ping notes reached only the paired partner.');
+  }
+  // Feature suites live in tool/v3_supabase/*.mjs. Each exports `flag` (the
+  // environment variable that enables it) and `default async function (t)`.
+  const suites = (await readdir(new URL('./v3_supabase/', import.meta.url)).catch(() => []))
+    .filter((name) => name.endsWith('.mjs')).sort();
+  for (const name of suites) {
+    const suite = await import(new URL(`./v3_supabase/${name}`, import.meta.url));
+    if (input[suite.flag] !== '1') continue;
+    await suite.default({ assert, rpc, client, otp, broadcast, delay, randomUUID,
+      first, linked, outsider, room, endpoint, key });
+    console.log(`${name}: passed.`);
   }
   await rpc(first, 'leave_couple', { room });
   await assert.rejects(rpc(linked, 'pull_plans', { room, after_cursor: 0 }), { code: '42501' });

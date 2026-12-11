@@ -14,14 +14,17 @@ class MemoryPrint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
+    final local = localMemoryMedia(world, item);
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: item.media.isEmpty
-          ? ColoredBox(
+      child: local != null
+          ? MediaTile(local, local.media.first)
+          : item.data['assets'] is List || item.data['boothPrint'] is String
+          ? CloudMemoryCover(item)
+          : ColoredBox(
               color: Theme.of(context).colorScheme.primaryContainer,
               child: const Center(child: Icon(Icons.notes_outlined)),
-            )
-          : MediaTile(item, item.media.first),
+            ),
     );
     return Panel(
       padding: const EdgeInsets.all(8),
@@ -68,6 +71,16 @@ class MemoryPrint extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The entry whose local attachments show for [item]: the item itself, or
+/// for a shared cloud memory the local original kept on this device.
+Entry? localMemoryMedia(World world, Entry item) {
+  if (item.media.isNotEmpty) return item;
+  return world
+      .list('memory', includeCloud: false, trash: item.deleted)
+      .where((entry) => entry.id == item.id && entry.media.isNotEmpty)
+      .firstOrNull;
 }
 
 class MemoryDetail extends StatelessWidget {
@@ -142,8 +155,8 @@ class MemoryDetail extends StatelessWidget {
           ),
       ],
       children: [
-        if (item.media.isNotEmpty)
-          _MemoryAttachments(item, key: ValueKey(item.operation)),
+        if (localMemoryMedia(world, item) case final local?)
+          _MemoryAttachments(local, key: ValueKey(local.operation)),
         if (index >= 0 && neighbors.length > 1)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -222,6 +235,10 @@ class MemoryDetail extends StatelessWidget {
             child: const LocalizedText('Restore memory'),
           ),
         if (!trash) ...[
+          SharedMemoryPanel(
+            item,
+            showMedia: localMemoryMedia(world, item) == null,
+          ),
           CalendarRecordAction(item),
           OutlinedButton.icon(
             icon: const Icon(Icons.collections_bookmark_outlined),

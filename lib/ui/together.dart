@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/domain.dart';
 import 'daily_question.dart';
 import 'date_planner.dart';
 import 'coupons.dart';
@@ -25,6 +24,7 @@ import 'scrapbook.dart';
 import 'wallpaper.dart';
 import 'wrapped.dart';
 import 'wishlist.dart';
+import '../core/cloud_avatar.dart';
 
 class TogetherDirectory extends StatelessWidget {
   const TogetherDirectory({super.key});
@@ -70,7 +70,7 @@ class TogetherDirectory extends StatelessWidget {
                 ),
               ),
               Chibi.of(
-                WorldScope.of(context).partner?.data['avatar'] as Json?,
+                partnerAvatar(WorldScope.of(context)),
                 partner: true,
                 mood: ChibiMood.love,
                 pose: ChibiPose.heart,

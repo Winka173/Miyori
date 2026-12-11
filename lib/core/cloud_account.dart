@@ -19,7 +19,13 @@ import 'cloud_presence.dart';
 import 'cloud_questions.dart';
 import 'coupons.dart';
 import 'domain.dart';
+import 'guest_migration.dart';
 import 'model.dart';
+import 'cloud_memories.dart';
+import 'cloud_sealed.dart';
+import 'e2ee.dart' show SecureKeyStore;
+
+import 'package:flutter_timezone/flutter_timezone.dart';
 
 const _projectUrl = String.fromEnvironment('MIYORI_SUPABASE_URL');
 const _publishableKey = String.fromEnvironment(
@@ -95,6 +101,24 @@ class CloudAccount extends ChangeNotifier {
       wake: _schedule,
     );
     love = CloudLove(vault: world.vault, request: _request, wake: _schedule);
+    sealed = CloudSealed(
+      world: world,
+      request: _request,
+      upload: (path, file) => _client.storage
+          .from('miyori-sealed-files')
+          .upload(
+            path,
+            file,
+            fileOptions: const FileOptions(
+              contentType: 'application/octet-stream',
+            ),
+          ),
+      download: (path) =>
+          _client.storage.from('miyori-sealed-files').download(path),
+      wake: _schedule,
+      zone: () async => (await FlutterTimezone.getLocalTimezone()).identifier,
+      owner: this,
+    );
     presence = CloudPresence(client: _client, request: _request);
     distance = CloudDistance(request: _request);
     alerts = CloudAlerts(
@@ -168,6 +192,7 @@ class CloudAccount extends ChangeNotifier {
   late final CloudPhotos photos;
   late final CloudQuestions questions;
   late final CloudLove love;
+  late final CloudSealed sealed;
   late final CloudPresence presence;
   late final CloudDistance distance;
   final _checkinsChanged = StreamController<void>.broadcast();
@@ -326,6 +351,7 @@ class CloudAccount extends ChangeNotifier {
     booth.scope(_account, null);
     questions.scope(_account, null);
     love.scope(_account, null);
+    sealed.scope(_account, null);
     presence.scope(_account, null);
     distance.scope(_account, null);
     _hidePlans();
@@ -368,6 +394,15 @@ class CloudAccount extends ChangeNotifier {
     );
     channel.onBroadcast(event: 'questions', callback: (_) => reconcile());
     channel.onBroadcast(event: 'love', callback: (_) => reconcile());
+    channel.onBroadcast(event: 'sealed', callback: (_) => sealed.refresh());
+    channel.onBroadcast(
+      event: 'memories',
+      callback: (_) => CloudMemoryHub.of(this)?.hint(),
+    );
+    channel.onBroadcast(
+      event: 'media',
+      callback: (_) => CloudMemoryHub.of(this)?.hint(),
+    );
     channel.onBroadcast(
       event: 'checkins',
       callback: (_) {
@@ -478,6 +513,8 @@ class CloudAccount extends ChangeNotifier {
       booth.scope(account, paired ? room : null);
       questions.scope(account, paired ? room : null);
       love.scope(account, paired ? room : null);
+      sealed.scope(account, paired ? room : null);
+      unawaited(sealed.refresh());
       presence.scope(account, paired ? room : null);
       distance.scope(account, paired ? room : null);
       if (room != null && paired) {
@@ -567,6 +604,7 @@ class CloudAccount extends ChangeNotifier {
         booth.scope(_account, null);
         questions.scope(_account, null);
         love.scope(_account, null);
+        sealed.scope(_account, null);
         presence.scope(_account, null);
         distance.scope(_account, null);
         _hidePlans();
@@ -687,6 +725,7 @@ class CloudAccount extends ChangeNotifier {
     }
     try {
       await world.vault.clearCloudAccount(removedAccount);
+      await CloudSealed.forget(const SecureKeyStore(), removedAccount);
     } catch (_) {
       // Cloud deletion is already queued. Settings still offers device erasure.
     }
@@ -715,6 +754,7 @@ class CloudAccount extends ChangeNotifier {
       await booth.idle;
       await questions.idle;
       await love.idle;
+      await sealed.idle;
       try {
         if (account != null && alerts.available) {
           await alerts.disable(account, signedOut: true);
@@ -814,6 +854,55 @@ class CloudAccount extends ChangeNotifier {
     _schedule(const Duration(seconds: 2));
   }
 
+  /// The guest to cloud migration for the current couple ledger. The server
+  /// check (`miyori_v3_migration_status`) returns counts only.
+  GuestMigration guestMigration(CloudPlans ledger) => GuestMigration(
+    world: world,
+    plans: ledger,
+    status: (ids) async {
+      if (_disposed || !identical(plans, ledger) || ledger.closed) {
+        throw const FormatException('Cloud space is unavailable.');
+      }
+      return Json.from(
+        await _request('migration_status', {'room': ledger.couple, 'ids': ids})
+            as Map,
+      );
+    },
+  );
+
+  /// New cloud records the couple can still create, or null when unknown.
+  Future<int?> migrationAllowance(CloudPlans ledger) async {
+    try {
+      final status = await guestMigration(ledger).status!(const []);
+      final limit = status['recordLimit'], used = status['records'];
+      if (limit is! int || used is! int) return null;
+      return (limit - used - ledger.pendingCount).clamp(0, limit);
+    } catch (_) {
+      // Offline or an older server: the migration falls back to a local cap.
+      return null;
+    }
+  }
+
+  /// Non-secret server feature flags. Missing or unreachable flags fall back
+  /// to [defaults], so an outage never hides data or bypasses a check.
+  Future<Map<String, bool>> featureFlags({
+    Map<String, bool> defaults = const {},
+  }) async {
+    if (!signedIn) return defaults;
+    try {
+      final flags = await _request('feature_flags');
+      return {
+        ...defaults,
+        if (flags is Map)
+          for (final flag in flags.entries)
+            if (flag.key is String && flag.value is bool)
+              flag.key as String: flag.value as bool,
+      };
+    } catch (_) {
+      return defaults;
+    }
+  }
+
   Future<void> shareStartDate(
     CloudPlans ledger,
     DateTime date,
@@ -899,6 +988,7 @@ class CloudAccount extends ChangeNotifier {
     booth.dispose();
     questions.dispose();
     love.dispose();
+    sealed.dispose();
     presence.dispose();
     distance.dispose();
     _auth.cancel();

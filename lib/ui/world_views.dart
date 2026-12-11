@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../core/cloud_avatar.dart';
+import '../core/cloud_sky.dart';
 import '../core/domain.dart';
 import '../core/galaxy.dart';
 import '../core/model.dart' show World;
@@ -24,6 +26,7 @@ import 'home.dart' show MilestoneDetail;
 import 'journal.dart';
 import 'paywall.dart';
 import 'plans.dart';
+import 'transfer.dart' show TransferView;
 import 'wardrobe_editor.dart';
 
 export 'avatar_art.dart' show AvatarArt;
@@ -347,6 +350,7 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
                 : 'Every star holds a moment.',
           ),
         if (!theater) const MomentsTray(),
+        if (!theater) const SharedSkyCard(),
         ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
@@ -972,6 +976,65 @@ class _MomentDetail extends StatelessWidget {
 
 /// New moments tray shared by Galaxy and Tree. Events only join the sky
 /// and the tree after the user accepts them, unless Automatic is chosen.
+/// Opt-in for the shared Galaxy and Tree (V3 §12.7). Shown only in a paired
+/// cloud space. Sharing mirrors approved moments, star choices and
+/// constellations both ways; stopping keeps everything on this device.
+class SharedSkyCard extends StatelessWidget {
+  const SharedSkyCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final plans = CloudScope.maybeOf(context)?.plans;
+    if (plans == null || plans.closed) return const SizedBox.shrink();
+    final sharing = shareSky(world, plans);
+    final partnerShares = plans.rows.any(
+      (row) =>
+          row.entry.owner != world.me &&
+          const {
+            galaxyCloudKind,
+            skyMomentKind,
+            skyStarKind,
+          }.contains(row.entry.kind),
+    );
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LocalizedText(
+            sharing ? 'Our sky is shared' : 'Share our sky',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          LocalizedText(
+            sharing
+                ? 'Approved moments, star colours, notes and constellation names sync with your partner. Both phones draw the same sky and tree.'
+                : partnerShares
+                ? 'Your partner shares their sky. Join to see the same stars and tree on both phones. Star notes and constellation names are shared too.'
+                : 'Sync approved moments, star colours, notes and constellation names with your partner, so both phones draw the same sky and tree.',
+          ),
+          const SizedBox(height: 8),
+          if (sharing)
+            TextButton(
+              onPressed: () =>
+                  protect(context, () => world.setting(skySyncKey, '')),
+              child: const LocalizedText('Stop syncing'),
+            )
+          else
+            FilledButton.icon(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const LocalizedText('Share our sky'),
+              onPressed: () => protect(context, () async {
+                await world.setting(skySyncKey, plans.couple);
+                await reconcileSky(world, plans);
+              }),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class MomentsTray extends StatelessWidget {
   const MomentsTray({super.key});
 
@@ -1318,6 +1381,7 @@ class TreeView extends StatelessWidget {
             child: const LocalizedText('Explore more tree species'),
           ),
         const MomentsTray(),
+        const SharedSkyCard(),
         if (stage > 0) const Section('Stages reached'),
         for (var level = stage; level > 0; level--)
           ListTile(
@@ -1768,16 +1832,25 @@ class _AvatarsState extends State<Avatars> {
     }
   }
 
+  Future<void> _save(World world, Json config) async {
+    await saveMyAvatar(world, config);
+    if (mounted) note(context, 'Avatar saved.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final profile = world.profile;
     final premium = PremiumScope.of(context);
-    final config = pending ??= Json.from(profile?.data['avatar'] as Map? ?? {});
-    final other = Json.from(
-      world.partner?.data['avatar'] as Map? ??
-          {'skin': 2, 'clothes': 1, 'hair': 2},
-    );
+    final account = CloudScope.maybeOf(context);
+    final plans = account?.plans;
+    final config = pending ??= Json.from(avatarOf(world) ?? const {});
+    final other =
+        avatarOf(world, partner: true) ??
+        const {'skin': 2, 'clothes': 1, 'hair': 2};
+    final own = myAvatarEntry(world);
+    final onCloud = own != null && plans?.row(own.id) != null;
+    final partnerShared = partnerAvatarEntry(world) != null;
     return Frame(
       title: 'Couple avatars',
       children: [
@@ -1803,12 +1876,7 @@ class _AvatarsState extends State<Avatars> {
             FilledButton(
               onPressed: profile == null
                   ? null
-                  : () => protect(context, () async {
-                      await world.update(profile, {
-                        'avatar': Json.from(config),
-                      });
-                      if (context.mounted) note(context, 'Avatar saved.');
-                    }),
+                  : () => protect(context, () => _save(world, config)),
               child: const LocalizedText('Save avatar'),
             ),
           ],
@@ -1825,6 +1893,59 @@ class _AvatarsState extends State<Avatars> {
             }
           }),
         ),
+        const Section('Share with your partner', localize: true),
+        LocalizedText(
+          partnerShared ? 'Your partner’s chibi shows the look they shared.' : 'Your partner’s chibi uses a default look until they share theirs.',
+        ),
+        const SizedBox(height: 6),
+        LocalizedText(
+          onCloud
+              ? 'Your avatar is shared in your cloud space. Saving updates it for your partner.'
+              : 'Only your look is shared: hair, skin tone, outfit and accessories. Nothing else from your profile.',
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (plans != null && !onCloud)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const LocalizedText('Share in cloud space'),
+                onPressed: profile == null
+                    ? null
+                    : () => protect(context, () async {
+                        final saved = await saveMyAvatar(world, config);
+                        await account!.publish(saved.id, saved.operation);
+                        if (context.mounted) note(context, 'Avatar shared.');
+                      }),
+              ),
+            if (onCloud)
+              TextButton(
+                onPressed: () => protect(context, () async {
+                  if (await confirm(
+                    context,
+                    'Stop sharing your avatar?',
+                    'Your partner will see the default look. Copies already sent in a package stay with them.',
+                    'Stop sharing',
+                  )) {
+                    await world.save(
+                      avatarKind,
+                      own.data,
+                      id: own.id,
+                      deleted: true,
+                      expectedOperation: own.operation,
+                    );
+                  }
+                }),
+                child: const LocalizedText('Stop sharing'),
+              ),
+            if (own != null && !onCloud)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.ios_share),
+                label: const LocalizedText('Send in a package'),
+                onPressed: () => page(context, TransferView(selection: [own])),
+              ),
+          ],
+        ),
         const Section('Sticker portrait', localize: true),
         Panel(
           child: SizedBox(
@@ -1835,10 +1956,13 @@ class _AvatarsState extends State<Avatars> {
         const SizedBox(height: 10),
         DropdownButtonFormField(
           initialValue: pose,
-          decoration: const InputDecoration(labelText: 'Portrait pose'),
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Portrait pose'),
+          ),
           items: avatarPoses
               .map(
-                (value) => DropdownMenuItem(value: value, child: Text(value)),
+                (value) =>
+                    DropdownMenuItem(value: value, child: LocalizedText(value)),
               )
               .toList(),
           onChanged: (value) => setState(() => pose = value ?? pose),
@@ -1853,7 +1977,7 @@ class _AvatarsState extends State<Avatars> {
                 context,
                 Keepsake(
                   title: '${world.myName} & ${world.partnerName}',
-                  subtitle: pose,
+                  subtitle: context.miyoriLabel(pose),
                   art: AvatarArt(config: config, other: other, pose: pose),
                 ),
               ),
@@ -1880,36 +2004,6 @@ class _AvatarsState extends State<Avatars> {
           ],
         ),
         if (exporting) const LinearProgressIndicator(),
-        const Section('Portrait details', localize: true),
-        for (final part in avatarParts.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(part.key[0].toUpperCase() + part.key.substring(1)),
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (var index = 0; index < part.value.length; index++)
-                ChoiceChip(
-                  label: Text(part.value[index]),
-                  avatar:
-                      part.key == 'headwear' && index >= 2 && !premium.active
-                      ? const Icon(Icons.lock_outline, size: 16)
-                      : null,
-                  selected: (config[part.key] ?? 0) == index,
-                  onSelected: (_) {
-                    if (part.key == 'headwear' &&
-                        index >= 2 &&
-                        !premium.active) {
-                      page(context, const Paywall());
-                      return;
-                    }
-                    setState(() => config[part.key] = index);
-                  },
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }

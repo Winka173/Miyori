@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
 import '../core/memories.dart';
+import '../core/model.dart' show World;
 import '../core/storage.dart';
 import 'booth.dart' show BoothSession;
 import 'cloud_photo_gallery.dart';
@@ -14,6 +15,7 @@ import 'firsts.dart';
 import 'forms.dart';
 import 'passport.dart';
 import 'journal.dart' show CheckinDetail;
+import 'memory_comments.dart';
 import 'plans.dart' show CalendarRecordAction, GoalDetail;
 import 'strings.dart';
 

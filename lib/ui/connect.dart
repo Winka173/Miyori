@@ -14,6 +14,7 @@ import 'app_lock.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'guest_migration.dart';
 import 'haptics.dart';
 import 'help.dart';
 import 'paywall.dart';
@@ -165,6 +166,24 @@ class SettingsView extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => page(context, const CloudSpaceView()),
         ),
+        if (CloudScope.maybeOf(context) case final cloud?
+            when cloud.paired && cloud.plans != null) ...[
+          GuestMigrationOffer(cloud),
+          ListTile(
+            leading: const Icon(Icons.cloud_upload_outlined),
+            title: const LocalizedText('Move to our cloud space'),
+            subtitle: const LocalizedText('Copy shared plans from this device'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => page(context, GuestMigrationPage(cloud)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: const LocalizedText('Restore from our space'),
+            subtitle: const LocalizedText('What the cloud can bring back'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => page(context, CloudRestorePage(cloud)),
+          ),
+        ],
         ListTile(
           leading: const Icon(Icons.folder_copy_outlined),
           title: const LocalizedText('Backup & transfer'),

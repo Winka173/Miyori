@@ -16,7 +16,7 @@ Cập nhật ngày **10/12/2026**. Android đã có bản cài đặt cho **QA n
 | Hồ sơ người ấy và cách thể hiện tình cảm | Hồ sơ lưu riêng tư theo mặc định và có câu hỏi gợi mở. Mỗi người chọn từng mục để chia sẻ và có thể thu hồi hồ sơ đã đồng bộ. Dị ứng và ranh giới cá nhân chỉ có thể chia sẻ bằng tệp mã hóa. | Nghiệm thu trên hai thiết bị thật. |
 | Hộ chiếu hai ta và Bánh lời nhắn | Hộ chiếu lưu chuyến đi, ảnh và dấu, mở lại Kỷ niệm hoặc Nhật ký gốc và đồng bộ chuyến đi chỉ có văn bản. Bánh lời nhắn có nội dung song ngữ, mục yêu thích lưu cục bộ và chia sẻ qua Android. | Đồng bộ ảnh và nguồn Hộ chiếu, nghiệm thu trên thiết bị thật. |
 | Quà yêu thương | Bốn mẫu thiệp ImageGen, lời nhắn tùy chọn, bản nháp riêng tư và xuất ảnh. Có thể gửi thiệp qua tệp mã hóa hoặc không gian chung. Thiệp đã gói giữ nguyên lời nhắn. Người gửi có thể thu hồi bản đồng bộ. | Nghiệm thu gửi và nhận trên hai thiết bị thật. |
-| Các tính năng V2 còn mở | Date Planner và Date Jar đã có danh mục, mục yêu thích, bộ lọc và đường dẫn sang Lịch hoặc Bucket List. | Voice of Love, Love Wrapped, Challenges, Guided Journeys, Wallpapers và Relationship Books. |
+| Các tính năng V2 bổ sung | Date Planner có 75 ý tưởng song ngữ, lọc theo danh mục, chi phí và thời lượng; ý tưởng tự tạo và Hũ hẹn hò chung đồng bộ qua cloud (migration 0024). Love Wrapped tổng kết theo tháng hoặc năm và xuất thẻ ảnh. 12 thử thách và 6 hành trình có hướng dẫn. Voice Diary và Voice of Love ghi âm tối đa 3 phút, chỉ lưu trên máy. Nhật ký có bộ lọc, chế độ đọc như sách, xuất ảnh và PDF, cùng Sách tình yêu. Scrapbook ảnh nhiều lớp, Doodle vẽ lên ảnh và thêm chữ, sticker. Hình nền đôi với 5 mẫu. Love Ping có 10 mẫu và lời nhắn tối đa 80 ký tự (migration 0025). | Nghiệm thu ghi âm, hình nền và PDF trên thiết bị thật; cắt ảnh tự do trong scrapbook; sắp xếp trang và chọn bìa cho Sách tình yêu. |
 | Giao diện và Widget Studio | Hệ thiết kế Kẹo bông (V2 §10, viết lại tháng 12/2026): thẻ kẹo, nút kẹo, ruy băng, sticker, nền mesh, thanh tab nổi và chibi vẽ tay. Codex vẽ 10 tư thế toàn thân và 12 biểu cảm bán thân cho An và Minh; màu da và màu áo được đổi lúc chạy bằng mask. Các tư thế và ba biểu cảm có idle loop 4 khung vẽ tay cùng 9 khung hành động 12 fps (thở, chớp mắt, vẫy tay, nhảy, tim đập, cười), còn nhịp thở chạy bằng code theo tần số quét màn hình. Lần mở đầu tiên là onboarding 5 bước: màn chào, tên của bạn, tạo chibi với toàn bộ tủ đồ (có nút Ngẫu nhiên), người ấy và ngày bên nhau, rồi chọn cách kết nối (mã mời qua cloud, tệp mã hóa ngoại tuyến, hoặc để sau). Bản nháp được lưu ở mọi bước. Tủ đồ trong mục Avatar đôi có 24 màu áo, 14 họa tiết và 112 phụ kiện (mũ, kính, đồ đeo cổ) bám theo từng khung, cùng 72 bộ đồ chia làm sáu nhóm. Trình chọn mở sẵn nhóm Hằng ngày, gồm 20 bộ casual, trong đó có áo đôi ghép thành một trái tim. Các nhóm còn lại là Đi chơi (đi biển, bốn bộ đồ bơi, lướt sóng, nghỉ dưỡng, leo núi, cắm trại, du lịch, lễ hội âm nhạc…), Ngủ & ở nhà, Dịp đặc biệt, Khắp thế giới (trang phục truyền thống của 14 nước và vùng) và Thể thao & nghề nghiệp. Font Baloo 2, Nunito, Mali. Đã áp dụng cho Trang chủ, Nhật ký, Cùng nhau, Hai ta, các màn chức năng con và các thành phần dùng chung. Bộ chuyển động V2 §10.7 (`lib/ui/motion.dart`): chibi chớp mắt, thở, nghiêng, nhảy; tiêu đề và ruy băng chuyển động; chữ gõ ra dần; số đếm cuộn; tim bay; ăn mừng bằng confetti; màn trập và đếm ngược khi chụp; ảnh Polaroid hiện dần; mở phong bì, quà, time capsule và bánh may mắn; thẻ lật; con dấu; sao hiện ra; cây mọc; icon tab có chuyển động riêng. Tab không hiển thị thì tạm dừng, và mọi hiệu ứng tôn trọng chế độ Giảm chuyển động. Đợt vẽ thứ hai cũng do Codex vẽ:
 - 36 icon chức năng, hiển thị ở lưới chức năng, màn trống và Trang chủ;
 - 27 sticker cho dải ảnh và quà lưu niệm (bản cũ của ứng dụng hiển thị ký tự thay thế);
@@ -31,10 +31,29 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 | Sao lưu, xuất dữ liệu và xóa tài khoản | Sao lưu cục bộ bằng tệp mã hóa, xuất dữ liệu cloud dưới dạng ZIP mã hóa và xóa tài khoản trong Android hoặc qua trang web tiếng Việt, tiếng Anh. Đã kiểm tra thu hồi phiên, xóa ảnh và tra cứu biên nhận trên môi trường cục bộ. | Kiểm thử Google Drive qua trình chọn tệp, diễn tập khôi phục dữ liệu và ảnh trên staging, công bố URL xóa tài khoản. |
 | Thanh toán | Có mã tích hợp mua và khôi phục Plus Lifetime qua cửa hàng. | Cấu hình sản phẩm Monthly, xác minh giao dịch phía server, gia hạn và hoàn tiền, quyền lợi đối tác, kiểm thử Play sandbox. |
 
+### Wave 3: backend V3 (migration 0027–0032)
+
+- **Thanh toán:** xác minh giao dịch phía server (gói tháng/trọn đời), giới hạn dung lượng theo gói của cặp đôi.
+- **Mã hóa đầu cuối (E2EE)** cho nhật ký đồng bộ, thư tình, hộp thời gian và tệp đính kèm:
+  - Hỗ trợ duyệt thiết bị, mã khôi phục, số an toàn và thay khóa.
+  - Thư và hộp hẹn giờ chỉ mở khi đồng hồ máy chủ tới giờ.
+- **Kỷ niệm chung:**
+  - Album, bình luận và cảm xúc.
+  - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
+  - Ảnh in Photobooth lưu được thành kỷ niệm.
+- **Thông báo:** cài đặt theo từng loại, giờ yên lặng, hàng đợi job chạy bằng pg_cron.
+- **Trang quản trị:** chỉ xem số liệu tổng hợp, yêu cầu MFA và ghi nhật ký kiểm toán.
+- **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
+- **Còn chặn phát hành:**
+  - Phiên đăng nhập chưa gắn với thiết bị.
+  - Xóa tài khoản và dọn dẹp chưa xóa tệp mã hóa.
+  - Chưa kiểm thử trên thiết bị và với Supabase thật.
+  - Các mục pháp lý trong `docs/legal/` cần chủ sở hữu xác nhận.
+
 ## Kết quả kiểm thử và build
 
-- `flutter analyze --no-pub` không báo lỗi. **129 bài kiểm thử Flutter** đã qua.
-- Đã kiểm tra **23 migration Supabase** bằng bộ kiểm thử SQL. Hai tài khoản trên stack Supabase cục bộ đã kiểm tra quyền sửa và thu hồi hồ sơ chia sẻ, chặn đồng bộ mục nhạy cảm, sửa Hộ chiếu dùng chung và nhận thiệp.
+- `flutter analyze --no-pub` không báo lỗi. **200 bài kiểm thử Flutter** đã qua.
+- Đã kiểm tra **26 migration Supabase** bằng bộ kiểm thử SQL. Hai tài khoản trên stack Supabase cục bộ đã kiểm tra quyền sửa và thu hồi hồ sơ chia sẻ, chặn đồng bộ mục nhạy cảm, sửa Hộ chiếu dùng chung và nhận thiệp.
 - Máy ảo Android API 36 mở từ Device Manager của Android Studio đã chạy APK QA. Đã lưu hồ sơ và chỉ chia sẻ mục được chọn, đóng dấu Hộ chiếu và mở Kỷ niệm Photobooth gốc từ chuyến đi liên kết, giữ lời nhắn yêu thích sau khi khởi động lại và mở bảng chia sẻ Android.
 - Trên máy ảo, đã tạo và gói một tấm thiệp gấu bông, xem ảnh trong bảng chia sẻ Android, lưu tệp mã hóa qua trình chọn tệp và mở lại lời nhắn sau khi khởi động lại ứng dụng.
 - APK QA đã xác minh chữ ký QA. AAB vẫn chưa ký phân phối. Cả hai có mã ARMv7, ARM64 và x86-64. Tệp build và mã SHA-256 được ghi trong [kết quả V3](v3-status.md#reproducible-checks).

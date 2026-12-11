@@ -14,6 +14,9 @@ import 'storage.dart';
 import 'virtual_gifts.dart';
 import 'wishlist.dart';
 import 'date_ideas.dart';
+import 'cloud_avatar.dart';
+import 'cloud_sky.dart';
+import 'cloud_memories.dart';
 
 const cloudPlanKinds = {
   'event',
@@ -30,6 +33,12 @@ const cloudPlanKinds = {
   virtualGiftKind,
   dateIdeaKind,
   dateJarKind,
+  avatarKind,
+  galaxyCloudKind,
+  skyMomentKind,
+  skyStarKind,
+  memoryKind,
+  albumKind,
 };
 
 const _common = {'title', 'body', 'date', 'category', 'location', 'reminder'};
@@ -64,6 +73,13 @@ const _extra = {
 };
 
 Json? cloudPlanPayload(String kind, Json data) {
+  if (kind == avatarKind) return avatarCloudPayload(data);
+  if (kind == memoryKind) return cloudMemoryPayload(data);
+  if (kind == albumKind) return cloudAlbumPayload(data);
+  if (skyCloudPayload(kind, data) case final sky?) return sky;
+  if (kind == galaxyCloudKind || kind == skyMomentKind || kind == skyStarKind) {
+    return null;
+  }
   if (kind == dateIdeaKind) return validDateIdea(data) ? data : null;
   if (kind == dateJarKind) return validDateJarPick(data) ? data : null;
   if (kind == virtualGiftKind) return validVirtualGift(data) ? data : null;

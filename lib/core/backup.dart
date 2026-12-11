@@ -22,6 +22,7 @@ import 'scrapbook.dart';
 import 'storage.dart';
 import 'virtual_gifts.dart';
 import 'voice.dart';
+import 'cloud_avatar.dart';
 
 enum PackagePurpose { backup, transfer }
 
@@ -43,6 +44,7 @@ const transferableKinds = {
   voiceNoteKind,
   challengeKind,
   scrapbookKind,
+  avatarKind,
   'checkin',
   'letter',
   'capsule',
@@ -91,7 +93,8 @@ bool canSendTransfer(Entry entry, String author) =>
     canTransfer(entry) &&
     ((entry.kind != partnerCareKind &&
             entry.kind != virtualGiftKind &&
-            entry.kind != voiceNoteKind) ||
+            entry.kind != voiceNoteKind &&
+            entry.kind != avatarKind) ||
         entry.owner == author);
 
 class PackageData {
@@ -396,6 +399,8 @@ bool _validPayload(Entry e) {
   switch (e.kind) {
     case virtualGiftKind:
       return validVirtualGift(data);
+    case avatarKind:
+      return !e.isPrivate && e.media.isEmpty && validAvatar(data);
     case scrapbookKind:
       return validScrapbook(data);
     case challengeKind:

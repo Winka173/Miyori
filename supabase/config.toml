@@ -51,3 +51,12 @@ verify_jwt = false
 
 [functions.delete-miyori-account]
 verify_jwt = false
+
+[functions.verify-miyori-purchase]
+verify_jwt = false
+
+[functions.miyori-store-notifications]
+verify_jwt = false
+
+[functions.miyori-media]
+verify_jwt = false

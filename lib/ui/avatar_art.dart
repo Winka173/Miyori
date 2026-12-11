@@ -1,25 +1,17 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
 import 'design.dart';
+import 'wardrobe.dart';
 
-const avatarParts = <String, List<String>>{
-  'face': ['Round', 'Oval', 'Soft square', 'Petal'],
-  'skin': ['Honey', 'Porcelain', 'Peach', 'Bronze', 'Umber', 'Deep'],
-  'hair': ['Fringe', 'Round crop', 'Side wave', 'Top knot', 'Cloud', 'Bald'],
-  'eyes': ['Bright', 'Sleepy', 'Wide', 'Wink'],
-  'brows': ['Soft', 'Straight', 'High', 'None'],
-  'mouth': ['Smile', 'Grin', 'Pout', 'Surprised'],
-  'clothes': ['Orchid', 'Apricot', 'Sage', 'Denim', 'Evening'],
-  'accessory': ['None', 'Studs', 'Scarf', 'Moon pin'],
-  'headwear': ['None', 'Beanie', 'Crown', 'Flower'],
-  'glasses': ['None', 'Round', 'Square', 'Sun shades'],
-  'expression': ['Calm', 'Blush', 'Tears of joy', 'Sparkly'],
-  'decoration': ['None', 'Stars', 'Leaves', 'Confetti'],
-};
+/// Couple portraits drawn with the painted [Chibi] (V3 §12.7 avatar
+/// unification). The retired vector portrait is gone: every surface
+/// (Avatars page, keepsakes, stickers, prints, the widget picture) draws the
+/// same wardrobe config with the same sprites.
 const avatarPoses = [
   'Side by side',
   'Hugging',
@@ -32,6 +24,141 @@ const avatarPoses = [
   'Anniversary',
 ];
 
+/// How one pose stands the two chibis.
+class _PoseStyle {
+  const _PoseStyle({
+    this.full = true,
+    this.mood = ChibiMood.smile,
+    this.partnerMood,
+    this.pose = ChibiPose.none,
+    this.gap = .78,
+    this.tilt = 0,
+    this.lift = 0,
+    this.costume,
+  });
+  final bool full;
+  final ChibiMood mood;
+  final ChibiMood? partnerMood;
+  final ChibiPose pose;
+
+  /// Distance between the two centres, in chibi widths.
+  final double gap;
+
+  /// Lean toward each other, in radians (left leans right, right leans left).
+  final double tilt;
+
+  /// Vertical offset of the right chibi, in chibi heights (dancing bounce).
+  final double lift;
+
+  /// Costume both wear for this pose (only drawn costumes).
+  final String? costume;
+}
+
+const _poseStyles = {
+  'Side by side': _PoseStyle(),
+  'Hugging': _PoseStyle(
+    mood: ChibiMood.love,
+    pose: ChibiPose.heart,
+    gap: .6,
+    tilt: .09,
+  ),
+  'Holding hands': _PoseStyle(mood: ChibiMood.happy, gap: .74),
+  'Kissing': _PoseStyle(full: false, mood: ChibiMood.love, gap: .6, tilt: .16),
+  'Sitting': _PoseStyle(gap: .76),
+  'Sleeping': _PoseStyle(
+    full: false,
+    mood: ChibiMood.sleep,
+    gap: .66,
+    tilt: .42,
+  ),
+  'Dancing': _PoseStyle(
+    mood: ChibiMood.happy,
+    pose: ChibiPose.cheer,
+    gap: .8,
+    tilt: -.1,
+    lift: -.04,
+  ),
+  'Winter': _PoseStyle(costume: 'winter'),
+  'Anniversary': _PoseStyle(
+    mood: ChibiMood.love,
+    partnerMood: ChibiMood.happy,
+    pose: ChibiPose.heart,
+    gap: .72,
+  ),
+};
+
+/// One chibi placed in a portrait: [center] of its box, [tilt] and whether
+/// it is mirrored to face its partner.
+class AvatarPlacement {
+  const AvatarPlacement(this.chibi, this.center, this.tilt, this.mirror);
+  final Chibi chibi;
+  final Offset center;
+  final double tilt;
+  final bool mirror;
+
+  Size get box =>
+      Size(chibi.size, chibi.full ? chibi.size * 170 / 120 : chibi.size);
+}
+
+/// Deterministic layout of a portrait of [config] (and [other], when given)
+/// in a box of [size]. Shared by [AvatarArt] and [renderAvatarImage].
+({List<AvatarPlacement> chibis, String pose}) avatarScene(
+  Size size,
+  Json config,
+  Json? other,
+  String pose,
+) {
+  final side = min(size.width, size.height);
+  final center = size.center(Offset.zero);
+  if (other == null) {
+    final chibi = Chibi.of(config, size: side * .92);
+    return (chibis: [AvatarPlacement(chibi, center, 0, false)], pose: pose);
+  }
+  final style = _poseStyles[pose] ?? _poseStyles['Side by side']!;
+  Json dressed(Json value) =>
+      style.costume == null ? value : {...value, 'costume': style.costume};
+  // Full bodies are 170/120 as tall as wide; both must fit the box.
+  final width = style.full
+      ? min(size.height * .88 * 120 / 170, size.width / (1 + style.gap) * .98)
+      : min(size.height * .82, size.width / (1 + style.gap) * .98);
+  final height = style.full ? width * 170 / 120 : width;
+  final offset = width * style.gap / 2;
+  final baseline = center.dy + (style.full ? 0 : size.height * .04);
+  final left = Chibi.of(
+    dressed(config),
+    mood: style.mood,
+    pose: style.pose,
+    full: style.full,
+    size: width,
+  );
+  final right = Chibi.of(
+    dressed(other),
+    partner: true,
+    mood: style.partnerMood ?? style.mood,
+    pose: style.pose,
+    full: style.full,
+    size: width,
+  );
+  return (
+    chibis: [
+      AvatarPlacement(
+        left,
+        Offset(center.dx - offset, baseline),
+        style.tilt,
+        false,
+      ),
+      AvatarPlacement(
+        right,
+        Offset(center.dx + offset, baseline + style.lift * height),
+        -style.tilt,
+        true,
+      ),
+    ],
+    pose: pose,
+  );
+}
+
+/// A portrait of one person, or of the couple in one of [avatarPoses].
 class AvatarArt extends StatelessWidget {
   const AvatarArt({
     super.key,
@@ -42,348 +169,330 @@ class AvatarArt extends StatelessWidget {
   final Json config;
   final Json? other;
   final String pose;
+
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: AvatarPainter(config, other, pose),
-    size: Size.infinite,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = Size(
+        constraints.maxWidth.isFinite ? constraints.maxWidth : 220,
+        constraints.maxHeight.isFinite ? constraints.maxHeight : 220,
+      );
+      final scene = avatarScene(size, config, other, pose);
+      final paired = other != null;
+      return SizedBox.fromSize(
+        size: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (paired)
+              Positioned.fill(
+                child: CustomPaint(painter: _PoseDecor(scene, back: true)),
+              ),
+            for (final item in scene.chibis)
+              Positioned(
+                left: item.center.dx - item.box.width / 2,
+                top: item.center.dy - item.box.height / 2,
+                width: item.box.width,
+                height: item.box.height,
+                child: Transform.rotate(
+                  angle: item.tilt,
+                  child: item.mirror
+                      ? Transform.flip(flipX: true, child: item.chibi)
+                      : item.chibi,
+                ),
+              ),
+            if (paired)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _PoseDecor(scene, back: false)),
+                ),
+              ),
+          ],
+        ),
+      );
+    },
   );
 }
 
-class AvatarPainter extends CustomPainter {
-  AvatarPainter(this.config, this.other, this.pose);
-  final Json config;
-  final Json? other;
-  final String pose;
-  @override
-  void paint(Canvas c, Size s) {
-    final scale = min(s.width, s.height);
-    if (other == null) {
-      draw(c, s.center(Offset.zero), scale, config, false);
-      return;
-    }
+/// Props drawn behind ([back]) or in front of the chibis for a pose.
+class _PoseDecor extends CustomPainter {
+  _PoseDecor(this.scene, {required this.back});
+  final ({List<AvatarPlacement> chibis, String pose}) scene;
+  final bool back;
 
-    final center = s.center(Offset.zero);
-    final (gap, leftY, rightY, leftTilt, rightTilt) = switch (pose) {
-      'Hugging' => (.145, .03, .05, .12, -.10),
-      'Holding hands' => (.24, .02, .02, 0.0, 0.0),
-      'Kissing' => (.13, .03, .025, .21, -.20),
-      'Sitting' => (.20, .10, .10, -.04, .04),
-      'Sleeping' => (.17, .12, .14, .58, -.56),
-      'Dancing' => (.22, .095, -.065, -.20, .15),
-      _ => (.22, 0.0, .04, 0.0, 0.0),
-    };
-    final paint = Paint()..color = lavender;
-    if (pose == 'Sleeping' || pose == 'Sitting') {
+  @override
+  void paint(Canvas c, Size s) => paintPoseDecor(c, s, scene, back: back);
+
+  @override
+  bool shouldRepaint(covariant _PoseDecor old) =>
+      old.scene.pose != scene.pose || old.back != back;
+}
+
+void paintPoseDecor(
+  Canvas c,
+  Size s,
+  ({List<AvatarPlacement> chibis, String pose}) scene, {
+  required bool back,
+}) {
+  if (scene.chibis.length < 2) return;
+  final pose = scene.pose;
+  final scale = min(s.width, s.height);
+  final center = s.center(Offset.zero);
+  final left = scene.chibis.first, right = scene.chibis.last;
+  final paint = Paint()..isAntiAlias = true;
+  if (back) {
+    if (pose == 'Sitting' || pose == 'Sleeping') {
+      final bottom = left.center.dy + left.box.height / 2;
+      final rect = pose == 'Sleeping'
+          ? Rect.fromCenter(
+              center: Offset(center.dx, bottom - left.box.height * .18),
+              width: scale * .9,
+              height: left.box.height * .5,
+            )
+          : Rect.fromLTRB(
+              center.dx - scale * .44,
+              bottom - left.box.height * .2,
+              center.dx + scale * .44,
+              bottom - left.box.height * .08,
+            );
       c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center:
-                center + Offset(0, scale * (pose == 'Sleeping' ? .18 : .33)),
-            width: scale * .90,
-            height: scale * (pose == 'Sleeping' ? .53 : .16),
-          ),
-          Radius.circular(scale * .13),
-        ),
+        RRect.fromRectAndRadius(rect, Radius.circular(scale * .08)),
         paint..color = lavender.withValues(alpha: .82),
       );
     }
-    final left = Offset(-gap, leftY) * scale + center;
-    final right = Offset(gap, rightY) * scale + center;
-    Json expression(Json options) => switch (pose) {
-      'Sleeping' => {...options, 'eyes': 1, 'mouth': 2},
-      'Kissing' => {...options, 'eyes': 1, 'mouth': 2, 'expression': 1},
-      'Winter' => {...options, 'headwear': 1, 'accessory': 2},
-      'Anniversary' => {...options, 'decoration': 1},
-      _ => options,
-    };
-    draw(c, left, scale * .63, expression(config), false, tilt: leftTilt);
-    draw(c, right, scale * .63, expression(other!), true, tilt: rightTilt);
-    paint
-      ..color = apricot
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = scale * .044
-      ..strokeCap = StrokeCap.round;
-    switch (pose) {
-      case 'Hugging':
-        c.drawArc(
-          Rect.fromCenter(
-            center: center + Offset(0, scale * .12),
-            width: scale * .45,
-            height: scale * .24,
-          ),
-          .2,
-          2.65,
-          false,
-          paint,
-        );
-        break;
-      case 'Holding hands':
-      case 'Dancing':
-        c.drawPath(
-          Path()
-            ..moveTo(left.dx + scale * .10, left.dy + scale * .15)
-            ..quadraticBezierTo(
-              center.dx,
-              center.dy + scale * .21,
-              right.dx - scale * .10,
-              right.dy + scale * .15,
-            ),
-          paint,
-        );
-        break;
-      case 'Anniversary':
-        c.drawCircle(center, scale * .44, paint..strokeWidth = scale * .015);
-        break;
+    if (pose == 'Anniversary') {
+      c.drawCircle(
+        center,
+        scale * .46,
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = scale * .015
+          ..color = apricot,
+      );
     }
-    if (pose == 'Winter' || pose == 'Dancing' || pose == 'Anniversary') {
-      paint
-        ..style = PaintingStyle.fill
-        ..color = pose == 'Winter' ? paper : dusk;
-      for (var i = 0; i < 8; i++) {
-        final angle = i * pi / 4;
-        c.drawCircle(
-          center + Offset(cos(angle), sin(angle)) * (scale * .44),
-          scale * .012,
-          paint,
-        );
-      }
+    return;
+  }
+  paint
+    ..color = dusk
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = scale * .022
+    ..strokeCap = StrokeCap.round;
+  if (pose == 'Holding hands' || pose == 'Dancing') {
+    final y = left.center.dy + left.box.height * .14;
+    c.drawPath(
+      Path()
+        ..moveTo(left.center.dx + left.box.width * .22, y)
+        ..quadraticBezierTo(
+          center.dx,
+          y + left.box.height * .08,
+          right.center.dx - right.box.width * .22,
+          right.center.dy + right.box.height * .14,
+        ),
+      paint,
+    );
+  }
+  if (pose == 'Winter' || pose == 'Dancing' || pose == 'Anniversary') {
+    paint
+      ..style = PaintingStyle.fill
+      ..color = pose == 'Winter' ? Colors.white : dusk.withValues(alpha: .7);
+    for (var i = 0; i < 10; i++) {
+      final angle = i * pi / 5 + .3;
+      c.drawCircle(
+        center + Offset(cos(angle), sin(angle) * .9) * (scale * .45),
+        scale * (.009 + (i % 3) * .004),
+        paint,
+      );
     }
   }
+}
 
-  void draw(
-    Canvas c,
-    Offset center,
-    double size,
-    Json options,
-    bool mirror, {
-    double tilt = 0,
-  }) {
-    int value(String key) =>
-        (options[key] as int? ?? 0).clamp(0, avatarParts[key]!.length - 1);
-    final skins = [
-      apricot,
-      const Color(0xffffe2cf),
-      const Color(0xffecae91),
-      const Color(0xffca916d),
-      const Color(0xff9c624b),
-      const Color(0xff754535),
-    ];
-    final clothes = [lavender, apricot, mint, const Color(0xff8ca9d0), dusk];
-    final skin = skins[value('skin')], coat = clothes[value('clothes')];
+// ------------------------------------------------------------ image render
+
+Future<ui.Image?> _asset(String name, int width) async {
+  try {
+    final data = await rootBundle.load(name);
+    final codec = await ui.instantiateImageCodec(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      targetWidth: width,
+    );
+    try {
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec.dispose();
+    }
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Decoded layers of one chibi frame, for drawing without widgets.
+class _ChibiLayers {
+  _ChibiLayers(this.chibi);
+  final Chibi chibi;
+  ui.Image? base, skin, outfit;
+  final worn = <(Wear, ui.Image)>[];
+
+  Iterable<ui.Image> get images => [
+    ?base,
+    ?skin,
+    ?outfit,
+    for (final w in worn) w.$2,
+  ];
+
+  int? _choice(String key, int length) =>
+      (chibi.config[key] as num?)?.toInt().clamp(0, length - 1);
+
+  int? get skinTone => _choice('skin', Chibi.skins.length);
+  int? get outfitColour =>
+      chibi.costume == null ? _choice('clothes', Chibi.outfits.length) : null;
+  String get pattern =>
+      chibi.costume == null ? patternOf(chibi.config) : 'none';
+  bool get tintsOutfit =>
+      outfitColour != null && outfitColour != (chibi.longHair ? 4 : 3);
+
+  static Future<_ChibiLayers> load(Chibi chibi, int width) async {
+    final layers = _ChibiLayers(chibi);
+    final path = chibi.sprite;
+    layers.base = await _asset('$path.webp', width);
+    final tone = layers.skinTone;
+    if (tone != null && tone != 2) {
+      layers.skin = await _asset('$path-skin.webp', width);
+    }
+    if (layers.tintsOutfit || layers.pattern != 'none') {
+      layers.outfit = await _asset('$path-outfit.webp', width);
+    }
+    if (ChibiAnchor.of(path) case final anchor?) {
+      for (final slot in [WearSlot.neck, WearSlot.face, WearSlot.head]) {
+        final wear = wearOf(chibi.config, slot);
+        if (wear == null) continue;
+        final scale = chibi.size / (chibi.full ? 600 : 512);
+        final image = await _asset(
+          wear.asset,
+          (wear.k * anchor.w * scale).ceil().clamp(32, 512),
+        );
+        if (image != null) layers.worn.add((wear, image));
+      }
+    }
+    return layers;
+  }
+
+  void paint(Canvas c, Size box) {
+    final image = base;
+    if (image == null) return;
+    final dst = Offset.zero & box;
+    void draw(ui.Image img, Rect to, [Paint? style]) => c.drawImageRect(
+      img,
+      Offset.zero & Size(img.width.toDouble(), img.height.toDouble()),
+      to,
+      (style ?? Paint())..filterQuality = FilterQuality.medium,
+    );
+    Paint tint(Color color) =>
+        Paint()..colorFilter = ColorFilter.mode(color, BlendMode.modulate);
+
     c.save();
-    c.translate(center.dx, center.dy);
-    c.rotate(tilt);
-    c.scale(mirror ? -size : size, size);
-    final p = Paint()..color = coat;
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-.31, .06, .62, .35),
-        const Radius.circular(.14),
-      ),
-      p,
-    );
-    p.color = skin;
-    final faceWidth = [.47, .39, .50, .43][value('face')];
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: const Offset(0, -.11),
-          width: faceWidth,
-          height: .49,
-        ),
-        Radius.circular(value('face') == 2 ? .13 : .25),
-      ),
-      p,
-    );
-    for (final side in [-1, 1]) {
-      c.drawCircle(Offset(side * faceWidth * .48, -.083), .054, p);
-    }
-    final hair = value('hair');
-    p.color = ink;
-    if (hair != 5) {
-      final fringe = [.09, .015, .13, .03, .10][hair];
-      c.drawPath(
-        Path()
-          ..moveTo(-faceWidth * .54, -.10)
-          ..quadraticBezierTo(-.32, -.40, .03, -.38)
-          ..quadraticBezierTo(.29, -.38, .25, -.14)
-          ..quadraticBezierTo(.06, -.34, -fringe, -.20)
-          ..quadraticBezierTo(-.19, -.14, -faceWidth * .54, -.10),
-        p,
+    if (!chibi.full && worn.isNotEmpty) {
+      c.clipRect(
+        Rect.fromLTRB(-box.width, -box.height, box.width * 2, box.height),
       );
-      if (hair == 3) c.drawCircle(const Offset(.05, -.41), .084, p);
-      if (hair == 4) {
-        for (var i = 0; i < 5; i++) {
-          c.drawCircle(
-            Offset(-.19 + i * .093, -.30 - .056 * sin(i * pi / 4)),
-            .086,
-            p,
-          );
-        }
-      }
     }
-    final headwear = value('headwear');
-    if (headwear == 1) {
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-.24, -.40, .48, .14),
-          const Radius.circular(.08),
-        ),
-        p..color = coat,
-      );
-    } else if (headwear == 2) {
-      c.drawPath(
-        Path()
-          ..moveTo(-.18, -.33)
-          ..lineTo(-.20, -.46)
-          ..lineTo(-.08, -.39)
-          ..lineTo(0, -.50)
-          ..lineTo(.10, -.40)
-          ..lineTo(.20, -.46)
-          ..lineTo(.18, -.33)
-          ..close(),
-        p..color = const Color(0xffffba62),
-      );
-    } else if (headwear == 3) {
-      for (var i = 0; i < 6; i++) {
-        c.drawCircle(
-          Offset(.17 + cos(i * pi / 3) * .043, -.31 + sin(i * pi / 3) * .043),
-          .035,
-          p..color = lavender,
-        );
-      }
-      c.drawCircle(const Offset(.17, -.31), .022, p..color = apricot);
+    draw(image, dst);
+    final tone = skinTone;
+    if (skin != null && tone != null) draw(skin!, dst, tint(Chibi.skins[tone]));
+    final colour = outfitColour;
+    if (outfit != null && tintsOutfit && colour != null) {
+      draw(outfit!, dst, tint(Chibi.outfits[colour]));
     }
-    for (final side in [-1, 1]) {
-      final x = side * .091, eyes = value('eyes');
-      p
-        ..color = ink
-        ..strokeWidth = .015
-        ..strokeCap = StrokeCap.round;
-      if (eyes == 1 || eyes == 3 && side == 1) {
-        c.drawLine(Offset(x - .031, -.094), Offset(x + .031, -.089), p);
-      } else {
-        c.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, -.094),
-            width: .044,
-            height: eyes == 2 ? .073 : .054,
+    final scale = box.width / (chibi.full ? 600 : 512);
+    final anchor = ChibiAnchor.of(chibi.sprite);
+    if (outfit != null && pattern != 'none') {
+      final tile = (anchor?.w ?? 190) * .26 * scale;
+      final ratio = tile / 48;
+      c.saveLayer(dst, Paint());
+      draw(outfit!, dst);
+      c.drawRect(
+        dst,
+        Paint()
+          ..blendMode = BlendMode.modulate
+          ..shader = ImageShader(
+            patternTile(pattern, patternInkOf(chibi.config)),
+            TileMode.repeated,
+            TileMode.repeated,
+            Matrix4.diagonal3Values(ratio, ratio, 1).storage,
+            filterQuality: FilterQuality.medium,
           ),
-          p,
-        );
-      }
-      if (value('brows') != 3) {
-        c.drawLine(
-          Offset(x - .025, -.16 - value('brows') * .01),
-          Offset(x + .027, -.165),
-          p,
-        );
-      }
-      if (value('expression') != 0) {
-        p.color = const Color(0xffe5808a).withValues(alpha: .70);
-        c.drawOval(
-          Rect.fromCenter(
-            center: Offset(side * .153, -.024),
-            width: .081,
-            height: .033,
-          ),
-          p,
-        );
-        if (value('expression') == 2) {
-          c.drawCircle(
-            Offset(side * .145, -.062),
-            .023,
-            p..color = const Color(0xff85b6e9),
-          );
-        }
-      }
-      if (value('accessory') == 1) {
-        c.drawCircle(
-          Offset(side * .23, -.035),
-          .019,
-          p..color = const Color(0xfff8de83),
-        );
-      }
-      final glasses = value('glasses');
-      if (glasses > 0) {
-        p
-          ..color = dusk
-          ..style = glasses == 3 ? PaintingStyle.fill : PaintingStyle.stroke
-          ..strokeWidth = .014;
-        final lens = Rect.fromCenter(
-          center: Offset(x, -.092),
-          width: .126,
-          height: .10,
-        );
-        if (glasses == 2) {
-          c.drawRRect(
-            RRect.fromRectAndRadius(lens, const Radius.circular(.021)),
-            p,
-          );
-        } else {
-          c.drawOval(lens, p);
-        }
-        p.style = PaintingStyle.fill;
-      }
-    }
-    p
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .016;
-    if (value('mouth') >= 2) {
-      c.drawOval(
-        Rect.fromCenter(
-          center: const Offset(0, .001),
-          width: .056,
-          height: value('mouth') == 3 ? .06 : .023,
-        ),
-        p,
       );
-    } else {
-      c.drawArc(const Rect.fromLTWH(-.055, -.044, .11, .079), 0, pi, false, p);
-      if (value('mouth') == 1) {
-        c.drawLine(const Offset(-.05, -.003), const Offset(.05, -.003), p);
-      }
+      c.restore();
     }
-    p.style = PaintingStyle.fill;
-    if (value('accessory') >= 2) {
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(-.19, .14, value('accessory') == 2 ? .38 : .085, .06),
-          const Radius.circular(.028),
-        ),
-        p..color = dusk,
-      );
-    }
-    if (value('decoration') != 0) {
-      for (var i = 0; i < 10; i++) {
-        c.drawCircle(
-          Offset(sin(i * 2) * .40, cos(i * 1.8) * .39),
-          .01 + (i % 3) * .008,
-          p..color = [apricot, mint, lavender][(value('decoration') + i) % 3],
+    if (anchor != null) {
+      for (final (wear, picture) in worn) {
+        final w = wear.k * anchor.w;
+        final h = w / wear.aspect;
+        final y =
+            switch (wear.ref) {
+              WearRef.top => anchor.top,
+              WearRef.face => anchor.y,
+              WearRef.chin => anchor.chin,
+            } +
+            wear.dy * anchor.h;
+        final left = anchor.x - w / 2, top = y - wear.ay * h;
+        final angle = wear.slot == WearSlot.neck ? 0.0 : anchor.angle;
+        c.save();
+        c.translate(anchor.x * scale, anchor.y * scale);
+        c.rotate(angle);
+        c.translate(-anchor.x * scale, -anchor.y * scale);
+        draw(
+          picture,
+          Rect.fromLTWH(left * scale, top * scale, w * scale, h * scale),
         );
+        c.restore();
       }
     }
     c.restore();
   }
-
-  @override
-  bool shouldRepaint(covariant AvatarPainter oldDelegate) => true;
 }
 
+/// Renders the same portrait as [AvatarArt] into a square image (stickers,
+/// prints and the home screen widget picture). [theirs] draws the couple.
 Future<ui.Image> renderAvatarImage(
   Json mine,
-  Json theirs,
+  Json? theirs,
   String pose, {
   int size = 512,
 }) async {
-  final recorder = ui.PictureRecorder();
   final frame = Size.square(size.toDouble());
-  AvatarPainter(mine, theirs, pose).paint(Canvas(recorder), frame);
-  final picture = recorder.endRecording();
+  final scene = avatarScene(frame, mine, theirs, pose);
+  final layers = [
+    for (final item in scene.chibis)
+      await _ChibiLayers.load(
+        item.chibi,
+        item.chibi.size.ceil().clamp(48, 600),
+      ),
+  ];
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
   try {
-    return await picture.toImage(size, size);
+    paintPoseDecor(canvas, frame, scene, back: true);
+    for (final (index, item) in scene.chibis.indexed) {
+      canvas.save();
+      canvas.translate(item.center.dx, item.center.dy);
+      canvas.rotate(item.tilt);
+      if (item.mirror) canvas.scale(-1, 1);
+      canvas.translate(-item.box.width / 2, -item.box.height / 2);
+      layers[index].paint(canvas, item.box);
+      canvas.restore();
+    }
+    paintPoseDecor(canvas, frame, scene, back: false);
+    final picture = recorder.endRecording();
+    try {
+      return await picture.toImage(size, size);
+    } finally {
+      picture.dispose();
+    }
   } finally {
-    picture.dispose();
+    for (final layer in layers) {
+      for (final image in layer.images) {
+        image.dispose();
+      }
+    }
   }
 }

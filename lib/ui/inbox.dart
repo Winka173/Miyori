@@ -4,12 +4,14 @@ import '../core/destination.dart';
 import '../core/domain.dart';
 import '../core/inbox.dart';
 import '../core/model.dart';
+import '../core/notification_prefs.dart';
 import '../core/tree_growth.dart';
 import 'cloud_space.dart';
 import 'daily_question.dart' show sharedQuestion;
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
+import 'notification_settings.dart';
 
 typedef ActivityItem = ({
   AppDestination destination,
@@ -211,6 +213,11 @@ class _InboxState extends State<Inbox> {
     return Frame(
       title: context.miyoriLabel('Activity'),
       actions: [
+        IconButton(
+          tooltip: context.miyoriLabel('Notification settings'),
+          icon: const Icon(Icons.tune),
+          onPressed: () => page(context, const NotificationSettings()),
+        ),
         if (unreadImports || unreadNotices)
           IconButton(
             tooltip: context.miyoriLabel('Mark all as read'),
@@ -235,30 +242,50 @@ class _InboxState extends State<Inbox> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: notice.read
-                    ? const Icon(Icons.notifications_none)
-                    : const IconHop(
+                    ? Icon(
+                        notice.security
+                            ? Icons.shield_outlined
+                            : Icons.notifications_none,
+                      )
+                    : IconHop(
                         style: 4,
-                        child: Icon(Icons.notifications_active_outlined),
+                        child: Icon(
+                          notice.security
+                              ? Icons.shield
+                              : Icons.notifications_active_outlined,
+                        ),
                       ),
-                title: LocalizedText(switch (notice.kind) {
-                  'partner_joined' => 'Your partner joined your space',
-                  'plan_added' || 'plan_changed'
-                      when notice.record == cloud?.plans?.couple =>
-                    'Your partner updated your relationship date',
-                  'plan_added' => 'Your partner shared a plan',
-                  'plan_removed' => 'Your partner removed a plan',
-                  'question_answered' => 'Your partner answered a question',
-                  'love_ping' => 'Your partner sent a Love Ping',
-                  'booth_invited' => 'Your partner invited you to Photobooth',
-                  'booth_review' => 'Your Photobooth print is ready to review',
-                  _ => 'Your partner updated a plan',
-                }),
+                title: LocalizedText(
+                  noticeTitle(
+                    notice.kind,
+                    recordKind: notice.recordKind,
+                    relationshipDate:
+                        notice.record != null &&
+                        notice.record == cloud?.plans?.couple,
+                  ),
+                ),
                 subtitle: Text(
-                  displayDate(context, dayKey(notice.created.toLocal())),
+                  [
+                    context.miyoriLabel(noticeCategoryLabel(notice.category)),
+                    displayDate(context, dayKey(notice.created.toLocal())),
+                  ].join(' · '),
                 ),
                 onTap: () => protect(context, () async {
                   await alerts.read(notice);
-                  if (!context.mounted) return;
+                  if (!context.mounted || notice.security) return;
+                  final simple = switch (notice.kind) {
+                    'content_released' when notice.recordKind == 'capsule' =>
+                      Destination.capsules,
+                    'content_released' => Destination.letters,
+                    'anniversary' => Destination.counter,
+                    'memory_comment' ||
+                    'memory_reaction' => Destination.memories,
+                    _ => null,
+                  };
+                  if (simple != null) {
+                    widget.open(AppDestination(simple).link);
+                    return;
+                  }
                   if (notice.kind == 'love_ping' && cloud?.paired == true) {
                     widget.open(const AppDestination(Destination.ping).link);
                     return;
@@ -269,9 +296,7 @@ class _InboxState extends State<Inbox> {
                     return;
                   }
                   final id = notice.record;
-                  if (id != null &&
-                      (notice.kind == 'booth_invited' ||
-                          notice.kind == 'booth_review')) {
+                  if (id != null && notice.kind.startsWith('booth_')) {
                     widget.open(
                       AppDestination(Destination.cloudBooth, target: id).link,
                     );
