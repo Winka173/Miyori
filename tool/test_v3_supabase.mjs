@@ -250,6 +250,48 @@ async function sharedPhotoScenario(owner, partner, outsider, room) {
   return reserved.path;
 }
 
+async function sealedCleanupScenario(owner, room) {
+  const worker = new URL(input.MIYORI_TEST_SEALED_CLEANUP_EDGE_URL);
+  const cronSecret = input.MIYORI_TEST_SEALED_CLEANUP_CRON_SECRET;
+  const db = input.MIYORI_TEST_PHOTO_DB_CONTAINER;
+  assert(safe(worker) && cronSecret?.length >= 32 && /^supabase_db_miyori-v3-[a-z0-9-]+$/.test(db),
+    'Sealed cleanup QA needs a dedicated local Edge and PostgreSQL fixture');
+  const fixture = (sql) => execFileSync('docker', [
+    'exec', db, 'psql', '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', sql,
+  ], { encoding: 'utf8' }).trim();
+  const run = () => fetch(worker, { method: 'POST', headers: { 'x-miyori-cron': cronSecret } });
+  const record = randomUUID();
+  const uploaded = randomUUID();
+  const missing = randomUUID();
+  const files = `'${uploaded}', '${missing}'`;
+  const reserve = (file) => rpc(owner, 'sealed_file_prepare', { room, record, file, declared_size: 32 });
+  const reservation = await reserve(uploaded);
+  assert.equal(reservation.status, 'reserved');
+  assert.equal(reservation.path, `${room}/${uploaded}.bin`);
+  assert.equal((await reserve(missing)).status, 'reserved');
+  assert.equal((await owner.storage.from('miyori-sealed-files').upload(reservation.path, new Uint8Array(32), {
+    contentType: 'application/octet-stream',
+  })).error, null);
+  const objectCount = () => fixture(`select count(*) from storage.objects
+    where bucket_id = 'miyori-sealed-files' and name = '${reservation.path}'`);
+  const countWithStatus = (status) => fixture(`select count(*) from miyori_cloud.sealed_files
+    where id in (${files}) and status = '${status}'`);
+
+  assert.equal((await fetch(worker, { method: 'POST' })).status, 403);
+  assert.equal(objectCount(), '1');
+  fixture(`update miyori_cloud.sealed_files set expires_at = now() - interval '1 minute' where id in (${files})`);
+  assert.equal((await run()).status, 200);
+  assert.equal(countWithStatus('removed'), '2');
+  assert.equal(objectCount(), '1');
+  fixture(`update miyori_cloud.sealed_files set purge_after = now() - interval '1 minute' where id in (${files})`);
+  const cleaned = await run();
+  assert.equal(cleaned.status, 200);
+  assert((await cleaned.json()).deleted >= 2);
+  assert.equal(objectCount(), '0');
+  assert.equal(countWithStatus('purged'), '2');
+  console.log('Sealed file cleanup passed cron authorization, upload grace, Storage removal and acknowledgement.');
+}
+
 async function sharedQuestionScenario(owner, partner, outsider, room) {
   await rpc(owner, 'question_timezone', { room, zone: 'Asia/Ho_Chi_Minh' });
   const assignment = await rpc(owner, 'question_list', { room });
@@ -715,6 +757,7 @@ try {
       first, linked, outsider, room, endpoint, key });
     console.log(`${name}: passed.`);
   }
+  if (input.MIYORI_TEST_SEALED_CLEANUP_EDGE_URL) await sealedCleanupScenario(first, room);
   await rpc(first, 'leave_couple', { room });
   await assert.rejects(rpc(linked, 'pull_plans', { room, after_cursor: 0 }), { code: '42501' });
   await assert.rejects(rpc(linked, 'inbox', { room }), { code: '42501' });

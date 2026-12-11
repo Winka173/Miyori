@@ -1,6 +1,7 @@
 // Byte-level checks shared by the media Edge Function. They run on bytes that
 // the service role downloaded from private Storage and never log them.
 import jpeg from "npm:jpeg-js@0.4.4";
+export { equalSecret } from "./cron_secret.ts";
 
 /** Baseline JPEG with JFIF APP0 only: no EXIF, XMP, ICC or comments. */
 export function jpegBytesAreSafe(bytes: Uint8Array, maxBytes: number, maxEdge: number) {
@@ -166,14 +167,4 @@ export function isoMediaDuration(bytes: Uint8Array, kind: "audio" | "video"): nu
 export async function sha256Hex(bytes: Uint8Array) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-export async function equalSecret(candidate: string, secret: string) {
-  const encoder = new TextEncoder();
-  const [first, second] = await Promise.all([candidate, secret].map(async (value) =>
-    new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))
-  ));
-  let difference = 0;
-  for (let index = 0; index < first.length; index++) difference |= first[index] ^ second[index];
-  return difference === 0;
 }

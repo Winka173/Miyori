@@ -37,6 +37,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 - **Mã hóa đầu cuối (E2EE)** cho nhật ký đồng bộ, thư tình, hộp thời gian và tệp đính kèm:
   - Hỗ trợ duyệt thiết bị, mã khôi phục, số an toàn và thay khóa.
   - Thư và hộp hẹn giờ chỉ mở khi đồng hồ máy chủ tới giờ.
+  - Migration `202612120040` và tác vụ định kỳ bổ sung luồng xóa tệp mã hóa đến hạn khỏi `miyori-sealed-files`. Hạn mức chỉ được hoàn lại sau khi xác nhận tệp đã bị xóa. Migration `202612110034` đã bổ sung tệp mã hóa vào luồng xóa tài khoản.
 - **Kỷ niệm chung:**
   - Album, bình luận và cảm xúc.
   - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
@@ -46,7 +47,6 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 - **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
 - **Còn chặn phát hành:**
   - Phiên đăng nhập chưa gắn với thiết bị.
-  - Xóa tài khoản và dọn dẹp chưa xóa tệp mã hóa.
   - Chưa kiểm thử trên thiết bị và với Supabase thật.
   - Các mục pháp lý trong `docs/legal/` cần chủ sở hữu xác nhận.
 
