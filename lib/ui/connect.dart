@@ -198,7 +198,9 @@ class SettingsView extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.auto_awesome_outlined),
           title: const Text('Miyori Plus'),
-          subtitle: LocalizedText(premium.active ? 'Active' : 'Lifetime'),
+          subtitle: LocalizedText(
+            premium.active ? 'Active' : 'For both of you',
+          ),
           onTap: () => page(context, const Paywall()),
         ),
         const Section('Your preferences', localize: true),

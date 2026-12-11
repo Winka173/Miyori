@@ -23,19 +23,21 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 ## Done
 - §1.1 Package id renamed in Android (namespace, applicationId, Kotlin dir, widget action) and iOS (bundle ids, App Group). Debug APK rebuilt OK.
 - §1.2 Upload key: `~/.secrets/miyori-upload.jks`, alias `upload`. Passwords are in `~/.secrets/miyori-upload.properties`, copied to the git-ignored `android/key.properties`.
-- §1.6 Store texts written in `android/fastlane` and `ios/fastlane` (vi, en-US). Screenshots, icon and feature graphic still missing.
+- §1.3 Release AAB signed (guest-mode defines, obfuscated). §1.4 manifests fixed: microphone kept for voice notes, geolocator background service removed. §1.5 iOS PrivacyInfo.xcprivacy and Info.plist keys. §1.7 release APK smoke test on emulator-5556 OK.
+- §1.6 Store texts, icon (512), feature graphic (1024×500) and phone screenshots (en-US ×6, vi ×3, 1080×1920) in `android/fastlane`; uploaded with `play.py listing --images`.
 - Paywall redesigned for couples.
 - §3 Website: branch `miyori-pages` in winka-studio, commit d5f2aef, pushed but NOT merged.
   - It still has [CONFIRM] items: Supabase region, email provider, log retention, backup retention, minimum age, shutdown notice, and the email-deletion response time.
-- Play API: `tool/play.py`, with `DEFAULT_PACKAGE` set to com.apps.winka.miyori. `~/.secrets/play-publisher.json` works; the app does not exist in Play Console yet.
+- §5 Play Console: app Miyori created (com.apps.winka.miyori). versionCode 1 is a draft on `alpha`. Products created and active: miyori_plus_monthly, miyori_plus_6months, miyori_plus_yearly, miyori_plus_lifetime. Listing texts, contact email and website set.
 
 ## Next
-- §1.3 release AAB, §1.4 permissions audit, §1.5 iOS files, §1.7 release smoke test on emulator-5556.
+- §5.5 App content: needs the privacy URL live (merge `miyori-pages`) and a demo account (needs Supabase).
+- Closed testing: tester groups, all countries, opt-in link, `play.py complete alpha 1`, send for review.
+- Record the Play app id here.
 - §2 Supabase project (owner signs in).
-- §5 Play Console: create the app (needs gstack browse plus the owner signing in).
 
 ## Open issues
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
 
 ## Tooling on this PC
-- gstack is not installed yet; see `docs/release-kit/gstack/INSTALL.md`.
+- gstack browse installed (`~/.claude/skills/gstack/browse/dist/browse.exe`); run it from the repo root.
