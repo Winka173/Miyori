@@ -33,7 +33,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 
 ### Wave 3: backend V3 (migration 0027–0032)
 
-- **Thanh toán:** xác minh giao dịch phía server (gói tháng/trọn đời), giới hạn dung lượng theo gói của cặp đôi.
+- **Thanh toán:** xác minh giao dịch phía server (gói tháng/trọn đời), giới hạn dung lượng theo gói của cặp đôi. Migration 0044 kiểm tra quyền sở hữu giao dịch Google Play cũ và vô hiệu hóa token cũ trong cùng giao dịch ghi nhận gói thay thế đã hoàn tất. Các lần xác minh và thông báo sau đó không thể kích hoạt lại token cũ.
 - **Mã hóa đầu cuối (E2EE)** cho nhật ký đồng bộ, thư tình, hộp thời gian và tệp đính kèm:
   - Hỗ trợ duyệt thiết bị, mã khôi phục, số an toàn và thay khóa.
   - Thư và hộp hẹn giờ chỉ mở khi đồng hồ máy chủ tới giờ.

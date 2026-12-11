@@ -33,6 +33,11 @@ export default async function ({ sql, assert, rpc, identity, newUser, pair }) {
     await identity(user);
     return rpc('billing_entitlement');
   };
+  const purchase = async (key) => {
+    await sql.exec('reset role');
+    return (await sql.query(`select account_id, state, auto_renewing from miyori_cloud.store_purchases
+      where platform = 'google' and purchase_key = decode($1, 'hex')`, [hex(key)])).rows[0];
+  };
 
   const { room, x, y } = await pair();
   const solo = await newUser();
@@ -157,20 +162,67 @@ export default async function ({ sql, assert, rpc, identity, newUser, pair }) {
   // same owner, and nobody can take over another account's purchase by
   // presenting its replacement.
   await service();
+  assert.equal((await claim(solo, 6, 'monthly', 'pending', null, true, undefined, 'google', 5)).status,
+    'recorded');
+  assert.equal((await purchase(5)).state, 'active');
+  await service();
   assert.equal((await claim(solo, 6, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 5)).status,
     'recorded');
-  await sql.exec('reset role');
-  const states = (await sql.query(`select encode(purchase_key,'hex') as k, state from miyori_cloud.store_purchases
-    where purchase_key in (decode($1,'hex'), decode($2,'hex')) order by k`, [hex(5), hex(6)])).rows;
-  assert.deepEqual(states.map((row) => row.state), ['expired', 'active']);
+  assert.deepEqual(await purchase(5), { account_id: solo, state: 'expired', auto_renewing: false });
+  assert.equal((await purchase(6)).state, 'active');
   await service();
   assert.equal((await claim(x, 7, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 6)).status,
     'owned_elsewhere');
+  assert.equal(await purchase(7), undefined);
+  await service();
+  // A replacement recorded before its link was known must still check both owners.
+  assert.equal((await claim(x, 9, 'monthly', 'pending', null)).status, 'recorded');
+  assert.equal((await claim(x, 9, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 6)).status,
+    'owned_elsewhere');
+  assert.equal(await update(9, 'monthly', 'active', soon, x, undefined, observed(), 6), 'unknown');
+  assert.equal((await purchase(9)).state, 'pending');
+  assert.equal((await purchase(6)).state, 'active');
+  await service();
+  assert.equal(await update(9, 'monthly', 'expired', soon), 'recorded');
   assert.equal(await update(7, 'monthly', 'active', soon, x, undefined, observed(), 6), 'unknown');
   // Without a store account id, the replacement goes to the replaced purchase's owner.
   assert.equal(await update(7, 'monthly', 'active', soon, null, undefined, observed(), 6), 'recorded');
   assert.equal(await update(8, 'monthly', 'active', soon, solo, undefined, observed(), 6), 'recorded');
   assert.equal((await entitlement(solo)).source, 'mine');
+
+  // An older lookup already in flight, or a fresh lookup of the old token,
+  // cannot restore access after either a claim or a notification replaces it.
+  await service();
+  for (const key of [5, 6]) {
+    assert.equal(await update(key, 'monthly', 'active', soon, solo, undefined, observed(-30_000)), 'unknown');
+    assert.equal(await update(key, 'monthly', 'active', soon, solo), 'unknown');
+    const old = await claim(solo, key);
+    assert.equal(old.status, 'superseded');
+    assert.equal(old.entitlement.source, 'mine');
+  }
+  assert.equal((await purchase(5)).state, 'expired');
+  assert.equal((await purchase(6)).state, 'expired');
+
+  // A null owner (for example after account deletion) and an absent row both
+  // allow replacement. A later write cannot resurrect or insert the old token.
+  await service();
+  assert.equal((await claim(x, 10)).status, 'recorded');
+  await sql.exec('reset role');
+  await sql.query(`update miyori_cloud.store_purchases set account_id = null
+    where platform = 'google' and purchase_key = decode($1, 'hex')`, [hex(10)]);
+  await service();
+  assert.equal((await claim(solo, 11, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 10)).status,
+    'recorded');
+  assert.equal((await claim(solo, 12, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 13)).status,
+    'recorded');
+  assert.equal((await claim(solo, 12, 'monthly', 'active', 'tomorrow', true, undefined, 'google', 13)).status,
+    'recorded');
+  assert.equal((await claim(x, 13)).status, 'superseded');
+  assert.equal(await update(13, 'monthly', 'active', soon, x), 'unknown');
+  assert.deepEqual(await purchase(10), { account_id: null, state: 'expired', auto_renewing: false });
+  assert.equal(await purchase(13), undefined);
+  await service();
+  for (const key of [11, 12]) assert.equal(await update(key, 'monthly', 'expired', soon), 'recorded');
 
   // Replay protection: a finished notification is never processed again; one
   // in progress is reported busy so the store retries; a failed one may be
