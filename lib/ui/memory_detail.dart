@@ -18,7 +18,10 @@ class MemoryPrint extends StatelessWidget {
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: local != null
-          ? MediaTile(local, local.media.first)
+          ? Hero(
+              tag: memoryHeroTag(local.media.first),
+              child: MediaTile(local, local.media.first),
+            )
           : item.data['assets'] is List || item.data['boothPrint'] is String
           ? CloudMemoryCover(item)
           : ColoredBox(
@@ -72,6 +75,10 @@ class MemoryPrint extends StatelessWidget {
     );
   }
 }
+
+/// Shared by a memory's thumbnail and the first photo of its detail page,
+/// so opening a memory flies the photo into place.
+String memoryHeroTag(String media) => 'memory-media/$media';
 
 /// The entry whose local attachments show for [item]: the item itself, or
 /// for a shared cloud memory the local original kept on this device.
@@ -412,6 +419,9 @@ class _MemoryAttachments extends StatefulWidget {
 
 class _MemoryAttachmentsState extends State<_MemoryAttachments> {
   int selected = 0;
+
+  // The first photo arrives by Hero flight; later ones develop in.
+  bool _browsed = false;
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -419,24 +429,25 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
     final name = names[selected];
     final label = MiyoriStrings.of(context)
         .attachmentNumber(selected + 1, names.length);
+    final photo = ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: AspectRatio(
+        aspectRatio: 1.15,
+        child: MediaTile(
+          item,
+          name,
+          key: ValueKey(name),
+          full: true,
+          fit: BoxFit.contain,
+        ),
+      ),
+    );
     return Column(
       children: [
-        Develop(
-          key: ValueKey('develop/$name'),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: AspectRatio(
-              aspectRatio: 1.15,
-              child: MediaTile(
-                item,
-                name,
-                key: ValueKey(name),
-                full: true,
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-        ),
+        if (_browsed)
+          Develop(key: ValueKey('develop/$name'), child: photo)
+        else
+          Hero(tag: memoryHeroTag(name), child: photo),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 4,
@@ -445,7 +456,10 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
               IconButton(
                 tooltip: context.miyoriLabel('Previous attachment'),
                 onPressed: selected > 0
-                    ? () => setState(() => selected--)
+                    ? () => setState(() {
+                        _browsed = true;
+                        selected--;
+                      })
                     : null,
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -454,7 +468,10 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
               IconButton(
                 tooltip: context.miyoriLabel('Next attachment'),
                 onPressed: selected + 1 < names.length
-                    ? () => setState(() => selected++)
+                    ? () => setState(() {
+                        _browsed = true;
+                        selected++;
+                      })
                     : null,
                 icon: const Icon(Icons.chevron_right),
               ),

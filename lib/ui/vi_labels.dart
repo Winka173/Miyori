@@ -3297,4 +3297,5 @@ const miyoriViLabels = <String, String>{
   'Confirm with Google again': 'Xác nhận lại bằng Google',
   'The request could not be confirmed. Check its status or confirm again.':
       'Chưa xác nhận được yêu cầu. Hãy kiểm tra trạng thái hoặc xác nhận lại.',
+  'Loading…': 'Đang tải…',
 };

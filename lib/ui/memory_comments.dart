@@ -223,11 +223,11 @@ class _BoothPrintState extends State<_BoothPrint> {
                 fit: BoxFit.contain,
                 semanticLabel: context.miyoriLabel('Photobooth print'),
               )
-            : Center(
-                child: snapshot.hasError
-                    ? const LocalizedText('This print is no longer shared.')
-                    : const CircularProgressIndicator(),
-              ),
+            : snapshot.hasError
+            ? const Center(
+                child: LocalizedText('This print is no longer shared.'),
+              )
+            : const Skeleton(height: double.infinity, radius: 0),
       ),
     ),
   );
@@ -262,7 +262,7 @@ class _CloudMediaStripState extends State<CloudMediaStrip> {
         return const LocalizedText('Shared attachments could not be loaded.');
       }
       final items = snapshot.data;
-      if (items == null) return const LinearProgressIndicator();
+      if (items == null) return const SkeletonList(rows: 2, avatar: false);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -514,7 +514,7 @@ class _MemoryFeedbackStripState extends State<MemoryFeedbackStrip> {
               if (snapshot.hasError)
                 const LocalizedText('Comments could not be loaded.'),
               if (feedback == null && !snapshot.hasError)
-                const LinearProgressIndicator(),
+                const SkeletonList(rows: 2),
               if (feedback != null) ...[
                 Wrap(
                   spacing: 6,

@@ -121,9 +121,20 @@ class _CloudPhotoGalleryState extends State<CloudPhotoGallery> {
               ),
             ),
             if (photos.loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: LinearProgressIndicator(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      const Expanded(
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: Skeleton(height: double.infinity, radius: 14),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             if (photos.problem case final problem?)
               Semantics(
@@ -341,7 +352,7 @@ class _PhotoCardState extends State<_PhotoCard> {
                             'Open shared photo',
                           ),
                         )
-                      : const Center(child: CircularProgressIndicator()),
+                      : const Skeleton(height: double.infinity, radius: 0),
                 ),
               );
             },
@@ -437,7 +448,7 @@ class _OpenPhotoState extends State<_OpenPhoto> {
                 ),
               )
             else
-              const Center(child: CircularProgressIndicator()),
+              const Skeleton(height: double.infinity, radius: 0),
           ],
         ),
       );

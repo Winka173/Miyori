@@ -2057,3 +2057,98 @@ class _FlashPopPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FlashPopPainter old) => old.t != t;
 }
+
+/// Placeholder in the shape of content that is still loading, with a soft
+/// highlight sweeping across it. The sweep is an [AmbientPulse], so it stays
+/// still under `flutter test` and with Reduce Motion.
+class Skeleton extends StatelessWidget {
+  const Skeleton({
+    super.key,
+    this.width = double.infinity,
+    this.height = 14,
+    this.radius = 10,
+  });
+
+  /// A round placeholder, for avatars.
+  const Skeleton.circle(double size, {super.key})
+    : width = size,
+      height = size,
+      radius = 999;
+
+  final double width, height, radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final base = Color.alphaBlend(
+      scheme.primary.withValues(alpha: .07),
+      scheme.surfaceContainerHighest,
+    );
+    final light = Color.alphaBlend(Colors.white.withValues(alpha: .55), base);
+    return ExcludeSemantics(
+      child: AmbientPulse(
+        every: const Duration(milliseconds: 300),
+        length: const Duration(milliseconds: 1100),
+        jitter: 1,
+        delay: Duration.zero,
+        builder: (context, t, _) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment(-1 + 3 * t - 1, 0),
+              end: Alignment(3 * t - 1, 0),
+              colors: [base, light, base],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rows of [Skeleton]s standing in for a list (comments, photos, plans).
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.rows = 3, this.avatar = true});
+  final int rows;
+  final bool avatar;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.miyoriLabel('Loading…'),
+    liveRegion: true,
+    child: Column(
+      children: [
+        for (var i = 0; i < rows; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                if (avatar) ...[
+                  const Skeleton.circle(40),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FractionallySizedBox(
+                        widthFactor: i.isEven ? .55 : .4,
+                        child: const Skeleton(height: 14),
+                      ),
+                      const SizedBox(height: 8),
+                      FractionallySizedBox(
+                        widthFactor: i.isEven ? .9 : .75,
+                        child: const Skeleton(height: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}

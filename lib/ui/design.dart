@@ -1197,6 +1197,31 @@ Future<String?> pickMedia(
       : vault.importFile(file.path);
 }
 
+/// Shows a [Skeleton] while a photo decodes, then fades the photo in. Cached
+/// photos appear at once.
+Widget _fadeInOverSkeleton(
+  BuildContext context,
+  Widget child,
+  int? frame,
+  bool synchronous,
+) {
+  if (synchronous) return child;
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      if (frame == null) const Skeleton(height: double.infinity, radius: 0),
+      AnimatedOpacity(
+        opacity: frame == null ? 0 : 1,
+        duration: KeoBong.still(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        child: child,
+      ),
+    ],
+  );
+}
+
 class MediaTile extends StatelessWidget {
   const MediaTile(
     this.entry,
@@ -1228,6 +1253,7 @@ class MediaTile extends StatelessWidget {
             fit: fit,
             cacheWidth: 480,
             excludeFromSemantics: true,
+            frameBuilder: _fadeInOverSkeleton,
             errorBuilder: (_, _, _) => ColoredBox(
               color: Theme.of(context).colorScheme.primaryContainer,
             ),
@@ -1273,6 +1299,7 @@ class MediaTile extends StatelessWidget {
       width: double.infinity,
       height: double.infinity,
       cacheWidth: full ? 1600 : 600,
+      frameBuilder: _fadeInOverSkeleton,
       errorBuilder: (_, _, _) =>
           const Center(child: LocalizedText('Image preview unavailable')),
     );
