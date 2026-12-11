@@ -3,17 +3,17 @@ const status = element('status');
 const receipt = element('receipt');
 const storageKey = 'miyori-deletion-receipt';
 const receiptPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const steps = ['send', 'verify', 'factor', 'confirm'];
+const steps = ['start', 'factor', 'confirm'];
+const verifierKey = 'miyori-deletion-verifier';
 const translate = (english, vietnamese) => document.documentElement.lang === 'vi' ? vietnamese : english;
 let project;
 let session;
-let address;
 let pending = false;
 let submittedReceipt = null;
 
 function step(name) {
   for (const id of steps) element(id).hidden = id !== name;
-  if (name) element(name).querySelector('input, select').focus();
+  if (name) element(name).querySelector('input, select, button').focus();
 }
 
 async function request(path, body, token, method = 'POST') {
@@ -68,40 +68,38 @@ function showStatus(value) {
         'Không tìm thấy yêu cầu xóa tương ứng.');
 }
 
-form('send', async () => {
-  address = element('email').value.trim();
-  await request('/auth/v1/otp', { email: address, create_user: false }).catch(() => {
-    // Keep registered addresses private. The verification step handles delivery failures.
-  });
-  status.textContent = translate('If there is a Miyori account for this address, a code will arrive by email.',
-    'Nếu địa chỉ đã đăng ký Miyori, mã xác minh sẽ được gửi qua email.');
-  step('verify');
-}, translate('The request failed. Check your connection and try again.',
-  'Chưa gửi được yêu cầu. Hãy kiểm tra kết nối rồi thử lại.'));
+const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const pagePath = () => `${location.origin}${location.pathname}`;
 
-element('restart').onclick = () => {
-  session = null;
-  element('email-code').value = '';
-  status.textContent = '';
-  step('send');
-};
+form('start', async () => {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  sessionStorage.setItem(verifierKey, verifier);
+  const target = new URL('/auth/v1/authorize', project.url);
+  target.search = new URLSearchParams({
+    provider: 'google',
+    redirect_to: pagePath(),
+    code_challenge: challenge,
+    code_challenge_method: 's256',
+  }).toString();
+  location.assign(target.href);
+}, translate('Google sign-in could not start. Check your connection and try again.',
+  'Chưa mở được đăng nhập Google. Hãy kiểm tra kết nối rồi thử lại.'));
 
-form('verify', async () => {
-  session = await request('/auth/v1/verify', {
-    email: address,
-    token: element('email-code').value,
-    type: 'email',
-  });
-  element('email-code').value = '';
+async function finishSignIn(code) {
+  const verifier = sessionStorage.getItem(verifierKey);
+  sessionStorage.removeItem(verifierKey);
+  if (!verifier) throw new Error();
+  session = await request('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: verifier });
   const user = await request('/auth/v1/user', null, session.access_token, 'GET');
   const factors = (user.factors ?? []).filter(factor =>
     factor.status === 'verified' && factor.factor_type === 'totp');
   element('authenticator').replaceChildren(...factors.map((factor, index) =>
     new Option(`${translate('Authenticator', 'Ứng dụng xác thực')} ${index + 1}`, factor.id)));
   step(factors.length ? 'factor' : 'confirm');
-  status.textContent = translate('Email verified.', 'Đã xác minh email.');
-}, translate('The email code could not be verified. Check the code or request a new one.',
-  'Chưa xác minh được email. Hãy kiểm tra mã hoặc lấy mã mới.'));
+  status.textContent = translate('Signed in with Google.', 'Đã đăng nhập bằng Google.');
+}
 
 form('factor', async () => {
   const base = `/auth/v1/factors/${encodeURIComponent(element('authenticator').value)}`;
@@ -124,13 +122,11 @@ form('confirm', async () => {
     { receipt: submittedReceipt }, session.access_token).catch(() => check(submittedReceipt));
   if (result === 'unknown') throw new Error();
   session = null;
-  address = null;
-  element('email').value = '';
   step(null);
   showStatus(result);
   receipt.focus();
-}, translate('The request could not be confirmed. Check the receipt status or reload to verify your email again.',
-  'Chưa xác nhận được yêu cầu. Hãy kiểm tra biên nhận hoặc tải lại trang để xác minh email.'));
+}, translate('The request could not be confirmed. Check the receipt status or sign in with Google again.',
+  'Chưa xác nhận được yêu cầu. Hãy kiểm tra biên nhận hoặc đăng nhập Google lại.'));
 
 form('check', async () => showStatus(await check(receipt.value.trim())),
   translate('The receipt could not be checked. Confirm the receipt and try again.',
@@ -144,7 +140,23 @@ try {
       !/^sb_publishable_[A-Za-z0-9_-]+$/.test(project.publishableKey)) throw new Error();
   try { receipt.value = sessionStorage.getItem(storageKey) ?? ''; } catch {}
   element('tracking').hidden = false;
-  step('send');
+  const query = new URLSearchParams(location.search);
+  const code = query.get('code');
+  const failed = query.has('error');
+  if (code || failed) history.replaceState(null, '', location.pathname);
+  if (code) {
+    try {
+      await finishSignIn(code);
+    } catch {
+      step('start');
+      status.textContent = translate('Google sign-in could not be confirmed. Try again.',
+        'Chưa xác nhận được đăng nhập Google. Hãy thử lại.');
+    }
+  } else {
+    step('start');
+    if (failed) status.textContent = translate('Google sign-in was cancelled or failed. Try again.',
+      'Đăng nhập Google đã bị hủy hoặc lỗi. Hãy thử lại.');
+  }
 } catch {
   status.textContent = translate(
     'Account deletion is temporarily unavailable on this page. You can open Our cloud space in Miyori to delete your account.',
