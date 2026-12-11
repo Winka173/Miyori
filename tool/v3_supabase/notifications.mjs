@@ -56,16 +56,25 @@ export default async function ({ assert, rpc, randomUUID, first, linked, outside
       'exec', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', statement,
     ], { encoding: 'utf8' }).trim();
     const record = randomUUID();
-    const dedupe = `notifications-test:${record}`;
-    owner(`select miyori_cloud.schedule_job('${room}', null, 'content_release', '${dedupe}',
-      now() - interval '1 minute', null, '{"record":"${record}","kind":"capsule"}'::jsonb)`);
+    owner(`select id from miyori_cloud.couples where id = '${room}' for update;
+      with head as (
+        insert into miyori_cloud.sealed_heads(couple_id, head) values ('${room}', 1)
+        on conflict (couple_id) do update set head = miyori_cloud.sealed_heads.head + 1 returning head
+      ) insert into miyori_cloud.sealed_records(couple_id, id, kind, account_id, operation_id,
+        revision, cursor, release_at, ciphertext)
+      select '${room}', '${record}', 'capsule', '${me}', '${record}', 1, head,
+        now() - interval '1 minute', decode(repeat('ab', 28), 'hex') from head;
+      select miyori_cloud.schedule_job(couple_id, account_id, 'content_release', id::text,
+        release_at, time_zone, jsonb_build_object('record', id, 'kind', kind))
+      from miyori_cloud.sealed_records where couple_id = '${room}' and id = '${record}'`);
     owner('select miyori_cloud.run_due_jobs(50)');
     owner('select miyori_cloud.run_due_jobs(50)');
     const released = (await rpc(linked, 'notices', { room })).filter((item) => item.record_id === record);
     assert.deepEqual(released.map((item) => [item.kind, item.record_kind]), [['content_released', 'capsule']]);
     const health = JSON.parse(owner('select miyori_cloud.job_health()'));
     assert.equal(typeof health.lag_seconds, 'number');
-    owner(`delete from miyori_cloud.scheduled_jobs where dedupe = '${dedupe}'`);
+    owner(`delete from miyori_cloud.scheduled_jobs where couple_id = '${room}' and dedupe = '${record}';
+      delete from miyori_cloud.sealed_records where couple_id = '${room}' and id = '${record}'`);
   }
   await rpc(linked, 'set_notification_settings', { muted_categories: [], preview_mode: 'generic' });
 }

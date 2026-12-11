@@ -154,7 +154,14 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   const claim = async () => (await db('select * from miyori_cloud.claim_jobs(50)'));
   const execute = async (job, lease) => (await db('select miyori_cloud.execute_job($1, $2) as outcome', [job, lease]))[0].outcome;
   const letter = key(3101);
-  const release = await schedule('content_release', `release:${letter}`, y, { record: letter, kind: 'letter' });
+  await db(`insert into miyori_cloud.sealed_records(couple_id, id, kind, account_id, operation_id,
+    revision, cursor, release_at, ciphertext)
+    values ($1, $2, 'letter', $3, $2, 1, 1, now() - interval '1 minute', decode(repeat('ab', 28), 'hex'))`,
+  [room, letter, y]);
+  const scheduleRelease = async (record) => (await db(`select miyori_cloud.schedule_job(couple_id, account_id,
+    'content_release', id::text, release_at, time_zone, jsonb_build_object('record', id, 'kind', kind)) as id
+    from miyori_cloud.sealed_records where couple_id = $1 and id = $2`, [room, record]))[0].id;
+  const release = await scheduleRelease(letter);
   const firstClaim = (await claim()).find((job) => job.id === release);
   assert.ok(firstClaim, 'first claimer leases the job');
   assert.ok(!(await claim()).some((job) => job.id === release), 'second claimer skips a live lease');
@@ -177,15 +184,47 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
     category: 'gifts' }]);
   await db("select miyori_cloud.job_content_release(j) from miyori_cloud.scheduled_jobs j where j.id = $1", [release]);
   assert.equal((await db('select count(*)::int as n from miyori_cloud.notifications where record_id = $1', [letter]))[0].n, 1);
-  // Re-sealing under the same key revives the finished job for its new time.
-  const revived = await schedule('content_release', `release:${letter}`, y, { record: letter, kind: 'letter' });
+  // Re-enqueueing under the same key revives the job but cannot repeat the notice for that revision.
+  const revived = await scheduleRelease(letter);
   assert.equal(revived, release);
   assert.deepEqual(Object.values((await db('select status, attempts from miyori_cloud.scheduled_jobs where id = $1',
     [release]))[0]), ['pending', 0]);
   await run('call miyori_cloud.run_jobs(50)');
-  assert.equal((await db('select count(*)::int as n from miyori_cloud.notifications where record_id = $1', [letter]))[0].n, 2);
+  assert.equal((await db('select count(*)::int as n from miyori_cloud.notifications where record_id = $1', [letter]))[0].n, 1);
   await assert.rejects(db(`select miyori_cloud.schedule_job($1, null, 'content_release', 'big', now(), null, $2::jsonb)`,
     [room, JSON.stringify({ record: letter, pad: 'x'.repeat(3000) })]), { code: '22023' });
+
+  // A lease for an obsolete revision cannot notify even when the current revision is open.
+  const regated = key(3104);
+  await db(`insert into miyori_cloud.sealed_records(couple_id, id, kind, account_id, operation_id,
+    revision, cursor, release_at, ciphertext)
+    values ($1, $2, 'capsule', $3, $2, 2, 2, now() - interval '1 minute', decode(repeat('ab', 28), 'hex'))`,
+  [room, regated, y]);
+  const regatedJob = await scheduleRelease(regated);
+  await db("update miyori_cloud.scheduled_jobs set payload = jsonb_set(payload, '{revision}', '1') where id = $1",
+    [regatedJob]);
+  const runRelease = async () => execute(regatedJob, (await claim()).find((job) => job.id === regatedJob).lease_id);
+  const capsuleRecipients = async () => (await db(`select account_id from miyori_cloud.notifications
+    where record_id = $1 and kind = 'content_released' order by account_id`, [regated])).map((row) => row.account_id);
+  assert.equal(await runRelease(), 'cancelled');
+  assert.deepEqual(await capsuleRecipients(), []);
+
+  // Reopen the job for the current revision, then move its gate independently.
+  assert.equal(await scheduleRelease(regated), regatedJob);
+  const [futureGate] = await db(`update miyori_cloud.sealed_records set release_at = now() + interval '1 day'
+    where couple_id = $1 and id = $2 returning release_at`, [room, regated]);
+  assert.equal(await runRelease(), 'rescheduled');
+  assert.deepEqual(await capsuleRecipients(), []);
+  const [postponed] = await db('select status, due_at from miyori_cloud.scheduled_jobs where id = $1', [regatedJob]);
+  assert.deepEqual(postponed, { status: 'pending', due_at: futureGate.release_at });
+  // Simulate the release time passing.
+  await db(`with opened as (
+    update miyori_cloud.sealed_records set release_at = now() - interval '1 minute'
+    where couple_id = $1 and id = $2 returning release_at
+  ) update miyori_cloud.scheduled_jobs set due_at = opened.release_at from opened where id = $3`,
+  [room, regated, regatedJob]);
+  assert.equal(await runRelease(), 'done');
+  assert.deepEqual(await capsuleRecipients(), [x, y].sort());
 
   // Cancellation reaches a leased job before it runs.
   const capsule = await schedule('content_release', 'release:cancelled', y, { record: key(3102), kind: 'capsule' });

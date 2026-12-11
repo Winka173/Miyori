@@ -24,7 +24,7 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   const open = (d, ids) => rpc('sealed_open', [room, d.id, `{${ids.join(',')}}`], ['uuid', 'uuid', 'uuid[]']);
   const job = async (id) => {
     await sql.exec('reset role');
-    return (await sql.query(`select status, kind, payload, time_zone from miyori_cloud.scheduled_jobs
+    return (await sql.query(`select id, status, kind, payload, due_at, time_zone from miyori_cloud.scheduled_jobs
       where couple_id = $1 and kind = 'content_release' and dedupe = $2`, [room, id])).rows[0];
   };
 
@@ -101,7 +101,7 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
     envelopes: [envelope(dx), envelope(dy)] })).status, 'duplicate');
   let queued = await job(letter);
   assert.equal(queued.status, 'pending');
-  assert.deepEqual(queued.payload, { record: letter, kind: 'letter' });
+  assert.deepEqual(queued.payload, { record: letter, kind: 'letter', revision: 1 });
   assert.equal(queued.time_zone, 'Asia/Ho_Chi_Minh');
 
   // The sender's own devices are gated too.
@@ -162,13 +162,24 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   // Edits move or cancel the release job.
   const later = randomUUID();
   await push({ id: later, sender: dx, release: future, zone: 'UTC', envelopes: [envelope(dy)] });
-  assert.equal((await job(later)).status, 'pending');
+  const original = await job(later);
+  assert.equal(original.status, 'pending');
+  await sql.query(`update miyori_cloud.scheduled_jobs set due_at = now() - interval '1 minute' where id = $1`,
+    [original.id]);
+  const lease = (await sql.query('select * from miyori_cloud.claim_jobs(50)')).rows.find((item) => item.id === original.id);
+  assert.ok(lease);
   const moved = new Date(Date.now() + 2 * 86400000).toISOString();
   await identity(x);
   await push({ id: later, base: 1, sender: dx, release: moved, zone: 'Europe/Paris', envelopes: [envelope(dy)] });
   queued = await job(later);
+  assert.equal(queued.id, original.id);
   assert.equal(queued.status, 'pending');
   assert.equal(queued.time_zone, 'Europe/Paris');
+  assert.deepEqual(queued.payload, { record: later, kind: 'letter', revision: 2 });
+  assert.equal(queued.due_at.toISOString(), moved);
+  assert.equal((await sql.query('select miyori_cloud.execute_job($1, $2) as outcome',
+    [original.id, lease.lease_id])).rows[0].outcome, 'skipped');
+  assert.deepEqual((await sql.query('select id from miyori_cloud.notifications where record_id = $1', [later])).rows, []);
   await identity(x);
   assert.equal((await push({ id: later, base: 1, sender: dx, envelopes: [envelope(dy)] })).status, 'conflict');
   await push({ id: later, base: 2, sender: dx, envelopes: [envelope(dy)] });
