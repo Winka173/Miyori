@@ -1,4 +1,4 @@
-// Checks migration 0031: admin role + aal2, append-only audit, aggregate-only
+// Checks migrations 0031 and 0043: factor-bound admin roles, append-only audit, aggregate-only
 // overview, safe job actions, feature flags and guest migration status.
 export default async function ({ sql, assert, rpc, push, identity, key, newUser, pair, outsider }) {
   const aal = async (level) => sql.query("select set_config('request.jwt.claim.aal', $1, false)", [level]);
@@ -11,14 +11,23 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   const { room, x, y } = await pair();
   const viewer = await newUser();
   const operator = await newUser();
+  const [viewerFactor, operatorFactor, otherFactor, phoneFactor, otherSession] = [4010, 4011, 4012, 4013, 4014].map(key);
   await sql.exec('reset role');
-  // The local auth stub has no factor timestamps; Supabase's auth.mfa_factors does.
-  await sql.exec('alter table auth.mfa_factors add column if not exists created_at timestamptz');
-  // Factors are enrolled and verified before the owner grants admin.
-  await sql.query(`insert into auth.mfa_factors(user_id, status, created_at)
-    values ($1, 'verified', now() - interval '1 hour'), ($2, 'verified', now() - interval '1 hour')`, [viewer, operator]);
-  await sql.query("insert into miyori_cloud.admins(account_id, role) values ($1,'viewer'), ($2,'operator')",
-    [viewer, operator]);
+  await assert.rejects(sql.query("insert into miyori_cloud.admins(account_id, role) values ($1, 'operator')",
+    [operator]), { code: '23514' });
+  await sql.query(`insert into auth.mfa_factors(id, user_id, factor_type, status) values
+    ($1, $5, 'totp', 'verified'), ($2, $6, 'totp', 'verified'),
+    ($3, $5, 'totp', 'unverified'), ($4, $5, 'phone', 'verified')`,
+  [viewerFactor, operatorFactor, otherFactor, phoneFactor, viewer, operator]);
+  const provision = (account, role, factor) => sql.query(`insert into miyori_cloud.admins(account_id, role, totp_factor_id)
+    values ($1, $2, $3)`, [account, role, factor]);
+  for (const factor of [otherFactor, phoneFactor, operatorFactor]) {
+    await assert.rejects(provision(viewer, 'viewer', factor), { code: '23514' });
+  }
+  await provision(viewer, 'viewer', viewerFactor);
+  await provision(operator, 'operator', operatorFactor);
+  await sql.query(`update auth.sessions set aal = 'aal2', factor_id = $2 where id = $1`, [viewer, viewerFactor]);
+  await sql.query(`update auth.sessions set aal = 'aal2', factor_id = $2 where id = $1`, [operator, operatorFactor]);
   const grants = (await sql.query("select count(*)::int as n from miyori_cloud.admin_audit where action = 'grant_admin'")).rows[0].n;
   assert.ok(grants >= 2, 'admin grants are audited');
 
@@ -56,7 +65,14 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   // Admin with a fresh aal2 step is allowed; the overview carries no content.
   await amr([{ method: 'otp', timestamp: now() }, { method: 'totp', timestamp: now() }]);
   assert.deepEqual(await rpc('admin_whoami'), { role: 'viewer', aal: 'aal2' });
-  const overview = await rpc('admin_overview');
+  const overview = await sql.transaction(async (tx) => {
+    const { rows: [{ value }] } = await tx.query('select public.miyori_v3_admin_overview() as value');
+    const { rows: [{ held }] } = await tx.query(`select exists (
+      select 1 from pg_locks where locktype = 'advisory' and mode = 'ExclusiveLock'
+        and pid = pg_backend_pid() and granted) as held`);
+    assert.equal(held, true, 'overview holds the throttle lock until the audit commits');
+    return value;
+  });
   for (const section of ['accounts', 'couples', 'activity', 'premium', 'storage', 'records', 'jobs', 'push',
     'sync', 'deletions']) {
     assert.ok(overview[section], `overview has ${section}`);
@@ -84,15 +100,23 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   walk(overview);
   await assert.rejects(rpc('admin_overview'), { code: '54000' });
 
-  // A factor enrolled after the grant voids admin access until re-granted.
+  // A newly verified factor cannot authorize this session, even with a fresh
+  // aal2 token and another live session authenticated with the approved factor.
   await sql.exec('reset role');
-  await sql.query("insert into auth.mfa_factors(user_id, status, created_at) values ($1, 'verified', now() + interval '1 minute')",
-    [viewer]);
+  await sql.query("update auth.mfa_factors set status = 'verified' where id = $1", [otherFactor]);
+  await sql.query("insert into auth.sessions(id, user_id, aal, factor_id) values ($1, $2, 'aal2', $3)",
+    [otherSession, viewer, viewerFactor]);
+  await sql.query('update auth.sessions set factor_id = $2 where id = $1', [viewer, otherFactor]);
   await identity(viewer);
   await assert.rejects(rpc('admin_whoami'), { code: '42501' });
   await sql.exec('reset role');
-  await sql.query("delete from auth.mfa_factors where user_id = $1 and created_at > now()", [viewer]);
+  await sql.query("update auth.sessions set factor_id = $2, aal = 'aal1' where id = $1", [viewer, viewerFactor]);
   await identity(viewer);
+  await assert.rejects(rpc('admin_whoami'), { code: '42501' });
+  await sql.exec('reset role');
+  await sql.query("update auth.sessions set aal = 'aal2' where id = $1", [viewer]);
+  await identity(viewer);
+  assert.deepEqual(await rpc('admin_whoami'), { role: 'viewer', aal: 'aal2' });
 
   // Viewers cannot act or list single jobs; direct table access is denied.
   await assert.rejects(rpc('admin_jobs', ['failed', 50]), { code: '42501' });
@@ -122,12 +146,19 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
     payload = jsonb_set(payload, '{revision}', '1') where id = $1`, [sealed]);
   const pending = (await sql.query(`select miyori_cloud.schedule_job($1, null, 'admin_probe', 'b',
     now() - interval '1 hour') as id`, [room])).rows[0].id;
+  const anniversary = (await sql.query(`select miyori_cloud.schedule_job($1, $2, 'anniversary', 'admin_probe',
+    now() - interval '37 minutes', 'Asia/Bangkok') as id`, [room, y])).rows[0].id;
+  await sql.query("update miyori_cloud.scheduled_jobs set status = 'failed' where id = $1", [anniversary]);
   await identity(operator);
   const failedList = await rpc('admin_jobs', ['failed', 50]);
   const listed = failedList.find((job) => job.id === failed);
   assert.equal(listed.error, 'provider 500');
   assert.equal(listed.due_at, undefined);
   assert.ok(listed.lag_minutes >= 45);
+  for (const [id, kind, lag] of [[sealed, 'content_release', 60], [anniversary, 'anniversary', 30]]) {
+    assert.deepEqual(failedList.find((job) => job.id === id),
+      { id, kind, status: 'failed', attempts: 0, lag_minutes: lag, error: null });
+  }
   assert.ok(!JSON.stringify(failedList).includes(secret));
   assert.ok(!JSON.stringify(failedList).includes(room));
   assert.ok((await rpc('admin_jobs', ['overdue', 50])).some((job) => job.id === pending));
@@ -200,7 +231,11 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   await assert.rejects(sql.exec('truncate miyori_cloud.admin_audit'), /append-only/);
   await sql.exec("update miyori_cloud.feature_flags set enabled = false where key = 'maintenance_notice'");
   await sql.exec("delete from miyori_cloud.feature_flags where key = 'internal_probe'");
-  await sql.query("delete from miyori_cloud.scheduled_jobs where id = any($1::uuid[])", [`{${failed},${pending},${release}}`]);
+  await sql.query("delete from miyori_cloud.scheduled_jobs where id = any($1::uuid[])",
+    [`{${failed},${pending},${release},${anniversary}}`]);
+  await sql.query('delete from auth.mfa_factors where id = $1', [viewerFactor]);
+  await identity(viewer);
+  await assert.rejects(rpc('admin_whoami'), { code: '42501' });
 
   // Guest migration status: members only, counts only, bounded ids.
   await aal('');

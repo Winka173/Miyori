@@ -26,9 +26,13 @@ await sql.exec(`
     'select jsonb_build_object(''session_id'',nullif(current_setting(''request.jwt.claim.sub'', true),''''),''aal'',current_setting(''request.jwt.claim.aal'', true),''amr'',coalesce(nullif(current_setting(''request.jwt.claim.amr'', true),'''')::jsonb,''[]''::jsonb))';
   create table auth.sessions(
     id uuid primary key, user_id uuid references auth.users, not_after timestamptz,
-    created_at timestamptz default now(), updated_at timestamptz default now(), user_agent text
+    created_at timestamptz default now(), updated_at timestamptz default now(), user_agent text,
+    aal text, factor_id uuid
   );
-  create table auth.mfa_factors(user_id uuid references auth.users on delete cascade, status text);
+  create table auth.mfa_factors(
+    id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade,
+    factor_type text not null default 'totp', status text not null, created_at timestamptz default now()
+  );
   grant usage on schema auth to anon, authenticated;
   insert into auth.users values ('${a}'), ('${b}'), ('${outsider}');
   insert into auth.sessions(id,user_id) select id,id from auth.users;
@@ -175,7 +179,7 @@ try {
   assert.notEqual(next.id, room);
   assert.deepEqual((await rpc('pull_plans', [next.id, 0, 10])).records, []);
   await sql.exec('reset role');
-  await sql.query("insert into auth.mfa_factors values ($1,'verified')", [b]);
+  await sql.query("insert into auth.mfa_factors(user_id, status) values ($1,'verified')", [b]);
   await identity(b);
   assert.equal(await rpc('session_needs_factor'), true);
   await assert.rejects(rpc('pull_plans', [next.id, 0, 10]), { code: '42501', message: 'Second factor required' });

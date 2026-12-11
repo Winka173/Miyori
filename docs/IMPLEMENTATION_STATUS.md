@@ -44,7 +44,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
   - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
   - Ảnh in Photobooth lưu được thành kỷ niệm.
 - **Thông báo:** cài đặt theo từng loại, giờ yên lặng, hàng đợi job chạy bằng pg_cron.
-- **Trang quản trị:** chỉ xem số liệu tổng hợp, yêu cầu MFA và ghi nhật ký kiểm toán.
+- **Trang quản trị:** hiển thị số liệu tổng hợp và ghi nhật ký kiểm toán. Migration 0043 yêu cầu chủ cơ sở dữ liệu gắn mỗi quyền quản trị, kể cả quyền đã cấp, với một yếu tố TOTP đã xác minh. Phiên `aal2` phải dùng đúng yếu tố đó trong vòng 12 giờ. Danh sách tác vụ hiển thị độ trễ theo khoảng 15 phút và các yêu cầu làm mới tổng quan được xử lý tuần tự cho từng quản trị viên.
 - **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
 - **Còn chặn phát hành:**
   - Phiên đăng nhập chưa gắn với thiết bị.

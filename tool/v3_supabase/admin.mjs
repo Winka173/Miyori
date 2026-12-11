@@ -1,4 +1,4 @@
-// Admin RPCs on a local Supabase stack (migration 0031). Enable with
+// Admin RPCs on a local Supabase stack (migrations 0031 and 0043). Enable with
 // MIYORI_TEST_ADMIN=1. Granting the admin role needs the database owner, so
 // set MIYORI_TEST_ADMIN_DB_CONTAINER to the local Postgres container name
 // (supabase_db_<project>); the test only inserts and removes its own admin row.
@@ -22,7 +22,7 @@ export default async function ({ assert, rpc, client, otp, first, room }) {
   assert.match(db ?? '', /^supabase_db_[a-z0-9_-]+$/, 'Set MIYORI_TEST_ADMIN_DB_CONTAINER to the local DB container');
   const owner = (statement) => execFileSync('docker', [
     'exec', db, 'psql', '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', statement,
-  ], { encoding: 'utf8' }).trim();
+  ], { encoding: 'utf8', stdio: 'pipe' }).trim();
 
   // A normal partner account is denied.
   await assert.rejects(rpc(first, 'admin_overview'), { code: '42501' });
@@ -34,26 +34,40 @@ export default async function ({ assert, rpc, client, otp, first, room }) {
   const admin = client();
   const id = await otp(admin);
   assert.match(id, /^[0-9a-f-]{36}$/);
-  // Not granted yet: denied. The owner grants admin only after the account's
-  // authenticator is enrolled and verified.
   await assert.rejects(rpc(admin, 'admin_overview'), { code: '42501' });
-  const factor = await admin.auth.mfa.enroll({ factorType: 'totp', issuer: 'Miyori QA' });
-  assert.equal(factor.error, null);
-  assert.equal((await admin.auth.mfa.challengeAndVerify({
-    factorId: factor.data.id, code: totp(factor.data.totp.secret),
-  })).error, null);
+  assert.throws(() => owner(`insert into miyori_cloud.admins(account_id, role) values ('${id}', 'operator')`),
+    (error) => /Admin grants require a verified TOTP factor/.test(error.stderr));
+
+  const verifyNewFactor = async (friendlyName) => {
+    const { data, error } = await admin.auth.mfa.enroll({ factorType: 'totp', issuer: 'Miyori QA', friendlyName });
+    assert.equal(error, null);
+    assert.equal((await admin.auth.mfa.challengeAndVerify({
+      factorId: data.id, code: totp(data.totp.secret),
+    })).error, null);
+    return data.id;
+  };
+  const approved = await verifyNewFactor('Approved authenticator');
   await assert.rejects(rpc(admin, 'admin_overview'), { code: '42501' });
-  owner(`insert into miyori_cloud.admins(account_id, role) values ('${id}', 'operator')`);
+  owner(`insert into miyori_cloud.admins(account_id, role, totp_factor_id) values ('${id}', 'operator', '${approved}')`);
   try {
     assert.equal((await rpc(admin, 'admin_whoami')).role, 'operator');
-    const overview = await rpc(admin, 'admin_overview');
+    const responses = await Promise.allSettled(Array.from({ length: 3 }, () => rpc(admin, 'admin_overview')));
+    const accepted = responses.filter(({ status }) => status === 'fulfilled');
+    assert.equal(accepted.length, 1);
+    for (const response of responses) {
+      if (response.status === 'rejected') assert.equal(response.reason.code, '54000');
+    }
+    const overview = accepted[0].value;
     assert.ok(overview.accounts.total >= 2);
     assert.ok(!JSON.stringify(overview).includes(room));
     assert.ok(Array.isArray(await rpc(admin, 'admin_jobs', { status_filter: 'failed', page_limit: 10 })));
     assert.equal(await rpc(admin, 'admin_set_flag', { flag: 'maintenance_notice', value: false }), false);
     const audit = await rpc(admin, 'admin_audit', { page_limit: 20 });
     assert.ok(audit.some((row) => row.action === 'set_flag' && row.self));
+    assert.equal(audit.filter((row) => row.action === 'view_overview' && row.self).length, 1);
     assert.ok(Number(owner(`select count(*) from miyori_cloud.admin_audit where actor = '${id}'`)) >= 5);
+    await verifyNewFactor('Unapproved authenticator');
+    await assert.rejects(rpc(admin, 'admin_whoami'), { code: '42501' });
   } finally {
     owner(`delete from miyori_cloud.admins where account_id = '${id}'`);
   }
