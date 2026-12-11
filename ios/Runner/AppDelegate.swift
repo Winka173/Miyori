@@ -96,7 +96,7 @@ import WidgetKit
     FlutterMethodChannel(name: "miyori/widgets", binaryMessenger: messenger).setMethodCallHandler { call, result in
       guard call.method == "update" else { result(FlutterMethodNotImplemented); return }
       let arguments = call.arguments as? [String: Any]
-      let shared = UserDefaults(suiteName: "group.app.miyori.miyori")
+      let shared = UserDefaults(suiteName: "group.com.apps.winka.miyori")
       shared?.removeObject(forKey: "togetherStart")
       shared?.set(arguments?["snapshot"] as? String, forKey: "widgetSnapshot")
       WidgetCenter.shared.reloadAllTimelines()

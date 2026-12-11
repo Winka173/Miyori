@@ -1,6 +1,6 @@
 # Build and release
 
-The bundle ID is `app.miyori.miyori`. Android runs from API 24 and launcher shortcuts from API 25. iOS runs from 15 and lock-screen widgets from 16.
+The bundle ID is `com.apps.winka.miyori`. Android runs from API 24 and launcher shortcuts from API 25. iOS runs from 15 and lock-screen widgets from 16.
 
 The current release target is Android. Keep the iOS build, signing and device acceptance for the follow-up release.
 
@@ -20,7 +20,7 @@ For the cloud build, start with `miyori.v3.example.json`, fill the public values
 
 ## iOS
 
-On macOS, run `flutter pub get`, then build in Xcode or use the commands below. Sign Runner, MiyoriWidget and MiyoriShare with the same team. Provision `group.app.miyori.miyori` for all three App IDs. The extension bundle IDs are `app.miyori.miyori.widget` and `app.miyori.miyori.share`.
+On macOS, run `flutter pub get`, then build in Xcode or use the commands below. Sign Runner, MiyoriWidget and MiyoriShare with the same team. Provision `group.com.apps.winka.miyori` for all three App IDs. The extension bundle IDs are `com.apps.winka.miyori.widget` and `com.apps.winka.miyori.share`.
 
 ```sh
 flutter build ios --simulator
@@ -34,6 +34,7 @@ Miyori runs offline without billing settings. The current Plus Lifetime product 
 | Public build key | Purpose |
 | --- | --- |
 | `MIYORI_LIFETIME_PRODUCT` | Product ID configured in App Store Connect or Play Console |
+| `MIYORI_MONTHLY_PRODUCT`, `MIYORI_SIXMONTH_PRODUCT`, `MIYORI_YEARLY_PRODUCT` | Subscription product IDs (1 month, 6 months, 1 year); see `docs/RELEASE_STATE.md` |
 | `MIYORI_PLAY_LICENSE_KEY` | Google Play app's RSA public license key for device-side receipt signature checks |
 | `MIYORI_PRIVACY_URL`, `MIYORI_TERMS_URL` | HTTPS privacy and terms documents for the release listing and paywall |
 | `MIYORI_LINK_HOST` | Optional release domain allowed by the Dart parser |

@@ -27,6 +27,8 @@ export 'cloud_billing.dart'
 /// hardcoded; prices shown are the store's own `ProductDetails.price`.
 const plusProduct = String.fromEnvironment('MIYORI_LIFETIME_PRODUCT');
 const plusMonthlyProduct = String.fromEnvironment('MIYORI_MONTHLY_PRODUCT');
+const plusSixMonthProduct = String.fromEnvironment('MIYORI_SIXMONTH_PRODUCT');
+const plusYearlyProduct = String.fromEnvironment('MIYORI_YEARLY_PRODUCT');
 const playLicenseKey = String.fromEnvironment('MIYORI_PLAY_LICENSE_KEY');
 const termsUrl = String.fromEnvironment('MIYORI_TERMS_URL');
 const privacyUrl = String.fromEnvironment('MIYORI_PRIVACY_URL');
@@ -100,6 +102,8 @@ class Premium extends ChangeNotifier {
     this.cache,
     this.product = plusProduct,
     this.monthlyProductId = plusMonthlyProduct,
+    this.sixMonthProductId = plusSixMonthProduct,
+    this.yearlyProductId = plusYearlyProduct,
     BillingBackend? billing,
   }) {
     _attachListener(billing);
@@ -113,6 +117,13 @@ class Premium extends ChangeNotifier {
   /// The Lifetime product id.
   final String product;
   final String monthlyProductId;
+
+  /// Longer subscription periods. The server treats every subscription as
+  /// the `monthly` plan (a renewing subscription); only the period differs.
+  final String sixMonthProductId, yearlyProductId;
+
+  Set<String> get _subscriptionIds =>
+      {monthlyProductId, sixMonthProductId, yearlyProductId}..remove('');
   static const _native = MethodChannel('miyori/billing');
   InAppPurchase get _store => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
@@ -120,7 +131,11 @@ class Premium extends ChangeNotifier {
   Future<void>? _refresh;
   Future<void>? _cloudRefresh;
   Future<void> _events = Future.value();
-  ProductDetails? lifetime, monthly;
+  ProductDetails? lifetime, monthly, sixMonths, yearly;
+
+  /// Subscription offers the store returned, shortest period first.
+  List<ProductDetails> get subscriptions =>
+      [monthly, sixMonths, yearly].nonNulls.toList();
   String status = '';
   bool ready = false, waiting = false, _disposed = false, _initialized = false;
   bool? _verified;
@@ -171,7 +186,7 @@ class Premium extends ChangeNotifier {
   bool get signedIn => account != null;
 
   bool get configured =>
-      (product.isNotEmpty || monthlyProductId.isNotEmpty) &&
+      (product.isNotEmpty || _subscriptionIds.isNotEmpty) &&
       (Platform.isIOS || Platform.isAndroid);
 
   /// Guests verify Lifetime on the device: iOS via StoreKit 2, Android with
@@ -181,7 +196,7 @@ class Premium extends ChangeNotifier {
       (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
 
   /// Monthly is sold only to signed-in accounts (it needs the server).
-  bool get canBuyMonthly => signedIn && monthly != null && ready;
+  bool get canBuyMonthly => signedIn && subscriptions.isNotEmpty && ready;
   bool get canBuyLifetime =>
       lifetime != null && ready && (signedIn || _deviceVerification);
 
@@ -311,13 +326,15 @@ class Premium extends ChangeNotifier {
       }
       await _checkOwned();
       if (signedIn && Platform.isAndroid) await _syncPending();
-      final ids = {product, monthlyProductId}..remove('');
+      final ids = {product, ..._subscriptionIds}..remove('');
       final offers = await _store.queryProductDetails(ids);
       lifetime = offers.productDetails
           .where((item) => item.id == product)
           .firstOrNull;
-      monthly = _monthlyOffer(offers.productDetails);
-      status = lifetime == null && monthly == null
+      monthly = _baseOffer(offers.productDetails, monthlyProductId);
+      sixMonths = _baseOffer(offers.productDetails, sixMonthProductId);
+      yearly = _baseOffer(offers.productDetails, yearlyProductId);
+      status = lifetime == null && subscriptions.isEmpty
           ? 'Lifetime is unavailable in this store.'
           : '';
     } catch (error) {
@@ -329,9 +346,10 @@ class Premium extends ChangeNotifier {
   }
 
   /// Play lists one entry per subscription offer; the base plan (no offer
-  /// id) is the plain monthly price.
-  ProductDetails? _monthlyOffer(List<ProductDetails> items) {
-    final matching = items.where((item) => item.id == monthlyProductId);
+  /// id) is the plain price for the period.
+  ProductDetails? _baseOffer(List<ProductDetails> items, String id) {
+    if (id.isEmpty) return null;
+    final matching = items.where((item) => item.id == id);
     for (final item in matching) {
       if (item is GooglePlayProductDetails) {
         final offers = item.productDetails.subscriptionOfferDetails;
@@ -451,8 +469,7 @@ class Premium extends ChangeNotifier {
 
   Future<void> purchase(ProductDetails item) async {
     if (!ready || waiting) return;
-    final isMonthly =
-        monthlyProductId.isNotEmpty && item.id == monthlyProductId;
+    final isMonthly = _subscriptionIds.contains(item.id);
     final isLifetime = product.isNotEmpty && item.id == product;
     if (!isMonthly && !isLifetime) return;
     if (isMonthly && (!signedIn || _ownsPlan(PremiumPlan.monthly))) return;
@@ -492,7 +509,7 @@ class Premium extends ChangeNotifier {
   }
 
   bool _ours(String id) =>
-      id.isNotEmpty && (id == product || id == monthlyProductId);
+      id.isNotEmpty && (id == product || _subscriptionIds.contains(id));
 
   StoreProof? _proof(PurchaseDetails order) {
     if (order is GooglePlayPurchaseDetails) {
@@ -535,7 +552,7 @@ class Premium extends ChangeNotifier {
   /// Guest path: Lifetime verified by the store on this device.
   Future<void> _confirmOnDevice(PurchaseDetails order) async {
     if (order.productID != product) {
-      _setStatus('Sign in to Miyori to use Plus Monthly.');
+      _setStatus('Sign in to Miyori to subscribe to Plus.');
       return;
     }
     try {

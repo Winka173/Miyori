@@ -1,7 +1,7 @@
 import Foundation
 
 enum ShareInbox {
-  static let group = "group.app.miyori.miyori"
+  static let group = "group.com.apps.winka.miyori"
   static let package = "app.miyori.package"
   static let mediaExtensions: Set<String> = [
     "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "mp4", "mov", "m4v", "webm", "3gp"

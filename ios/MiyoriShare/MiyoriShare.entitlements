@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>com.apple.security.application-groups</key>
-  <array><string>group.app.miyori.miyori</string></array>
+  <array><string>group.com.apps.winka.miyori</string></array>
 </dict>
 </plist>

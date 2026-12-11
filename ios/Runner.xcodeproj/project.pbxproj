@@ -442,7 +442,7 @@
 					"@executable_path/Frameworks",
 				);
 				CODE_SIGN_ENTITLEMENTS = Runner/Miyori.entitlements;
-                PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori;
+                PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -458,7 +458,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -475,7 +475,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
@@ -490,7 +490,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
@@ -624,7 +624,7 @@
 					"@executable_path/Frameworks",
 				);
 				CODE_SIGN_ENTITLEMENTS = Runner/Miyori.entitlements;
-                PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori;
+                PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -647,7 +647,7 @@
 					"@executable_path/Frameworks",
 				);
 				CODE_SIGN_ENTITLEMENTS = Runner/Miyori.entitlements;
-                PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori;
+                PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -664,7 +664,7 @@
             INFOPLIST_FILE = MiyoriWidget/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.widget;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.widget;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -682,7 +682,7 @@
             INFOPLIST_FILE = MiyoriWidget/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.widget;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.widget;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -700,7 +700,7 @@
             INFOPLIST_FILE = MiyoriWidget/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.widget;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.widget;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -719,7 +719,7 @@
             INFOPLIST_FILE = MiyoriShare/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.share;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.share;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -738,7 +738,7 @@
             INFOPLIST_FILE = MiyoriShare/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.share;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.share;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -757,7 +757,7 @@
             INFOPLIST_FILE = MiyoriShare/Info.plist;
             IPHONEOS_DEPLOYMENT_TARGET = 15.0;
             LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../../Frameworks", );
-            PRODUCT_BUNDLE_IDENTIFIER = app.miyori.miyori.share;
+            PRODUCT_BUNDLE_IDENTIFIER = com.apps.winka.miyori.share;
             PRODUCT_NAME = "$(TARGET_NAME)";
             SKIP_INSTALL = YES;
             SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

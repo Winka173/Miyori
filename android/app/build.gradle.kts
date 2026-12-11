@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "app.miyori.miyori"
+    namespace = "com.apps.winka.miyori"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
 
@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.miyori.miyori"
+        applicationId = "com.apps.winka.miyori"
         val linkHost = providers.gradleProperty("miyoriAppLinkHost").orNull
         manifestPlaceholders["miyoriAppLinkHost"] = linkHost ?: "miyori.invalid"
         manifestPlaceholders["miyoriVerifiedLinksEnabled"] = (linkHost != null).toString()

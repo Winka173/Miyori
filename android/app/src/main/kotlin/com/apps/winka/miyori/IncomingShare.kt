@@ -1,4 +1,4 @@
-package app.miyori.miyori
+package com.apps.winka.miyori
 
 import android.content.Context
 import android.content.Intent

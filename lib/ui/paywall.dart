@@ -74,20 +74,15 @@ class Paywall extends StatelessWidget {
           current: premium.plan == PremiumPlan.free,
         ),
         _PlanCard(
-          title: 'Plus Monthly',
-          body: 'Every Plus extra and the largest cloud space, renewed each month through your store account. Cancel anytime in your store subscriptions.',
+          title: 'Plus subscription',
+          body: 'Every Plus extra and the largest cloud space for both of you. Pay monthly, every 6 months or yearly through your store account. Cancel anytime in your store subscriptions.',
           storage: limits[PremiumPlan.monthly],
           signedIn: premium.signedIn,
           current: premium.plan == PremiumPlan.monthly,
-          action: _buy(
+          action: _subscriptionButtons(
             context,
             premium,
-            premium.monthly,
-            'Get Monthly',
             enabled: premium.canBuyMonthly && legal && !ownMonthly,
-            unavailable: !premium.signedIn
-                ? 'Sign in to Miyori to use Plus Monthly.'
-                : null,
           ),
         ),
         _PlanCard(
@@ -175,6 +170,23 @@ class Paywall extends StatelessWidget {
     );
   }
 
+  Widget? _subscriptionButtons(
+    BuildContext context,
+    Premium premium, {
+    required bool enabled,
+  }) {
+    if (!premium.signedIn) {
+      return const LocalizedText('Sign in to Miyori to subscribe to Plus.');
+    }
+    final buttons = [
+      _buy(context, premium, premium.monthly, 'Monthly', enabled: enabled),
+      _buy(context, premium, premium.sixMonths, '6 months', enabled: enabled),
+      _buy(context, premium, premium.yearly, 'Yearly', enabled: enabled),
+    ].nonNulls.toList();
+    if (buttons.isEmpty) return null;
+    return Wrap(spacing: 8, runSpacing: 8, children: buttons);
+  }
+
   Widget? _buy(
     BuildContext context,
     Premium premium,
@@ -236,10 +248,10 @@ class _StatusCard extends StatelessWidget {
       lines.add('Verified by the store on this device.');
     }
     final issue = switch (cloud?.ownState) {
-      PremiumState.onHold => 'Your Monthly payment is on hold. Update your payment method in your store account to keep Plus.',
-      PremiumState.paused => 'Your Monthly subscription is paused.',
+      PremiumState.onHold => 'Your subscription payment is on hold. Update your payment method in your store account to keep Plus.',
+      PremiumState.paused => 'Your subscription is paused.',
       PremiumState.expired when source != PremiumSource.mine =>
-        'Your Monthly plan has ended. Everything you saved stays.',
+        'Your subscription has ended. Everything you saved stays.',
       PremiumState.revoked =>
         'A purchase was refunded or revoked. Everything you saved stays.',
       PremiumState.pending =>
@@ -256,7 +268,7 @@ class _StatusCard extends StatelessWidget {
     }
     final title = switch ((source, premium.plan)) {
       (PremiumSource.partner, _) => 'Shared by your partner',
-      (_, PremiumPlan.monthly) => 'Plus Monthly is active',
+      (_, PremiumPlan.monthly) => 'Plus subscription is active',
       (_, PremiumPlan.lifetime) => 'Plus Lifetime is active',
       _ => 'Free plan',
     };
@@ -398,7 +410,7 @@ Future<void> openLegal(BuildContext context, String url, String title) async {
         LocalizedText(
           title == 'Privacy policy'
               ? 'Miyori saves your entries on this device. If you connect a partner account, you can choose to sync supported plans, share photos, answer a daily question, send a ping or share a temporary approximate location and status. Miyori uses camera, photo and location access when you choose those features. Manage your connection, local backups, reminders and device erasure in Settings.'
-              : 'Plus Monthly renews each month and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.',
+              : 'Plus subscriptions renew each month, every 6 months or each year, and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.',
         ),
       ],
     ),

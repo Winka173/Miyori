@@ -1,4 +1,4 @@
-package app.miyori.miyori
+package com.apps.winka.miyori
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -25,7 +25,7 @@ class WidgetClock : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_DAY = "app.miyori.miyori.WIDGET_DAY"
+        const val ACTION_DAY = "com.apps.winka.miyori.WIDGET_DAY"
         private val handled = setOf(
             ACTION_DAY,
             Intent.ACTION_DATE_CHANGED,

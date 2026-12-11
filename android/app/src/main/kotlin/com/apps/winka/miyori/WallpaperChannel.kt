@@ -1,4 +1,4 @@
-package app.miyori.miyori
+package com.apps.winka.miyori
 
 import android.app.Activity
 import android.app.WallpaperManager

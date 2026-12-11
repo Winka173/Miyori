@@ -101,7 +101,7 @@ struct MiyoriProvider: TimelineProvider {
   }
 
   private func snapshot() -> [String: Any] {
-    guard let raw = UserDefaults(suiteName: "group.app.miyori.miyori")?.string(forKey: "widgetSnapshot"),
+    guard let raw = UserDefaults(suiteName: "group.com.apps.winka.miyori")?.string(forKey: "widgetSnapshot"),
           let bytes = raw.data(using: .utf8),
           let data = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
           data["version"] as? Int == 1 else { return [:] }

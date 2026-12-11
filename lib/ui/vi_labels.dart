@@ -3213,4 +3213,15 @@ const miyoriViLabels = <String, String>{
   'This changed on another device.':
       'Nội dung này đã được thay đổi trên thiết bị khác.',
   'This entry could not be synced.': 'Không đồng bộ được nội dung này.',
+  'Plus subscription': 'Gói Plus định kỳ',
+  'Every Plus extra and the largest cloud space for both of you. Pay monthly, every 6 months or yearly through your store account. Cancel anytime in your store subscriptions.': 'Mọi tiện ích Plus và dung lượng đám mây lớn nhất cho cả hai bạn. Thanh toán theo tháng, 6 tháng hoặc theo năm qua tài khoản cửa hàng. Hủy bất cứ lúc nào trong mục gói đăng ký của cửa hàng.',
+  'Sign in to Miyori to subscribe to Plus.':
+      'Đăng nhập Miyori để đăng ký gói Plus.',
+  '6 months': '6 tháng',
+  'Plus subscription is active': 'Đã bật gói Plus định kỳ',
+  'Your subscription payment is on hold. Update your payment method in your store account to keep Plus.': 'Thanh toán gói định kỳ đang bị tạm giữ. Hãy cập nhật phương thức thanh toán trong tài khoản cửa hàng để giữ Plus.',
+  'Your subscription is paused.': 'Gói định kỳ của bạn đang tạm dừng.',
+  'Your subscription has ended. Everything you saved stays.':
+      'Gói định kỳ đã kết thúc. Mọi thứ bạn đã lưu vẫn còn.',
+  'Plus subscriptions renew each month, every 6 months or each year, and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.': 'Gói Plus định kỳ tự gia hạn mỗi tháng, mỗi 6 tháng hoặc mỗi năm, còn Plus trọn đời là giao dịch một lần, tất cả đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
 };

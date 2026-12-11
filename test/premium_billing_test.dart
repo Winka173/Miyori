@@ -377,7 +377,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Your Monthly payment is on hold'),
+        find.textContaining('Your subscription payment is on hold'),
         findsOneWidget,
       );
       expect(
@@ -390,7 +390,10 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Cloud storage for your couple: 5 GB'), findsOneWidget);
-      expect(find.text('Sign in to Miyori to use Plus Monthly.'), findsNothing);
+      expect(
+        find.text('Sign in to Miyori to subscribe to Plus.'),
+        findsNothing,
+      );
     });
 
     testWidgets('guests see the local flow and no cloud promises', (
@@ -402,7 +405,7 @@ void main() {
       await show(tester, premium);
       expect(find.text('Cloud storage needs a Miyori account.'), findsWidgets);
       expect(
-        find.text('Sign in to Miyori to use Plus Monthly.'),
+        find.text('Sign in to Miyori to subscribe to Plus.'),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
