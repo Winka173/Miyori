@@ -40,6 +40,9 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
   - Blocker: sign-in needs the 6-digit code template, which the Free plan only allows with custom SMTP.
   - Still missing: `MIYORI_PLAY_SERVICE_ACCOUNT` (dedicated, financial-data only), RTDN (`MIYORI_RTDN_*`), FCM (`MIYORI_FCM_*`), demo review account.
 
+- Google sign-in (2026-12-11): the Cloud project quota is full; `play-publisher-513712` carries another app's consent screen. A quota increase (10 projects, free services) was requested. When granted: new project `miyori`, consent screen (Miyori, apps.winka.studio@gmail.com, winka.top privacy/terms, authorized domains winka.top + supabase.co), Web OAuth client with redirect `https://joayairmaoytocagvted.supabase.co/auth/v1/callback`, then enable Google in Supabase Auth.
+- Website live: winka.top/{en,vi}/apps/miyori/{privacy,terms,data-deletion}/ return 200.
+
 ## Open issues
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
 
