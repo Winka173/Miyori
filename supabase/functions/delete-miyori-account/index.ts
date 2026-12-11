@@ -1,7 +1,8 @@
 const api = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const cronSecret = Deno.env.get("MIYORI_DELETION_CRON_SECRET") ?? "";
-const bucket = "miyori-shared-photos";
+// Object paths start with the couple id, so one prefix list serves every bucket.
+const buckets = ["miyori-shared-photos", "miyori-media", "miyori-sealed-files"];
 
 async function authorized(request: Request) {
   if (cronSecret.length < 32) return false;
@@ -43,11 +44,12 @@ async function processRequest() {
   const input = { actor };
   const objects = await rpc<{ path: string }[]>("objects", input);
   if (objects.length > 0) {
-    const removed = await call(`storage/v1/object/${bucket}`, "DELETE", {
-      prefixes: objects.map((object) => object.path),
-    });
-    if (!removed.ok) throw new Error("Storage deletion failed");
-    await removed.body?.cancel();
+    const prefixes = objects.map((object) => object.path);
+    for (const bucket of buckets) {
+      const removed = await call(`storage/v1/object/${bucket}`, "DELETE", { prefixes });
+      if (!removed.ok) throw new Error("Storage deletion failed");
+      await removed.body?.cancel();
+    }
     if (objects.length === 100) return "draining";
   }
   if (!await rpc<boolean>("clear", input)) return "draining";

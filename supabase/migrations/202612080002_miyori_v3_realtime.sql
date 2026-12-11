@@ -1,5 +1,11 @@
 -- Private, account-scoped reconciliation hints. Domain payloads stay in RPCs.
-alter table realtime.messages enable row level security;
+-- Hosted projects own realtime.messages as supabase_realtime_admin with RLS
+-- already on; only enable it where it is still off.
+do $$ begin
+  if not (select relrowsecurity from pg_class where oid = 'realtime.messages'::regclass) then
+    alter table realtime.messages enable row level security;
+  end if;
+end $$;
 
 create policy miyori_v3_receive_own_hint on realtime.messages for select to authenticated
 using (

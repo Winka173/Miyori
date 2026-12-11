@@ -34,7 +34,11 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - §5.5 App content: needs the privacy URL live (merge `miyori-pages`) and a demo account (needs Supabase).
 - Closed testing: tester groups, all countries, opt-in link, `play.py complete alpha 1`, send for review.
 - Record the Play app id here.
-- §2 Supabase project (owner signs in).
+- §2 Supabase: project `Miyori`, ref `joayairmaoytocagvted`, Singapore, Free plan (owner accepts pausing risk during testing; move to Pro before production).
+  - Done: migrations 0001–0034 applied, 6 Edge Functions deployed, cron secrets + package + products set as Edge secrets (`~/.secrets/miyori-edge.env`), 10 Vault entries, 11 cron jobs, Auth site URL / redirect / OTP 6 digits 300 s / TOTP.
+  - DB password `~/.secrets/miyori-supabase-db.txt`; CLI token `~/.secrets/supabase-access-token.txt` (expires after 7 days). `miyori.v3.local.json` holds the public URL and publishable key.
+  - Blocker: sign-in needs the 6-digit code template, which the Free plan only allows with custom SMTP.
+  - Still missing: `MIYORI_PLAY_SERVICE_ACCOUNT` (dedicated, financial-data only), RTDN (`MIYORI_RTDN_*`), FCM (`MIYORI_FCM_*`), demo review account.
 
 ## Open issues
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
