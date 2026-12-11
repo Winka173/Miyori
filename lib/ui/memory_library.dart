@@ -265,14 +265,16 @@ class _MemoriesState extends State<Memories> {
           ],
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => page(
-          context,
-          view == _MemoryView.albums ? _albumEditor() : memoryEditor(),
-        ),
-        icon: const Icon(Icons.add),
-        label: LocalizedText(
-          view == _MemoryView.albums ? 'New album' : 'Memory',
+      bottomNavigationBar: FabDock(
+        FloatingActionButton.extended(
+          onPressed: () => page(
+            context,
+            view == _MemoryView.albums ? _albumEditor() : memoryEditor(),
+          ),
+          icon: const Icon(Icons.add),
+          label: LocalizedText(
+            view == _MemoryView.albums ? 'New album' : 'Memory',
+          ),
         ),
       ),
       body: LayoutBuilder(
@@ -420,11 +422,7 @@ class _MemoriesState extends State<Memories> {
                 _MemoryGrid(shown, padding: horizontal, open: openItem)
               else
                 ..._timeline(context, byMonth, horizontal, openItem),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + 96,
-                ),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           );
         },

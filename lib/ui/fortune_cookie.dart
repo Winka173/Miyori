@@ -154,6 +154,7 @@ class _LoveFortuneCookieState extends State<LoveFortuneCookie> {
                       if (mounted) setState(() => _daily = true);
                     }),
             ),
+          const SizedBox(height: 10),
           OutlinedButton(
             onPressed: _working
                 ? null

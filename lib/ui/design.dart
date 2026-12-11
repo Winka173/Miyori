@@ -440,20 +440,43 @@ class Frame extends StatelessWidget {
       ),
       actions: actions,
     ),
-    floatingActionButton: fab,
-    body: Content(children: children),
+    bottomNavigationBar: FabDock.of(fab),
+    body: Content(bottomInset: fab == null ? 96 : 24, children: children),
+  );
+}
+
+/// The page's main action in its own strip above the system bar, so it never
+/// covers list content, empty states or the last card.
+class FabDock extends StatelessWidget {
+  const FabDock(this.child, {super.key});
+  final Widget child;
+
+  static Widget? of(Widget? fab) => fab == null ? null : FabDock(fab);
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        heightFactor: 1,
+        child: child,
+      ),
+    ),
   );
 }
 
 class Content extends StatelessWidget {
-  const Content({super.key, required this.children});
+  const Content({super.key, required this.children, this.bottomInset = 96});
   final List<Widget> children;
+  final double bottomInset;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final padding = max(20.0, (constraints.maxWidth - 740) / 2);
       return ListView(
-        padding: EdgeInsets.fromLTRB(padding, 12, padding, 96),
+        padding: EdgeInsets.fromLTRB(padding, 12, padding, bottomInset),
         children: [
           for (var i = 0; i < children.length; i++)
             StaggerIn(
@@ -461,12 +484,28 @@ class Content extends StatelessWidget {
                   ? null
                   : ValueKey<Key>(children[i].key!),
               index: i,
-              child: children[i],
+              child: i > 0 && _block(children[i - 1]) && _block(children[i])
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: children[i],
+                    )
+                  : children[i],
             ),
         ],
       );
     },
   );
+
+  /// Stand-alone blocks get a shared 14 px rhythm between them; text, spacers
+  /// and section headers keep the spacing their page gives them.
+  static bool _block(Widget child) =>
+      child is CandyCard ||
+      child is Panel ||
+      child is Empty ||
+      child is Scene ||
+      child is FeatureGrid ||
+      child is Wrap ||
+      child is ButtonStyleButton;
 }
 
 class Section extends StatelessWidget {
@@ -830,7 +869,21 @@ class Scene extends StatelessWidget {
               ),
             ),
           if (child != null)
-            Padding(padding: const EdgeInsets.all(24), child: child!),
+            LayoutBuilder(
+              // Text keeps to the darker left side so it never runs over the
+              // painted couple; large text gets the full, darkened width.
+              builder: (context, constraints) => Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  24,
+                  24,
+                  pair && MediaQuery.textScalerOf(context).scale(16) < 24
+                      ? max(24, constraints.maxWidth * .4)
+                      : 24,
+                  24,
+                ),
+                child: child!,
+              ),
+            ),
         ],
       ),
     ),

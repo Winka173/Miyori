@@ -573,10 +573,12 @@ class _CoupleJournalState extends State<CoupleJournal> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.edit_outlined),
-        label: const LocalizedText('Write'),
-        onPressed: () => createJournalEntry(context),
+      bottomNavigationBar: FabDock(
+        FloatingActionButton.extended(
+          icon: const Icon(Icons.edit_outlined),
+          label: const LocalizedText('Write'),
+          onPressed: () => createJournalEntry(context),
+        ),
       ),
       body: LayoutBuilder(
         builder: (context, size) {
@@ -825,11 +827,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                     },
                   ),
                 ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + 96,
-                ),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           );
         },
