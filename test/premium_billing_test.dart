@@ -380,16 +380,13 @@ void main() {
         find.textContaining('Your subscription payment is on hold'),
         findsOneWidget,
       );
-      expect(
-        find.text('Cloud storage for your couple: 100 MB'),
-        findsOneWidget,
-      );
       await tester.scrollUntilVisible(
-        find.text('Cloud storage for your couple: 1 GB'),
+        find.text('Plus Lifetime: 1 GB'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Cloud storage for your couple: 5 GB'), findsOneWidget);
+      expect(find.text('Free: 100 MB'), findsOneWidget);
+      expect(find.text('Plus subscription: 5 GB'), findsOneWidget);
       expect(
         find.text('Sign in to Miyori to subscribe to Plus.'),
         findsNothing,
@@ -403,15 +400,22 @@ void main() {
       await tester.runAsync(premium.initialize);
       addTearDown(premium.dispose);
       await show(tester, premium);
-      expect(find.text('Cloud storage needs a Miyori account.'), findsWidgets);
-      expect(
-        find.text('Sign in to Miyori to subscribe to Plus.'),
-        findsOneWidget,
-      );
       await tester.scrollUntilVisible(
-        find.text('Purchases are unavailable in this build.'),
+        find.text('Sign in to Miyori to subscribe to Plus.'),
         200,
         scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.text(
+          'Purchases are unavailable in this build.',
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      await tester.dragUntilVisible(
+        find.text('Cloud storage needs a Miyori account.'),
+        find.byType(ListView),
+        const Offset(0, -200),
       );
       expect(find.byType(CandyButton), findsNothing);
     });

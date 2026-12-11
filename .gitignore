@@ -63,3 +63,9 @@ app.*.map.json
 .widget_preview/
 
 docs/admin/config.json
+
+# Release secrets (never commit)
+docs/release-kit/
+android/key.properties
+*.jks
+*.keystore

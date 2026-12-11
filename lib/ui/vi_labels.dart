@@ -3224,4 +3224,66 @@ const miyoriViLabels = <String, String>{
   'Your subscription has ended. Everything you saved stays.':
       'Gói định kỳ đã kết thúc. Mọi thứ bạn đã lưu vẫn còn.',
   'Plus subscriptions renew each month, every 6 months or each year, and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.': 'Gói Plus định kỳ tự gia hạn mỗi tháng, mỗi 6 tháng hoặc mỗi năm, còn Plus trọn đời là giao dịch một lần, tất cả đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
+  'Plus is on for both of you!': 'Plus đã mở cho cả hai bạn!',
+  'Everything in Plus, for both of you': 'Mọi thứ trong Plus, cho cả hai bạn',
+  'Pick your plan': 'Chọn gói của hai bạn',
+  'How sharing works': 'Cách chia sẻ gói',
+  'Free or Plus': 'Miễn phí hay Plus',
+  'Questions': 'Câu hỏi thường gặp',
+  'Your partner shared Plus with you': 'Người ấy đã chia sẻ Plus với bạn',
+  'Plus is on for both of you': 'Plus đang mở cho cả hai bạn',
+  'Plus for the two of you': 'Plus cho cả hai bạn',
+  'A little gift from the one you love. Enjoy every extra together.':
+      'Một món quà nhỏ từ người thương. Cùng tận hưởng mọi tiện ích nhé.',
+  'One purchase. Both of you get every Plus extra.':
+      'Một người mua, cả hai cùng dùng mọi tiện ích Plus.',
+  '1 purchase · 2 people': '1 lần mua · 2 người dùng',
+  'You': 'Bạn',
+  'Your partner': 'Người ấy',
+  'Every Photobooth design and frame': 'Mọi mẫu và khung Photobooth',
+  'High-resolution prints and keepsakes': 'Ảnh in và kỷ vật độ phân giải cao',
+  'Special skies, star trees and galaxies':
+      'Bầu trời, cây sao và thiên hà đặc biệt',
+  'Extra outfits and details for your avatars':
+      'Thêm trang phục và chi tiết cho avatar',
+  'The largest shared cloud space': 'Dung lượng đám mây chung lớn nhất',
+  'Shared cloud space up to': 'Dung lượng đám mây chung tới',
+  'For both of you': 'Cho cả hai bạn',
+  'per person, once': 'mỗi người, trả một lần',
+  'per person a month': 'mỗi người mỗi tháng',
+  'Most popular': 'Được chọn nhiều nhất',
+  'Pay once, keep forever': 'Trả một lần, dùng mãi mãi',
+  '/ month': '/ tháng',
+  '/ 6 months': '/ 6 tháng',
+  '/ year': '/ năm',
+  'One payment. Shared with your partner while you are paired.':
+      'Thanh toán một lần. Chia sẻ với người ấy khi hai bạn còn ghép đôi.',
+  'Renews automatically. Cancel anytime in the App Store.':
+      'Tự động gia hạn. Hủy bất cứ lúc nào trong App Store.',
+  'Renews automatically. Cancel anytime in Google Play.':
+      'Tự động gia hạn. Hủy bất cứ lúc nào trong Google Play.',
+  'Unlock Plus for both': 'Mở Plus cho cả hai',
+  'One of you buys Plus': 'Một trong hai bạn mua Plus',
+  'Any plan, from Google Play or the App Store.':
+      'Gói nào cũng được, qua Google Play hoặc App Store.',
+  'Pair your accounts': 'Ghép đôi tài khoản',
+  'Your partner unlocks Plus automatically. No second purchase, even on a different phone.': 'Người ấy tự động có Plus. Không cần mua lần hai, kể cả khi dùng điện thoại khác hãng.',
+  'Enjoy it together': 'Cùng nhau tận hưởng',
+  'If you ever unpair, sharing ends. The purchase stays with the person who bought it.':
+      'Nếu hủy ghép đôi, việc chia sẻ sẽ dừng. Gói vẫn thuộc về người đã mua.',
+  'Memories, calendar, check-ins and backup':
+      'Kỷ niệm, lịch, check-in và sao lưu',
+  'Essential creative tools': 'Công cụ sáng tạo cơ bản',
+  'Plus': 'Plus',
+  'Does my partner need to pay too?': 'Người ấy có phải mua nữa không?',
+  'No. One purchase covers both of you while you are paired in Miyori.': 'Không. Một lần mua dùng được cho cả hai khi hai bạn còn ghép đôi trong Miyori.',
+  'We use different phones. Does it still work?':
+      'Hai đứa dùng điện thoại khác nhau thì sao?',
+  'Yes. Plus follows your Miyori accounts, so an Android phone and an iPhone can share it.': 'Vẫn được. Plus đi theo tài khoản Miyori nên điện thoại Android và iPhone vẫn dùng chung được.',
+  'What if we unpair?': 'Nếu hủy ghép đôi thì sao?',
+  'Sharing ends right away. The purchase stays with the person who bought it, and nothing you saved is deleted.': 'Việc chia sẻ dừng ngay. Gói vẫn thuộc về người đã mua và không có gì bạn đã lưu bị xóa.',
+  'Can I cancel a subscription?': 'Có hủy gói định kỳ được không?',
+  'Anytime, in your store subscriptions. Plus stays on until the end of the period you paid for.': 'Bất cứ lúc nào, trong mục gói đăng ký của cửa hàng. Plus vẫn mở đến hết kỳ bạn đã trả tiền.',
+  'Which plan should we pick?': 'Nên chọn gói nào?',
+  'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.': 'Gói nào cũng mở cùng các tiện ích cho cả hai. Gói định kỳ có dung lượng đám mây lớn nhất, và gói năm rẻ nhất tính theo tháng.',
 };

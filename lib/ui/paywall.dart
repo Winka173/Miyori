@@ -1,11 +1,17 @@
 import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:intl/intl.dart' show NumberFormat;
 
 import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/cloud_avatar.dart';
 import '../core/premium.dart';
 import 'design.dart';
+import 'haptics.dart';
 import 'strings.dart';
 
 class PremiumScope extends InheritedNotifier<Premium> {
@@ -30,182 +36,941 @@ String storageLabel(int bytes) {
   return '${trim(bytes / 1000)} KB';
 }
 
-class Paywall extends StatelessWidget {
+/// One Plus period the store sells. [months] is 0 for Lifetime.
+enum PlusPeriod {
+  monthly(1, 'Monthly'),
+  sixMonths(6, '6 months'),
+  yearly(12, 'Yearly'),
+  lifetime(0, 'Plus Lifetime');
+
+  const PlusPeriod(this.months, this.label);
+  final int months;
+  final String label;
+
+  ProductDetails? product(Premium premium) => switch (this) {
+    monthly => premium.monthly,
+    sixMonths => premium.sixMonths,
+    yearly => premium.yearly,
+    lifetime => premium.lifetime,
+  };
+}
+
+/// A store price as money in the store's currency, for per-person hints.
+/// The main price label always comes from the store as is.
+String _money(ProductDetails product, double value) {
+  final code = product.currencyCode.toUpperCase();
+  const whole = {'VND', 'JPY', 'KRW', 'IDR', 'CLP', 'HUF'};
+  return NumberFormat.currency(
+    name: code,
+    symbol: product.currencySymbol,
+    decimalDigits: whole.contains(code) ? 0 : 2,
+  ).format(value);
+}
+
+const _berry = Color(0xffe0457b);
+const _plum = Color(0xff4a1630);
+
+/// Miyori Plus: one purchase that covers both partners (V3 §14).
+///
+/// Follows proven couple-app paywalls: a hero with the two of you, perks
+/// marked "for both", a plan picker that highlights Yearly with savings and
+/// per-person prices, a plain "how sharing works" timeline, a Free/Plus
+/// comparison, FAQ, and one sticky call to action. Prices are the store's.
+class Paywall extends StatefulWidget {
   const Paywall({super.key});
+
+  @override
+  State<Paywall> createState() => _PaywallState();
+}
+
+class _PaywallState extends State<Paywall> {
+  PlusPeriod? _picked;
+  bool? _wasActive;
+  final _burst = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  bool _canBuy(Premium premium, PlusPeriod period, bool legal) {
+    if (!legal || period.product(premium) == null) return false;
+    if (period == PlusPeriod.lifetime) {
+      return premium.canBuyLifetime &&
+          !(premium.plan == PremiumPlan.lifetime &&
+              premium.source != PremiumSource.partner);
+    }
+    final ownSubscription =
+        premium.source == PremiumSource.mine &&
+        premium.plan == PremiumPlan.monthly;
+    return premium.canBuyMonthly && !ownSubscription;
+  }
+
+  void _celebrateIfUnlocked(Premium premium) {
+    final was = _wasActive;
+    _wasActive = premium.active;
+    if (was == false && premium.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _burst.value++;
+        celebrate(
+          context,
+          text: context.miyoriLabel('Plus is on for both of you!'),
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final premium = PremiumScope.of(context);
+    _celebrateIfUnlocked(premium);
     final legal = termsUrl.isNotEmpty && privacyUrl.isNotEmpty;
     final limits = premium.cloud?.limits ?? const <PremiumPlan, int>{};
-    final ownMonthly =
+    final offered = [
+      for (final period in PlusPeriod.values)
+        if (period.product(premium) != null) period,
+    ];
+    final picked = offered.contains(_picked)
+        ? _picked
+        : offered.contains(PlusPeriod.yearly)
+        ? PlusPeriod.yearly
+        : offered.firstOrNull;
+    final ownSubscription =
         premium.source == PremiumSource.mine &&
         premium.plan == PremiumPlan.monthly;
-    return Frame(
-      title: 'Miyori Plus',
-      children: [
-        Shine(
-          child: Scene(
-            height: 215,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LocalizedText(
-                  'More room\nfor the two of you',
-                  style: Theme.of(context).textTheme.headlineLarge!
-                      .copyWith(color: paper),
+    return Scaffold(
+      appBar: AppBar(title: const KineticText('Miyori Plus', maxLines: 1)),
+      bottomNavigationBar: _Checkout(
+        premium: premium,
+        period: picked,
+        enabled: picked != null && _canBuy(premium, picked, legal),
+      ),
+      body: Content(
+        children: [
+          _CoupleHero(premium: premium, burst: _burst),
+          _StatusCard(premium: premium),
+          const Section('Everything in Plus, for both of you', localize: true),
+          _Perks(storage: limits[PremiumPlan.monthly]),
+          const Section('Pick your plan', localize: true),
+          if (!premium.signedIn)
+            const _Note(
+              Icons.person_outline,
+              'Sign in to Miyori to subscribe to Plus.',
+            ),
+          for (final period in offered)
+            _PlanOption(
+              key: ValueKey(period),
+              period: period,
+              product: period.product(premium)!,
+              monthly: premium.monthly,
+              selected: period == picked,
+              current:
+                  premium.active &&
+                  (period == PlusPeriod.lifetime
+                      ? premium.plan == PremiumPlan.lifetime
+                      : premium.plan == PremiumPlan.monthly),
+              storage:
+                  limits[period == PlusPeriod.lifetime
+                      ? PremiumPlan.lifetime
+                      : PremiumPlan.monthly],
+              signedIn: premium.signedIn,
+              onTap: () {
+                MiyoriFeedback.light(context);
+                setState(() => _picked = period);
+              },
+            ),
+          if (!premium.configured || !legal || offered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: LocalizedText('Purchases are unavailable in this build.'),
+            ),
+          if (premium.status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: LocalizedText(premium.status),
+              ),
+            ),
+          const Section('How sharing works', localize: true),
+          const _ShareSteps(),
+          const Section('Free or Plus', localize: true),
+          _Compare(limits: limits, signedIn: premium.signedIn),
+          const Section('Questions', localize: true),
+          const _Faq(),
+          const SizedBox(height: 8),
+          const LocalizedText(
+            'Restore from the same store account used for the purchase. Apple and Google purchases are handled separately.',
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed:
+                    !premium.waiting && (premium.ready || premium.signedIn)
+                    ? premium.restore
+                    : null,
+                child: const LocalizedText('Restore purchases'),
+              ),
+              if (premium.configured && offered.isEmpty)
+                TextButton(
+                  onPressed: premium.refresh,
+                  child: const LocalizedText('Refresh store'),
                 ),
-                const SizedBox(height: 8),
-                const LocalizedText(
-                  'Creative extras for your little world.',
-                  style: TextStyle(color: paper),
+              if (ownSubscription)
+                TextButton(
+                  onPressed: () => _manageSubscription(),
+                  child: const LocalizedText('Manage subscription'),
+                ),
+              TextButton(
+                onPressed: () => openLegal(context, termsUrl, 'Terms of use'),
+                child: const LocalizedText('Terms'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    openLegal(context, privacyUrl, 'Privacy policy'),
+                child: const LocalizedText('Privacy'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The two of you side by side, with a heart that beats between you.
+class _CoupleHero extends StatelessWidget {
+  const _CoupleHero({required this.premium, required this.burst});
+  final Premium premium;
+  final ValueListenable<int> burst;
+
+  @override
+  Widget build(BuildContext context) {
+    final world = context.getInheritedWidgetOfExactType<WorldScope>()?.notifier;
+    final gifted = premium.source == PremiumSource.partner;
+    final title = gifted
+        ? 'Your partner shared Plus with you'
+        : premium.active
+        ? 'Plus is on for both of you'
+        : 'Plus for the two of you';
+    final subtitle = gifted
+        ? 'A little gift from the one you love. Enjoy every extra together.'
+        : 'One purchase. Both of you get every Plus extra.';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xffffd6e4), Color(0xffe9dcff), Color(0xffd7ecff)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: SkyDecor([
+                  CloudDeco(Offset(-.06, .04), 120),
+                  CloudDeco(Offset(.72, 0), 110),
+                  SparkleDeco(Offset(.9, .5), 9),
+                  SparkleDeco(Offset(.08, .62), 7),
+                  SparkleDeco(Offset(.5, .1), 5, white: true),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 150,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _Person(
+                            label: 'You',
+                            child: LivelyChibi(
+                              Chibi.of(
+                                world == null ? null : myAvatar(world),
+                                mood: ChibiMood.happy,
+                                size: 104,
+                              ),
+                              lean: 1,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 56),
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: burst,
+                              builder: (context, tick, child) => Burst(
+                                trigger: tick,
+                                kind: BurstKind.hearts,
+                                count: 14,
+                                child: child!,
+                              ),
+                              child: const _Heartbeat(),
+                            ),
+                          ),
+                          _Person(
+                            label: 'Your partner',
+                            child: LivelyChibi(
+                              Chibi.of(
+                                world == null ? null : partnerAvatar(world),
+                                partner: true,
+                                mood: ChibiMood.love,
+                                size: 104,
+                              ),
+                              lean: -1,
+                              hop: true,
+                              delay: const Duration(milliseconds: 400),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    KineticText(
+                      context.miyoriLabel(title),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall!
+                          .copyWith(color: _plum, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.miyoriLabel(subtitle),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: _plum),
+                    ),
+                    const SizedBox(height: 12),
+                    Stamp(
+                      haptic: false,
+                      child: Sticker(
+                        context.miyoriLabel('1 purchase · 2 people'),
+                        angle: -.06,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Person extends StatelessWidget {
+  const _Person({required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      Flexible(child: child),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .85),
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: LocalizedText(
+          label,
+          style: const TextStyle(
+            color: _plum,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A heart that beats now and then between the two of you. It is a
+/// timer-started one-shot ([AmbientPulse]), so widget tests still settle.
+class _Heartbeat extends StatelessWidget {
+  const _Heartbeat();
+
+  @override
+  Widget build(BuildContext context) => AmbientPulse(
+    every: const Duration(milliseconds: 2200),
+    length: const Duration(milliseconds: 700),
+    jitter: 300,
+    delay: const Duration(milliseconds: 500),
+    builder: (context, t, child) {
+      final beat = t < .5 ? sin(t * 2 * pi) : sin((t - .5) * 2 * pi) * .6;
+      return Transform.scale(scale: 1 + beat.abs() * .22, child: child);
+    },
+    child: Container(
+      width: 48,
+      height: 48,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: Color(0x33e0457b), blurRadius: 14)],
+      ),
+      child: const Icon(Icons.favorite, color: _berry, size: 28),
+    ),
+  );
+}
+
+class _Perks extends StatelessWidget {
+  const _Perks({required this.storage});
+  final int? storage;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = storage;
+    final perks = <(IconData, String, CandyTone)>[
+      (
+        Icons.photo_camera_outlined,
+        context.miyoriLabel('Every Photobooth design and frame'),
+        CandyTone.rose,
+      ),
+      (
+        Icons.print_outlined,
+        context.miyoriLabel('High-resolution prints and keepsakes'),
+        CandyTone.butter,
+      ),
+      (
+        Icons.auto_awesome,
+        context.miyoriLabel('Special skies, star trees and galaxies'),
+        CandyTone.lavender,
+      ),
+      (
+        Icons.face_retouching_natural,
+        context.miyoriLabel('Extra outfits and details for your avatars'),
+        CandyTone.mint,
+      ),
+      (
+        Icons.cloud_outlined,
+        bytes == null
+            ? context.miyoriLabel('The largest shared cloud space')
+            : '${context.miyoriLabel('Shared cloud space up to')} '
+                  '${storageLabel(bytes)}',
+        CandyTone.sky,
+      ),
+    ];
+    return Column(
+      children: [
+        for (final (i, perk) in perks.indexed)
+          StaggerIn(
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: CandyCard(
+                tone: perk.$3,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    CandyIcon(perk.$1, size: 36),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(perk.$2)),
+                    const SizedBox(width: 8),
+                    const _ForBoth(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A small "×2" tag: this perk unlocks for both partners.
+class _ForBoth extends StatelessWidget {
+  const _ForBoth();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.miyoriLabel('For both of you'),
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: _berry,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.favorite, size: 11, color: Colors.white),
+          SizedBox(width: 3),
+          Text(
+            '×2',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PlanOption extends StatelessWidget {
+  const _PlanOption({
+    super.key,
+    required this.period,
+    required this.product,
+    required this.monthly,
+    required this.selected,
+    required this.current,
+    required this.storage,
+    required this.signedIn,
+    required this.onTap,
+  });
+  final PlusPeriod period;
+  final ProductDetails product;
+  final ProductDetails? monthly;
+  final bool selected, current, signedIn;
+  final int? storage;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final still = KeoBong.still(context);
+    final months = period.months;
+    final base = monthly;
+    final saving = months > 1 && base != null && base.rawPrice > 0
+        ? (100 * (1 - product.rawPrice / (base.rawPrice * months))).round()
+        : 0;
+    final perPerson = months == 0
+        ? '${_money(product, product.rawPrice / 2)} '
+              '${context.miyoriLabel('per person, once')}'
+        : '${_money(product, product.rawPrice / months / 2)} '
+              '${context.miyoriLabel('per person a month')}';
+    final badge = switch (period) {
+      PlusPeriod.yearly => 'Most popular',
+      PlusPeriod.lifetime => 'Pay once, keep forever',
+      _ => null,
+    };
+    final per = switch (months) {
+      1 => '/ month',
+      6 => '/ 6 months',
+      12 => '/ year',
+      _ => null,
+    };
+    final bytes = storage;
+    final speed = still ? Duration.zero : const Duration(milliseconds: 220);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: AnimatedScale(
+          scale: selected ? 1 : .97,
+          duration: speed,
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: speed,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(KeoBong.cardRadius + 3),
+              border: Border.all(
+                color: selected ? _berry : Colors.transparent,
+                width: 3,
+              ),
+              boxShadow: selected
+                  ? const [BoxShadow(color: Color(0x40e0457b), blurRadius: 18)]
+                  : const [],
+            ),
+            child: CandyCard(
+              onTap: onTap,
+              selected: current,
+              tone: switch (period) {
+                PlusPeriod.lifetime => CandyTone.butter,
+                PlusPeriod.yearly => CandyTone.rose,
+                _ => CandyTone.primary,
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      AnimatedSwitcher(
+                        duration: speed,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
+                        child: Icon(
+                          selected ? Icons.favorite : Icons.favorite_border,
+                          key: ValueKey(selected),
+                          color: selected ? _berry : scheme.outline,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: LocalizedText(
+                          period.label,
+                          style: Theme.of(context).textTheme.titleMedium!
+                              .copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (current)
+                        Sticker(context.miyoriLabel('Your plan'))
+                      else if (badge != null)
+                        Sticker(context.miyoriLabel(badge), angle: .06),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          product.price,
+                          style: Theme.of(context).textTheme.headlineSmall!
+                              .copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (per != null) ...[
+                        const SizedBox(width: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: LocalizedText(per),
+                        ),
+                      ],
+                      const Spacer(),
+                      if (saving >= 5)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xff2f7d4f),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            '${context.miyoriLabel('Save')} $saving%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.people_alt_outlined, size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text('≈ $perPerson')),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  if (bytes != null)
+                    Text(
+                      '${context.miyoriLabel('Cloud storage for your couple')}: '
+                      '${storageLabel(bytes)}',
+                    )
+                  else if (!signedIn)
+                    const LocalizedText(
+                      'Cloud storage needs a Miyori account.',
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sticky checkout: the chosen plan's store price on a gently shining
+/// button, hearts on tap, and the reassurance line people read before paying.
+class _Checkout extends StatelessWidget {
+  const _Checkout({
+    required this.premium,
+    required this.period,
+    required this.enabled,
+  });
+  final Premium premium;
+  final PlusPeriod? period;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = period;
+    final product = chosen?.product(premium);
+    if (chosen == null || product == null || !enabled) {
+      return const SizedBox.shrink();
+    }
+    final note = chosen == PlusPeriod.lifetime
+        ? 'One payment. Shared with your partner while you are paired.'
+        : Platform.isIOS
+        ? 'Renews automatically. Cancel anytime in the App Store.'
+        : 'Renews automatically. Cancel anytime in Google Play.';
+    return SafeArea(
+      top: false,
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        elevation: 8,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: Shine(
+                  every: const Duration(seconds: 4),
+                  child: CandyButton(
+                    icon: const Icon(Icons.favorite),
+                    onPressed: premium.waiting
+                        ? null
+                        : () {
+                            flyHearts(context, count: 6);
+                            premium.purchase(product);
+                          },
+                    label: Text(
+                      premium.waiting
+                          ? context.miyoriLabel('Waiting for the store…')
+                          // Store-provided price only.
+                          : '${context.miyoriLabel('Unlock Plus for both')}'
+                                ' · ${product.price}',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                context.miyoriLabel(note),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShareSteps extends StatelessWidget {
+  const _ShareSteps();
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      (
+        Icons.shopping_bag_outlined,
+        'One of you buys Plus',
+        'Any plan, from Google Play or the App Store.',
+      ),
+      (
+        Icons.link,
+        'Pair your accounts',
+        'Your partner unlocks Plus automatically. No second purchase, even on a different phone.',
+      ),
+      (
+        Icons.favorite_outline,
+        'Enjoy it together',
+        'If you ever unpair, sharing ends. The purchase stays with the person who bought it.',
+      ),
+    ];
+    return Column(
+      children: [
+        for (final (i, step) in steps.indexed)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: Color(0xffffd6e4),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        step.$1,
+                        size: 20,
+                        color: const Color(0xff8a1d47),
+                      ),
+                    ),
+                    if (i < steps.length - 1)
+                      Expanded(
+                        child: Container(
+                          width: 3,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          color: const Color(0xffffd6e4),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16, top: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LocalizedText(
+                          step.$2,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 2),
+                        LocalizedText(step.$3),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        _StatusCard(premium: premium),
-        const Section('Choose a plan', localize: true),
-        _PlanCard(
-          title: 'Free',
-          body: 'Your memories, calendar, check-ins, backup, and essential creative tools.',
-          storage: limits[PremiumPlan.free],
-          signedIn: premium.signedIn,
-          current: premium.plan == PremiumPlan.free,
-        ),
-        _PlanCard(
-          title: 'Plus subscription',
-          body: 'Every Plus extra and the largest cloud space for both of you. Pay monthly, every 6 months or yearly through your store account. Cancel anytime in your store subscriptions.',
-          storage: limits[PremiumPlan.monthly],
-          signedIn: premium.signedIn,
-          current: premium.plan == PremiumPlan.monthly,
-          action: _subscriptionButtons(
-            context,
-            premium,
-            enabled: premium.canBuyMonthly && legal && !ownMonthly,
-          ),
-        ),
-        _PlanCard(
-          title: 'Plus Lifetime',
-          body: 'Extra Photobooth designs, high-resolution prints, skies, trees and avatar details. One payment through your store account.',
-          storage: limits[PremiumPlan.lifetime],
-          signedIn: premium.signedIn,
-          current: premium.plan == PremiumPlan.lifetime,
-          action: _buy(
-            context,
-            premium,
-            premium.lifetime,
-            'Get Lifetime',
-            enabled:
-                premium.canBuyLifetime &&
-                legal &&
-                !(premium.plan == PremiumPlan.lifetime &&
-                    premium.source != PremiumSource.partner),
-          ),
-        ),
-        if (!premium.configured ||
-            !legal ||
-            (premium.lifetime == null && premium.monthly == null))
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: LocalizedText('Purchases are unavailable in this build.'),
-          ),
-        if (premium.status.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Semantics(
-              liveRegion: true,
-              child: LocalizedText(premium.status),
-            ),
-          ),
-        const Section('For the two of you', localize: true),
-        const _Note(
-          Icons.favorite_outline,
-          'When you are paired, your Plus is shared with your partner at no extra cost. The purchase stays with the person who bought it, and sharing ends if you unpair.',
-        ),
-        const _Note(
-          Icons.cloud_outlined,
-          'Monthly and Lifetime unlock the same extras. They differ only in cloud storage for your couple space.',
-        ),
-        const _Note(
-          Icons.lock_outline,
-          'If Plus ends, nothing you saved is deleted. New cloud uploads pause above the free allowance, and you can still view, export and delete everything.',
-        ),
-        const SizedBox(height: 8),
-        const LocalizedText(
-          'Restore from the same store account used for the purchase. Apple and Google purchases are handled separately.',
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton(
-              onPressed: !premium.waiting && (premium.ready || premium.signedIn)
-                  ? premium.restore
-                  : null,
-              child: const LocalizedText('Restore purchases'),
-            ),
-            if (premium.configured &&
-                premium.lifetime == null &&
-                premium.monthly == null)
-              TextButton(
-                onPressed: premium.refresh,
-                child: const LocalizedText('Refresh store'),
-              ),
-            if (ownMonthly)
-              TextButton(
-                onPressed: () => _manageSubscription(),
-                child: const LocalizedText('Manage subscription'),
-              ),
-            TextButton(
-              onPressed: () => openLegal(context, termsUrl, 'Terms of use'),
-              child: const LocalizedText('Terms'),
-            ),
-            TextButton(
-              onPressed: () => openLegal(context, privacyUrl, 'Privacy policy'),
-              child: const LocalizedText('Privacy'),
-            ),
-          ],
-        ),
       ],
     );
   }
+}
 
-  Widget? _subscriptionButtons(
-    BuildContext context,
-    Premium premium, {
-    required bool enabled,
-  }) {
-    if (!premium.signedIn) {
-      return const LocalizedText('Sign in to Miyori to subscribe to Plus.');
-    }
-    final buttons = [
-      _buy(context, premium, premium.monthly, 'Monthly', enabled: enabled),
-      _buy(context, premium, premium.sixMonths, '6 months', enabled: enabled),
-      _buy(context, premium, premium.yearly, 'Yearly', enabled: enabled),
-    ].nonNulls.toList();
-    if (buttons.isEmpty) return null;
-    return Wrap(spacing: 8, runSpacing: 8, children: buttons);
-  }
+class _Compare extends StatelessWidget {
+  const _Compare({required this.limits, required this.signedIn});
+  final Map<PremiumPlan, int> limits;
+  final bool signedIn;
 
-  Widget? _buy(
-    BuildContext context,
-    Premium premium,
-    ProductDetails? product,
-    String label, {
-    required bool enabled,
-    String? unavailable,
-  }) {
-    if (unavailable != null) return LocalizedText(unavailable);
-    if (product == null || !enabled) return null;
-    return CandyButton(
-      compact: true,
-      onPressed: premium.waiting ? null : () => premium.purchase(product),
-      label: Text(
-        premium.waiting
-            ? context.miyoriLabel('Waiting for the store…')
-            // Store-provided price only; Miyori never shows its own price.
-            : '${context.miyoriLabel(label)} · ${product.price}',
+  @override
+  Widget build(BuildContext context) {
+    const rows = [
+      ('Memories, calendar, check-ins and backup', true),
+      ('Essential creative tools', true),
+      ('Every Photobooth design and frame', false),
+      ('High-resolution prints and keepsakes', false),
+      ('Special skies, star trees and galaxies', false),
+      ('Extra outfits and details for your avatars', false),
+    ];
+    final storage = [
+      ('Free', limits[PremiumPlan.free]),
+      ('Plus subscription', limits[PremiumPlan.monthly]),
+      ('Plus Lifetime', limits[PremiumPlan.lifetime]),
+    ].where((row) => row.$2 != null).toList();
+    final label = Theme.of(context).textTheme.labelLarge!;
+    Widget mark(bool on) => Icon(
+      on ? Icons.check_circle : Icons.remove,
+      size: 20,
+      color: on
+          ? const Color(0xff2f7d4f)
+          : Theme.of(context).colorScheme.outline,
+    );
+    Widget cell(Widget child) =>
+        SizedBox(width: 56, child: Center(child: child));
+    return CandyCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: SizedBox()),
+              cell(LocalizedText('Free', style: label)),
+              cell(
+                LocalizedText(
+                  'Plus',
+                  style: label.copyWith(
+                    color: const Color(0xffc2185b),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: LocalizedText(row.$1)),
+                  cell(mark(row.$2)),
+                  cell(mark(true)),
+                ],
+              ),
+            ),
+          const Divider(),
+          if (storage.isNotEmpty) ...[
+            LocalizedText(
+              'Cloud storage for your couple',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            for (final row in storage)
+              Text('${context.miyoriLabel(row.$1)}: ${storageLabel(row.$2!)}'),
+          ] else if (!signedIn)
+            const LocalizedText('Cloud storage needs a Miyori account.'),
+          const SizedBox(height: 6),
+          const LocalizedText(
+            'If Plus ends, nothing you saved is deleted. New cloud uploads pause above the free allowance, and you can still view, export and delete everything.',
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _Faq extends StatelessWidget {
+  const _Faq();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (
+        'Does my partner need to pay too?',
+        'No. One purchase covers both of you while you are paired in Miyori.',
+      ),
+      (
+        'We use different phones. Does it still work?',
+        'Yes. Plus follows your Miyori accounts, so an Android phone and an iPhone can share it.',
+      ),
+      (
+        'What if we unpair?',
+        'Sharing ends right away. The purchase stays with the person who bought it, and nothing you saved is deleted.',
+      ),
+      (
+        'Can I cancel a subscription?',
+        'Anytime, in your store subscriptions. Plus stays on until the end of the period you paid for.',
+      ),
+      (
+        'Which plan should we pick?',
+        'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.',
+      ),
+    ];
+    return Column(
+      children: [
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: CandyCard(
+              padding: EdgeInsets.zero,
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: LocalizedText(
+                  item.$1,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [LocalizedText(item.$2)],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -312,59 +1077,6 @@ class _StatusCard extends StatelessWidget {
                   '${storageLabel(storage.used)} / ${storageLabel(storage.limit)}',
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
-    required this.title,
-    required this.body,
-    required this.storage,
-    required this.signedIn,
-    required this.current,
-    this.action,
-  });
-  final String title, body;
-  final int? storage;
-  final bool signedIn, current;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final bytes = storage;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CandyCard(
-        selected: current,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: LocalizedText(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (current) Sticker(context.miyoriLabel('Your plan')),
-              ],
-            ),
-            const SizedBox(height: 6),
-            LocalizedText(body),
-            const SizedBox(height: 8),
-            if (bytes != null)
-              Text(
-                '${context.miyoriLabel('Cloud storage for your couple')}: '
-                '${storageLabel(bytes)}',
-              )
-            else if (!signedIn)
-              const LocalizedText('Cloud storage needs a Miyori account.'),
-            if (action != null) ...[const SizedBox(height: 12), action!],
           ],
         ),
       ),
