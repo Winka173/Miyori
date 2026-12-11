@@ -589,20 +589,33 @@ class SupabaseMediaTransport implements MediaTransport {
 
   @override
   Future<void> putSmall(String path, Uint8List bytes, String mime) async {
-    try {
-      await _files
-          .uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(contentType: mime, cacheControl: '3600'),
-            retryAttempts: 0,
-          )
-          .timeout(const Duration(seconds: 30));
-    } on StorageException catch (error) {
-      if (error.statusCode != '409' && error.statusCode != 'Duplicate') {
-        rethrow;
-      }
+    // Send the file as the body so Storage can authorize its exact size.
+    final response = await _send(
+      'POST',
+      Uri.parse('${_files.url}/object/$cloudMediaBucket/$path'),
+      {
+        ..._headers,
+        'content-type': mime,
+        'cache-control': 'max-age=3600',
+        'x-upsert': 'false',
+      },
+      bytes,
+    );
+    if (response.statusCode < 300 || response.statusCode == 409) {
+      await response.drain<void>();
+      return;
     }
+    try {
+      final error = jsonDecode(await utf8.decoder.bind(response).join());
+      if (error is Map &&
+          (error['statusCode'].toString() == '409' ||
+              error['error'] == 'Duplicate')) {
+        return;
+      }
+    } on FormatException {
+      // Some Storage gateways return plain text for errors.
+    }
+    throw HttpException('Thumbnail upload failed (${response.statusCode}).');
   }
 
   @override

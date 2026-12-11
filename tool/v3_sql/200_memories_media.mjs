@@ -1,5 +1,5 @@
-// Shared Memories, comments, reactions and the media pipeline (migration
-// 202612110029): reservation bounds, transactional quota, Storage policies,
+// Shared Memories, comments, reactions and the media pipeline (migrations
+// 202612110029 and 202612120042): reservation bounds, quota, Storage policies,
 // finalization, deduplication, the combined storage sum, shared memory and
 // album validators, comment and reaction authorization, outsider denial,
 // unpair revocation and cleanup.
@@ -10,9 +10,9 @@ export default async function ({ sql, assert, rpc, push, identity, key, pair, ou
   const reserve = (op, kind, bytes, digest, thumb = 0, thumbDigest = null, duration = null) =>
     rpc('media_reserve', [room, key(op), kind, bytes, digest, thumb, thumbDigest, duration],
       ['uuid', 'uuid', 'text', 'bigint', 'text', 'int', 'text', 'int']);
-  const object = (name, mime, size, owner) => sql.query(
+  const object = (name, mime, size, owner, sizeField = 'size') => sql.query(
     "insert into storage.objects(bucket_id,name,metadata,owner_id) values('miyori-media',$1,$2,$3)",
-    [name, JSON.stringify({ mimetype: mime, size: String(size) }), owner]);
+    [name, JSON.stringify({ mimetype: mime, [sizeField]: size }), owner]);
   const visible = async () => (await sql.query(
     "select name from storage.objects where bucket_id = 'miyori-media' order by name")).rows.map((r) => r.name);
   const finalize = (asset, actor, size, thumb, duration = null) => rpc('media_finalize',
@@ -51,7 +51,26 @@ export default async function ({ sql, assert, rpc, push, identity, key, pair, ou
 
   // Storage: only the uploader writes the generated paths of a live
   // reservation; nobody reads before finalization.
+  await sql.exec("set storage.operation = 'storage.object.sign_upload_url'");
+  await assert.rejects(object(image.path, 'image/jpeg', 5000, x, 'contentLength'), { code: '42501' });
+  await sql.exec("set storage.operation = 'storage.tus.upload.create'");
+  await assert.rejects(object(image.path, 'image/jpeg', 5001, x, 'contentLength'), { code: '42501' });
+  // Storage rolls this preflight row back before it accepts bytes.
+  await sql.exec('begin');
+  await object(image.path, 'image/jpeg', 5000, x, 'contentLength');
+  await sql.exec('rollback');
+  await sql.exec("set storage.operation = 'storage.tus.upload.part'");
+  await assert.rejects(object(image.path, 'image/jpeg', 5001, x), { code: '42501' });
+  await assert.rejects(object(image.path, 'audio/mp4', 5000, x), { code: '42501' });
   await object(image.path, 'image/jpeg', 5000, x);
+  await sql.exec("set storage.operation = 'storage.object.upload'");
+  await assert.rejects(object(image.thumb_path, 'image/jpeg', 401, x, 'contentLength'), { code: '42501' });
+  await assert.rejects(object(image.thumb_path, 'image/jpeg', 401, x), { code: '42501' });
+  await assert.rejects(object(image.thumb_path, 'image/jpeg', undefined, x), { code: '42501' });
+  await assert.rejects(object(image.thumb_path, 'image/jpeg', 'many', x), { code: '42501' });
+  await sql.exec('begin');
+  await object(image.thumb_path, 'image/jpeg', 400, x, 'contentLength');
+  await sql.exec('rollback');
   await object(image.thumb_path, 'image/jpeg', 400, x);
   await assert.rejects(object(`${room}/${key(9100)}.jpg`, 'image/jpeg', 10, x), { code: '42501' });
   await assert.rejects(object(`${room}/${image.id}.mp4`, 'video/mp4', 10, x), { code: '42501' });
@@ -230,9 +249,41 @@ export default async function ({ sql, assert, rpc, push, identity, key, pair, ou
 
   // Account deletion waits for miyori-media objects of the account's rooms.
   await sql.exec('reset role');
-  const pending = (await sql.query('select path from miyori_cloud.account_deletion_objects($1)', [x])).rows
-    .map((r) => r.path);
-  assert.ok(pending.includes(image.path));
+  const pending = async () => (await sql.query('select path from miyori_cloud.account_deletion_objects($1)', [x]))
+    .rows.map((r) => r.path);
+  assert.ok((await pending()).includes(image.path));
+  const removePaths = (paths) => sql.query(
+    "delete from storage.objects where bucket_id = 'miyori-media' and name = any($1::text[])", [paths]);
+
+  // Sweep a mismatched pre-existing upload even if its uploader never calls
+  // the verifier. Preserve the ready image, and recognize a stray sharing its ID.
+  await identity(x);
+  const legacy = await reserve(9011, 'image', 5000, hex(12), 400, hex(13));
+  const cancelled = await reserve(9012, 'image', 5000, hex(14));
+  assert.equal(await rpc('media_remove', [room, null, key(9012)], ['uuid', 'uuid', 'uuid']), true);
+  await assert.rejects(object(cancelled.path, 'image/jpeg', 5000, x), { code: '42501' });
+  await sql.exec('reset role');
+  const wrongPath = `${room}/${image.id}.mp4`;
+  await object(wrongPath, 'video/mp4', 5000, x);
+  await object(legacy.path, 'image/jpeg', 5000, x);
+  await object(legacy.thumb_path, 'image/jpeg', 401, x);
+  await object(voice.path, 'audio/mp4', 3000, x);
+  await asService();
+  assert.equal(await finalize(legacy.id, x, 5000, 400), false);
+  assert.equal(await rpc('media_reject', [room, voice.id, x]), true);
+  const invalidBatch = await rpc('media_cleanup_batch');
+  assert.ok(invalidBatch.strays.includes(wrongPath));
+  assert.ok(!invalidBatch.strays.includes(image.path));
+  assert.deepEqual(invalidBatch.assets.find((item) => item.id === legacy.id).paths, [legacy.path, legacy.thumb_path]);
+  assert.deepEqual(invalidBatch.assets.find((item) => item.id === voice.id).paths, [voice.path]);
+  assert.equal(await rpc('media_cleanup_ack', [legacy.id]), false);
+  await sql.exec('reset role');
+  await removePaths([wrongPath, legacy.path, legacy.thumb_path, voice.path]);
+  await sql.query("update miyori_cloud.media_assets set purge_after = now() where id = $1", [cancelled.id]);
+  await asService();
+  assert.equal(await rpc('media_cleanup_ack', [legacy.id]), true);
+  assert.equal(await rpc('media_cleanup_ack', [voice.id]), true);
+  assert.equal(await rpc('media_cleanup_ack', [cancelled.id]), true);
 
   // Unpair revokes reads, comments and reactions at once and schedules
   // retained media for deletion after 30 days.
@@ -252,23 +303,34 @@ export default async function ({ sql, assert, rpc, push, identity, key, pair, ou
 
   // Cleanup returns object paths, then acknowledges only once they are gone.
   await sql.query("update miyori_cloud.media_assets set purge_after = now() - interval '1 minute' where id = $1", [image.id]);
-  await asService();
-  await sql.exec('reset role');
   const strayPath = `${room}/${key(9400)}.jpg`;
-  await sql.query("insert into storage.objects(bucket_id,name,owner_id) values('miyori-media',$1,$2)", [strayPath, x]);
+  // A late object from a cancelled upload and a path with no reservation.
+  await object(cancelled.path, 'image/jpeg', 5000, x);
+  await object(strayPath, 'image/jpeg', 5000, x);
   await asService();
   const batch = await rpc('media_cleanup_batch');
   assert.ok(batch.strays.includes(strayPath));
+  assert.ok(batch.strays.includes(cancelled.path));
   assert.ok(!batch.strays.includes(image.path));
   const item = batch.assets.find((b) => b.id === image.id);
   assert.deepEqual(item.paths.sort(), [image.path, image.thumb_path].sort());
   assert.equal(await rpc('media_cleanup_ack', [image.id]), false);
   await sql.exec('reset role');
-  await sql.query("delete from storage.objects where bucket_id = 'miyori-media' and name like $1", [`${room}/%`]);
+  await removePaths([...item.paths, ...batch.strays]);
   await asService();
   assert.equal(await rpc('media_cleanup_ack', [image.id]), true);
   await sql.exec('reset role');
   const purged = (await sql.query('select status, size_bytes, thumb_bytes from miyori_cloud.media_assets where id = $1',
     [image.id])).rows[0];
   assert.deepEqual([purged.status, Number(purged.size_bytes), Number(purged.thumb_bytes)], ['purged', 0, 0]);
+
+  // A late write after unpair and acknowledgement still shows up for erasure.
+  await object(image.thumb_path, 'image/jpeg', 400, x);
+  assert.ok((await pending()).includes(image.thumb_path));
+  await asService();
+  const lateBatch = await rpc('media_cleanup_batch');
+  assert.ok(lateBatch.strays.includes(image.thumb_path));
+  await sql.exec('reset role');
+  await removePaths(lateBatch.strays);
+  assert.ok(!(await pending()).some((path) => [image.path, image.thumb_path, cancelled.path, strayPath].includes(path)));
 }

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 export const flag = 'MIYORI_TEST_MEMORIES';
 
-export default async function ({ assert, rpc, randomUUID, broadcast, first, linked, outsider, room }) {
+export default async function ({ assert, rpc, randomUUID, broadcast, first, linked, outsider, room, endpoint, key }) {
   const me = (await first.auth.getUser()).data.user.id;
   const digest = (data) => createHash('sha256').update(data).digest('hex');
   const bucket = (sdk) => sdk.storage.from('miyori-media');
@@ -78,7 +78,32 @@ export default async function ({ assert, rpc, randomUUID, broadcast, first, link
   assert((await upload(linked, reserved.path, voice)).error);
   assert((await upload(first, `${room}/${randomUUID()}.m4a`, voice)).error);
   assert((await upload(first, reserved.path, voice, 'text/html')).error);
-  assert.equal((await upload(first, reserved.path, voice)).error, null);
+  assert((await bucket(first).createSignedUploadUrl(reserved.path)).error);
+  const tus = new URL('/storage/v1/upload/resumable', endpoint);
+  const tusHeaders = {
+    apikey: key,
+    authorization: `Bearer ${(await first.auth.getSession()).data.session.access_token}`,
+    'tus-resumable': '1.0.0',
+  };
+  const start = (size) => fetch(tus, {
+    method: 'POST',
+    headers: {
+      ...tusHeaders,
+      'upload-length': String(size),
+      'upload-metadata': Object.entries({ bucketName: 'miyori-media', objectName: reserved.path, contentType: 'audio/mp4' })
+        .map(([name, value]) => `${name} ${Buffer.from(value).toString('base64')}`).join(','),
+    },
+  });
+  assert.equal((await start(voice.length + 1)).ok, false);
+  const started = await start(voice.length);
+  assert.equal(started.status, 201);
+  const location = new URL(started.headers.get('location'), tus);
+  assert.equal(location.origin, tus.origin);
+  assert.equal((await fetch(location, {
+    method: 'PATCH',
+    headers: { ...tusHeaders, 'upload-offset': '0', 'content-type': 'application/offset+octet-stream' },
+    body: voice,
+  })).status, 204);
   assert((await upload(first, reserved.path, voice)).error);
   assert((await bucket(linked).download(reserved.path)).error);
   assert.deepEqual(await rpc(linked, 'media_info', { room, assets: [reserved.id] }), []);
@@ -86,6 +111,15 @@ export default async function ({ assert, rpc, randomUUID, broadcast, first, link
     room, asset: reserved.id, actor: me, verified_size: voice.length, verified_thumb: 0, verified_duration: 4000,
   }), { code: '42501' });
   await assert.rejects(rpc(first, 'media_cleanup_batch', {}), { code: '42501' });
+
+  const thumb = Buffer.alloc(400, 5);
+  const thumbOp = randomUUID();
+  const image = await reserve(first, thumbOp, {
+    media_kind: 'image', duration: null, thumb: thumb.length, thumb_digest: digest(thumb),
+  });
+  assert((await upload(first, image.thumb_path, Buffer.alloc(401), 'image/jpeg')).error);
+  assert.equal((await upload(first, image.thumb_path, thumb, 'image/jpeg')).error, null);
+  assert.equal(await rpc(first, 'media_remove', { room, operation: thumbOp }), true);
 
   const edge = process.env.MIYORI_TEST_MEDIA_EDGE_URL;
   if (edge) {
@@ -105,7 +139,7 @@ export default async function ({ assert, rpc, randomUUID, broadcast, first, link
     assert.equal((await verify(first, reserved.id)).status, 422);
     assert.deepEqual(await rpc(first, 'media_info', { room, assets: [reserved.id] }), []);
   } else {
-    assert.equal(await rpc(first, 'media_remove', { room, asset: reserved.id }), true);
+    assert.equal(await rpc(first, 'media_remove', { room, operation: op }), true);
   }
   assert((await bucket(outsider).download(reserved.path)).error);
 

@@ -48,7 +48,9 @@ await sql.exec(`
   create table storage.objects(bucket_id text, name text, metadata jsonb, owner_id text);
   alter table storage.objects enable row level security;
   create function storage.allow_any_operation(text[]) returns boolean
-    language sql stable as 'select true';
+    language sql stable as $$
+      select coalesce(regexp_replace(current_setting('storage.operation', true), '^storage[.]', '') = any($1), false)
+    $$;
   grant usage on schema storage to authenticated;
   grant select, insert on storage.objects to authenticated;
 `);

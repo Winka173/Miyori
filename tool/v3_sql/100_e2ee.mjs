@@ -259,6 +259,7 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   // are exercised through storage.objects rather than by calling the helper.
   const upload = async (user, name, size = 9000) => {
     await identity(user);
+    await sql.exec("set storage.operation = 'storage.object.upload'");
     try {
       await sql.query(`insert into storage.objects(bucket_id, name, metadata, owner_id)
         values ('miyori-sealed-files', $1, $3::jsonb, $2)`, [name, user, JSON.stringify({ size: String(size) })]);
@@ -277,6 +278,7 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
       return allowed;
     }
     await identity(user);
+    await sql.exec("set storage.operation = 'storage.object.get_authenticated'");
     return (await sql.query(`select count(*)::int as n from storage.objects
       where bucket_id = 'miyori-sealed-files' and name = $1`, [name])).rows[0].n === 1;
   };

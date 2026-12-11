@@ -34,6 +34,16 @@ function rpc(name: string, input: object, token = serviceKey) {
   });
 }
 
+async function removeObjects(paths: string[]) {
+  const removed = await fetch(`${api}/storage/v1/object/${bucket}`, {
+    method: "DELETE", headers: headers(serviceKey),
+    body: JSON.stringify({ prefixes: paths }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  await removed.body?.cancel();
+  return removed.ok;
+}
+
 type Fetched = Uint8Array | "missing" | "invalid" | "unavailable";
 
 async function download(path: string, size: number): Promise<Fetched> {
@@ -93,19 +103,25 @@ async function finalize(request: Request) {
   if (claim.status === "busy") return Response.json({ status: "waiting" }, { status: 409 });
   const kind = kinds[claim.kind ?? ""];
   const thumbSize = claim.thumb ?? 0;
-  if (claim.status !== "reserved" || !kind || claim.path !== `${room}/${asset}.${kind.extension}` ||
-    (thumbSize > 0) !== (claim.thumb_path === `${room}/${asset}.thumb.jpg`) ||
+  const { path, thumb_path: thumbPath } = claim;
+  if (claim.status !== "reserved" || !kind || path !== `${room}/${asset}.${kind.extension}` ||
+    (thumbSize > 0 ? thumbPath !== `${room}/${asset}.thumb.jpg` : thumbPath != null) ||
     typeof claim.bytes !== "number" || claim.bytes < 32 || claim.bytes > kind.maxBytes ||
     typeof claim.sha256 !== "string" || thumbSize < 0 || thumbSize > 400_000) {
     return new Response(null, { status: 403 });
   }
 
-  // Wrong bytes release the reservation at once so cleanup removes them.
+  // Mark the reservation removed before deleting its immutable paths. The
+  // scheduled worker retries deletion and releases the quota after checking.
   const reject = async () => {
-    await rpc("media_reject", { room, asset, actor }).then((r) => r.body?.cancel()).catch(() => {});
+    const rejected = await rpc("media_reject", { room, asset, actor });
+    if (!rejected.ok) return new Response(null, { status: 503 });
+    if (!await rejected.json()) return Response.json({ status: "expired" }, { status: 409 });
+    const paths = thumbPath ? [path, thumbPath] : [path];
+    await removeObjects(paths).catch(() => false);
     return Response.json({ status: "invalid" }, { status: 422 });
   };
-  const original = await download(claim.path, claim.bytes);
+  const original = await download(path, claim.bytes);
   if (original === "missing") return Response.json({ status: "waiting" }, { status: 409 });
   if (original === "unavailable") return new Response(null, { status: 503 });
   if (original === "invalid" || await sha256Hex(original) !== claim.sha256) {
@@ -120,8 +136,8 @@ async function finalize(request: Request) {
       return await reject();
     }
   }
-  if (thumbSize > 0) {
-    const thumb = await download(claim.thumb_path!, thumbSize);
+  if (thumbPath) {
+    const thumb = await download(thumbPath, thumbSize);
     if (thumb === "missing") return Response.json({ status: "waiting" }, { status: 409 });
     if (thumb === "unavailable") return new Response(null, { status: 503 });
     if (thumb === "invalid" || await sha256Hex(thumb) !== claim.thumb_sha256 ||
@@ -150,13 +166,9 @@ async function cleanup(request: Request) {
     strays: string[];
   };
   if (!items.length && !strays.length) return Response.json({ deleted: 0 });
-  const removed = await fetch(`${api}/storage/v1/object/${bucket}`, {
-    method: "DELETE", headers: headers(serviceKey),
-    body: JSON.stringify({ prefixes: [...items.flatMap((item) => item.paths), ...strays] }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!removed.ok) return new Response(null, { status: 503 });
-  await removed.body?.cancel();
+  if (!await removeObjects([...items.flatMap((item) => item.paths), ...strays])) {
+    return new Response(null, { status: 503 });
+  }
   let deleted = 0;
   for (const item of items) {
     const ack = await rpc("media_cleanup_ack", { asset: item.id });

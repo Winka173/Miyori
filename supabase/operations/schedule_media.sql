@@ -1,10 +1,10 @@
--- Media cleanup (migration 202612110029). Install pg_cron, pg_net and Vault
+-- Media cleanup (migrations 202612110029 and 202612120042). Install pg_cron, pg_net and Vault
 -- first. After deploying the miyori-media Edge Function, store its URL as
 -- miyori_media_url and a random secret of at least 32 characters as
 -- miyori_media_cron_secret in Vault, and set the same secret as the
 -- MIYORI_MEDIA_CRON_SECRET function secret. The Edge request is skipped while
 -- nothing is due.
-select cron.schedule('miyori-v3-media', '*/15 * * * *', $job$
+select cron.schedule('miyori-v3-media', '*/5 * * * *', $job$
   select net.http_post(
     url := endpoint.decrypted_secret,
     headers := jsonb_build_object('Content-Type', 'application/json',
@@ -23,11 +23,5 @@ select cron.schedule('miyori-v3-media', '*/15 * * * *', $job$
            and a.finalized_at < statement_timestamp() - interval '7 days'
            and not exists (select 1 from miyori_cloud.records r where r.couple_id = a.couple_id
              and r.kind = 'memory' and not r.deleted and r.payload->'assets' ? a.id::text))
-    ) or exists (
-      select 1 from storage.objects o
-      where o.bucket_id = 'miyori-media' and not exists (
-        select 1 from miyori_cloud.media_assets a
-        where a.couple_id::text = split_part(o.name, '/', 1)
-          and a.id::text = split_part(split_part(o.name, '/', 2), '.', 1)
-          and a.status in ('reserved','ready','removed'))));
+    ) or exists (select 1 from miyori_cloud.media_cleanup_candidates));
 $job$);

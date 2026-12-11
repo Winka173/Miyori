@@ -42,6 +42,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 - **Kỷ niệm chung:**
   - Album, bình luận và cảm xúc.
   - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
+  - Migration `202612120042` chặn tạo URL tải lên có chữ ký. Storage yêu cầu lượt giữ chỗ còn hiệu lực và kiểm tra dung lượng, loại tệp của cả bản gốc lẫn ảnh thu nhỏ. Bộ xác minh xóa tệp bị từ chối. Tác vụ định kỳ mỗi 5 phút thử xóa lại và dọn tệp đến muộn hoặc không có lượt giữ chỗ để luồng xóa tài khoản tiếp tục.
   - Ảnh in Photobooth lưu được thành kỷ niệm.
 - **Thông báo:** cài đặt theo từng loại, giờ yên lặng, hàng đợi job chạy bằng pg_cron.
 - **Trang quản trị:** chỉ xem số liệu tổng hợp, yêu cầu MFA và ghi nhật ký kiểm toán.
