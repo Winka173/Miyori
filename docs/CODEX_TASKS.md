@@ -50,6 +50,6 @@ Out of scope for Codex: Play Console, Google Cloud, Firebase, Supabase dashboard
 
 ## Status (2026-12-11)
 
-- Merged and deployed: C1 (0040, `miyori-sealed-cleanup`, cron job 12), C2 (0041), C10 (0043), C13 (0044, billing functions redeployed).
+- Merged and deployed: C1 (0040, `miyori-sealed-cleanup`, cron job 12), C2 (0041), C10 (0043), C13 (0044, billing functions redeployed), C12 (0045, dispatcher redeployed; TTL kept at 10 min / 24 h instead of Codex's 0).
 - C8 is on branch `codex/C8` (ca04bc6), **not merged**. Its upload policy relies on Storage passing `size`/`contentLength` to RLS. Before deploying it, run the loopback Storage suite (`tool/v3_supabase/memories.mjs`) against a local stack on the same Storage version as the hosted one. Its migration number 0042 is below 0043/0044: renumber it (for example to 0046) or push with `--include-all`.
-- Running: C12.
+- Running: C4, C6.
