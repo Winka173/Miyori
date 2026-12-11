@@ -46,6 +46,9 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - Store settings: category Lifestyle (Lối sống); contact apps.winka.studio@gmail.com + https://winka.top/.
 - versionCode 2 (1.0.0, cloud defines from `miyori.v3.local.json`, sign-in google only, FCM empty) uploaded to alpha and saved as the closed-testing release; testers: Google Groups testers-community@ + winka-tester@googlegroups.com; 178 countries. `play.py complete` fails while the app is a draft app ("Only releases with status draft"); use the Console instead.
 
+- Billing secrets (2026-12-11): MIYORI_BILLING_SEAL_KEY generated (in `~/.secrets/miyori-edge.env`), MIYORI_BILLING_ENVIRONMENTS=production,sandbox (switch to production before the public launch), MIYORI_PLAY_SERVICE_ACCOUNT set from `~/.secrets/miyori-play-billing-sa.json` (miyori-play-billing@miyori.iam.gserviceaccount.com; Android Publisher API enabled in Cloud project miyori; invited in Play Console for Miyori only: view app info + view financial data). A probe right after the invite returned 404 applicationNotFound: recheck after propagation (up to ~24 h).
+- Web account deletion now confirms with Google sign-in (PKCE) at https://winka.top/apps/miyori/delete-account/ (Supabase redirect allow list includes it). The data-deletion page links to it; the email fallback stays.
+
 ## Open issues
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
 
