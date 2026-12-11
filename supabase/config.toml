@@ -60,3 +60,6 @@ verify_jwt = false
 
 [functions.miyori-media]
 verify_jwt = false
+
+[functions.miyori-sealed-cleanup]
+verify_jwt = false
