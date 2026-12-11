@@ -40,7 +40,7 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
   - Blocker: sign-in needs the 6-digit code template, which the Free plan only allows with custom SMTP.
   - Still missing: `MIYORI_PLAY_SERVICE_ACCOUNT` (dedicated, financial-data only), RTDN (`MIYORI_RTDN_*`), FCM (`MIYORI_FCM_*`), demo review account.
 
-- Google sign-in (2026-12-11): the Cloud project quota is full; `play-publisher-513712` carries another app's consent screen. A quota increase (10 projects, free services) was requested. When granted: new project `miyori`, consent screen (Miyori, apps.winka.studio@gmail.com, winka.top privacy/terms, authorized domains winka.top + supabase.co), Web OAuth client with redirect `https://joayairmaoytocagvted.supabase.co/auth/v1/callback`, then enable Google in Supabase Auth.
+- Google sign-in (2026-12-11): Cloud project `miyori` (quota raised). Consent screen Miyori, External, **In production**, support/contact apps.winka.studio@gmail.com, home https://winka.top/, privacy/terms on winka.top, authorized domains winka.top + joayairmaoytocagvted.supabase.co, no logo (avoids brand verification). Web OAuth client "Miyori Supabase Auth" with redirect https://joayairmaoytocagvted.supabase.co/auth/v1/callback; id/secret in `~/.secrets/miyori-google-oauth.env`. Supabase Google provider enabled; /auth/v1/authorize redirects to Google with this client. Not yet tested end to end on a device.
 - Website live: winka.top/{en,vi}/apps/miyori/{privacy,terms,data-deletion}/ return 200.
 
 ## Open issues
