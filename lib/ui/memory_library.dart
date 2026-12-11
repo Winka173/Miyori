@@ -277,155 +277,161 @@ class _MemoriesState extends State<Memories> {
           ),
         ),
       ),
-      body: LayoutBuilder(
-        builder: (context, limits) {
-          final inset = max(16.0, (limits.maxWidth - 770) / 2);
-          final horizontal = EdgeInsets.symmetric(horizontal: inset);
-          return CustomScrollView(
-            controller: _scroll,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverPadding(
-                padding: horizontal,
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Section('The scrapbook', localize: true),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (final option in _MemoryView.values)
-                            ChoiceChip(
-                              label: LocalizedText(option.label),
-                              avatar: Icon(option.icon, size: 18),
-                              selected: view == option,
-                              onSelected: (_) => setState(() => view = option),
-                            ),
-                        ],
-                      ),
-                      if (view != _MemoryView.albums) ...[
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _search,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: context.miyoriLabel(
-                                      'Clear search',
-                                    ),
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () {
-                                      _search.clear();
-                                      setState(() => query = '');
-                                    },
-                                  ),
-                            labelText: context.miyoriLabel('Search memories'),
-                          ),
-                          onChanged: (value) => setState(() => query = value),
-                        ),
-                        const SizedBox(height: 12),
+      body: FabDock.fade(
+        LayoutBuilder(
+          builder: (context, limits) {
+            final inset = max(16.0, (limits.maxWidth - 770) / 2);
+            final horizontal = EdgeInsets.symmetric(horizontal: inset);
+            return CustomScrollView(
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: horizontal,
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Section('The scrapbook', localize: true),
                         Wrap(
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            for (final value in collections)
-                              FilterChip(
-                                label: LocalizedText(value),
-                                selected: collection == value,
+                            for (final option in _MemoryView.values)
+                              ChoiceChip(
+                                label: LocalizedText(option.label),
+                                avatar: Icon(option.icon, size: 18),
+                                selected: view == option,
                                 onSelected: (_) =>
-                                    setState(() => collection = value),
+                                    setState(() => view = option),
                               ),
                           ],
                         ),
-                        if (collection == 'On this day')
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Panel(
-                              color: colors.primaryContainer,
-                              child: const LocalizedText(
-                                'Shared memories from this date in earlier years.',
-                              ),
+                        if (view != _MemoryView.albums) ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _search,
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: context.miyoriLabel(
+                                        'Clear search',
+                                      ),
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() => query = '');
+                                      },
+                                    ),
+                              labelText: context.miyoriLabel('Search memories'),
                             ),
+                            onChanged: (value) => setState(() => query = value),
                           ),
-                        if (album != null)
-                          InputChip(
-                            avatar: const Icon(Icons.folder_outlined, size: 18),
-                            label: Text(album.title),
-                            onDeleted: () => setState(
-                              () => filters = (
-                                category: filters.category,
-                                author: filters.author,
-                                album: null,
-                                media: filters.media,
-                                range: filters.range,
-                              ),
-                            ),
-                          ),
-                        Section(
-                          MiyoriStrings.of(context).memoryCount(shown.length),
-                          action: byMonth.length < 2
-                              ? null
-                              : TextButton(
-                                  onPressed: () =>
-                                      _jump(context, byMonth.keys.toList()),
-                                  child: const LocalizedText('Jump to month'),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              for (final value in collections)
+                                FilterChip(
+                                  label: LocalizedText(value),
+                                  selected: collection == value,
+                                  onSelected: (_) =>
+                                      setState(() => collection = value),
                                 ),
-                        ),
+                            ],
+                          ),
+                          if (collection == 'On this day')
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Panel(
+                                color: colors.primaryContainer,
+                                child: const LocalizedText(
+                                  'Shared memories from this date in earlier years.',
+                                ),
+                              ),
+                            ),
+                          if (album != null)
+                            InputChip(
+                              avatar: const Icon(
+                                Icons.folder_outlined,
+                                size: 18,
+                              ),
+                              label: Text(album.title),
+                              onDeleted: () => setState(
+                                () => filters = (
+                                  category: filters.category,
+                                  author: filters.author,
+                                  album: null,
+                                  media: filters.media,
+                                  range: filters.range,
+                                ),
+                              ),
+                            ),
+                          Section(
+                            MiyoriStrings.of(context).memoryCount(shown.length),
+                            action: byMonth.length < 2
+                                ? null
+                                : TextButton(
+                                    onPressed: () =>
+                                        _jump(context, byMonth.keys.toList()),
+                                    child: const LocalizedText('Jump to month'),
+                                  ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                ),
-              ),
-              if (view == _MemoryView.albums)
-                SliverPadding(
-                  padding: horizontal.add(const EdgeInsets.only(top: 16)),
-                  sliver: albums.isEmpty
-                      ? const SliverToBoxAdapter(
-                          child: Empty(
-                            'No albums yet',
-                            'Make an album to keep related memories together.',
-                            Icons.folder_open_outlined,
-                            localize: true,
-                          ),
-                        )
-                      : SliverList.builder(
-                          itemCount: albums.length,
-                          itemBuilder: (context, index) => StaggerIn(
-                            index: index % 12,
-                            child: _AlbumTile(albums[index]),
-                          ),
-                        ),
-                )
-              else if (shown.isEmpty)
-                SliverPadding(
-                  padding: horizontal,
-                  sliver: SliverToBoxAdapter(
-                    child: Empty(
-                      collection == 'On this day'
-                          ? 'No memories on this date'
-                          : 'A page waiting for a story',
-                      query.isNotEmpty || filterCount > 0
-                          ? 'Try another search or adjust the filters.'
-                          : collection == 'All' && all.isEmpty
-                          ? 'Add a photo, video, or story to your scrapbook.'
-                          : 'No memories match this view.',
-                      Icons.photo_album_outlined,
-                      localize: true,
                     ),
                   ),
-                )
-              else if (view == _MemoryView.gallery)
-                _MemoryGrid(shown, padding: horizontal, open: openItem)
-              else
-                ..._timeline(context, byMonth, horizontal, openItem),
-              SliverToBoxAdapter(child: SizedBox(height: 24)),
-            ],
-          );
-        },
+                ),
+                if (view == _MemoryView.albums)
+                  SliverPadding(
+                    padding: horizontal.add(const EdgeInsets.only(top: 16)),
+                    sliver: albums.isEmpty
+                        ? const SliverToBoxAdapter(
+                            child: Empty(
+                              'No albums yet',
+                              'Make an album to keep related memories together.',
+                              Icons.folder_open_outlined,
+                              localize: true,
+                            ),
+                          )
+                        : SliverList.builder(
+                            itemCount: albums.length,
+                            itemBuilder: (context, index) => StaggerIn(
+                              index: index % 12,
+                              child: _AlbumTile(albums[index]),
+                            ),
+                          ),
+                  )
+                else if (shown.isEmpty)
+                  SliverPadding(
+                    padding: horizontal,
+                    sliver: SliverToBoxAdapter(
+                      child: Empty(
+                        collection == 'On this day'
+                            ? 'No memories on this date'
+                            : 'A page waiting for a story',
+                        query.isNotEmpty || filterCount > 0
+                            ? 'Try another search or adjust the filters.'
+                            : collection == 'All' && all.isEmpty
+                            ? 'Add a photo, video, or story to your scrapbook.'
+                            : 'No memories match this view.',
+                        Icons.photo_album_outlined,
+                        localize: true,
+                      ),
+                    ),
+                  )
+                else if (view == _MemoryView.gallery)
+                  _MemoryGrid(shown, padding: horizontal, open: openItem)
+                else
+                  ..._timeline(context, byMonth, horizontal, openItem),
+                SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

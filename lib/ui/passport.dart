@@ -110,9 +110,9 @@ class CouplePassport extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              CandyIcon(
                 Icons.local_post_office_outlined,
-                size: 40,
+                size: 56,
                 color: colors.primary,
               ),
               const SizedBox(height: 10),

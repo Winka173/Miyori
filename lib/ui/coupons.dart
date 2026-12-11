@@ -109,10 +109,10 @@ class _LoveCouponsState extends State<LoveCoupons> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              CandyIcon(
                 Icons.local_activity_outlined,
+                size: 56,
                 color: scheme.primary,
-                size: 40,
               ),
               const SizedBox(height: 10),
               LocalizedText(

@@ -652,8 +652,27 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> with RestorationMixin {
+class _ShellState extends State<Shell>
+    with RestorationMixin, SingleTickerProviderStateMixin {
   final selected = RestorableInt(0);
+
+  // Material "fade through" between tabs: the new tab fades in while growing
+  // from 97 %. The IndexedStack keeps every tab's state and scroll position.
+  late final _tabIn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final _tabCurve = CurvedAnimation(
+    parent: _tabIn,
+    curve: Curves.easeOutCubic,
+  );
+
+  void _select(int index) {
+    if (index == selected.value) return;
+    setState(() => selected.value = index);
+    if (!MediaQuery.disableAnimationsOf(context)) _tabIn.forward(from: 0);
+  }
 
   @override
   String get restorationId => 'primary_navigation';
@@ -664,30 +683,38 @@ class _ShellState extends State<Shell> with RestorationMixin {
 
   @override
   void dispose() {
+    _tabCurve.dispose();
+    _tabIn.dispose();
     selected.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: selected.value.clamp(0, 4),
-      children: [
-        for (final (i, tab) in [
-          Home(device: widget.device, openLink: widget.openLink),
-          const CoupleJournal(),
-          const TogetherDirectory(),
-          const WidgetSettings(),
-          WorldDirectory(device: widget.device),
-        ].indexed)
-          // Offscreen tabs stop ticking: chibis stop blinking, skies stop
-          // twinkling until the tab is shown again.
-          TickerMode(enabled: i == selected.value.clamp(0, 4), child: tab),
-      ],
+    body: FadeTransition(
+      opacity: _tabCurve,
+      child: ScaleTransition(
+        scale: Tween(begin: .97, end: 1.0).animate(_tabCurve),
+        child: IndexedStack(
+          index: selected.value.clamp(0, 4),
+          children: [
+            for (final (i, tab) in [
+              Home(device: widget.device, openLink: widget.openLink),
+              const CoupleJournal(),
+              const TogetherDirectory(),
+              const WidgetSettings(),
+              WorldDirectory(device: widget.device),
+            ].indexed)
+              // Offscreen tabs stop ticking: chibis stop blinking, skies stop
+              // twinkling until the tab is shown again.
+              TickerMode(enabled: i == selected.value.clamp(0, 4), child: tab),
+          ],
+        ),
+      ),
     ),
     bottomNavigationBar: FloatingNavBar(
       selected: selected.value.clamp(0, 4),
-      onSelected: (index) => setState(() => selected.value = index),
+      onSelected: _select,
       items: [
         FloatingNavItem(
           MiyoriStrings.of(context).home,

@@ -433,15 +433,21 @@ class Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: KineticText(
-        localizeTitle ? context.miyoriLabel(title) : title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      // Long titles shrink to fit rather than lose their ending.
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: KineticText(
+          localizeTitle ? context.miyoriLabel(title) : title,
+          maxLines: 1,
+        ),
       ),
       actions: actions,
     ),
     bottomNavigationBar: FabDock.of(fab),
-    body: Content(bottomInset: fab == null ? 96 : 24, children: children),
+    body: fab == null
+        ? Content(children: children)
+        : FabDock.fade(Content(bottomInset: 32, children: children)),
   );
 }
 
@@ -452,6 +458,18 @@ class FabDock extends StatelessWidget {
   final Widget child;
 
   static Widget? of(Widget? fab) => fab == null ? null : FabDock(fab);
+
+  /// Softens the edge where scrolling content meets the dock.
+  static Widget fade(Widget scrollable) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (bounds) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: const [Colors.black, Colors.black, Colors.transparent],
+      stops: [0, 1 - 28 / max(bounds.height, 56), 1],
+    ).createShader(bounds),
+    child: scrollable,
+  );
 
   @override
   Widget build(BuildContext context) => SafeArea(

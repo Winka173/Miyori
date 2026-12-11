@@ -37,9 +37,9 @@ class PartnerCare extends StatelessWidget {
             children: [
               IconHop(
                 style: 2,
-                child: Icon(
+                child: CandyIcon(
                   Icons.volunteer_activism_outlined,
-                  size: 36,
+                  size: 56,
                   color: colors.primary,
                 ),
               ),
