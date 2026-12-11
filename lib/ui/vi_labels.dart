@@ -3286,4 +3286,5 @@ const miyoriViLabels = <String, String>{
   'Anytime, in your store subscriptions. Plus stays on until the end of the period you paid for.': 'Bất cứ lúc nào, trong mục gói đăng ký của cửa hàng. Plus vẫn mở đến hết kỳ bạn đã trả tiền.',
   'Which plan should we pick?': 'Nên chọn gói nào?',
   'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.': 'Gói nào cũng mở cùng các tiện ích cho cả hai. Gói định kỳ có dung lượng đám mây lớn nhất, và gói năm rẻ nhất tính theo tháng.',
+  'Every plan unlocks the same extras and the same cloud space for both of you. Yearly costs the least per month, and Lifetime is a single payment.': 'Gói nào cũng mở cùng các tiện ích và cùng dung lượng đám mây cho cả hai. Gói năm rẻ nhất tính theo tháng, còn gói trọn đời chỉ trả một lần.',
 };

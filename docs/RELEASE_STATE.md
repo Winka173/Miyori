@@ -16,6 +16,7 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
   - Apple: the three subscriptions share one group, "Miyori Plus".
   - Play: three subscription products, each with one auto-renewing base plan.
   - Switching between periods inside the app is not built yet; users switch from the store's subscription page.
+- Cloud storage per couple: Free 100 MB; every Plus plan, Lifetime included, 5 GB (migration 0033).
 - Apple Family Sharing: leave OFF. It can't be turned off once on, and the couple grant already covers the partner.
 - Play server allow-list: `MIYORI_PLAY_PRODUCTS=monthly:miyori_plus_monthly,monthly:miyori_plus_6months,monthly:miyori_plus_yearly,lifetime:miyori_plus_lifetime`; the same for `MIYORI_APPLE_PRODUCTS`.
 
@@ -34,7 +35,6 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - §5 Play Console: create the app (needs gstack browse plus the owner signing in).
 
 ## Open issues
-- Storage limits: subscriptions get 5 GB but Lifetime gets only 1 GB, even though Lifetime costs more. Confirm or change.
 - E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
 
 ## Tooling on this PC

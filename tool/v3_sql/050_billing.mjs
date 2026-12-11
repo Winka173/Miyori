@@ -52,7 +52,7 @@ export default async function ({ sql, assert, rpc, identity, newUser, pair }) {
   assert.equal(free.plan, 'free');
   assert.equal(free.source, null);
   assert.equal(free.state, 'none');
-  assert.deepEqual(free.limits, { free: 100000000, monthly: 5000000000, lifetime: 1000000000 });
+  assert.deepEqual(free.limits, { free: 100000000, monthly: 5000000000, lifetime: 5000000000 });
   assert.equal(free.storage.plan, 'free');
   assert.equal(await storagePlan(room), 'free');
 

@@ -947,7 +947,7 @@ class _Faq extends StatelessWidget {
       ),
       (
         'Which plan should we pick?',
-        'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.',
+        'Every plan unlocks the same extras and the same cloud space for both of you. Yearly costs the least per month, and Lifetime is a single payment.',
       ),
     ];
     return Column(

@@ -15,7 +15,7 @@ const other = '30000000-0000-4000-8000-000000000002';
 const limits = {
   'free': 100000000,
   'monthly': 5000000000,
-  'lifetime': 1000000000,
+  'lifetime': 5000000000,
 };
 
 Map<String, Object?> answer({
@@ -98,7 +98,7 @@ void main() {
       )!;
       expect(partner.premium, isTrue);
       expect(partner.source, PremiumSource.partner);
-      expect(partner.limits[PremiumPlan.lifetime], 1000000000);
+      expect(partner.limits[PremiumPlan.lifetime], 5000000000);
       expect(partner.storage!.used, 1234);
       for (final bad in [
         answer(plan: 'monthly'), // premium without a source
@@ -381,7 +381,7 @@ void main() {
         findsOneWidget,
       );
       await tester.scrollUntilVisible(
-        find.text('Plus Lifetime: 1 GB'),
+        find.text('Plus Lifetime: 5 GB'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
