@@ -70,6 +70,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos for your memories and the couple photo booth.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record voice notes for your partner and your journal.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your private Miyori space.</string>
 	<key>UTExportedTypeDeclarations</key>
