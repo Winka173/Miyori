@@ -110,6 +110,16 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   const release = (await sql.query(`select miyori_cloud.schedule_job($1, null, 'content_release', 'c',
     now() - interval '1 hour') as id`, [room])).rows[0].id;
   await sql.query("update miyori_cloud.scheduled_jobs set status = 'failed' where id = $1", [release]);
+  const letter = key(4020);
+  await sql.query(`insert into miyori_cloud.sealed_records(couple_id, id, kind, account_id, operation_id,
+    revision, cursor, release_at, ciphertext)
+    values ($1, $2, 'letter', $3, $2, 2, 1, now() + interval '1 day', decode(repeat('ab', 28), 'hex'))`,
+  [room, letter, x]);
+  const sealed = (await sql.query(`select miyori_cloud.schedule_job(couple_id, account_id,
+    'content_release', id::text, release_at, time_zone, jsonb_build_object('record', id, 'kind', kind)) as id
+    from miyori_cloud.sealed_records where couple_id = $1 and id = $2`, [room, letter])).rows[0].id;
+  await sql.query(`update miyori_cloud.scheduled_jobs set status = 'failed', due_at = now() - interval '1 hour',
+    payload = jsonb_set(payload, '{revision}', '1') where id = $1`, [sealed]);
   const pending = (await sql.query(`select miyori_cloud.schedule_job($1, null, 'admin_probe', 'b',
     now() - interval '1 hour') as id`, [room])).rows[0].id;
   await identity(operator);
@@ -125,6 +135,30 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   assert.equal(await rpc('admin_retry_job', [failed]), true);
   assert.equal(await rpc('admin_retry_job', [failed]), false);
   assert.equal(await rpc('admin_retry_job', [release]), false);
+  assert.equal(await rpc('admin_retry_job', [sealed]), false);
+  await sql.exec('reset role');
+  await sql.query("update miyori_cloud.scheduled_jobs set payload = jsonb_set(payload, '{revision}', '2') where id = $1",
+    [sealed]);
+  await identity(operator);
+  assert.equal(await rpc('admin_retry_job', [sealed]), true);
+  await sql.exec('reset role');
+  const retriedRelease = (await sql.query(`select j.status, j.due_at = r.release_at and j.due_at > now() as waits
+    from miyori_cloud.scheduled_jobs j join miyori_cloud.sealed_records r on r.couple_id = j.couple_id
+      and r.id = $2 where j.id = $1`, [sealed, letter])).rows[0];
+  assert.deepEqual(retriedRelease, { status: 'pending', waits: true });
+  await sql.query('select miyori_cloud.run_due_jobs(50)');
+  assert.deepEqual((await sql.query('select id from miyori_cloud.notifications where record_id = $1', [letter])).rows, []);
+  // A failed current revision can be retried immediately once its gate opens.
+  await sql.query("update miyori_cloud.sealed_records set release_at = now() - interval '1 minute' where id = $1",
+    [letter]);
+  await sql.query("update miyori_cloud.scheduled_jobs set status = 'failed' where id = $1", [sealed]);
+  await identity(operator);
+  assert.equal(await rpc('admin_retry_job', [sealed]), true);
+  await sql.exec('reset role');
+  await sql.query('select miyori_cloud.run_due_jobs(50)');
+  assert.deepEqual((await sql.query('select account_id from miyori_cloud.notifications where record_id = $1',
+    [letter])).rows, [{ account_id: y }]);
+  await identity(operator);
   assert.equal(await rpc('admin_cancel_job', [pending]), true);
   assert.equal(await rpc('admin_cancel_job', [pending]), false);
   await sql.exec('reset role');

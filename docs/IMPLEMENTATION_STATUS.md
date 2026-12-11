@@ -38,6 +38,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
   - Hỗ trợ duyệt thiết bị, mã khôi phục, số an toàn và thay khóa.
   - Thư và hộp hẹn giờ chỉ mở khi đồng hồ máy chủ tới giờ.
   - Migration `202612120040` và tác vụ định kỳ bổ sung luồng xóa tệp mã hóa đến hạn khỏi `miyori-sealed-files`. Hạn mức chỉ được hoàn lại sau khi xác nhận tệp đã bị xóa. Migration `202612110034` đã bổ sung tệp mã hóa vào luồng xóa tài khoản.
+  - Migration 0041 kiểm tra lại phiên bản hiện tại và thời điểm mở trước khi gửi thông báo. Khi quản trị viên chạy lại job bị lỗi, job chỉ được lên lịch cho phiên bản hiện tại và phải chờ tới giờ mở.
 - **Kỷ niệm chung:**
   - Album, bình luận và cảm xúc.
   - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
