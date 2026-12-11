@@ -73,15 +73,35 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   assert.equal(deferred.attempts, 0);
   assert.ok(deferred.next_attempt.getTime() > now + 30 * 60_000, 'deferred past quiet hours');
 
-  // Security notices ignore mutes and quiet hours, and payloads stay content-free.
+  // Security notices bypass ordinary job backlog, push throttling, quiet hours and dedupe.
+  await db(`with ordinary as (
+      insert into miyori_cloud.notifications(account_id, couple_id, kind, event_key)
+      select $1, $2, 'question_answered', gen_random_uuid() from generate_series(1, 6)
+      returning id
+    ) insert into miyori_cloud.notification_outbox(notification_id, device_id, state, accepted_at, finished_at)
+      select id, $3, 'provider_accepted', now(), now() from ordinary`, [x, room, deviceX.id]);
+  await identity(x);
+  await settings('{}', 'safe');
+  assert.equal((await db(`select miyori_cloud.push_gate($1, $2, 'questions', now(), $3, now()) > now() as delayed`,
+    [x, room, deviceX.id]))[0].delayed, true);
+  await identity(x);
+  await settings('{questions}', 'safe', clock(new Date(now - 3600_000)), clock(new Date(now + 3600_000)), 'UTC');
+  const olderJob = (await db(`select miyori_cloud.schedule_job($1, $2, 'content_release', 'push-test:older',
+    now() - interval '1 minute') as id`, [room, y]))[0].id;
   await identity(x);
   await assert.rejects(settings('{security}', 'safe'), { code: '22023' });
   const secondSession = key(3999);
+  const duplicateEvent = (await db(`select miyori_cloud.add_notice($1, $2, 'question_answered', null,
+    md5('miyori-sign-in:sign-in:' || $3::text)::uuid) as id`, [room, x, secondSession]))[0].id;
   await db('insert into auth.sessions(id, user_id) values ($1, $2)', [secondSession, x]);
-  // The Auth trigger only enqueues; the job runner (a committing procedure) creates the notice.
   assert.equal((await db("select count(*)::int as n from miyori_cloud.notifications where kind = 'security_sign_in' and account_id = $1", [x]))[0].n, 0);
+  const [prioritized] = await db('select * from miyori_cloud.claim_jobs(1)');
+  assert.equal(prioritized.kind, 'security_sign_in');
+  assert.equal((await db('select status from miyori_cloud.scheduled_jobs where id = $1', [olderJob]))[0].status, 'pending');
+  assert.equal((await db('select miyori_cloud.execute_job($1, $2) as outcome',
+    [prioritized.id, prioritized.lease_id]))[0].outcome, 'done');
   await run('call miyori_cloud.run_jobs(50)');
-  const securityJobs = await service('claim_push', [32], ['int']);
+  const securityJobs = await service('claim_push', [1], ['int']);
   assert.equal(securityJobs.length, 1);
   assert.deepEqual(Object.keys(securityJobs[0]).sort(), ['badge', 'category', 'device_id', 'kind', 'lease_id', 'locale',
     'notification_id', 'preview', 'record_kind', 'token'].sort());
@@ -90,6 +110,8 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   assert.equal(securityJobs[0].preview, 'safe');
   assert.equal(securityJobs[0].device_id, deviceX.id);
   assert.ok(securityJobs[0].badge >= 3);
+  assert.equal((await db('select state, lease_id from miyori_cloud.notification_outbox where notification_id = $1',
+    [duplicateEvent]))[0].lease_id, null);
   const ids = (job) => [job.notification_id, job.device_id, job.lease_id];
   assert.equal(await service('authorize_push', ids(securityJobs[0])), true);
   // The final check re-reads preferences: a preview changed after the claim applies.
@@ -100,12 +122,16 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   await db("update miyori_cloud.notification_outbox set leased_until = now() - interval '1 second' where notification_id = $1",
     [securityJobs[0].notification_id]);
   assert.equal(await service('authorize_push_payload', ids(securityJobs[0])), null);
-  await db("update miyori_cloud.notification_outbox set leased_until = now() + interval '1 minute' where notification_id = $1",
-    [securityJobs[0].notification_id]);
+  assert.equal(await service('finish_push', [...ids(securityJobs[0]), 'invalid_token']), false);
+  assert.equal((await db('select id from miyori_cloud.notification_devices where id = $1', [deviceX.id])).length, 1);
+  const [reclaimed] = await service('claim_push', [1], ['int']);
+  assert.equal(reclaimed.notification_id, securityJobs[0].notification_id);
+  assert.notEqual(reclaimed.lease_id, securityJobs[0].lease_id);
+  assert.equal(await service('finish_push', [...ids(securityJobs[0]), 'provider_accepted']), false);
   // Retries are bounded: an exhausted retry becomes a dead letter.
   await db('update miyori_cloud.notification_outbox set attempts = 5 where notification_id = $1',
-    [securityJobs[0].notification_id]);
-  assert.equal(await service('finish_push', [...ids(securityJobs[0]), 'retry']), true);
+    [reclaimed.notification_id]);
+  assert.equal(await service('finish_push', [...ids(reclaimed), 'retry']), true);
   const dead = (await db('select state, last_outcome, finished_at from miyori_cloud.notification_outbox where notification_id = $1',
     [securityJobs[0].notification_id]))[0];
   assert.deepEqual([dead.state, dead.last_outcome], ['dead_letter', 'attempts_exhausted']);
@@ -115,6 +141,50 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   const allPushes = JSON.stringify(await db('select * from miyori_cloud.notification_outbox'));
   assert.ok(!allPushes.includes(secret));
   assert.ok(!JSON.stringify(await db('select * from miyori_cloud.notifications')).includes(secret));
+
+  // Letter and capsule pushes render from the final device, preview and badge settings.
+  await db(`update miyori_cloud.notification_outbox set accepted_at = now() - interval '11 minutes'
+    where device_id = $1 and state = 'provider_accepted'`, [deviceX.id]);
+  await identity(x);
+  await settings('{}', 'safe');
+  await db(`select miyori_cloud.add_notice($1, $2, 'content_released', $3, $3, 'letter'),
+    miyori_cloud.add_notice($1, $2, 'content_released', $4, $4, 'capsule')`, [room, x, key(3011), key(3012)]);
+  const releases = (await service('claim_push', [32], ['int'])).filter((job) => job.kind === 'content_released');
+  assert.deepEqual(releases.map((job) => job.record_kind).sort(), ['capsule', 'letter']);
+  await identity(x);
+  await settings('{}', 'generic');
+  await rpc('register_push', [releases[0].token, 'vi']);
+  await rpc('read_notices', [room, `{${releases[0].notification_id}}`, null], ['uuid', 'uuid[]', 'timestamptz']);
+  await assert.rejects(rpc('authorize_push_payload', ids(releases[0])), { code: '42501' });
+  for (const job of releases) {
+    assert.equal(job.preview, 'safe');
+    assert.deepEqual(await service('authorize_push_payload', ids(job)), {
+      notification_id: job.notification_id, token: job.token, locale: 'vi', kind: job.kind, category: 'gifts',
+      record_kind: job.record_kind, preview: 'generic', badge: job.badge - 1,
+    });
+  }
+  await identity(x);
+  await settings('{gifts}', 'safe');
+  assert.equal(await service('authorize_push_payload', ids(releases[0])), null);
+  await identity(x);
+  await settings('{}', 'safe', clock(new Date(now - 3600_000)), clock(new Date(now + 3600_000)), 'UTC');
+  assert.equal(await service('authorize_push_payload', ids(releases[0])), null);
+  await identity(x);
+  await settings('{}', 'generic');
+  await db("update auth.sessions set not_after = now() - interval '1 second' where id = $1", [x]);
+  assert.equal(await service('authorize_push_payload', ids(releases[0])), null);
+  await db('update auth.sessions set not_after = null where id = $1', [x]);
+  await db("update miyori_cloud.notifications set created_at = now() - interval '25 hours' where id = $1",
+    [releases[0].notification_id]);
+  assert.equal(await service('authorize_push_payload', ids(releases[0])), null, 'an aged notice cannot be submitted');
+  await identity(x);
+  await rpc('set_push', [false], ['bool']);
+  assert.equal(await service('authorize_push_payload', ids(releases[1])), null);
+  assert.equal(await service('finish_push', [...ids(releases[1]), 'provider_accepted']), false);
+  assert.deepEqual((await db(`select state, lease_id from miyori_cloud.notification_outbox where notification_id = $1`,
+    [releases[1].notification_id]))[0], { state: 'cancelled', lease_id: null });
+  await identity(x);
+  await rpc('set_push', [true], ['bool']);
 
   // Unread count and read state are shared by every device of the account.
   await db('delete from realtime.messages');
@@ -233,6 +303,32 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   assert.equal(await execute(capsule, leased.lease_id), 'skipped');
   assert.equal((await db('select status from miyori_cloud.scheduled_jobs where id = $1', [capsule]))[0].status, 'cancelled');
   assert.equal((await db('select count(*)::int as n from miyori_cloud.notifications where record_id = $1', [key(3102)]))[0].n, 0);
+
+  // A lease that expires inside a handler rolls back the handler and leaves the job reclaimable.
+  await run(`create sequence miyori_cloud.expiry_probe_runs;
+    create function miyori_cloud.job_probe_expiry(job miyori_cloud.scheduled_jobs) returns jsonb
+    language plpgsql set search_path = '' as $$ begin
+      perform nextval('miyori_cloud.expiry_probe_runs');
+      perform miyori_cloud.add_notice(job.couple_id, job.account_id, 'question_answered', null, job.id);
+      if job.attempts = 1 then perform pg_sleep_until(job.lease_until); end if;
+      return '{"status":"done"}'::jsonb;
+    end; $$;
+    insert into miyori_cloud.job_handlers(kind, handler)
+      values ('probe_expiry', 'miyori_cloud.job_probe_expiry(miyori_cloud.scheduled_jobs)');`);
+  const expiring = await schedule('probe_expiry', 'expiry-probe', x, {});
+  const expiringLease = (await claim()).find((job) => job.id === expiring).lease_id;
+  await db("update miyori_cloud.scheduled_jobs set lease_until = clock_timestamp() + interval '1 second' where id = $1",
+    [expiring]);
+  const probeNotices = async () => (await db('select count(*)::int as n from miyori_cloud.notifications where event_key = $1',
+    [expiring]))[0].n;
+  assert.equal(await execute(expiring, expiringLease), 'skipped');
+  assert.equal((await db('select is_called from miyori_cloud.expiry_probe_runs'))[0].is_called, true);
+  assert.equal(await probeNotices(), 0);
+  const newLease = (await claim()).find((job) => job.id === expiring).lease_id;
+  assert.notEqual(newLease, expiringLease);
+  assert.equal(await execute(expiring, expiringLease), 'skipped');
+  assert.equal(await execute(expiring, newLease), 'done');
+  assert.equal(await probeNotices(), 1);
 
   // Invalid payloads are cancelled, failures retry with backoff and stop.
   const invalid = await schedule('content_release', 'release:invalid', y, { record: 'not-a-uuid', kind: 'letter' });

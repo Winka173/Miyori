@@ -1,14 +1,19 @@
-type PushJob = {
+type PushLease = {
   notification_id: string;
   device_id: string;
   lease_id: string;
+  category: string;
+};
+
+type PushPayload = {
+  notification_id: string;
   token: string;
   locale: "en" | "vi";
-  kind?: string;
-  category?: string;
-  record_kind?: string | null;
-  preview?: "generic" | "safe";
-  badge?: number;
+  kind: string;
+  category: string;
+  record_kind: string | null;
+  preview: "generic" | "safe";
+  badge: number;
 };
 
 type Text = { en: string; vi: string };
@@ -48,10 +53,10 @@ const releaseTexts: Record<string, Text> = {
   capsule: { en: "A time capsule unlocked", vi: "Một hộp thời gian đã mở khóa" },
 };
 
-export function previewText(job: PushJob): string {
+export function previewText(job: PushPayload): string {
   const language = job.locale === "vi" ? "vi" : "en";
   if (job.preview !== "safe") return generic[language];
-  const kind = job.kind ?? "";
+  const kind = job.kind;
   const record = job.record_kind ?? "";
   const text = kind === "content_released"
     ? releaseTexts[record] ?? { en: "Something is ready to open", vi: "Có điều bất ngờ đã đến lúc mở" }
@@ -135,8 +140,8 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return await response.json() as T;
 }
 
-async function send(job: PushJob, project: string, token: string): Promise<Outcome> {
-  const badge = Number.isInteger(job.badge) && job.badge! >= 0 ? Math.min(job.badge!, 999) : undefined;
+async function send(job: PushPayload, project: string, token: string): Promise<Outcome> {
+  const badge = Number.isInteger(job.badge) && job.badge >= 0 ? Math.min(job.badge, 999) : undefined;
   const result = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
     method: "POST",
     headers: { "authorization": `Bearer ${token}`, "content-type": "application/json" },
@@ -148,7 +153,8 @@ async function send(job: PushJob, project: string, token: string): Promise<Outco
         data: { miyori: "partner_updates" },
         android: {
           priority: job.category === "security" ? "HIGH" : "NORMAL",
-          // A later ordinary update must not replace a pending security alert.
+          // Short lifetimes: a briefly offline or dozing device still gets the notice,
+          // a stale one is dropped. Ordinary updates must not replace a security alert.
           collapse_key: job.category === "security" ? "security" : "partner_updates",
           ttl: job.category === "security" ? "86400s" : "600s",
           notification: {
@@ -190,17 +196,17 @@ Deno.serve(async (request) => {
     return new Response(null, { status: 503 });
   }
   try {
-    const jobs = await rpc<PushJob[]>("claim_push", { quantity: 12 });
+    const jobs = await rpc<PushLease[]>("claim_push", { quantity: 12 });
     if (!jobs.length) return Response.json({ processed: 0 });
+    jobs.sort((a, b) => Number(b.category === "security") - Number(a.category === "security"));
     const googleToken = await accessToken(JSON.parse(source) as Credentials).catch(() => undefined);
     let processed = 0;
     for (let index = 0; index < jobs.length; index += 4) {
       const results = await Promise.allSettled(jobs.slice(index, index + 4).map(async (job) => {
         const key = { notification: job.notification_id, device: job.device_id, lease: job.lease_id };
-        // Re-read preview, mute and badge right before sending.
-        const fresh = await rpc<Partial<PushJob> | null>("authorize_push_payload", key);
+        const fresh = await rpc<PushPayload | null>("authorize_push_payload", key);
         const outcome = !fresh ? "cancelled" : googleToken
-          ? await send({ ...job, ...fresh }, project, googleToken).catch(() => "retry" as const)
+          ? await send(fresh, project, googleToken).catch(() => "retry" as const)
           : "retry";
         return rpc<boolean>("finish_push", { ...key, outcome });
       }));

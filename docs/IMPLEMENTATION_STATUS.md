@@ -44,6 +44,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
   - Tải media lên có thể tiếp tục khi bị gián đoạn, có hạn mức dung lượng.
   - Ảnh in Photobooth lưu được thành kỷ niệm.
 - **Thông báo:** cài đặt theo từng loại, giờ yên lặng, hàng đợi job chạy bằng pg_cron.
+  - Migration 0045 kiểm tra lại phiên đăng nhập, chế độ xem trước, cài đặt tắt thông báo và giờ yên lặng ngay trước khi gửi. Cảnh báo bảo mật được ưu tiên. FCM và APNs chỉ thử gửi ngay, còn hộp thư lưu thông báo để xem lại khi có kết nối. Job và lượt gửi chỉ được ghi nhận hoàn tất khi lease hiện tại còn hiệu lực.
 - **Trang quản trị:** hiển thị số liệu tổng hợp và ghi nhật ký kiểm toán. Migration 0043 yêu cầu chủ cơ sở dữ liệu gắn mỗi quyền quản trị, kể cả quyền đã cấp, với một yếu tố TOTP đã xác minh. Phiên `aal2` phải dùng đúng yếu tố đó trong vòng 12 giờ. Danh sách tác vụ hiển thị độ trễ theo khoảng 15 phút và các yêu cầu làm mới tổng quan được xử lý tuần tự cho từng quản trị viên.
 - **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
 - **Còn chặn phát hành:**
