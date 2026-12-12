@@ -18,9 +18,12 @@ class MemoryPrint extends StatelessWidget {
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: local != null
-          ? Hero(
-              tag: memoryHeroTag(local.media.first),
-              child: MediaTile(local, local.media.first),
+          ? HeroMode(
+              enabled: !KeoBong.still(context),
+              child: Hero(
+                tag: memoryHeroTag(local.id),
+                child: MediaTile(local, local.media.first),
+              ),
             )
           : item.data['assets'] is List || item.data['boothPrint'] is String
           ? CloudMemoryCover(item)
@@ -78,7 +81,7 @@ class MemoryPrint extends StatelessWidget {
 
 /// Shared by a memory's thumbnail and the first photo of its detail page,
 /// so opening a memory flies the photo into place.
-String memoryHeroTag(String media) => 'memory-media/$media';
+String memoryHeroTag(String entryId) => 'memory-media/$entryId';
 
 /// The entry whose local attachments show for [item]: the item itself, or
 /// for a shared cloud memory the local original kept on this device.
@@ -447,7 +450,10 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
         if (_browsed)
           Develop(key: ValueKey('develop/$name'), child: photo)
         else
-          Hero(tag: memoryHeroTag(name), child: photo),
+          HeroMode(
+            enabled: !KeoBong.still(context),
+            child: Hero(tag: memoryHeroTag(item.id), child: photo),
+          ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 4,

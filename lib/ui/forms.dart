@@ -537,7 +537,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.miyoriLabel(widget.title))),
     body: !_draftReady
-        ? const Center(child: CircularProgressIndicator())
+        ? const Content(children: [SkeletonList(avatar: false)])
         : Form(
             key: _form,
             child: Content(

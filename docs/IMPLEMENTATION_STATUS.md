@@ -31,6 +31,8 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 | Sao lưu, xuất dữ liệu và xóa tài khoản | Sao lưu cục bộ bằng tệp mã hóa, xuất dữ liệu cloud dưới dạng ZIP mã hóa và xóa tài khoản trong Android hoặc qua trang web tiếng Việt, tiếng Anh. Đã kiểm tra thu hồi phiên, xóa ảnh và tra cứu biên nhận trên môi trường cục bộ. | Kiểm thử Google Drive qua trình chọn tệp, diễn tập khôi phục dữ liệu và ảnh trên staging, công bố URL xóa tài khoản. |
 | Thanh toán | Có mã tích hợp mua và khôi phục Plus Lifetime qua cửa hàng. | Cấu hình sản phẩm Monthly, xác minh giao dịch phía server, gia hạn và hoàn tiền, quyền lợi đối tác, kiểm thử Play sandbox. |
 
+- C4 bổ sung hiệu ứng Hero khi mở ảnh từ thư viện ảnh chung và khi chạm vào avatar người ấy ở màn Cùng nhau để mở hồ sơ. Cả hai hiệu ứng đều tắt khi bật Giảm chuyển động. Màn hình, danh sách và thẻ đang tải dùng khung chờ Kẹo bông đứng yên ở chế độ này.
+
 ### Wave 3: backend V3 (migration 0027–0032)
 
 - **Thanh toán:** xác minh giao dịch phía server (gói tháng/trọn đời), giới hạn dung lượng theo gói của cặp đôi. Migration 0044 kiểm tra quyền sở hữu giao dịch Google Play cũ và vô hiệu hóa token cũ trong cùng giao dịch ghi nhận gói thay thế đã hoàn tất. Các lần xác minh và thông báo sau đó không thể kích hoạt lại token cũ.

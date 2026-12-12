@@ -81,6 +81,8 @@ erDiagram
 | Admin and lifecycle | Auth-scoped inbox, SQL permission boundaries and isolated restore. Account deletion is available in Android Cloud space and through a deployable web page. Recent verified email OTP and enrolled TOTP gate the request. Local integrations verified immediate access revocation, bounded Storage removal, hard deletion in Auth and a private receipt. | Publish and verify the web URL, run hosted erasure and backup restore rehearsals, add admin audit and metrics, and publish launch disclosures. |
 | Build and accessibility | Android code builds, English/Vietnamese cloud UI with accessible status labels and existing Sweetheart Pop art. | Signed store artifacts, English/Vietnamese, dark mode, TalkBack, reduced motion, performance and physical-device acceptance across the complete app. iOS remains deferred. |
 
+- C4 adds Hero transitions from shared photo thumbnails to the full viewer and from the Together avatar to Partner Profile. Reduce Motion disables both transitions. Page, list and card loading states use Kẹo bông skeletons that stay still when Reduce Motion is active.
+
 ## Isolated development and staging
 
 1. Run the Supabase CLI and Docker against a scratch local stack using `supabase/config.toml`. Keep local, staging and production data separate. Apply the 22 numbered migrations in order. Validate existing migration history before applying to a linked project. The cloud namespace is `miyori_cloud` and its data is independent of the existing SQLite archive workflow.

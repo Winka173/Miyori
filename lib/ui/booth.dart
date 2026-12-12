@@ -1090,7 +1090,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                       ),
                     )
                   else if (error == null && issue == null)
-                    const Center(child: CircularProgressIndicator()),
+                    const Skeleton(radius: 0),
                   if (ghost &&
                       widget.reference != null &&
                       widget.reference!.existsSync())

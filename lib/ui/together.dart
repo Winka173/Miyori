@@ -24,7 +24,6 @@ import 'scrapbook.dart';
 import 'wallpaper.dart';
 import 'wrapped.dart';
 import 'wishlist.dart';
-import '../core/cloud_avatar.dart';
 
 class TogetherDirectory extends StatelessWidget {
   const TogetherDirectory({super.key});
@@ -69,12 +68,13 @@ class TogetherDirectory extends StatelessWidget {
                   ],
                 ),
               ),
-              Chibi.of(
-                partnerAvatar(WorldScope.of(context)),
-                partner: true,
-                mood: ChibiMood.love,
-                pose: ChibiPose.heart,
-                size: 78,
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => page(context, const PartnerCare()),
+                child: Tooltip(
+                  message: context.miyoriLabel('Partner profile'),
+                  child: const PartnerProfileAvatar(size: 78),
+                ),
               ),
             ],
           ),
