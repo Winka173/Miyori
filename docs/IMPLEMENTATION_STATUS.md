@@ -47,6 +47,7 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
   - Migration 0045 kiểm tra lại phiên đăng nhập, chế độ xem trước, cài đặt tắt thông báo và giờ yên lặng ngay trước khi gửi. Cảnh báo bảo mật được ưu tiên. FCM và APNs chỉ thử gửi ngay, còn hộp thư lưu thông báo để xem lại khi có kết nối. Job và lượt gửi chỉ được ghi nhận hoàn tất khi lease hiện tại còn hiệu lực.
 - **Trang quản trị:** hiển thị số liệu tổng hợp và ghi nhật ký kiểm toán. Migration 0043 yêu cầu chủ cơ sở dữ liệu gắn mỗi quyền quản trị, kể cả quyền đã cấp, với một yếu tố TOTP đã xác minh. Phiên `aal2` phải dùng đúng yếu tố đó trong vòng 12 giờ. Danh sách tác vụ hiển thị độ trễ theo khoảng 15 phút và các yêu cầu làm mới tổng quan được xử lý tuần tự cho từng quản trị viên.
 - **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
+  - Migration 0048 (C9) chỉ nhận lượt duyệt khoảnh khắc mới khi nguồn trên đám mây đủ điều kiện. Mỗi thành viên có thể duyệt riêng cùng một nguồn, còn ứng dụng chỉ hiển thị một ngôi sao hoặc một bước phát triển của cây cho mỗi nguồn. Các lượt duyệt cũ vẫn đọc được. Trong 24 giờ, mỗi thành viên có thể thêm tối đa 100 khoảnh khắc và 100 bản ghi sao, với tổng hạn mức lần lượt là 750 và 250. Máy chủ kiểm tra ID chuẩn trước khi ghi và giữ bản ghi sao hoặc thiên hà đã có khi hai người tạo trùng. Lượt duyệt từ nguồn chỉ có trên thiết bị được lưu trên thiết bị.
 - **Còn chặn phát hành:**
   - Phiên đăng nhập chưa gắn với thiết bị.
   - Chưa kiểm thử trên thiết bị và với Supabase thật.

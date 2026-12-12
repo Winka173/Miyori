@@ -18,13 +18,13 @@ const _memory = '30000000-0000-4000-8000-000000000001';
 const _other = '30000000-0000-4000-8000-000000000002';
 
 /// In-memory stand-in for miyori_v3_push_plan / pull_plans: revision check,
-/// one moment per source, append-only moments, no sky tombstones.
+/// one moment per member and source, append-only moments, no sky tombstones.
 class _Server {
   final records = <String, Json>{};
   var cursor = 0;
 
   Json push(String actor, String id, int base, String kind, Json data) {
-    if (skyCloudPayload(kind, data) == null) return {'status': 'rejected'};
+    if (cloudPlanPayload(kind, data) == null) return {'status': 'rejected'};
     final old = records[id];
     if ((old?['revision'] as int? ?? 0) != base ||
         old != null && old['kind'] != kind) {
@@ -32,11 +32,8 @@ class _Server {
     }
     if (kind == skyMomentKind &&
         (old != null ||
-            records.values.any(
-              (r) =>
-                  r['kind'] == skyMomentKind &&
-                  (r['payload'] as Map)['source'] == data['source'],
-            ))) {
+            id != skyRecordId(_couple, kind, '$actor:${data['source']}') ||
+            records[data['source']]?['kind'] != data['kind'])) {
       return {'status': 'rejected'};
     }
     final record = {
@@ -337,6 +334,15 @@ void main() {
 
       await a.world.setting(skySyncKey, _couple);
       await a.sync();
+      expect(a.ledger, {_memory});
+      expect(server.records, isEmpty);
+
+      final source = a.world.entry(_memory)!;
+      expect(
+        server.push(_a, source.id, 0, source.kind, source.data)['status'],
+        'applied',
+      );
+      await a.sync();
       await b.sync();
       expect(b.ledger, a.ledger);
       expect(
@@ -420,6 +426,11 @@ void main() {
         await _approveAll(device.world);
         await device.world.setting(skySyncKey, _couple);
       }
+      final source = a.world.entry(_other)!;
+      expect(
+        server.push(_a, source.id, 0, source.kind, source.data)['status'],
+        'applied',
+      );
       await a.sync();
       await b.sync();
       await a.sync();
