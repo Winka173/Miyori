@@ -116,23 +116,22 @@ Miyori ("Our little world") là app dành cho cặp đôi.
 
 ### Đang chạy
 
-- **C5:** rà layout (padding cứng, màn 360 dp, text scale 1.3). Codex đang làm. C4 (Hero + skeleton) đã merge.
+- Hàng đợi Codex trống. C4 (Hero + skeleton) và C5 (rà layout, test tràn layout ở 360 dp × 1.3) đã merge.
 
 ### Kỹ thuật, cần làm trước khi lên production
 
-1. **C5.** Rà layout (đang chạy, xem trên).
-2. **C8.** Giới hạn kích thước khi upload file sealed. Code nằm ở nhánh `codex/C8`, chưa merge. Phải test Storage thật trước khi deploy. Vì E2EE đang tắt, task này có thể để sau.
-3. **Chạy bộ test tích hợp với Supabase thật** (`tool/test_v3_supabase.mjs`). Bộ này chưa từng chạy.
-4. **Build 1.0.0 (3).** Bản này bật FCM, tắt E2EE, rồi upload lên Play.
-5. **QA trên thiết bị:**
+1. **C8.** Giới hạn kích thước khi upload file sealed. Code nằm ở nhánh `codex/C8`, chưa merge. Phải test Storage thật trước khi deploy. Vì E2EE đang tắt, task này có thể để sau.
+2. **Chạy bộ test tích hợp với Supabase thật** (`tool/test_v3_supabase.mjs`). Bộ này chưa từng chạy.
+3. **Build 1.0.0 (3).** Bản này bật FCM, tắt E2EE, rồi upload lên Play.
+4. **QA trên thiết bị:**
    - đăng nhập Google, ghép đôi;
    - media, push;
    - mua và khôi phục gói;
    - xóa tài khoản trong app và trên web.
-6. **Thêm license tester trên Play** để test mua hàng thật mà không bị trừ tiền.
-7. **Chụp lại ảnh store** theo UI mới.
-8. **Khi launch:** đổi `MIYORI_BILLING_ENVIRONMENTS` thành `production`.
-9. **Gia hạn Supabase access token**, hết hạn khoảng ngày 2026-12-18.
+5. **Thêm license tester trên Play** để test mua hàng thật mà không bị trừ tiền.
+6. **Chụp lại ảnh store** theo UI mới.
+7. **Khi launch:** đổi `MIYORI_BILLING_ENVIRONMENTS` thành `production`.
+8. **Gia hạn Supabase access token**, hết hạn khoảng ngày 2026-12-18.
 
 ### Ngoài phạm vi bản 1.0
 
