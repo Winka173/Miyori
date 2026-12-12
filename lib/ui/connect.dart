@@ -59,6 +59,7 @@ class LanguagePicker extends StatelessWidget {
     const options = {'system': '', 'en': 'English', 'vi': 'Tiếng Việt'};
     final saved = world.preferences['language'];
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: options.containsKey(saved) ? saved as String : 'system',
       decoration: InputDecoration(labelText: strings.languageLabel),
       items: [
@@ -205,6 +206,7 @@ class SettingsView extends StatelessWidget {
         ),
         const Section('Your preferences', localize: true),
         DropdownButtonFormField(
+          isExpanded: true,
           initialValue: world.preferences['theme'] as String? ?? 'Device',
           decoration: InputDecoration(
             labelText: context.miyoriLabel('Appearance'),
@@ -224,7 +226,7 @@ class SettingsView extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => page(context, const _ColorThemes()),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Content.blockSpacing),
         const LanguagePicker(),
         SwitchListTile(
           secondary: const Icon(Icons.vibration),

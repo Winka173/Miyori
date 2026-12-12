@@ -292,15 +292,17 @@ class _CoupleHero extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _Person(
-                            label: 'You',
-                            child: LivelyChibi(
-                              Chibi.of(
-                                world == null ? null : myAvatar(world),
-                                mood: ChibiMood.happy,
-                                size: 104,
+                          Flexible(
+                            child: _Person(
+                              label: 'You',
+                              child: LivelyChibi(
+                                Chibi.of(
+                                  world == null ? null : myAvatar(world),
+                                  mood: ChibiMood.happy,
+                                  size: 104,
+                                ),
+                                lean: 1,
                               ),
-                              lean: 1,
                             ),
                           ),
                           Padding(
@@ -316,18 +318,20 @@ class _CoupleHero extends StatelessWidget {
                               child: const _Heartbeat(),
                             ),
                           ),
-                          _Person(
-                            label: 'Your partner',
-                            child: LivelyChibi(
-                              Chibi.of(
-                                world == null ? null : partnerAvatar(world),
-                                partner: true,
-                                mood: ChibiMood.love,
-                                size: 104,
+                          Flexible(
+                            child: _Person(
+                              label: 'Your partner',
+                              child: LivelyChibi(
+                                Chibi.of(
+                                  world == null ? null : partnerAvatar(world),
+                                  partner: true,
+                                  mood: ChibiMood.love,
+                                  size: 104,
+                                ),
+                                lean: -1,
+                                hop: true,
+                                delay: const Duration(milliseconds: 400),
                               ),
-                              lean: -1,
-                              hop: true,
-                              delay: const Duration(milliseconds: 400),
                             ),
                           ),
                         ],
@@ -381,8 +385,9 @@ class _Person extends StatelessWidget {
           color: Colors.white.withValues(alpha: .85),
           borderRadius: BorderRadius.circular(99),
         ),
-        child: LocalizedText(
-          label,
+        child: Text(
+          context.miyoriLabel(label),
+          textAlign: TextAlign.center,
           style: const TextStyle(
             color: _plum,
             fontWeight: FontWeight.w700,

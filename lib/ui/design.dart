@@ -447,7 +447,9 @@ class Frame extends StatelessWidget {
     bottomNavigationBar: FabDock.of(fab),
     body: fab == null
         ? Content(children: children)
-        : FabDock.fade(Content(bottomInset: 32, children: children)),
+        : FabDock.fade(
+            Content(bottomInset: FabDock.contentInset, children: children),
+          ),
   );
 }
 
@@ -456,6 +458,8 @@ class Frame extends StatelessWidget {
 class FabDock extends StatelessWidget {
   const FabDock(this.child, {super.key});
   final Widget child;
+
+  static const contentInset = 32.0;
 
   static Widget? of(Widget? fab) => fab == null ? null : FabDock(fab);
 
@@ -474,27 +478,70 @@ class FabDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        heightFactor: 1,
-        child: child,
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = Content._gutter(constraints.maxWidth);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            heightFactor: 1,
+            child: child,
+          ),
+        );
+      },
     ),
   );
 }
 
 class Content extends StatelessWidget {
-  const Content({super.key, required this.children, this.bottomInset = 96});
+  const Content({super.key, required this.children, this.bottomInset = 96})
+    : _slivers = null,
+      _controller = null,
+      _semanticChildCount = null,
+      _keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual;
+
+  /// Gives lazy lists and grids the same outer padding as regular content.
+  const Content.slivers({
+    super.key,
+    required List<Widget> this._slivers,
+    this._controller,
+    this._semanticChildCount,
+    this._keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+    this.bottomInset = 96,
+  }) : children = const [];
+
   final List<Widget> children;
   final double bottomInset;
+  final List<Widget>? _slivers;
+  final ScrollController? _controller;
+  final int? _semanticChildCount;
+  final ScrollViewKeyboardDismissBehavior _keyboardDismissBehavior;
+
+  static const blockSpacing = 14.0;
+
+  static double _gutter(double width) => max(20.0, (width - 740) / 2);
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final padding = max(20.0, (constraints.maxWidth - 740) / 2);
+      final gutter = _gutter(constraints.maxWidth);
+      final padding = EdgeInsets.fromLTRB(gutter, 12, gutter, bottomInset);
+      if (_slivers case final slivers?) {
+        return CustomScrollView(
+          controller: _controller,
+          semanticChildCount: _semanticChildCount,
+          keyboardDismissBehavior: _keyboardDismissBehavior,
+          slivers: [
+            SliverPadding(
+              padding: padding,
+              sliver: SliverMainAxisGroup(slivers: slivers),
+            ),
+          ],
+        );
+      }
       return ListView(
-        padding: EdgeInsets.fromLTRB(padding, 12, padding, bottomInset),
+        padding: padding,
         children: [
           for (var i = 0; i < children.length; i++)
             StaggerIn(
@@ -504,7 +551,7 @@ class Content extends StatelessWidget {
               index: i,
               child: i > 0 && _block(children[i - 1]) && _block(children[i])
                   ? Padding(
-                      padding: const EdgeInsets.only(top: 14),
+                      padding: const EdgeInsets.only(top: blockSpacing),
                       child: children[i],
                     )
                   : children[i],

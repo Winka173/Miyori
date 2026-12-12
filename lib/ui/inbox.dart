@@ -355,7 +355,7 @@ class _InboxState extends State<Inbox> {
             }),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Content.blockSpacing),
         if (!imports) ...[
           Wrap(
             spacing: 8,
