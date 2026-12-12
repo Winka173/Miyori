@@ -52,8 +52,12 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - FCM (2026-12-11): Firebase added to Cloud project `miyori` (Google Analytics OFF). Android app com.apps.winka.miyori registered; MIYORI_FCM_{API_KEY,APP_ID,SENDER_ID,PROJECT_ID} filled in `miyori.v3.local.json` (client defines; no google-services.json needed). Server: service account miyori-fcm-sender@ (role Firebase Cloud Messaging API Admin), key `~/.secrets/miyori-fcm-sender-sa.json`, Supabase secrets MIYORI_FCM_SERVICE_ACCOUNT + MIYORI_FCM_PROJECT_ID. validate_only probe → 400 INVALID_ARGUMENT for a fake token (auth OK). Client push needs the next build (1.0.0 (3)).
 - RTDN (2026-12-11): Pub/Sub topic projects/miyori/topics/play-rtdn (publisher: google-play-developer-notifications@system.gserviceaccount.com); push subscription play-rtdn-supabase → https://joayairmaoytocagvted.supabase.co/functions/v1/miyori-store-notifications/google with OIDC (SA miyori-rtdn-push@, audience = endpoint URL; Pub/Sub agent has Token Creator). Supabase secrets MIYORI_RTDN_AUDIENCE / MIYORI_RTDN_SERVICE_ACCOUNT. Play Console RTDN enabled (subscriptions, voided and all one-time products). Test notification reached the function: store_notifications row google/done.
 
+- Owner decisions (2026-12-12): E2EE cloud sync disabled for 1.0 (C14, migration 0049, flag `e2ee_sync`=false on hosted). Stay on the Supabase Free plan: GitHub Actions keep-alive (`.github/workflows/supabase-keepalive.yml` on main, every 2 days) prevents pausing. Migrations 0040–0049 applied (0042/C8 held). 12-tester tasks dropped from the production checklist.
+
 ## Open issues
-- E2EE blockers in docs/v3-status.md, including `miyori-sealed-files` not being purged on account deletion. The legal pages say uploaded files are deleted.
+- E2EE is off for 1.0; C7/C11 must land before re-enabling it.
+- Database backup on the Free plan: not set up yet (owner to choose GitHub encrypted dump or local scheduled dump).
+- C8 (sealed upload size policy) held pending a live Storage test.
 
 ## Tooling on this PC
 - gstack browse installed (`~/.claude/skills/gstack/browse/dist/browse.exe`); run it from the repo root.
