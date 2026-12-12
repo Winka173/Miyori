@@ -108,11 +108,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                       : 'Synced with your account. Partner notifications follow these choices on every device.',
                 ),
               ),
-              if (_busy)
-                const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+              if (_busy) const Skeleton.circle(20),
             ],
           ),
         ),

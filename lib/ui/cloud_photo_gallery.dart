@@ -11,6 +11,9 @@ import 'design.dart';
 import 'forms.dart';
 import 'strings.dart';
 
+/// Shared by a gallery thumbnail and its full photo viewer.
+String galleryHeroTag(String photoId) => 'shared-gallery/$photoId';
+
 class CloudPhotoGallery extends StatefulWidget {
   const CloudPhotoGallery(this.account, {super.key});
   final CloudAccount account;
@@ -258,10 +261,7 @@ class _UploadRow extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: active
-          ? const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const Skeleton.circle(24)
           : Icon(
               blocked ? Icons.cloud_off_outlined : Icons.cloud_upload_outlined,
             ),
@@ -337,22 +337,25 @@ class _PhotoCardState extends State<_PhotoCard> {
                   ),
                 );
               }
+              final preview = snapshot.data;
+              if (preview == null) {
+                return const Skeleton(height: 222, radius: 0);
+              }
               return InkWell(
-                onTap: snapshot.hasData
-                    ? () => page(context, _OpenPhoto(widget.photos, photo))
-                    : null,
-                child: SizedBox(
-                  height: 222,
-                  child: snapshot.hasData
-                      ? Image.memory(
-                          snapshot.data!,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          semanticLabel: context.miyoriLabel(
-                            'Open shared photo',
-                          ),
-                        )
-                      : const Skeleton(height: double.infinity, radius: 0),
+                onTap: () =>
+                    page(context, _OpenPhoto(widget.photos, photo, preview)),
+                child: HeroMode(
+                  enabled: !KeoBong.still(context),
+                  child: Hero(
+                    tag: galleryHeroTag(photo.id),
+                    child: Image.memory(
+                      preview,
+                      height: 222,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      semanticLabel: context.miyoriLabel('Open shared photo'),
+                    ),
+                  ),
                 ),
               );
             },
@@ -389,9 +392,10 @@ class _PhotoCardState extends State<_PhotoCard> {
 }
 
 class _OpenPhoto extends StatefulWidget {
-  const _OpenPhoto(this.photos, this.photo);
+  const _OpenPhoto(this.photos, this.photo, this.preview);
   final CloudPhotos photos;
   final CloudPhoto photo;
+  final Uint8List preview;
 
   @override
   State<_OpenPhoto> createState() => _OpenPhotoState();
@@ -431,24 +435,34 @@ class _OpenPhotoState extends State<_OpenPhoto> {
           children: [
             if (!available)
               const LocalizedText('Shared photos are unavailable')
-            else if (snapshot.hasError)
-              TextButton.icon(
-                onPressed: () =>
-                    setState(() => _image = widget.photos.image(widget.photo)),
-                icon: const Icon(Icons.refresh),
-                label: const LocalizedText('Reload photo'),
-              )
-            else if (snapshot.hasData)
-              InteractiveViewer(
-                maxScale: 4,
-                child: Image.memory(
-                  snapshot.data!,
-                  fit: BoxFit.contain,
-                  semanticLabel: context.miyoriLabel('Shared photo'),
+            else ...[
+              HeroMode(
+                enabled: !KeoBong.still(context),
+                child: Hero(
+                  tag: galleryHeroTag(widget.photo.id),
+                  child: SizedBox(
+                    height: MediaQuery.sizeOf(context).height * .7,
+                    child: InteractiveViewer(
+                      maxScale: 4,
+                      child: Image.memory(
+                        snapshot.data ?? widget.preview,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        semanticLabel: context.miyoriLabel('Shared photo'),
+                      ),
+                    ),
+                  ),
                 ),
-              )
-            else
-              const Skeleton(height: double.infinity, radius: 0),
+              ),
+              if (snapshot.hasError)
+                TextButton.icon(
+                  onPressed: () => setState(
+                    () => _image = widget.photos.image(widget.photo),
+                  ),
+                  icon: const Icon(Icons.refresh),
+                  label: const LocalizedText('Reload photo'),
+                ),
+            ],
           ],
         ),
       );

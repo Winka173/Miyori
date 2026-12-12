@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_avatar.dart';
 import '../core/domain.dart';
 import '../core/partner_care.dart';
 import 'cloud_space.dart';
@@ -7,6 +8,27 @@ import 'design.dart';
 import 'forms.dart';
 import 'strings.dart';
 import 'transfer.dart';
+
+class PartnerProfileAvatar extends StatelessWidget {
+  const PartnerProfileAvatar({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !KeoBong.still(context),
+    child: Hero(
+      tag: 'partner-profile/avatar',
+      child: Chibi.of(
+        partnerAvatar(WorldScope.of(context)),
+        partner: true,
+        mood: ChibiMood.love,
+        pose: ChibiPose.heart,
+        size: size,
+      ),
+    ),
+  );
+}
 
 class PartnerCare extends StatelessWidget {
   const PartnerCare({super.key});
@@ -35,13 +57,19 @@ class PartnerCare extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconHop(
-                style: 2,
-                child: CandyIcon(
-                  Icons.volunteer_activism_outlined,
-                  size: 56,
-                  color: colors.primary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconHop(
+                    style: 2,
+                    child: CandyIcon(
+                      Icons.volunteer_activism_outlined,
+                      size: 56,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const PartnerProfileAvatar(size: 108),
+                ],
               ),
               const SizedBox(height: 10),
               LocalizedText(

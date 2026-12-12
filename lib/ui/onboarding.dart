@@ -264,7 +264,9 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Content(children: [SkeletonList(avatar: false)]),
+      );
     }
     final still = KeoBong.still(context);
     final strings = MiyoriStrings.of(context);

@@ -470,7 +470,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
     if (_loading) {
       return Frame(
         title: context.miyoriLabel('Print studio'),
-        children: const [Center(child: CircularProgressIndicator())],
+        children: const [Skeleton(height: 240, radius: 16)],
       );
     }
     final sources = _sources();

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/composition.dart';
+import 'design.dart';
 import 'strings.dart';
 
 class PrintFrameCrop extends StatefulWidget {
@@ -85,7 +86,10 @@ class _PrintFrameCropState extends State<PrintFrameCrop> {
                         ? const LocalizedText(
                             'The source frame is unavailable.',
                           )
-                        : const CircularProgressIndicator(),
+                        : AspectRatio(
+                            aspectRatio: widget.frameSize.aspectRatio,
+                            child: const Skeleton(radius: 12),
+                          ),
                   )
                 : Center(
                     child: AspectRatio(

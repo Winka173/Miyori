@@ -587,10 +587,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
         for (final item in pending)
           ListTile(
             leading: _booth.uploading(item)
-                ? const SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const Skeleton.circle(24)
                 : const Icon(Icons.cloud_upload_outlined),
             title: LocalizedText(
               item.slot == -1 ? 'Print upload' : 'Frame upload',
@@ -852,7 +849,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
           }
           final bytes = snapshot.data;
           return bytes == null
-              ? const Center(child: CircularProgressIndicator())
+              ? Skeleton(height: print ? 220 : double.infinity, radius: 12)
               : ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.memory(

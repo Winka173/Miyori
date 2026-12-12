@@ -252,10 +252,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
                     ),
                   ),
                   trailing: love.sending == item.id
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const Skeleton.circle(20)
                       : PopupMenuButton<String>(
                           tooltip: context.miyoriLabel('Queued ping options'),
                           itemBuilder: (_) => [
