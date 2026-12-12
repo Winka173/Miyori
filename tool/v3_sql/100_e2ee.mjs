@@ -27,9 +27,32 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
     return (await sql.query(`select id, status, kind, payload, due_at, time_zone from miyori_cloud.scheduled_jobs
       where couple_id = $1 and kind = 'content_release' and dedupe = $2`, [room, id])).rows[0];
   };
+  const setSync = async (enabled) => {
+    await sql.exec('reset role');
+    await sql.query("update miyori_cloud.feature_flags set enabled = $1 where key = 'e2ee_sync'", [enabled]);
+  };
 
-  // Device key registration bounds.
+  // Migration 0047 defaults to off and rejects every write that adds sync data.
+  await sql.exec('reset role');
+  assert.deepEqual((await sql.query("select enabled from miyori_cloud.feature_flags where key = 'e2ee_sync'")).rows,
+    [{ enabled: false }]);
   const dx = device(); const dy = device();
+  const disabled = { code: '42501', message: 'Encrypted sync is disabled' };
+  const blockedRecord = randomUUID();
+  const blockedFile = randomUUID();
+  await identity(x);
+  await assert.rejects(register(dx), disabled);
+  await assert.rejects(publish(1, [dx]), disabled);
+  await assert.rejects(rpc('e2ee_device_certify', [dx.id, b64(64), 1]), disabled);
+  await assert.rejects(rpc('e2ee_enroll', [dx.id, dy.id, b64(120)]), disabled);
+  await assert.rejects(rpc('e2ee_recovery_set', [dx.id, b64(16), 19456, 2, 1, b64(120), 1]), disabled);
+  await assert.rejects(push({ id: blockedRecord, sender: dx, envelopes: [envelope(dx)] }), disabled);
+  await assert.rejects(rpc('sealed_rewrap', [room, dx.id, '[]'], ['uuid', 'uuid', 'jsonb']), disabled);
+  await assert.rejects(rpc('sealed_file_prepare', [room, blockedRecord, blockedFile, 4096]), disabled);
+  await assert.rejects(rpc('sealed_file_finish', [room, blockedFile]), disabled);
+
+  await setSync(true);
+  // Device key registration bounds and the rest of the enabled flow.
   await identity(x);
   await assert.rejects(rpc('e2ee_device_register', [randomUUID(), 'device', b64(31), 'Phone']), { code: '22023' });
   await assert.rejects(rpc('e2ee_device_register', [randomUUID(), 'device', 'not base64!', 'Phone']), { code: '22023' });
@@ -283,6 +306,9 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   assert.equal(await access(y, reservation.path, true), false);
   assert.equal(await access(outsider, reservation.path, true), false);
   assert.equal(await access(x, `${room}/${randomUUID()}.bin`, true), false);
+  await setSync(false);
+  assert.equal(await access(x, reservation.path, true), false);
+  await setSync(true);
   assert.equal(await access(x, reservation.path, true), true);
   await identity(x);
   assert.equal((await rpc('sealed_file_finish', [room, oversized])).status, 'missing');
@@ -309,7 +335,12 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   assert.equal(await access(y, kept.path, false), false);
   await sql.exec('reset role');
   await sql.query(`update miyori_cloud.sealed_records set release_at = now() - interval '1 second' where id = $1`, [fileRecord]);
+  await setSync(false);
   assert.equal(await access(y, kept.path, false), true);
+  assert.ok((await open(dy, [fileRecord])).records.some((record) => record.id === fileRecord));
+  await identity(x);
+  assert.equal((await rpc('e2ee_recovery_get')).device, recovery.id);
+  await setSync(true);
   assert.equal(await access(outsider, kept.path, false), false);
   await sql.exec('reset role');
   // The discarded blob counts until the worker deletes it.
@@ -344,6 +375,13 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   await assert.rejects(sql.query('select * from miyori_cloud.sealed_records'), { code: '42501' });
   await assert.rejects(sql.query('select * from miyori_cloud.e2ee_recovery'), { code: '42501' });
 
+  // An old client can still delete its existing record while sync is off.
+  await setSync(false);
+  await identity(x);
+  assert.equal((await push({ id: fileRecord, base: 2, sender: dx, removed: true })).status, 'applied');
+  assert.ok((await pull(dx)).records.some((record) => record.id === fileRecord && record.deleted));
+  await setSync(true);
+
   // Unpairing revokes access to the couple's encrypted records.
   await identity(y);
   await rpc('leave_couple', [room]);
@@ -352,5 +390,6 @@ export default async function ({ sql, assert, rpc, identity, pair, newUser, outs
   await assert.rejects(pull(dx), { code: '42501' });
   await assert.rejects(push({ id: randomUUID(), kind: 'journal', sender: dx, envelopes: [envelope(dx)] }), { code: '42501' });
   assert.equal(await access(x, reservation.path, false), false);
+  await setSync(false);
   void newUser;
 }

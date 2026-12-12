@@ -4,12 +4,14 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/cloud_sealed.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/e2ee.dart';
 import 'package:miyori/core/letters_capsules.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
+import 'package:miyori/ui/e2ee_settings.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const room = '44444444-4444-4444-8444-444444444444';
@@ -342,6 +344,7 @@ class Phone {
         keys: store,
         cost: RecoveryCost.testOnly,
         temporary: scratch,
+        enabled: true,
       ) {
     sealed.scope(account, room);
   }
@@ -370,6 +373,78 @@ void main() {
     MemoryKeyStore(),
     await Directory('${root.path}/$name-tmp').create(recursive: true),
   );
+
+  test(
+    'the default build never starts encrypted sync, even with an outbox',
+    () async {
+      final a = await phone('a', ana);
+      await a.sealed.enable();
+      final entry = await a.world.save('journal', {
+        'title': 'A local entry',
+        'body': 'Kept on this device',
+      });
+      await a.sealed.publish(entry);
+      expect(a.sealed.pending.single.id, entry.id);
+      a.sealed.dispose();
+
+      final owner = Object();
+      final calls = <String>[];
+      final disabled = CloudSealed(
+        owner: owner,
+        world: a.world,
+        keys: a.store,
+        request: (name, _) async => calls.add(name),
+        upload: (_, _) async => calls.add('upload'),
+        download: (_) async {
+          calls.add('download');
+          return Uint8List(0);
+        },
+        wake: (_) => calls.add('wake'),
+      );
+      addTearDown(disabled.dispose);
+      disabled.scope(ana, room);
+      await disabled.refresh();
+      await expectLater(disabled.enable(), throwsFormatException);
+      await expectLater(disabled.restore('secret'), throwsFormatException);
+      await expectLater(disabled.approve(uuid.v4()), throwsFormatException);
+      await expectLater(disabled.publish(entry), throwsFormatException);
+      await a.world.save('journal', {'title': 'Edited locally'}, id: entry.id);
+      expect(
+        entryWithSealed(a.world, CloudSealed.of(owner), entry.id)!.title,
+        'Edited locally',
+      );
+      expect(CloudSealed.of(owner), isNull);
+      expect(disabled.pending, isEmpty);
+      expect(calls, isEmpty);
+    },
+    skip: e2eeSyncEnabled,
+  );
+
+  testWidgets('the default build hides encrypted sync and device setup', (
+    tester,
+  ) async {
+    final a = (await tester.runAsync(() => phone('a', ana)))!;
+    addTearDown(a.sealed.dispose);
+    final entry = (await tester.runAsync(
+      () => a.world.save('journal', {'title': 'Local journal'}),
+    ))!;
+    a.sealed.state = SealedState.ready;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            SealedSyncButton(a.sealed, entry),
+            E2eeSettings(a.sealed),
+            Text(entry.title),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Local journal'), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.text('Encrypted space'), findsNothing);
+    expect(find.text('End-to-end encryption'), findsNothing);
+  }, skip: e2eeSyncEnabled);
 
   test('a scheduled letter reaches the partner only after release', () async {
     final a = await phone('a', ana);
