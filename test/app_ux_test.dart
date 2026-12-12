@@ -15,7 +15,9 @@ import 'package:miyori/core/reminders.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/haptics.dart';
+import 'package:miyori/ui/partner_care.dart';
 import 'package:miyori/ui/plans.dart';
+import 'package:miyori/ui/together.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<World> _open(Directory dir, {bool space = true}) async {
@@ -49,6 +51,55 @@ Entry _checkin(String owner, String date, {bool deleted = false}) => Entry(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+
+  for (final reduceMotion in [false, true]) {
+    testWidgets(
+      'Together avatar opens the profile with Reduce Motion $reduceMotion',
+      (tester) async {
+        final dir = (await tester.runAsync(
+          () => Directory.systemTemp.createTemp('miyori-profile-hero'),
+        ))!;
+        final world = (await tester.runAsync(() => _open(dir)))!;
+        addTearDown(() => tester.runAsync(() => _close(world, dir)));
+        await tester.pumpWidget(
+          WorldScope(
+            world: world,
+            child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(disableAnimations: reduceMotion),
+                child: child!,
+              ),
+              home: const TogetherDirectory(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final avatars = find.byType(PartnerProfileAvatar);
+        final avatarHeroes = find.descendant(
+          of: avatars,
+          matching: find.byType(Hero),
+        );
+        final tag = tester.widget<Hero>(avatarHeroes).tag;
+        await tester.tap(find.byTooltip('Partner profile'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.descendant(of: avatarHeroes, matching: find.byType(Chibi)),
+          reduceMotion ? findsWidgets : findsNothing,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PartnerCare), findsOneWidget);
+        expect(tester.widget<Hero>(avatarHeroes).tag, tag);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Partner profile'), findsOneWidget);
+      },
+    );
+  }
 
   test('check-in streak counts consecutive civil days by me only', () {
     final now = DateTime(2026, 12, 10, 20);

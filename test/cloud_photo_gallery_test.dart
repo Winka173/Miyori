@@ -39,7 +39,23 @@ void main() {
         }
 
         expectHero();
+        expect(
+          tester.widgetList<Hero>(find.byType(Hero)).map((hero) => hero.tag),
+          unorderedEquals(
+            photos.gallery.map((photo) => galleryHeroTag(photo.id)),
+          ),
+        );
         await tester.tap(hero);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        final preview = find.byWidgetPredicate(
+          (widget) => widget is Image && widget.semanticLabel == 'Shared photo',
+        );
+        expect(preview, findsOneWidget);
+        expect(
+          find.descendant(of: hero, matching: preview),
+          reduceMotion ? findsOneWidget : findsNothing,
+        );
         await tester.pumpAndSettle();
 
         expectHero();
@@ -76,12 +92,13 @@ class _GalleryPhotos extends Fake with ChangeNotifier implements CloudPhotos {
 
   @override
   final gallery = [
-    CloudPhoto({
-      'id': _photoId,
-      'caption': '',
-      'published_at': '2026-12-11T00:00:00Z',
-      'size_bytes': 100,
-    }),
+    for (final id in [_photoId, '10000000-0000-4000-8000-000000000002'])
+      CloudPhoto({
+        'id': id,
+        'caption': '',
+        'published_at': '2026-12-11T00:00:00Z',
+        'size_bytes': 100,
+      }),
   ];
 
   @override

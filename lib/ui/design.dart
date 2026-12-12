@@ -1331,7 +1331,7 @@ class _VideoViewState extends State<VideoView> {
         return const Center(child: LocalizedText('Video playback unavailable'));
       }
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Skeleton(radius: 0);
+        return const Skeleton(height: double.infinity, radius: 0);
       }
       return Column(
         children: [

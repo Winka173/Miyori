@@ -344,16 +344,17 @@ class _PhotoCardState extends State<_PhotoCard> {
               return InkWell(
                 onTap: () =>
                     page(context, _OpenPhoto(widget.photos, photo, preview)),
-                child: HeroMode(
-                  enabled: !KeoBong.still(context),
-                  child: Hero(
-                    tag: galleryHeroTag(photo.id),
-                    child: Image.memory(
-                      preview,
-                      height: 222,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      semanticLabel: context.miyoriLabel('Open shared photo'),
+                child: SizedBox(
+                  height: 222,
+                  child: HeroMode(
+                    enabled: !KeoBong.still(context),
+                    child: Hero(
+                      tag: galleryHeroTag(photo.id),
+                      child: Image.memory(
+                        preview,
+                        fit: BoxFit.cover,
+                        semanticLabel: context.miyoriLabel('Open shared photo'),
+                      ),
                     ),
                   ),
                 ),
@@ -435,15 +436,22 @@ class _OpenPhotoState extends State<_OpenPhoto> {
           children: [
             if (!available)
               const LocalizedText('Shared photos are unavailable')
-            else ...[
-              HeroMode(
-                enabled: !KeoBong.still(context),
-                child: Hero(
-                  tag: galleryHeroTag(widget.photo.id),
-                  child: SizedBox(
-                    height: MediaQuery.sizeOf(context).height * .7,
-                    child: InteractiveViewer(
-                      maxScale: 4,
+            else if (snapshot.hasError)
+              TextButton.icon(
+                onPressed: () =>
+                    setState(() => _image = widget.photos.image(widget.photo)),
+                icon: const Icon(Icons.refresh),
+                label: const LocalizedText('Reload photo'),
+              )
+            else
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * .7,
+                child: InteractiveViewer(
+                  maxScale: 4,
+                  child: HeroMode(
+                    enabled: !KeoBong.still(context),
+                    child: Hero(
+                      tag: galleryHeroTag(widget.photo.id),
                       child: Image.memory(
                         snapshot.data ?? widget.preview,
                         fit: BoxFit.contain,
@@ -454,15 +462,6 @@ class _OpenPhotoState extends State<_OpenPhoto> {
                   ),
                 ),
               ),
-              if (snapshot.hasError)
-                TextButton.icon(
-                  onPressed: () => setState(
-                    () => _image = widget.photos.image(widget.photo),
-                  ),
-                  icon: const Icon(Icons.refresh),
-                  label: const LocalizedText('Reload photo'),
-                ),
-            ],
           ],
         ),
       );

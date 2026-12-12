@@ -16,7 +16,7 @@ class PartnerProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HeroMode(
-    enabled: !KeoBong.still(context),
+    enabled: TickerMode.valuesOf(context).enabled && !KeoBong.still(context),
     child: Hero(
       tag: 'partner-profile/avatar',
       child: Chibi.of(

@@ -331,45 +331,39 @@ void main() {
     expect(security.value, isTrue);
     expect(security.onChanged, isNull);
 
-    // Waits for the save to reach the vault, then for the busy spinner to go.
-    Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 300 && !done(); i++) {
+    // Saving disables the controls until every preference reaches the vault.
+    Future<void> settleSave() async {
+      final previews = find.byType(SegmentedButton<bool>);
+      bool enabled() =>
+          tester.widget<SegmentedButton<bool>>(previews).onSelectionChanged !=
+          null;
+      await tester.pump();
+      for (var i = 0; i < 300 && !enabled(); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
         await tester.pump();
       }
-      for (
-        var i = 0;
-        i < 100 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
+      expect(enabled(), isTrue);
       await tester.pumpAndSettle();
     }
 
     await tester.tap(find.widgetWithText(SwitchListTile, 'Plans & calendar'));
-    await settle(
-      () => (world.preferences[mutedCategoriesKey] as List?)?.length == 1,
-    );
+    await settleSave();
     expect(world.preferences[mutedCategoriesKey], ['plans']);
 
     await tester.tap(find.text('Generic'));
-    await settle(() => world.preferences['notificationPreview'] == 'generic');
+    await settleSave();
     expect(world.preferences['notificationPreview'], 'generic');
     expect(find.textContaining('Shows only that'), findsOneWidget);
     await tester.tap(find.text('Safe preview'));
-    await settle(() => world.preferences['notificationPreview'] == 'category');
+    await settleSave();
     expect(world.preferences['notificationPreview'], 'category');
 
     await tester.tap(
       find.widgetWithText(SwitchListTile, 'Pause notifications at night'),
     );
-    await settle(() => world.preferences['quietHours'] == true);
+    await settleSave();
     expect(world.preferences['quietHours'], isTrue);
     expect(find.text('Quiet hours start'), findsOneWidget);
     expect(NotificationPrefs.fromSettings(world.preferences).quiet, isTrue);
