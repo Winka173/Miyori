@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_sealed.dart';
@@ -9,6 +12,7 @@ import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'e2ee_settings.dart' show SealedSyncButton;
 import 'memory_library.dart' show memoryEditor;
+import 'reminder_access.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'transfer.dart';
@@ -59,13 +63,53 @@ Entry? openedMarker(World world, Entry item) => world
     .where((e) => e.data['parent'] == item.id && e.owner == world.me)
     .firstOrNull;
 
-Future<void> markOpened(World world, Entry item) => world.save(
-  'opened',
-  {'parent': item.id},
-  id: world.singleton('opened', '${world.me}/${item.id}'),
-  personal: true,
-  createOnly: true,
-);
+/// Records that this person opened [item]. It re-checks the opening time
+/// against the clock, so a notification or link that arrives early (or names
+/// a record that is still sealed) can never open it.
+Future<void> markOpened(World world, Entry item) {
+  final current = world.entry(item.id) ?? item;
+  if (!canOpenNow(current, clock.now())) {
+    return Future.error(StateError('This is still sealed.'));
+  }
+  return world.save(
+    'opened',
+    {'parent': item.id},
+    id: world.singleton('opened', '${world.me}/${item.id}'),
+    personal: true,
+    createOnly: true,
+  );
+}
+
+/// Rebuilds a screen once the next opening time passes, so a sealed letter
+/// or capsule turns ready while it is on screen. Long waits re-arm daily.
+mixin RefreshAtUnlock<T extends StatefulWidget> on State<T> {
+  Timer? _unlockTimer;
+  DateTime? _unlockAt;
+
+  void refreshAt(DateTime? at) {
+    if (at == _unlockAt) return;
+    _unlockTimer?.cancel();
+    _unlockTimer = null;
+    _unlockAt = at;
+    if (at == null) return;
+    final wait = at.difference(clock.now());
+    if (wait.isNegative) return;
+    const longest = Duration(hours: 12);
+    _unlockTimer = Timer(
+      wait > longest ? longest : wait + const Duration(milliseconds: 20),
+      () {
+        _unlockAt = null;
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _unlockTimer?.cancel();
+    super.dispose();
+  }
+}
 
 /// The encrypted couple space, when cloud sync is configured and paired.
 CloudSealed? sealedSpace(BuildContext context) =>
@@ -118,7 +162,7 @@ class Letters extends StatefulWidget {
   State<Letters> createState() => _LettersState();
 }
 
-class _LettersState extends State<Letters> {
+class _LettersState extends State<Letters> with RefreshAtUnlock {
   var filter = 'Inbox';
   @override
   Widget build(BuildContext context) =>
@@ -126,8 +170,16 @@ class _LettersState extends State<Letters> {
 
   Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
-    final now = DateTime.now();
-    final items = withSealed(world, sealed, 'letter').where((item) {
+    final now = clock.now();
+    final letters = withSealed(world, sealed, 'letter');
+    refreshAt(nextUnlock(letters, now));
+    final waiting = letters.any(
+      (item) =>
+          isSealed(item, now) &&
+          releaseNotifiesMe(item, world.me) &&
+          world.preferences['archive/${item.id}'] != true,
+    );
+    final items = letters.where((item) {
       final favorite = world.preferences['favorite/${item.id}'] == true;
       final archive = world.preferences['archive/${item.id}'] == true;
       return switch (filter) {
@@ -205,6 +257,7 @@ class _LettersState extends State<Letters> {
               ),
           ],
         ),
+        if (waiting && filter == 'Inbox') const ReadyNoticeHint('letter'),
         if (items.isEmpty)
           const Empty(
             'The postbox is quiet',
@@ -297,7 +350,7 @@ class LetterDetail extends StatefulWidget {
   State<LetterDetail> createState() => _LetterDetailState();
 }
 
-class _LetterDetailState extends State<LetterDetail> {
+class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
   bool open = false, busy = false, opening = false;
 
   Future<void> _delete(Entry item) async {
@@ -337,10 +390,10 @@ class _LetterDetailState extends State<LetterDetail> {
     if (item == null || item.deleted) {
       return const Frame(title: 'Letter', children: []);
     }
+    final now = clock.now();
+    refreshAt(nextUnlock([item], now));
     final unreadable =
-        item.data[sealedPlaceholderKey] != null &&
-        !isSealed(item, DateTime.now());
-    final now = DateTime.now();
+        item.data[sealedPlaceholderKey] != null && !isSealed(item, now);
     final received = item.owner != world.me;
     final locked = received && isSealed(item, now);
     final favorite = world.preferences['favorite/${item.id}'] == true;
@@ -734,16 +787,22 @@ Widget capsuleEditor({
   },
 );
 
-class Capsules extends StatelessWidget {
+class Capsules extends StatefulWidget {
   const Capsules({super.key});
+  @override
+  State<Capsules> createState() => _CapsulesState();
+}
+
+class _CapsulesState extends State<Capsules> with RefreshAtUnlock {
   @override
   Widget build(BuildContext context) =>
       withSealedSpace(context, (context, sealed) => _build(context, sealed));
 
   Widget _build(BuildContext context, CloudSealed? sealed) {
     final world = WorldScope.of(context);
-    final now = DateTime.now();
+    final now = clock.now();
     final capsules = withSealed(world, sealed, 'capsule');
+    refreshAt(nextUnlock(capsules, now));
     final groups = <CapsuleState, List<Entry>>{
       for (final state in CapsuleState.values) state: [],
     };
@@ -786,6 +845,10 @@ class Capsules extends StatelessWidget {
             ],
           ),
         ),
+        if (groups[CapsuleState.sealed]!.any(
+          (item) => releaseNotifiesMe(item, world.me),
+        ))
+          const ReadyNoticeHint('capsule'),
         if (capsules.isEmpty) ...[
           const Section('Your capsules', localize: true),
           const Empty(
@@ -859,7 +922,7 @@ class CapsuleDetail extends StatefulWidget {
   State<CapsuleDetail> createState() => _CapsuleDetailState();
 }
 
-class _CapsuleDetailState extends State<CapsuleDetail> {
+class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
   bool opened = false, opening = false;
 
   Future<void> _delete(Entry item, {required bool locked}) async {
@@ -923,7 +986,8 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
     final local = world.entry(item.id) != null;
     // Contributions can follow a capsule that is in the encrypted space.
     final inSpace = !local || sealed?.syncOf(item.id) == SealedSync.synced;
-    final now = DateTime.now();
+    final now = clock.now();
+    refreshAt(nextUnlock([item], now));
     final release = item.releaseAt;
     final duration = release?.difference(now);
     final unreadable =
@@ -1020,6 +1084,8 @@ class _CapsuleDetailState extends State<CapsuleDetail> {
                           'This older capsule was never downloaded to this device.',
                         ),
                       if (locked) ...[
+                        if (releaseNotifiesMe(item, world.me))
+                          const ReadyNoticeHint('capsule'),
                         const SizedBox(height: 10),
                         Text(
                           context.miyoriLabel(capsuleSealingNote),

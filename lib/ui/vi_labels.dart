@@ -3356,4 +3356,11 @@ const miyoriViLabels = <String, String>{
       'Bản ghi mới sẽ bị xóa khỏi thiết bị này.',
   'Keep the saved recording': 'Giữ bản ghi đã lưu',
   'Saving…': 'Đang lưu…',
+  'No notice when it opens': 'Sẽ không có thông báo khi đến giờ mở',
+  'Notifications for Miyori are off on this phone. To get a notice, allow them in your phone’s Settings › Apps › Miyori › Notifications.': 'Thông báo của Miyori đang tắt trên điện thoại này. Để nhận thông báo, hãy cho phép trong Cài đặt của điện thoại › Ứng dụng › Miyori › Thông báo.',
+  'Local reminders are off. Turn them on in Settings › Reminders.':
+      'Lời nhắc trên máy đang tắt. Bật trong Cài đặt › Lời nhắc.',
+  'Reminders for letters and capsules are off. Turn them on in Settings › Reminders.': 'Lời nhắc cho thư và hộp thời gian đang tắt. Bật trong Cài đặt › Lời nhắc.',
+  'It will still show here as Ready to open.':
+      'Mục này vẫn sẽ hiện ở đây là Đã có thể mở.',
 };

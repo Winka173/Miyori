@@ -53,6 +53,7 @@ import 'ui/paywall.dart';
 import 'ui/plans.dart';
 import 'ui/platform_settings.dart';
 import 'ui/post.dart';
+import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
 import 'ui/together.dart';
 import 'ui/world_views.dart';
@@ -616,30 +617,33 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
             final palette = MiyoriPalette.parse(active.preferences['palette']);
             return AppLockScope(
               lock: lock,
-              child: MaterialApp(
-                title: 'Miyori',
-                navigatorKey: navigator,
-                restorationScopeId: 'miyori',
-                debugShowCheckedModeBanner: false,
-                localizationsDelegates: GlobalMaterialLocalizations.delegates,
-                supportedLocales: const [Locale('en'), Locale('vi')],
-                locale: switch (active.preferences['language']) {
-                  'vi' => const Locale('vi'),
-                  'en' => const Locale('en'),
-                  _ => null,
-                },
-                builder: (context, child) =>
-                    PrivacyGate(lock: lock, child: child!),
-                theme: miyoriTheme(Brightness.light, palette: palette),
-                darkTheme: miyoriTheme(Brightness.dark, palette: palette),
-                themeMode: switch (active.preferences['theme']) {
-                  'Dark' => ThemeMode.dark,
-                  'Light' => ThemeMode.light,
-                  _ => ThemeMode.system,
-                },
-                home: active.exists
-                    ? Shell(device: device, openLink: openDestination)
-                    : const Welcome(),
+              child: ReminderAccessScope(
+                access: device.reminderAccess,
+                child: MaterialApp(
+                  title: 'Miyori',
+                  navigatorKey: navigator,
+                  restorationScopeId: 'miyori',
+                  debugShowCheckedModeBanner: false,
+                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                  supportedLocales: const [Locale('en'), Locale('vi')],
+                  locale: switch (active.preferences['language']) {
+                    'vi' => const Locale('vi'),
+                    'en' => const Locale('en'),
+                    _ => null,
+                  },
+                  builder: (context, child) =>
+                      PrivacyGate(lock: lock, child: child!),
+                  theme: miyoriTheme(Brightness.light, palette: palette),
+                  darkTheme: miyoriTheme(Brightness.dark, palette: palette),
+                  themeMode: switch (active.preferences['theme']) {
+                    'Dark' => ThemeMode.dark,
+                    'Light' => ThemeMode.light,
+                    _ => ThemeMode.system,
+                  },
+                  home: active.exists
+                      ? Shell(device: device, openLink: openDestination)
+                      : const Welcome(),
+                ),
               ),
             );
           },

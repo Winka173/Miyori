@@ -79,6 +79,34 @@ Json stampCreated(Json data, {DateTime? fallback}) => {
 bool isSealed(Entry entry, DateTime now) =>
     entry.sealed(now) || entry.data['sealed'] == true;
 
+/// Whether opening is allowed at [now]. Only the stored opening instant
+/// counts: a notification, a link or an edited payload cannot open early.
+bool canOpenNow(Entry entry, DateTime now) => !isSealed(entry, now);
+
+/// Whether this person should be told when [entry] opens: a letter from the
+/// partner, or a capsule addressed to them (both of us, or the one person).
+bool releaseNotifiesMe(Entry entry, String me) => switch (entry.kind) {
+  'letter' => entry.owner != me && !entry.isPrivate,
+  'capsule' => switch (capsuleRecipient(entry.data)) {
+    CapsuleRecipient.both => true,
+    CapsuleRecipient.partner => entry.owner != me,
+    CapsuleRecipient.me => entry.owner == me,
+  },
+  _ => false,
+};
+
+/// The earliest opening time still ahead of [now], so a screen can refresh
+/// the moment something unseals.
+DateTime? nextUnlock(Iterable<Entry> entries, DateTime now) {
+  DateTime? next;
+  for (final entry in entries) {
+    final at = entry.releaseAt;
+    if (at == null || !at.isAfter(now.toUtc())) continue;
+    if (next == null || at.isBefore(next)) next = at;
+  }
+  return next;
+}
+
 LetterState letterState(
   Entry letter, {
   required String me,

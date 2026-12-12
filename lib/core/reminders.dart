@@ -3,6 +3,7 @@ import 'coupons.dart';
 import 'destination.dart';
 import 'domain.dart';
 import 'event_reminders.dart';
+import 'letters_capsules.dart';
 import 'memories.dart';
 import 'model.dart';
 import 'notification_prefs.dart';
@@ -68,10 +69,14 @@ class ReminderPreferences {
         0,
         1439,
       ),
+      locked = values['appLock'] == true,
       quiet = values['quietHours'] == true,
       quietStart = (values['quietStart'] as int? ?? 22 * 60).clamp(0, 1439),
       quietEnd = (values['quietEnd'] as int? ?? 8 * 60).clamp(0, 1439);
-  final bool enabled, showCategory, quiet;
+  final bool enabled, showCategory, quiet, locked;
+
+  /// Whether a notice may name its category. App lock always hides it.
+  bool get categoryVisible => showCategory && !locked;
   final Set<String> allowed;
   final int checkinMinute, quietStart, quietEnd;
 
@@ -271,12 +276,16 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       }
     }
   }
-  for (final entry in [
-    ...world.list('letter').where((e) => !e.isPrivate),
-    ...world.list('capsule'),
-  ]) {
+  for (final entry in [...world.list('letter'), ...world.list('capsule')]) {
     final at = entry.releaseAt;
-    if (at == null || entry.data['sealed'] == true) continue;
+    // Past-due records already show as ready in the app, so no late notice
+    // is posted for them; only the opening person is notified.
+    if (at == null ||
+        !at.isAfter(now.toUtc()) ||
+        entry.data['sealed'] == true ||
+        !releaseNotifiesMe(entry, world.me)) {
+      continue;
+    }
     final letter = entry.kind == 'letter';
     add(
       entry.id,

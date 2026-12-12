@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -13,6 +14,7 @@ import 'destination.dart';
 import 'domain.dart';
 import 'inbox.dart';
 import 'model.dart';
+import 'reminder_scheduler.dart';
 import 'reminders.dart';
 import 'widget_snapshot.dart';
 import 'cloud_avatar.dart';
@@ -20,7 +22,13 @@ import 'cloud_avatar.dart';
 class DeviceServices {
   final notifications = FlutterLocalNotificationsPlugin();
   static const widgetChannel = MethodChannel('miyori/widgets');
-  String? _reminderSignature, _widgetState;
+  String? _widgetState;
+  late final _scheduler = ReminderScheduler(_PluginNotifier(notifications));
+
+  /// The phone's notification permission as last checked; null until known
+  /// or on platforms without local notifications. Screens read it to explain
+  /// why a capsule will open without a notice.
+  final reminderAccess = ValueNotifier<bool?>(null);
   (int, bool)? _badgeState;
 
   /// Synced unread notices from the cloud inbox for the launcher badge. The
@@ -88,7 +96,7 @@ class DeviceServices {
     try {
       final info = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(info.identifier));
-      _reminderSignature = null;
+      _scheduler.reset();
     } catch (_) {}
   }
 
@@ -142,72 +150,22 @@ class DeviceServices {
       if (!initialized) continue;
       try {
         final enabled = await permissionGranted();
-        final next = enabled ? deviceReminders(world, now) : <DeviceReminder>[];
-        final preferences = ReminderPreferences(world.preferences);
+        reminderAccess.value = enabled;
         final vietnamese = (world.language ?? Platform.localeName).startsWith(
           'vi',
         );
         if (Platform.isAndroid) {
           await _activityBadge(world, enabled, vietnamese);
         }
-        final sounds = world.preferences['notificationSound'] == true;
-        final vibrate = world.preferences['notificationVibrate'] == true;
-        final signature = jsonEncode([
-          tz.local.name,
-          preferences.showCategory,
-          sounds,
-          vibrate,
-          vietnamese,
-          for (final item in next)
-            [item.key, item.at.toIso8601String(), item.destination.link],
-        ]);
-        if (signature == _reminderSignature) continue;
-        await notifications.cancelAllPendingNotifications();
-        if (!enabled) await notifications.cancelAll();
-        for (var index = 0; index < next.length; index++) {
-          final reminder = next[index];
-          final action = reminderAction(
-            reminder.category,
-            vietnamese: vietnamese,
-            showCategory: preferences.showCategory,
-          );
-          await notifications.zonedSchedule(
-            id: index + 1,
-            scheduledDate: tz.TZDateTime.from(reminder.at, tz.local),
-            notificationDetails: NotificationDetails(
-              android: AndroidNotificationDetails(
-                'miyori_local_${sounds ? 'sound' : 'quiet'}_${vibrate ? 'vibrate' : 'still'}',
-                vietnamese ? 'Lời nhắc Miyori' : 'Miyori reminders',
-                playSound: sounds,
-                enableVibration: vibrate,
-                channelShowBadge: false,
-                visibility: NotificationVisibility.private,
-                actions: [
-                  AndroidNotificationAction(
-                    action.id,
-                    action.label,
-                    showsUserInterface: true,
-                  ),
-                ],
-              ),
-              iOS: DarwinNotificationDetails(
-                presentSound: sounds,
-                categoryIdentifier: action.id == reminderCheckinAction
-                    ? checkinCategoryId
-                    : reminderCategoryId,
-              ),
-            ),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            title: 'Miyori',
-            body: preferences.showCategory
-                ? reminder.message(vietnamese: vietnamese)
-                : vietnamese
-                ? 'Có một lời nhắc mới.'
-                : 'You have a reminder.',
-            payload: reminder.destination.link,
-          );
-        }
-        _reminderSignature = signature;
+        await _scheduler.apply(
+          planReminders(
+            world,
+            now,
+            permitted: enabled,
+            zone: tz.local.name,
+            locale: Platform.localeName,
+          ),
+        );
       } catch (_) {
         // Device delivery remains optional when permissions or scheduling fail.
       }
@@ -350,4 +308,54 @@ class DeviceServices {
       image.dispose();
     }
   }
+}
+
+/// Schedules [ReminderPlan] items with flutter_local_notifications. Alarms
+/// are absolute instants, and the plugin's boot receiver restores them after
+/// a reboot, so a capsule notice arrives while the app is closed.
+class _PluginNotifier implements ReminderNotifier {
+  _PluginNotifier(this.notifications);
+  final FlutterLocalNotificationsPlugin notifications;
+
+  @override
+  Future<void> cancelPending() => notifications.cancelAllPendingNotifications();
+
+  @override
+  Future<void> cancelDelivered() => notifications.cancelAll();
+
+  @override
+  Future<void> schedule(
+    PlannedReminder item,
+    ReminderPlan plan,
+  ) => notifications.zonedSchedule(
+    id: item.id,
+    scheduledDate: reminderTime(item.reminder.at, tz.local),
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        'miyori_local_${plan.sounds ? 'sound' : 'quiet'}_${plan.vibrate ? 'vibrate' : 'still'}',
+        plan.vietnamese ? 'Lời nhắc Miyori' : 'Miyori reminders',
+        playSound: plan.sounds,
+        enableVibration: plan.vibrate,
+        channelShowBadge: false,
+        visibility: NotificationVisibility.private,
+        actions: [
+          AndroidNotificationAction(
+            item.actionId,
+            item.actionLabel,
+            showsUserInterface: true,
+          ),
+        ],
+      ),
+      iOS: DarwinNotificationDetails(
+        presentSound: plan.sounds,
+        categoryIdentifier: item.actionId == reminderCheckinAction
+            ? checkinCategoryId
+            : reminderCategoryId,
+      ),
+    ),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    title: item.title,
+    body: item.body,
+    payload: item.payload,
+  );
 }
