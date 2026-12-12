@@ -63,6 +63,7 @@ The 15 Android content designs share two native size layouts. The count excludes
 ## Design, research and dependencies
 
 - C4 adds Hero transitions from a shared photo thumbnail to its viewer and from the Together avatar to the partner profile. Reduce Motion disables both flights and keeps page and list loading skeletons still.
+- C5 aligns page and action dock spacing with the shared layout and fixes compact Settings and Paywall overflows. Widget tests scroll Home, Together, Journal, Memories, Settings, Paywall and Inbox at 360 × 740 logical pixels and 1.3× text scaling in English and Vietnamese.
 - Kẹo bông tokens and components live in `lib/ui/keobong.dart`. The theme and palettes are in `lib/ui/design.dart`. Strawberry `#DE4A74`, the candy gradient `#E4507A → #C73A61`, Ink `#4A2C33` and Cream `#FFF6F3` anchor the system. Fixed mint, butter, sky, lavender and rose tones color the cards. White text appears only on the candy gradient and the evening hero sky. The legacy `SweetheartPop` constants remain for older call sites.
 - Fraunces and Plus Jakarta Sans remain bundled, with their SIL Open Font License files in `assets/fonts`. Existing Flutter, storage/crypto, picker/video, sharing, notifications and billing packages remain in the lockfile. This increment adds no packages. Android widgets use local XML, Kotlin and the existing Flutter method channel.
 - The locally bundled Momo and Miri illustration was generated for Miyori. It depicts a peach bunny and cream bear in a scrapbook. [Asset inventory](art-direction.md)

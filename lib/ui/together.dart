@@ -58,7 +58,7 @@ class TogetherDirectory extends StatelessWidget {
                     const LocalizedText(
                       'Make a little time to listen to each other.',
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: Content.blockSpacing),
                     CandyButton(
                       compact: true,
                       icon: const Icon(Icons.chat_bubble_rounded),

@@ -581,260 +581,234 @@ class _CoupleJournalState extends State<CoupleJournal> {
         ),
       ),
       body: FabDock.fade(
-        LayoutBuilder(
-          builder: (context, size) {
-            final gutter = size.maxWidth > 780
-                ? (size.maxWidth - 740) / 2
-                : 16.0;
-            return CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 12),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Panel(
-                          tone: CandyTone.butter,
-                          stitched: true,
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.menu_book_outlined,
-                                color: colors.primary,
-                                size: 33,
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    LocalizedText(
-                                      'Write it down together',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineMedium,
-                                    ),
-                                    Text(
-                                      context.miyoriLabel(
-                                        'Keep a thought, a photo or a feeling for later.',
-                                      ),
-                                    ),
-                                  ],
+        Content.slivers(
+          bottomInset: FabDock.contentInset,
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.only(bottom: Content.blockSpacing),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Panel(
+                      tone: CandyTone.butter,
+                      stitched: true,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.menu_book_outlined,
+                            color: colors.primary,
+                            size: 33,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                LocalizedText(
+                                  'Write it down together',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: _searchField,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search),
-                            labelText: context.miyoriLabel('Search Journal'),
-                          ),
-                          onChanged: (text) => setState(() => search = text),
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final option in [
-                              'Timeline',
-                              'Calendar',
-                              'Media grid',
-                              'Archive',
-                              'Trash',
-                            ])
-                              ChoiceChip(
-                                label: LocalizedText(option),
-                                selected: view == option,
-                                onSelected: (_) => setState(() {
-                                  view = option;
-                                  selectedDay = null;
-                                }),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            ActionChip(
-                              avatar: const Icon(Icons.tune, size: 18),
-                              label: Text(
-                                filter.isEmpty
-                                    ? context.miyoriLabel('Filters')
-                                    : '${context.miyoriLabel('Filters')} · ${filter.activeCount}',
-                              ),
-                              onPressed: () => _openFilters(source),
+                                Text(
+                                  context.miyoriLabel(
+                                    'Keep a thought, a photo or a feeling for later.',
+                                  ),
+                                ),
+                              ],
                             ),
-                            ..._activeChips(context),
-                          ],
-                        ),
-                        if (showCalendar) ...[
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              IconButton(
-                                tooltip: context.miyoriLabel('Previous month'),
-                                icon: const Icon(Icons.chevron_left),
-                                onPressed: () => setState(() {
-                                  month = DateTime(month.year, month.month - 1);
-                                  selectedDay = null;
-                                }),
-                              ),
-                              IconButton(
-                                tooltip: context.miyoriLabel('Next month'),
-                                icon: const Icon(Icons.chevron_right),
-                                onPressed: () => setState(() {
-                                  month = DateTime(month.year, month.month + 1);
-                                  selectedDay = null;
-                                }),
-                              ),
-                            ],
                           ),
-                          MonthGrid(
-                            month: month,
-                            counts: counts,
-                            selected: selectedDay,
-                            onDay: (day) => setState(() {
-                              final key = dayKey(day);
-                              selectedDay = key == selectedDay ? null : key;
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: Content.blockSpacing),
+                    TextField(
+                      controller: _searchField,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        labelText: context.miyoriLabel('Search Journal'),
+                      ),
+                      onChanged: (text) => setState(() => search = text),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final option in [
+                          'Timeline',
+                          'Calendar',
+                          'Media grid',
+                          'Archive',
+                          'Trash',
+                        ])
+                          ChoiceChip(
+                            label: LocalizedText(option),
+                            selected: view == option,
+                            onSelected: (_) => setState(() {
+                              view = option;
+                              selectedDay = null;
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(Icons.tune, size: 18),
+                          label: Text(
+                            filter.isEmpty
+                                ? context.miyoriLabel('Filters')
+                                : '${context.miyoriLabel('Filters')} · ${filter.activeCount}',
+                          ),
+                          onPressed: () => _openFilters(source),
+                        ),
+                        ..._activeChips(context),
+                      ],
+                    ),
+                    if (showCalendar) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            tooltip: context.miyoriLabel('Previous month'),
+                            icon: const Icon(Icons.chevron_left),
+                            onPressed: () => setState(() {
+                              month = DateTime(month.year, month.month - 1);
+                              selectedDay = null;
+                            }),
+                          ),
+                          IconButton(
+                            tooltip: context.miyoriLabel('Next month'),
+                            icon: const Icon(Icons.chevron_right),
+                            onPressed: () => setState(() {
+                              month = DateTime(month.year, month.month + 1);
+                              selectedDay = null;
                             }),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
+                      ),
+                      MonthGrid(
+                        month: month,
+                        counts: counts,
+                        selected: selectedDay,
+                        onDay: (day) => setState(() {
+                          final key = dayKey(day);
+                          selectedDay = key == selectedDay ? null : key;
+                        }),
+                      ),
+                    ],
+                  ],
                 ),
-                if (entries.isEmpty)
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: gutter),
-                    sliver: SliverToBoxAdapter(
-                      child: Empty(
-                        all.isEmpty && search.isEmpty && filter.isEmpty
-                            ? 'A page waiting for a story'
-                            : 'No matching Journal entries',
-                        view == 'Timeline' && search.isEmpty && filter.isEmpty
-                            ? 'Start with a thought or a small moment.'
-                            : 'Try another view or search.',
-                        Icons.book_outlined,
-                        localize: true,
-                        art: 'journal',
+              ),
+            ),
+            if (entries.isEmpty)
+              SliverToBoxAdapter(
+                child: Empty(
+                  all.isEmpty && search.isEmpty && filter.isEmpty
+                      ? 'A page waiting for a story'
+                      : 'No matching Journal entries',
+                  view == 'Timeline' && search.isEmpty && filter.isEmpty
+                      ? 'Start with a thought or a small moment.'
+                      : 'Try another view or search.',
+                  Icons.book_outlined,
+                  localize: true,
+                  art: 'journal',
+                ),
+              )
+            else if (view == 'Media grid')
+              SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 225,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                ),
+                itemCount: entries.length,
+                itemBuilder: (context, index) {
+                  final item = entries[index];
+                  return StaggerIn(
+                    index: index % 12,
+                    child: Panel(
+                      padding: EdgeInsets.zero,
+                      onTap: () => page(context, JournalEntryView(item.id)),
+                      child: Semantics(
+                        label: item.title,
+                        child: MediaTile(item, item.media.first),
                       ),
                     ),
-                  )
-                else if (view == 'Media grid')
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: gutter),
-                    sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 225,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                          ),
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) {
-                        final item = entries[index];
-                        return StaggerIn(
-                          index: index % 12,
-                          child: Panel(
-                            padding: EdgeInsets.zero,
-                            onTap: () =>
-                                page(context, JournalEntryView(item.id)),
-                            child: Semantics(
-                              label: item.title,
-                              child: MediaTile(item, item.media.first),
+                  );
+                },
+              )
+            else
+              SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, index) {
+                  final item = entries[index];
+                  final kind =
+                      JournalType.parse(item.data['entryType']) ??
+                      JournalType.diary;
+                  return StaggerIn(
+                    index: index % 12,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (index == 0 || entries[index - 1].date != item.date)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10, bottom: 6),
+                            child: Text(
+                              displayDate(context, item.date),
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: gutter),
-                    sliver: SliverList.builder(
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) {
-                        final item = entries[index];
-                        final kind =
-                            JournalType.parse(item.data['entryType']) ??
-                            JournalType.diary;
-                        return StaggerIn(
-                          index: index % 12,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (index == 0 ||
-                                  entries[index - 1].date != item.date)
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: 10,
-                                    bottom: 6,
-                                  ),
-                                  child: Text(
-                                    displayDate(context, item.date),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                ),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 9),
-                                child: Panel(
-                                  padding: EdgeInsets.zero,
-                                  child: ListTile(
-                                    leading: item.media.isEmpty
-                                        ? Icon(
-                                            journalIcon(kind),
-                                            color: colors.primary,
-                                          )
-                                        : ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                            child: SizedBox.square(
-                                              dimension: 48,
-                                              child: MediaTile(
-                                                item,
-                                                item.media.first,
-                                              ),
-                                            ),
-                                          ),
-                                    title: Text(item.title),
-                                    subtitle: Text(
-                                      '${context.miyoriLabel(kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Panel(
+                            padding: EdgeInsets.zero,
+                            child: ListTile(
+                              leading: item.media.isEmpty
+                                  ? Icon(
+                                      journalIcon(kind),
+                                      color: colors.primary,
+                                    )
+                                  : ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: SizedBox.square(
+                                        dimension: 48,
+                                        child: MediaTile(
+                                          item,
+                                          item.media.first,
+                                        ),
+                                      ),
                                     ),
-                                    trailing: item.isPrivate
-                                        ? Icon(
-                                            Icons.lock_outline,
-                                            semanticLabel: context.miyoriLabel(
-                                              'Only for me',
-                                            ),
-                                          )
-                                        : const Icon(Icons.chevron_right),
-                                    onTap: () => page(
-                                      context,
-                                      JournalEntryView(item.id, trash: trash),
-                                    ),
-                                  ),
-                                ),
+                              title: Text(item.title),
+                              subtitle: Text(
+                                '${context.miyoriLabel(kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
                               ),
-                            ],
+                              trailing: item.isPrivate
+                                  ? Icon(
+                                      Icons.lock_outline,
+                                      semanticLabel: context.miyoriLabel(
+                                        'Only for me',
+                                      ),
+                                    )
+                                  : const Icon(Icons.chevron_right),
+                              onTap: () => page(
+                                context,
+                                JournalEntryView(item.id, trash: trash),
+                              ),
+                            ),
                           ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
-                  ),
-                SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
-            );
-          },
+                  );
+                },
+              ),
+          ],
         ),
       ),
     );

@@ -16,42 +16,52 @@ class _AlbumOrderState extends State<_AlbumOrder> {
     return Scaffold(
       appBar: AppBar(title: const LocalizedText('Reorder albums')),
       body: SafeArea(
-        child: ListView.builder(
-          itemCount: albums.length,
-          itemBuilder: (context, index) => ListTile(
-            key: ValueKey(albums[index].id),
-            title: Text(albums[index].title),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (offset, icon, label) in [
-                  (-1, Icons.arrow_upward, 'Move up'),
-                  (1, Icons.arrow_downward, 'Move down'),
-                ])
-                  IconButton(
-                    tooltip: context.miyoriLabel(label),
-                    icon: Icon(icon),
-                    onPressed:
-                        saving ||
-                            index + offset < 0 ||
-                            index + offset >= albums.length
-                        ? null
-                        : () async {
-                            final order = albums
-                                .map((album) => album.id)
-                                .toList();
-                            order.insert(index + offset, order.removeAt(index));
-                            setState(() => saving = true);
-                            await protect(
-                              context,
-                              () => world.setting('memoryAlbumOrder', order),
-                            );
-                            if (mounted) setState(() => saving = false);
-                          },
-                  ),
-              ],
+        top: false,
+        child: Content.slivers(
+          semanticChildCount: albums.length,
+          slivers: [
+            SliverList.builder(
+              itemCount: albums.length,
+              itemBuilder: (context, index) => ListTile(
+                key: ValueKey(albums[index].id),
+                title: Text(albums[index].title),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (offset, icon, label) in [
+                      (-1, Icons.arrow_upward, 'Move up'),
+                      (1, Icons.arrow_downward, 'Move down'),
+                    ])
+                      IconButton(
+                        tooltip: context.miyoriLabel(label),
+                        icon: Icon(icon),
+                        onPressed:
+                            saving ||
+                                index + offset < 0 ||
+                                index + offset >= albums.length
+                            ? null
+                            : () async {
+                                final order = albums
+                                    .map((album) => album.id)
+                                    .toList();
+                                order.insert(
+                                  index + offset,
+                                  order.removeAt(index),
+                                );
+                                setState(() => saving = true);
+                                await protect(
+                                  context,
+                                  () =>
+                                      world.setting('memoryAlbumOrder', order),
+                                );
+                                if (mounted) setState(() => saving = false);
+                              },
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -306,11 +316,10 @@ class _AlbumEntries extends StatelessWidget {
     final ids = items.map((item) => item.id).toList(growable: false);
     return Scaffold(
       appBar: AppBar(title: Text(album?.title ?? context.miyoriLabel('Album'))),
-      body: CustomScrollView(
+      body: Content.slivers(
         slivers: [
           _MemoryGrid(
             items,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
             open: (item) =>
                 page(context, MemoryDetail(item.id, neighbors: ids)),
           ),

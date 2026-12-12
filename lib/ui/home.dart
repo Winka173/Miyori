@@ -304,7 +304,7 @@ class Home extends StatelessWidget {
             onAvatars: () => page(context, const Avatars()),
             onTimeline: () => page(context, const RelationshipTimeline()),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Content.blockSpacing),
           Panel(
             tone: CandyTone.butter,
             stitched: true,
@@ -384,31 +384,25 @@ class Home extends StatelessWidget {
             ),
           ),
           if (active != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Panel(
-                onTap: () => page(context, BoothSession(active.id)),
-                child: Row(
-                  children: [
-                    const Icon(Icons.camera_outlined),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${context.miyoriLabel('In the booth')} · ${active.title}',
-                      ),
+            Panel(
+              onTap: () => page(context, BoothSession(active.id)),
+              child: Row(
+                children: [
+                  const Icon(Icons.camera_outlined),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${context.miyoriLabel('In the booth')} · ${active.title}',
                     ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
               ),
             ),
           if (recentPing != null && recentPing.date == today)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Panel(
-                onTap: () => page(context, const LovePing()),
-                child: Text('${world.partnerName} · ${recentPing.title}'),
-              ),
+            Panel(
+              onTap: () => page(context, const LovePing()),
+              child: Text('${world.partnerName} · ${recentPing.title}'),
             ),
           for (final card in cards.where((e) => !hidden.contains(e)))
             ...switch (card) {
@@ -446,7 +440,6 @@ class Home extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
                 Panel(
                   onTap: () => page(context, const DailyQuestion()),
                   tone: CandyTone.mint,
