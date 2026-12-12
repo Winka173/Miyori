@@ -3338,4 +3338,22 @@ const miyoriViLabels = <String, String>{
       'Kéo góc hoặc cạnh. Kéo bên trong để dời.',
   'Crop freely': 'Cắt tự do',
   'Reset crop': 'Bỏ cắt ảnh',
+  'Another app is using the microphone. Close it, then try again.':
+      'Một ứng dụng khác đang dùng micro. Hãy đóng ứng dụng đó rồi thử lại.',
+  'Your device is out of space. Free some space, then try again.':
+      'Thiết bị đã hết dung lượng. Hãy giải phóng bớt rồi thử lại.',
+  'The recording could not be saved. Try again.':
+      'Không thể lưu bản ghi. Hãy thử lại.',
+  'There is not enough space to keep this recording. Free some space, then save again.':
+      'Không đủ dung lượng để lưu bản ghi này. Hãy giải phóng bớt rồi lưu lại.',
+  'Recording': 'Đang ghi âm',
+  'Recording paused': 'Đã tạm dừng ghi âm',
+  'No recording yet': 'Chưa có bản ghi nào',
+  'Discard recording': 'Bỏ bản ghi',
+  'Recording discarded.': 'Đã bỏ bản ghi.',
+  'Discard this recording?': 'Bỏ bản ghi này?',
+  'The new recording is deleted from this device.':
+      'Bản ghi mới sẽ bị xóa khỏi thiết bị này.',
+  'Keep the saved recording': 'Giữ bản ghi đã lưu',
+  'Saving…': 'Đang lưu…',
 };

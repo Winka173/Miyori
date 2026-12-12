@@ -315,7 +315,7 @@ class _ExportPackageState extends State<_ExportPackage> {
       try {
         final all = await world.vault.readAll();
         final records = backup
-            ? all.where((e) => !e.isPrivate || e.owner == world.me).toList()
+            ? all.where((e) => canBackUp(e, world.me)).toList()
             : all
                   .where(
                     (e) =>

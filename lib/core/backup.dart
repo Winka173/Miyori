@@ -91,6 +91,11 @@ bool canTransfer(Entry entry) =>
     (entry.kind != voiceNoteKind || !entry.deleted) &&
     entry.data['sealed'] != true;
 
+/// Whether a full encrypted backup made by [me] keeps [entry]. Private
+/// entries (a private Voice Diary entry and its recording included) go in
+/// only for their owner; the partner's private entries never do.
+bool canBackUp(Entry entry, String me) => !entry.isPrivate || entry.owner == me;
+
 bool canSendTransfer(Entry entry, String author) =>
     canTransfer(entry) &&
     ((entry.kind != partnerCareKind &&

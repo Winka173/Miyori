@@ -131,9 +131,207 @@ String voiceClock(Duration value) {
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
+// ---------------------------------------------------------------------------
+// Recording problems
+// ---------------------------------------------------------------------------
+
+/// Why a recording could not start, continue or be kept.
+enum MicIssue { denied, blocked, unavailable, busy, storage, failed }
+
+String micIssueMessage(MicIssue issue) => switch (issue) {
+  MicIssue.denied => 'Miyori needs the microphone to record your voice. Allow microphone access to continue.',
+  MicIssue.blocked => 'Microphone access is turned off for Miyori. Turn it on in Settings to record.',
+  MicIssue.unavailable => 'Recording is not available on this device.',
+  MicIssue.busy =>
+    'Another app is using the microphone. Close it, then try again.',
+  MicIssue.storage =>
+    'Your device is out of space. Free some space, then try again.',
+  MicIssue.failed => 'The recording could not start. Try again.',
+};
+
+/// Thrown when a finished recording cannot be kept because storage is full.
+/// The temporary recording is left in place so the user can save again.
+class VoiceStorageFull extends FormatException {
+  const VoiceStorageFull()
+    : super('There is not enough space to keep this recording.');
+}
+
+/// ENOSPC on Android, iOS, macOS and Linux.
+const _noSpaceErrno = 28;
+
+/// Whether [error] means the device (or its database) has no space left.
+bool isStorageFull(Object error) {
+  if (error is VoiceStorageFull) return true;
+  if (error is FileSystemException &&
+      error.osError?.errorCode == _noSpaceErrno) {
+    return true;
+  }
+  final text = error.toString().toLowerCase();
+  return const [
+    'no space left',
+    'enospc',
+    'disk full',
+    'disk is full',
+    'not enough space',
+    'storage full',
+  ].any(text.contains);
+}
+
+/// Whether [error] means another app holds the microphone. Android reports a
+/// failed `start`, iOS an audio session that cannot interrupt a call.
+bool isMicBusy(Object error) {
+  final text = error.toString().toLowerCase();
+  return const [
+    'busy',
+    'in use',
+    'already recording',
+    'insufficientpriority',
+    '!pri',
+    '561017449',
+    'cannotinterruptothers',
+    'audio focus',
+  ].any(text.contains);
+}
+
+/// Maps a recorder or file error to what the user can do about it.
+MicIssue micIssueFor(Object error) {
+  if (error.toString().contains('MissingPluginException')) {
+    return MicIssue.unavailable;
+  }
+  if (isStorageFull(error)) return MicIssue.storage;
+  if (isMicBusy(error)) return MicIssue.busy;
+  return MicIssue.failed;
+}
+
+// ---------------------------------------------------------------------------
+// One take
+// ---------------------------------------------------------------------------
+
+/// Where a take is. `rationale` explains the microphone before the system
+/// prompt; `issue` shows a [MicIssue].
+enum VoicePhase { ready, rationale, recording, paused, review, issue }
+
+/// The limit warning shows for the last stretch of a take.
+const voiceLimitWarning = Duration(seconds: 15);
+
+/// Measures of a finished take.
+typedef VoiceMeasures = ({int durationMs, List<int> waveform});
+
+/// The state of one recording, without the microphone or any widget. The
+/// recorder widget drives the platform backend and reports what happened.
+class VoiceTake {
+  VoiceTake({this.limit = voiceMaxDuration});
+
+  /// The take stops on its own at this length.
+  final Duration limit;
+
+  VoicePhase _phase = VoicePhase.ready;
+  MicIssue? _issue;
+  Duration _elapsed = Duration.zero;
+  final _levels = <double>[];
+
+  VoicePhase get phase => _phase;
+  MicIssue? get issue => _issue;
+  Duration get elapsed => _elapsed;
+  List<double> get levels => List.unmodifiable(_levels);
+
+  /// Recording or paused: the microphone is held.
+  bool get live =>
+      _phase == VoicePhase.recording || _phase == VoicePhase.paused;
+  Duration get remaining {
+    final left = limit - _elapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  bool get nearLimit => live && remaining <= voiceLimitWarning;
+
+  /// The last [count] levels, for the live meter.
+  List<double> recent([int count = 40]) => _levels.length <= count
+      ? List.unmodifiable(_levels)
+      : List.unmodifiable(_levels.sublist(_levels.length - count));
+
+  /// The microphone is not granted yet: explain before asking.
+  void needPermission() {
+    if (live) return;
+    _phase = VoicePhase.rationale;
+    _issue = null;
+  }
+
+  /// The backend started recording.
+  void begin() {
+    _phase = VoicePhase.recording;
+    _issue = null;
+    _elapsed = Duration.zero;
+    _levels.clear();
+  }
+
+  /// Stores a live input level (0..1). Bounded to 20 levels a second.
+  void addLevel(double level) {
+    if (_phase != VoicePhase.recording) return;
+    if (_levels.length >= limit.inMilliseconds ~/ 50) return;
+    _levels.add(level.isFinite ? level.clamp(0.0, 1.0).toDouble() : 0);
+  }
+
+  /// Advances the clock while recording. Returns true once the limit is
+  /// reached, when the caller must stop the take.
+  bool advance(Duration step) {
+    if (_phase != VoicePhase.recording) return false;
+    _elapsed += step;
+    if (_elapsed < limit) return false;
+    _elapsed = limit;
+    return true;
+  }
+
+  bool pause() {
+    if (_phase != VoicePhase.recording) return false;
+    _phase = VoicePhase.paused;
+    return true;
+  }
+
+  bool resume() {
+    if (_phase != VoicePhase.paused || _elapsed >= limit) return false;
+    _phase = VoicePhase.recording;
+    return true;
+  }
+
+  /// Ends a live take. Returns its measures and moves to review, or null
+  /// (back to ready) when it was shorter than [voiceMinDuration].
+  VoiceMeasures? stop() {
+    if (!live) return null;
+    if (_elapsed < voiceMinDuration) {
+      reset();
+      return null;
+    }
+    _phase = VoicePhase.review;
+    return (
+      durationMs: voiceMilliseconds(_elapsed),
+      waveform: downsampleWaveform(_levels),
+    );
+  }
+
+  void fail(MicIssue issue) {
+    _phase = VoicePhase.issue;
+    _issue = issue;
+  }
+
+  /// Back to an empty take (after discard, record again or try again).
+  void reset() {
+    _phase = VoicePhase.ready;
+    _issue = null;
+    _elapsed = Duration.zero;
+    _levels.clear();
+  }
+}
+
 /// Moves a finished recording into app-private media and returns its
-/// attachment name. The temporary [source] is removed.
-Future<String> storeVoiceRecording(Vault vault, String source) async {
+/// attachment name. The temporary [source] is removed unless [removeSource]
+/// is false (the caller then removes it once the entry is saved, so a failed
+/// save can be retried). Throws [VoiceStorageFull] when the device is full.
+Future<String> storeVoiceRecording(
+  Vault vault,
+  String source, {
+  bool removeSource = true,
+}) async {
   final input = File(source);
   if (!await input.exists() || await input.length() == 0) {
     throw const FormatException('The recording is empty. Try again.');
@@ -145,13 +343,12 @@ Future<String> storeVoiceRecording(Vault vault, String source) async {
   final target = vault.file(name);
   try {
     await input.copy(target.path);
-  } catch (_) {
+  } catch (error) {
     if (await target.exists()) await target.delete();
-    throw const FormatException(
-      'There is not enough space to keep this recording.',
-    );
+    if (isStorageFull(error)) throw const VoiceStorageFull();
+    throw const FormatException('The recording could not be saved. Try again.');
   }
-  await input.delete().catchError((Object _) => input);
+  if (removeSource) await input.delete().catchError((Object _) => input);
   return name;
 }
 

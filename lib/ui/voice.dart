@@ -83,15 +83,6 @@ Future<Directory> Function() voiceTemporaryDirectory = getTemporaryDirectory;
 // Microphone permission
 // ---------------------------------------------------------------------------
 
-enum MicIssue { denied, blocked, unavailable, failed }
-
-String micIssueMessage(MicIssue issue) => switch (issue) {
-  MicIssue.denied => 'Miyori needs the microphone to record your voice. Allow microphone access to continue.',
-  MicIssue.blocked => 'Microphone access is turned off for Miyori. Turn it on in Settings to record.',
-  MicIssue.unavailable => 'Recording is not available on this device.',
-  MicIssue.failed => 'The recording could not start. Try again.',
-};
-
 const _boothChannel = MethodChannel('miyori/booth');
 int _micDenials = 0;
 
@@ -126,10 +117,10 @@ class VoiceClip {
   final List<int> waveform;
 }
 
-enum _Phase { ready, rationale, recording, paused, review, issue }
-
-/// Tap to start and stop, or hold to record and release to stop. Stops on
-/// its own at [voiceMaxDuration]. Then offers "Record again" or "Keep".
+/// Tap to start and stop, or hold to record and release to stop. Pause,
+/// resume and discard while recording. Stops on its own at
+/// [voiceMaxDuration]. Then offers "Record again" or "Keep". The state lives
+/// in a [VoiceTake]; this widget only drives the microphone.
 class VoiceRecorder extends StatefulWidget {
   const VoiceRecorder({super.key, required this.onKept});
 
@@ -144,17 +135,14 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     with WidgetsBindingObserver {
   static const _tick = Duration(milliseconds: 100);
   late final VoiceRecorderBackend _backend = voiceRecorderFactory();
-  _Phase _phase = _Phase.ready;
-  MicIssue? _issue;
-  final _levels = <double>[];
-  int _ticks = 0;
+  final _take = VoiceTake();
   Timer? _ticker;
   StreamSubscription<double>? _levelSub;
   String? _path;
   VoiceClip? _clip;
   bool _busy = false, _hold = false, _kept = false;
 
-  Duration get _elapsed => _tick * _ticks;
+  VoicePhase get _phase => _take.phase;
 
   @override
   void initState() {
@@ -164,7 +152,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_phase == _Phase.recording &&
+    if (_phase == VoicePhase.recording &&
         (state == AppLifecycleState.paused ||
             state == AppLifecycleState.hidden)) {
       unawaited(_pause());
@@ -176,7 +164,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _levelSub?.cancel();
-    final recording = _phase == _Phase.recording || _phase == _Phase.paused;
+    final recording = _take.live;
     final path = _path;
     final backend = _backend;
     unawaited(() async {
@@ -186,12 +174,16 @@ class _VoiceRecorderState extends State<VoiceRecorder>
       try {
         await backend.dispose();
       } catch (_) {}
-      if (!_kept && path != null) {
-        final file = File(path);
-        if (await file.exists()) await file.delete();
-      }
+      if (!_kept && path != null) await _deleteQuietly(path);
     }());
     super.dispose();
+  }
+
+  static Future<void> _deleteQuietly(String path) async {
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
   }
 
   Future<void> _guard(Future<void> Function() action) async {
@@ -209,13 +201,11 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     bool granted;
     try {
       granted = await _backend.hasPermission(request: false);
-    } on MissingPluginException {
-      return _fail(MicIssue.unavailable);
-    } catch (_) {
-      return _fail(MicIssue.failed);
+    } catch (error) {
+      return _fail(micIssueFor(error));
     }
     if (!granted) {
-      if (mounted) setState(() => _phase = _Phase.rationale);
+      if (mounted) setState(_take.needPermission);
       return;
     }
     await _begin();
@@ -225,62 +215,71 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     bool granted;
     try {
       granted = await _backend.hasPermission(request: true);
-    } on MissingPluginException {
-      return _fail(MicIssue.unavailable);
-    } catch (_) {
-      return _fail(MicIssue.failed);
+    } catch (error) {
+      return _fail(micIssueFor(error));
     }
     if (!granted) return _fail(await _deniedIssue());
     _hold = false;
     await _begin();
   });
 
-  void _fail(MicIssue issue) {
+  Future<void> _stopListening() async {
+    _ticker?.cancel();
+    _ticker = null;
+    await _levelSub?.cancel();
+    _levelSub = null;
+  }
+
+  Future<void> _fail(MicIssue issue) async {
+    final live = _take.live;
+    await _stopListening();
+    if (live) {
+      try {
+        await _backend.cancel();
+      } catch (_) {}
+    }
+    await _discardTemp();
     if (!mounted) return;
-    setState(() {
-      _issue = issue;
-      _phase = _Phase.issue;
-    });
+    setState(() => _take.fail(issue));
   }
 
   Future<void> _begin() async {
     await _discardTemp();
-    final folder = await voiceTemporaryDirectory();
-    final path = '${folder.path}/miyori-voice-${uuid.v4()}$voiceExtension';
+    String? path;
     try {
+      final folder = await voiceTemporaryDirectory();
+      path = '${folder.path}/miyori-voice-${uuid.v4()}$voiceExtension';
       await _backend.start(path);
-    } on MissingPluginException {
-      return _fail(MicIssue.unavailable);
-    } catch (_) {
-      return _fail(MicIssue.failed);
+    } catch (error) {
+      if (path != null) await _deleteQuietly(path);
+      return _fail(micIssueFor(error));
     }
     _path = path;
-    _levels.clear();
-    _ticks = 0;
-    _levelSub = _backend.levels().listen((level) {
-      if (_levels.length < voiceMaxDuration.inMilliseconds ~/ 50) {
-        _levels.add(level);
-      }
-    });
+    if (!mounted) return;
+    setState(_take.begin);
+    _levelSub = _backend.levels().listen(_take.addLevel);
     _startTicker();
-    if (mounted) setState(() => _phase = _Phase.recording);
   }
 
   void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(_tick, (_) {
       if (!mounted) return;
-      setState(() => _ticks++);
-      if (_elapsed >= voiceMaxDuration) unawaited(_finish());
+      var limit = false;
+      setState(() => limit = _take.advance(_tick));
+      if (limit) {
+        _ticker?.cancel();
+        unawaited(_finish());
+      }
     });
   }
 
   Future<void> _pause() async {
-    if (_phase != _Phase.recording) return;
+    if (_phase != VoicePhase.recording) return;
     _ticker?.cancel();
     try {
       await _backend.pause();
-      if (mounted) setState(() => _phase = _Phase.paused);
+      if (mounted) setState(() => _take.pause());
     } catch (_) {
       // Pausing is not supported everywhere; finish the take instead.
       await _finish();
@@ -288,63 +287,67 @@ class _VoiceRecorderState extends State<VoiceRecorder>
   }
 
   Future<void> _resume() async {
-    if (_phase != _Phase.paused) return;
+    if (_phase != VoicePhase.paused) return;
     try {
       await _backend.resume();
-    } catch (_) {
-      return _fail(MicIssue.failed);
+    } catch (error) {
+      return _fail(micIssueFor(error));
     }
+    if (!mounted) return;
+    setState(() => _take.resume());
     _startTicker();
-    if (mounted) setState(() => _phase = _Phase.recording);
   }
 
   Future<void> _finish() async {
-    if (_phase != _Phase.recording && _phase != _Phase.paused) return;
-    _ticker?.cancel();
-    await _levelSub?.cancel();
-    _levelSub = null;
+    if (!_take.live) return;
+    await _stopListening();
     _hold = false;
     String? path;
     try {
       path = await _backend.stop() ?? _path;
-    } catch (_) {
-      path = null;
+    } catch (error) {
+      return _fail(micIssueFor(error));
     }
     _path = path;
     final file = path == null ? null : File(path);
     if (file == null || !await file.exists() || await file.length() == 0) {
       return _fail(MicIssue.failed);
     }
-    if (_elapsed < voiceMinDuration) {
+    if (!mounted) return;
+    VoiceMeasures? measures;
+    setState(() => measures = _take.stop());
+    final kept = measures;
+    if (kept == null) {
       await _discardTemp();
-      if (!mounted) return;
-      setState(() => _phase = _Phase.ready);
-      note(context, 'Hold a little longer to record your voice.');
+      if (mounted) note(context, 'Hold a little longer to record your voice.');
       return;
     }
-    if (!mounted) return;
-    setState(() {
-      _clip = VoiceClip(
-        path!,
-        voiceMilliseconds(_elapsed),
-        downsampleWaveform(_levels),
-      );
-      _phase = _Phase.review;
-    });
+    setState(() => _clip = VoiceClip(path!, kept.durationMs, kept.waveform));
   }
+
+  /// Throws the live take away: nothing is kept.
+  Future<void> _discard() => _guard(() async {
+    if (!_take.live) return;
+    await _stopListening();
+    try {
+      await _backend.cancel();
+    } catch (_) {}
+    await _discardTemp();
+    if (!mounted) return;
+    setState(_take.reset);
+    note(context, 'Recording discarded.');
+  });
 
   Future<void> _discardTemp() async {
     final path = _path;
     _path = null;
     _clip = null;
-    if (path == null) return;
-    final file = File(path);
-    if (await file.exists()) await file.delete();
+    if (path != null) await _deleteQuietly(path);
   }
 
   Future<void> _again() => _guard(() async {
     await _discardTemp();
-    if (mounted) setState(() => _phase = _Phase.ready);
+    if (mounted) setState(_take.reset);
   });
 
   void _keep() {
@@ -360,7 +363,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     return Panel(
       tone: CandyTone.rose,
       child: switch (_phase) {
-        _Phase.rationale => Column(
+        VoicePhase.rationale => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Icon(Icons.mic_none_rounded, size: 40),
@@ -376,40 +379,13 @@ class _VoiceRecorderState extends State<VoiceRecorder>
               onPressed: _busy ? null : _allow,
             ),
             TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() => _phase = _Phase.ready),
+              onPressed: _busy ? null : () => setState(_take.reset),
               child: const LocalizedText('Not now'),
             ),
           ],
         ),
-        _Phase.issue => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(Icons.mic_off_rounded, size: 40),
-            const SizedBox(height: 8),
-            LocalizedText(micIssueMessage(_issue ?? MicIssue.failed)),
-            const SizedBox(height: 14),
-            if (_issue == MicIssue.blocked)
-              CandyButton(
-                label: const LocalizedText('Open settings'),
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () async {
-                  if (!await openAppSettings() && context.mounted) {
-                    note(context, 'Open Settings to allow the microphone.');
-                  }
-                },
-              ),
-            if (_issue != MicIssue.unavailable)
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _phase = _Phase.ready),
-                child: const LocalizedText('Try again'),
-              ),
-          ],
-        ),
-        _Phase.review => Column(
+        VoicePhase.issue => _issueView(_take.issue ?? MicIssue.failed),
+        VoicePhase.review => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             VoiceNotePlayer(
@@ -418,22 +394,20 @@ class _VoiceRecorderState extends State<VoiceRecorder>
               waveform: _clip!.waveform,
             ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : _again,
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const LocalizedText('Record again'),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _again,
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const LocalizedText('Record again'),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: CandyButton(
-                    label: const LocalizedText('Keep'),
-                    icon: const Icon(Icons.check_rounded),
-                    onPressed: _busy || _kept ? null : _keep,
-                  ),
+                CandyButton(
+                  label: const LocalizedText('Keep'),
+                  icon: const Icon(Icons.check_rounded),
+                  onPressed: _busy || _kept ? null : _keep,
                 ),
               ],
             ),
@@ -444,23 +418,89 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     );
   }
 
+  Widget _issueView(MicIssue issue) => Column(
+    key: ValueKey('voice-issue-${issue.name}'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Icon(switch (issue) {
+        MicIssue.storage => Icons.sd_card_alert_outlined,
+        MicIssue.busy => Icons.headset_off_rounded,
+        _ => Icons.mic_off_rounded,
+      }, size: 40),
+      const SizedBox(height: 8),
+      Semantics(
+        container: true,
+        liveRegion: true,
+        child: LocalizedText(micIssueMessage(issue)),
+      ),
+      const SizedBox(height: 14),
+      if (issue == MicIssue.blocked)
+        CandyButton(
+          label: const LocalizedText('Open settings'),
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () async {
+            if (!await openAppSettings() && mounted) {
+              note(context, 'Open Settings to allow the microphone.');
+            }
+          },
+        ),
+      if (issue != MicIssue.unavailable)
+        TextButton(
+          onPressed: _busy ? null : () => setState(_take.reset),
+          child: const LocalizedText('Try again'),
+        ),
+    ],
+  );
+
   Widget _recorderControls(ColorScheme scheme) {
-    final live = _phase == _Phase.recording || _phase == _Phase.paused;
+    final live = _take.live;
+    final paused = _phase == VoicePhase.paused;
     final labels = context.miyoriLabel;
-    final remaining = voiceMaxDuration - _elapsed;
-    final recent = _levels.length <= 40
-        ? _levels
-        : _levels.sublist(_levels.length - 40);
+    final clock = live
+        ? '${voiceClock(_take.elapsed)} / ${voiceClock(voiceMaxDuration)}'
+        : voiceClock(voiceMaxDuration);
     return Column(
       children: [
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (live)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Icon(
+                    paused ? Icons.pause_circle_rounded : Icons.circle,
+                    size: 12,
+                    color: paused ? scheme.onSurfaceVariant : scheme.error,
+                  ),
+                ),
+              Flexible(
+                child: Text(
+                  key: const ValueKey('voice-status'),
+                  labels(switch (_phase) {
+                    VoicePhase.recording => 'Recording',
+                    VoicePhase.paused => 'Recording paused',
+                    _ => 'No recording yet',
+                  }),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
         SizedBox(
           height: 56,
           child: Semantics(
+            container: true,
             label: labels('Input level'),
             child: CustomPaint(
               size: const Size.fromHeight(56),
               painter: WaveformPainter(
-                [for (final level in recent) (level * 100).round()],
+                [for (final level in _take.recent()) (level * 100).round()],
                 progress: 1,
                 color: scheme.primary,
                 track: scheme.outlineVariant,
@@ -471,16 +511,14 @@ class _VoiceRecorderState extends State<VoiceRecorder>
         ),
         const SizedBox(height: 8),
         Text(
-          live
-              ? '${voiceClock(_elapsed)} / ${voiceClock(voiceMaxDuration)}'
-              : voiceClock(voiceMaxDuration),
+          clock,
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        if (live && remaining <= const Duration(seconds: 15))
+        if (_take.nearLimit)
           const LocalizedText('Almost at the 3-minute limit'),
         const SizedBox(height: 12),
         Row(
@@ -488,16 +526,14 @@ class _VoiceRecorderState extends State<VoiceRecorder>
           children: [
             if (live)
               IconButton.filledTonal(
-                tooltip: labels(
-                  _phase == _Phase.paused ? 'Resume recording' : 'Pause',
-                ),
+                tooltip: labels(paused ? 'Resume recording' : 'Pause'),
                 onPressed: _busy
                     ? null
-                    : _phase == _Phase.paused
+                    : paused
                     ? _resume
                     : _pause,
                 icon: Icon(
-                  _phase == _Phase.paused
+                  paused
                       ? Icons.fiber_manual_record_rounded
                       : Icons.pause_rounded,
                 ),
@@ -505,6 +541,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
             if (live) const SizedBox(width: 16),
             Semantics(
               key: const ValueKey('voice-record'),
+              container: true,
               button: true,
               label: labels(live ? 'Stop recording' : 'Start recording'),
               excludeSemantics: true,
@@ -518,7 +555,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
                     ? null
                     : (_) => _record(hold: true),
                 onLongPressEnd: (_) {
-                  if (_hold && _phase == _Phase.recording) {
+                  if (_hold && _phase == VoicePhase.recording) {
                     unawaited(_guard(_finish));
                   }
                 },
@@ -537,13 +574,24 @@ class _VoiceRecorderState extends State<VoiceRecorder>
                 ),
               ),
             ),
+            if (live) const SizedBox(width: 16),
+            if (live)
+              IconButton.outlined(
+                key: const ValueKey('voice-discard'),
+                tooltip: labels('Discard recording'),
+                onPressed: _busy ? null : _discard,
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
           ],
         ),
         const SizedBox(height: 10),
-        LocalizedText(
-          live
-              ? 'Tap to stop, or let go if you are holding.'
-              : 'Tap to record, or hold and let go to stop.',
+        Text(
+          labels(
+            live
+                ? 'Tap to stop, or let go if you are holding.'
+                : 'Tap to record, or hold and let go to stop.',
+          ),
+          textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13),
         ),
       ],
@@ -840,11 +888,14 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
   VoiceClip? _clip;
   bool _rerecord = false, _busy = false, _saved = false;
 
-  bool get _hasAudio =>
-      _clip != null ||
-      !_rerecord &&
-          widget.existing != null &&
-          validVoiceAudio(widget.existing!.data);
+  /// Shown when the last save failed because the device is full. The clip
+  /// is kept so the user can free space and save again.
+  bool _storageFull = false;
+
+  bool get _savedAudio =>
+      widget.existing != null && validVoiceAudio(widget.existing!.data);
+
+  bool get _hasAudio => _clip != null || !_rerecord && _savedAudio;
 
   @override
   void dispose() {
@@ -857,11 +908,12 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
     super.dispose();
   }
 
-  Future<void> _dropClip() async {
+  Future<void> _dropClip({bool rerecord = true}) async {
     final clip = _clip;
     setState(() {
       _clip = null;
-      _rerecord = true;
+      _rerecord = rerecord;
+      _storageFull = false;
     });
     if (clip != null) {
       final file = File(clip.path);
@@ -869,9 +921,28 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
     }
   }
 
+  /// Deletes the new take. A new entry closes; an edited one keeps its
+  /// saved recording.
+  Future<void> _discard() async {
+    if (_busy) return;
+    if (!await confirm(
+      context,
+      'Discard this recording?',
+      'The new recording is deleted from this device.',
+      'Discard',
+    )) {
+      return;
+    }
+    await _dropClip(rerecord: false);
+    if (mounted && widget.existing == null) Navigator.pop(context);
+  }
+
   Future<void> _save() async {
     if (_busy || !_hasAudio) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _storageFull = false;
+    });
     final world = WorldScope.of(context);
     await protect(context, () async {
       final existing = widget.existing;
@@ -879,7 +950,11 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
       String? stored;
       try {
         if (clip != null) {
-          stored = await storeVoiceRecording(world.vault, clip.path);
+          stored = await storeVoiceRecording(
+            world.vault,
+            clip.path,
+            removeSource: false,
+          );
         }
         final media = stored ?? existing!.media.first;
         final data = {
@@ -904,7 +979,14 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
           expectedOperation: existing?.operation,
         );
         _saved = true;
+        if (clip != null) {
+          await File(clip.path).delete().then((_) {}, onError: (Object _) {});
+        }
         if (mounted) Navigator.pop(context, saved);
+      } catch (error) {
+        // A full device keeps the take on screen so it can be saved again.
+        if (!isStorageFull(error)) rethrow;
+        if (mounted) setState(() => _storageFull = true);
       } finally {
         if (!_saved && stored != null) {
           await discardVoiceMedia(world.vault, stored);
@@ -932,10 +1014,21 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
               waveform: clip.waveform,
             ),
           ),
-          TextButton.icon(
-            onPressed: _busy ? null : _dropClip,
-            icon: const Icon(Icons.replay_rounded),
-            label: const LocalizedText('Record again'),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: _busy ? null : _dropClip,
+                icon: const Icon(Icons.replay_rounded),
+                label: const LocalizedText('Record again'),
+              ),
+              TextButton.icon(
+                key: const ValueKey('voice-diary-discard'),
+                onPressed: _busy ? null : _discard,
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: const LocalizedText('Discard'),
+              ),
+            ],
           ),
         ] else if (_hasAudio) ...[
           Panel(tone: CandyTone.rose, child: VoiceEntryPlayer(existing!)),
@@ -944,8 +1037,37 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
             icon: const Icon(Icons.replay_rounded),
             label: const LocalizedText('Record again'),
           ),
-        ] else
+        ] else ...[
           VoiceRecorder(onKept: (clip) => setState(() => _clip = clip)),
+          if (_rerecord && _savedAudio)
+            TextButton.icon(
+              onPressed: () => setState(() => _rerecord = false),
+              icon: const Icon(Icons.undo_rounded),
+              label: const LocalizedText('Keep the saved recording'),
+            ),
+        ],
+        if (_storageFull) ...[
+          const SizedBox(height: 12),
+          Panel(
+            key: const ValueKey('voice-diary-storage'),
+            tone: CandyTone.butter,
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: const Row(
+                children: [
+                  Icon(Icons.sd_card_alert_outlined),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: LocalizedText(
+                      'There is not enough space to keep this recording. Free some space, then save again.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         TextField(
           controller: _title,
@@ -987,10 +1109,21 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
           ),
         ),
         const SizedBox(height: 12),
-        CandyButton(
-          label: const LocalizedText('Save voice diary'),
-          icon: const Icon(Icons.check_rounded),
-          onPressed: _busy || !_hasAudio ? null : _save,
+        Semantics(
+          liveRegion: _busy,
+          child: CandyButton(
+            key: const ValueKey('voice-diary-save'),
+            label: LocalizedText(_busy ? 'Saving…' : 'Save voice diary'),
+            icon: !_busy
+                ? const Icon(Icons.check_rounded)
+                : MediaQuery.disableAnimationsOf(context)
+                ? const Icon(Icons.hourglass_top_rounded)
+                : const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+            onPressed: _busy || !_hasAudio ? null : _save,
+          ),
         ),
       ],
     );
