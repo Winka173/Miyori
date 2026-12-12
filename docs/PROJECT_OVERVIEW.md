@@ -116,11 +116,11 @@ Miyori ("Our little world") là app dành cho cặp đôi.
 
 ### Đang chạy
 
-- **C4:** Hero transition (ảnh trong gallery chuyển sang viewer, avatar chuyển sang profile) và thay spinner bằng skeleton. Codex đang làm nốt.
+- **C5:** rà layout (padding cứng, màn 360 dp, text scale 1.3). Codex đang làm. C4 (Hero + skeleton) đã merge.
 
 ### Kỹ thuật, cần làm trước khi lên production
 
-1. **C5.** Rà layout: padding cứng; kiểm tra ở màn 360 dp và text scale 1.3.
+1. **C5.** Rà layout (đang chạy, xem trên).
 2. **C8.** Giới hạn kích thước khi upload file sealed. Code nằm ở nhánh `codex/C8`, chưa merge. Phải test Storage thật trước khi deploy. Vì E2EE đang tắt, task này có thể để sau.
 3. **Chạy bộ test tích hợp với Supabase thật** (`tool/test_v3_supabase.mjs`). Bộ này chưa từng chạy.
 4. **Build 1.0.0 (3).** Bản này bật FCM, tắt E2EE, rồi upload lên Play.
