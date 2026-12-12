@@ -1,6 +1,6 @@
 # Build and release
 
-The bundle ID is `app.miyori.miyori`. Android runs from API 24 and launcher shortcuts from API 25. iOS runs from 15 and lock-screen widgets from 16.
+The iOS bundle ID is `app.miyori.miyori`. The Android applicationId is `com.apps.winka.miyori` (the Google Play app in the Winka Studio account); the Kotlin namespace stays `app.miyori.miyori`. Android runs from API 24 and launcher shortcuts from API 25. iOS runs from 15 and lock-screen widgets from 16.
 
 The current release target is Android. Keep the iOS build, signing and device acceptance for the follow-up release.
 
