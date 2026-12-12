@@ -985,7 +985,8 @@ class SharedSkyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
-    final plans = CloudScope.maybeOf(context)?.plans;
+    final cloud = CloudScope.maybeOf(context);
+    final plans = cloud?.plans;
     if (plans == null || plans.closed) return const SizedBox.shrink();
     final sharing = shareSky(world, plans);
     final partnerShares = plans.rows.any(
@@ -1008,10 +1009,10 @@ class SharedSkyCard extends StatelessWidget {
           const SizedBox(height: 4),
           LocalizedText(
             sharing
-                ? 'Approved moments, star colours, notes and constellation names sync with your partner. Both phones draw the same sky and tree.'
+                ? 'Approved moments from shared cloud records sync with your partner, along with star colours, notes and constellation names.'
                 : partnerShares
-                ? 'Your partner shares their sky. Join to see the same stars and tree on both phones. Star notes and constellation names are shared too.'
-                : 'Sync approved moments, star colours, notes and constellation names with your partner, so both phones draw the same sky and tree.',
+                ? 'Your partner shares their sky. Join to sync approved moments from shared cloud records, star colours, notes and constellation names.'
+                : 'Sync approved moments from shared cloud records, star colours, notes and constellation names with your partner.',
           ),
           const SizedBox(height: 8),
           if (sharing)
@@ -1026,7 +1027,7 @@ class SharedSkyCard extends StatelessWidget {
               label: const LocalizedText('Share our sky'),
               onPressed: () => protect(context, () async {
                 await world.setting(skySyncKey, plans.couple);
-                await reconcileSky(world, plans);
+                await reconcileSky(world, plans, sealed: cloud?.sealed);
               }),
             ),
         ],

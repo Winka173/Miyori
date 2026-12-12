@@ -2937,9 +2937,9 @@ const miyoriViLabels = <String, String>{
   'Winter': 'Mùa đông',
   'Our sky is shared': 'Bầu trời của hai bạn đang được chia sẻ',
   'Share our sky': 'Chia sẻ bầu trời của hai bạn',
-  'Approved moments, star colours, notes and constellation names sync with your partner. Both phones draw the same sky and tree.': 'Khoảnh khắc đã duyệt, màu sao, ghi chú và tên chòm sao được đồng bộ với người ấy. Hai điện thoại hiển thị cùng một bầu trời và cùng một cái cây.',
-  'Your partner shares their sky. Join to see the same stars and tree on both phones. Star notes and constellation names are shared too.': 'Người ấy đang chia sẻ bầu trời. Tham gia để hai điện thoại thấy cùng những vì sao và cùng một cái cây. Ghi chú sao và tên chòm sao cũng được chia sẻ.',
-  'Sync approved moments, star colours, notes and constellation names with your partner, so both phones draw the same sky and tree.': 'Đồng bộ khoảnh khắc đã duyệt, màu sao, ghi chú và tên chòm sao với người ấy để hai điện thoại hiển thị cùng một bầu trời và cùng một cái cây.',
+  'Approved moments from shared cloud records sync with your partner, along with star colours, notes and constellation names.': 'Khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây được đồng bộ với người ấy, cùng với màu sao, ghi chú và tên chòm sao.',
+  'Your partner shares their sky. Join to sync approved moments from shared cloud records, star colours, notes and constellation names.': 'Người ấy đang chia sẻ bầu trời. Tham gia để đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao.',
+  'Sync approved moments from shared cloud records, star colours, notes and constellation names with your partner.': 'Đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao với người ấy.',
   'Stop syncing': 'Ngừng đồng bộ',
   'Only the owner can change this avatar.':
       'Chỉ chủ sở hữu mới đổi được avatar này.',

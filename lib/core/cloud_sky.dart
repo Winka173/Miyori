@@ -5,6 +5,7 @@ import 'package:uuid/enums.dart';
 
 import 'backup.dart' show isRecordId;
 import 'cloud_plans.dart';
+import 'cloud_sealed.dart';
 import 'domain.dart';
 import 'galaxy.dart';
 import 'model.dart';
@@ -15,12 +16,11 @@ import 'tree_growth.dart';
 /// Both partners render the same sky and tree from the same approved
 /// relationship events. Three registered record kinds carry them:
 ///
-/// - `sky_moment`: one immutable record per approved source event (a
+/// - `sky_moment`: one immutable record per member and approved source (a
 ///   memory, completed adventure, milestone, capsule or reached anniversary).
-///   Its record id is derived from the couple and the source id, and the
-///   server keeps one per source, so both devices approving the same event
-///   produce one star and one growth step. `grow` marks the events that grow
-///   the tree. Moments are never edited or deleted: no decay.
+///   The server verifies the source in the couple's cloud space. The app
+///   uses the source id to display one star and growth step even if both
+///   partners approve it. `grow` marks the events that grow the tree.
 /// - `sky_star`: one record per star key with its colour, style, pin,
 ///   hidden flag, note, date and name.
 /// - `galaxy`: one record per couple with the sky, starlight colour,
@@ -417,6 +417,7 @@ Future<int> reconcileSky(
   DateTime? now,
   int stageLimit = 60,
   SkyUpload? upload,
+  CloudSealed? sealed,
 }) async {
   if (!shareSky(world, plans) || !world.exists) return 0;
   final when = now ?? DateTime.now();
@@ -498,9 +499,9 @@ Future<int> reconcileSky(
     for (final mark in readGrowth(world.preferences['treeGrowth']))
       mark.source: mark,
   };
-  final addMarks = <GrowthMark>[];
+  final addMarks = <String, GrowthMark>{};
   final accept = <String>[];
-  final cloudSources = <String>{};
+  final cloudMoments = <String, List<Json>>{};
   for (final row in plans.rows) {
     final entry = row.entry;
     if (entry.kind != skyMomentKind ||
@@ -511,27 +512,49 @@ Future<int> reconcileSky(
     }
     final data = entry.data;
     final source = data['source'] as String;
-    cloudSources.add(source);
+    (cloudMoments[source] ??= []).add(data);
     if (data['grow'] == true) {
       if (!ledger.containsKey(source)) {
-        addMarks.add((
-          source: source,
-          kind: data['kind'] as String,
-          day: data['day'] as String,
-          owner: data['kind'] == 'anniversary' ? null : entry.owner,
-        ));
+        addMarks.putIfAbsent(
+          source,
+          () => (
+            source: source,
+            kind: data['kind'] as String,
+            day: data['day'] as String,
+            owner: data['kind'] == 'anniversary' ? null : entry.owner,
+          ),
+        );
       }
     } else if (!local.containsKey(source)) {
       accept.add(source);
     }
   }
   for (final MapEntry(key: source, value: moment) in local.entries) {
-    if (cloudSources.contains(source)) continue;
-    final id = skyRecordId(couple, skyMomentKind, source);
+    if (cloudMoments[source]?.any((data) => _same(data, moment)) ?? false) {
+      continue;
+    }
+    final kind = moment['kind'];
+    final sourceEntry = settled(kind == 'anniversary' ? couple : source);
+    final eligible = switch (kind) {
+      'anniversary' =>
+        sourceEntry?.kind == 'counter' &&
+            _matchesAnniversary(sourceEntry!.date, moment['day'] as String),
+      'capsule' =>
+        sealed?.coupleId == couple && sealed!.hasReadableCapsule(source),
+      'goal' =>
+        sourceEntry?.kind == kind &&
+            GoalStatus.of(sourceEntry!) == GoalStatus.completed,
+      'milestone' =>
+        sourceEntry?.kind == kind && sourceEntry!.date == moment['day'],
+      'memory' => sourceEntry?.kind == kind,
+      _ => false,
+    };
+    if (!eligible) continue;
+    final id = skyRecordId(couple, skyMomentKind, '${plans.account}:$source');
     if (plans.row(id) == null) await stage(id, skyMomentKind, moment);
   }
   if (addMarks.isNotEmpty) {
-    final grown = acceptGrowth(world.preferences, addMarks);
+    final grown = acceptGrowth(world.preferences, addMarks.values);
     if (grown['treeGrowth'] != null) {
       await world.setting('treeGrowth', grown['treeGrowth'] as Object);
     }
@@ -634,12 +657,21 @@ Future<int> reconcileSky(
   return staged;
 }
 
+bool _matchesAnniversary(String startDay, String momentDay) {
+  final start = DateTime.tryParse(startDay);
+  final day = DateTime.parse(momentDay);
+  return start != null &&
+      day.year > start.year &&
+      dayKey(inYear(start, day.year)) == momentDay;
+}
+
 /// Runs [reconcileSky] after cloud or local changes, one pass at a time.
 /// Wire it from main.dart (see the integration notes in docs/v3-status.md).
 class SkySync {
-  SkySync(this.world, this.plans);
+  SkySync(this.world, this.plans, {this.sealed});
   final World world;
   final CloudPlans? Function() plans;
+  final CloudSealed? sealed;
   Timer? _timer;
   Future<void>? _running;
   bool _again = false;
@@ -668,7 +700,7 @@ class SkySync {
     if (current == null || current.closed) return;
     try {
       await current.idle;
-      await reconcileSky(world, current);
+      await reconcileSky(world, current, sealed: sealed);
     } catch (_) {
       // The next cloud or local change schedules another pass.
     }

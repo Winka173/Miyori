@@ -128,8 +128,13 @@ class _BootstrapState extends State<Bootstrap> {
       if (mounted) {
         setState(() => cloud = account);
         if (account != null) {
-          final sync = sky = SkySync(model, () => account.plans);
+          final sync = sky = SkySync(
+            model,
+            () => account.plans,
+            sealed: account.sealed,
+          );
           account.addListener(sync.schedule);
+          account.sealed.addListener(sync.schedule);
           model.addListener(sync.schedule);
         }
       } else {

@@ -2047,6 +2047,16 @@ class CloudSealed extends ChangeNotifier {
     return row == null ? null : _entry(row);
   }
 
+  bool hasReadableCapsule(String id) {
+    final row = _rows[id];
+    return ready &&
+        row != null &&
+        row.kind == 'capsule' &&
+        !row.deleted &&
+        row.released &&
+        row.data != null;
+  }
+
   /// Records of [kind] from the encrypted space that are not stored
   /// locally, including sealed placeholders.
   List<Entry> list(String kind) {
