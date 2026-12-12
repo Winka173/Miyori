@@ -35,6 +35,7 @@ Miyori runs offline without billing settings. The current Plus Lifetime product 
 | --- | --- |
 | `MIYORI_LIFETIME_PRODUCT` | Product ID configured in App Store Connect or Play Console |
 | `MIYORI_SIGN_IN_METHODS` | Comma list of `email`, `google`, `apple`; empty offers all three. List only providers enabled in Supabase Auth (email needs custom SMTP for the 6-digit code template) |
+| `MIYORI_E2EE_SYNC` | `off` by default and for release 1.0. The exact value `on` enables encrypted sync in the app. Cloud writes also require the server's `e2ee_sync` flag from migration `202612120049`. |
 | `MIYORI_MONTHLY_PRODUCT`, `MIYORI_SIXMONTH_PRODUCT`, `MIYORI_YEARLY_PRODUCT` | Subscription product IDs (1 month, 6 months, 1 year); see `docs/RELEASE_STATE.md` |
 | `MIYORI_PLAY_LICENSE_KEY` | Google Play app's RSA public license key for device-side receipt signature checks |
 | `MIYORI_PRIVACY_URL`, `MIYORI_TERMS_URL` | HTTPS privacy and terms documents for the release listing and paywall |

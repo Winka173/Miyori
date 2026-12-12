@@ -149,12 +149,11 @@ Before enabling sensitive cloud records, bind device public keys to a user-verif
 - **0041 sealed release notifications.** The scheduler checks the current revision and `sealed_gate` before sending. Admin retries use the same check and wait for the current release time.
 - **0043 admin hardening.** The owner binds each admin grant to a verified TOTP factor. The active `aal2` session must have used that factor within the last 12 hours. Existing grants require owner provisioning to regain access. [Admin provisioning](admin/README.md)
 - **0044 Play subscription replacements.** Claiming a completed replacement checks ownership of the linked purchase and retires its token in the same database write. Claims and store updates cannot reactivate the retired token, even if it had no purchase row when it was replaced.
-- **Guest migration and restore (§4, §5, §15).** After pairing, the app offers to copy chosen local kinds into the cloud space: resumable, idempotent by entity ID, within a 10,000-record allowance, and local data is never touched. Restore lists what the cloud can bring back and links to the E2EE recovery step and to `.miyori` backups for the rest. No Google Drive code remains.
+- **0047 E2EE release gate (C14).** E2EE cloud sync is disabled for 1.0 pending identity and session hardening (C7/C11). TOFU versus mandatory verification remains a decision for re-enabling sync. Locally stored Journal entries, letters, time capsules, contributions and attachments remain available. The app defaults to `MIYORI_E2EE_SYNC=off`. Migration `202612120049` defaults the admin `e2ee_sync` flag to off, blocking encrypted writes, device registration and sealed uploads while allowing reads, deletion and cleanup of existing data.
+- **Guest migration and restore (§4, §5, §15).** After pairing, the app offers to copy chosen local kinds into the cloud space: resumable, idempotent by entity ID, within a 10,000-record allowance, and local data is never touched. Restore lists shared plan kinds and links to `.miyori` backups for local content. The E2EE recovery step appears only in builds with encrypted sync enabled. No Google Drive code remains.
 - **Open release blockers.**
-  - E2EE: account sessions are not bound to a device, and identity changes are not signed by the previous identity.
-  - TOFU versus mandatory verification is a product decision.
   - Not yet run: device QA, the live Supabase suites and `deno check`.
-- **Tests.** `tool/v3_sql/` has suites 050 billing, 100 e2ee, 200 memories/media, 300 notifications/jobs, 400 admin and 500 avatar/sky. The integration flags are `MIYORI_TEST_E2EE`, `MIYORI_TEST_MEMORIES` (optionally with `MIYORI_TEST_MEDIA_EDGE_URL`) and `MIYORI_TEST_ADMIN`.
+- **Tests.** `tool/v3_sql/` has suites 050 billing, 100 e2ee, 200 memories/media, 300 notifications/jobs, 400 admin and 500 avatar/sky. The integration flags are `MIYORI_TEST_E2EE`, `MIYORI_TEST_MEMORIES` (optionally with `MIYORI_TEST_MEDIA_EDGE_URL`) and `MIYORI_TEST_ADMIN`. The opt-in E2EE integration suite requires the server's `e2ee_sync` flag on in the disposable local stack.
 
 ## Live Love, Presence and Distance
 

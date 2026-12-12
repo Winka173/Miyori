@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_account.dart';
 import '../core/cloud_plans.dart';
+import '../core/cloud_sealed.dart';
 import '../core/guest_migration.dart';
 import 'design.dart';
 import 'e2ee_settings.dart';
@@ -594,28 +595,30 @@ class _CloudRestorePageState extends State<CloudRestorePage> {
                     ],
                   ),
                 ),
-                const Section('Encrypted items', localize: true),
-                Panel(
-                  tone: CandyTone.lavender,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const LocalizedText(
-                        'End-to-end encrypted items can be read on this device only after you enter your recovery secret or approve this device from another one.',
-                      ),
-                      TextButton.icon(
-                        onPressed:
-                            widget.openRecovery ??
-                            () => page(
-                              context,
-                              E2eeSettings(widget.account.sealed),
-                            ),
-                        icon: const Icon(Icons.key_outlined),
-                        label: const LocalizedText('Enter recovery secret'),
-                      ),
-                    ],
+                if (e2eeSyncEnabled) ...[
+                  const Section('Encrypted items', localize: true),
+                  Panel(
+                    tone: CandyTone.lavender,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const LocalizedText(
+                          'End-to-end encrypted items can be read on this device only after you enter your recovery secret or approve this device from another one.',
+                        ),
+                        TextButton.icon(
+                          onPressed:
+                              widget.openRecovery ??
+                              () => page(
+                                context,
+                                E2eeSettings(widget.account.sealed),
+                              ),
+                          icon: const Icon(Icons.key_outlined),
+                          label: const LocalizedText('Enter recovery secret'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
                 const Section('Not in the cloud', localize: true),
                 Panel(
                   tone: CandyTone.butter,
