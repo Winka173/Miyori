@@ -12,6 +12,7 @@ import 'domain.dart';
 import 'partner_care.dart';
 import 'passport.dart';
 import 'profile.dart';
+import 'relationship_book.dart';
 import 'scrapbook.dart';
 import 'storage.dart';
 import 'tree_growth.dart';
@@ -245,6 +246,14 @@ class World extends ChangeNotifier {
                 !validAvatar({if (merge) ...?existing?.data, ...data}) ||
             releaseAt != null)) {
       throw const FormatException('Only the owner can change this avatar.');
+    }
+    if (kind == relationshipBookKind &&
+        (existing != null && existing.owner != me ||
+            (personal ?? existing?.isPrivate ?? false) != true ||
+            !deleted &&
+                !validBookLayout({if (merge) ...?existing?.data, ...data}) ||
+            releaseAt != null)) {
+      throw const FormatException('This book layout could not be saved.');
     }
     if (kind == scrapbookKind &&
         !deleted &&

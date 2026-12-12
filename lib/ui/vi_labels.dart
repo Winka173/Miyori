@@ -3298,4 +3298,44 @@ const miyoriViLabels = <String, String>{
   'The request could not be confirmed. Check its status or confirm again.':
       'Chưa xác nhận được yêu cầu. Hãy kiểm tra trạng thái hoặc xác nhận lại.',
   'Loading…': 'Đang tải…',
+  'Classic cream': 'Kem cổ điển',
+  'Matcha': 'Matcha',
+  'Bubble sky': 'Trời bong bóng',
+  'Grape dream': 'Mộng nho',
+  'Midnight': 'Nửa đêm',
+  'Cover': 'Bìa sách',
+  'Cover photo': 'Ảnh bìa',
+  'No cover photo': 'Không có ảnh bìa',
+  'Photos from the memories and entries in this book can be the cover. None have photos yet.': 'Ảnh trong các kỷ niệm và bài viết của sách có thể làm ảnh bìa. Hiện chưa mục nào có ảnh.',
+  'The chosen cover photo is no longer in this book, so the cover has no photo.':
+      'Ảnh bìa đã chọn không còn trong sách nên bìa sẽ không có ảnh.',
+  'Page order': 'Thứ tự trang',
+  'Pages follow the order you arranged. New entries go at the end of their chapter.': 'Các trang theo thứ tự bạn đã sắp xếp. Mục mới sẽ nằm cuối chương của nó.',
+  'Pages follow their dates, oldest first.':
+      'Các trang xếp theo ngày, cũ nhất trước.',
+  'Arrange pages': 'Sắp xếp trang',
+  'Date order': 'Theo ngày',
+  'Nothing to arrange yet': 'Chưa có gì để sắp xếp',
+  'A chapter needs at least two entries before its pages can be reordered.':
+      'Một chương cần ít nhất hai mục thì mới sắp xếp lại được.',
+  'Drag a page by its handle, or use the arrows.':
+      'Kéo trang bằng tay nắm, hoặc dùng các nút mũi tên.',
+  'Drag to reorder': 'Kéo để đổi thứ tự',
+  'Crop photo': 'Cắt ảnh',
+  'Reset': 'Đặt lại',
+  'Opening photo…': 'Đang mở ảnh…',
+  'This photo could not be opened': 'Không mở được ảnh này',
+  'The original is unchanged. Try again later.':
+      'Ảnh gốc vẫn được giữ nguyên. Hãy thử lại sau.',
+  'Crop area': 'Vùng cắt',
+  'Move crop left': 'Dời vùng cắt sang trái',
+  'Move crop right': 'Dời vùng cắt sang phải',
+  'Move crop up': 'Dời vùng cắt lên',
+  'Move crop down': 'Dời vùng cắt xuống',
+  'Make crop smaller': 'Thu nhỏ vùng cắt',
+  'Make crop larger': 'Phóng to vùng cắt',
+  'Drag the corners or edges. Drag inside to move.':
+      'Kéo góc hoặc cạnh. Kéo bên trong để dời.',
+  'Crop freely': 'Cắt tự do',
+  'Reset crop': 'Bỏ cắt ảnh',
 };

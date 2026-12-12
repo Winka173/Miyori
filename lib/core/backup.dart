@@ -18,6 +18,7 @@ import 'letters_capsules.dart';
 import 'partner_care.dart';
 import 'passport.dart';
 import 'playlist.dart';
+import 'relationship_book.dart';
 import 'scrapbook.dart';
 import 'storage.dart';
 import 'virtual_gifts.dart';
@@ -73,6 +74,7 @@ const _supportedKinds = {
   'opened',
   'reaction',
   'response',
+  relationshipBookKind,
   'star',
   'tree',
 };
@@ -403,6 +405,8 @@ bool _validPayload(Entry e) {
       return !e.isPrivate && e.media.isEmpty && validAvatar(data);
     case scrapbookKind:
       return validScrapbook(data);
+    case relationshipBookKind:
+      return e.isPrivate && e.media.isEmpty && validBookLayout(data);
     case challengeKind:
       return !e.isPrivate && e.media.isEmpty && validChallenge(data);
     case voiceNoteKind:

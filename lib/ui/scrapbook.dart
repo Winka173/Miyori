@@ -15,6 +15,7 @@ import '../core/storage.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
 import 'forms.dart' show confirm;
+import 'scrapbook_crop.dart';
 import 'strings.dart';
 
 // ---------------------------------------------------------------------------
@@ -1046,6 +1047,29 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
               ),
           ],
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _cropFreely(index),
+              icon: const Icon(Icons.crop_free),
+              label: const LocalizedText('Crop freely'),
+            ),
+            if (layer.crop != null)
+              TextButton.icon(
+                onPressed: () => _replace(
+                  layer.copyWith(
+                    crop: ScrapCrop.full,
+                    aspect: _originalAspect(layer, whole: true),
+                  ),
+                ),
+                icon: const Icon(Icons.restart_alt),
+                label: const LocalizedText('Reset crop'),
+              ),
+          ],
+        ),
       ],
       if (editable && layer.kind == ScrapLayerKind.tape) ...[
         const Section('Washi tape', localize: true),
@@ -1138,11 +1162,53 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
     ];
   }
 
-  double? _originalAspect(ScrapLayer layer) {
+  /// The shape of the photo's cropped part ([whole]: of the whole photo),
+  /// or null while the photo is not decoded yet.
+  double? _originalAspect(ScrapLayer layer, {bool whole = false}) {
     final image = photos[layer.media];
-    return image == null
-        ? null
-        : (image.width / image.height).clamp(.2, 5.0).toDouble();
+    if (image == null) return null;
+    final crop = whole ? ScrapCrop.full : layer.crop ?? ScrapCrop.full;
+    return crop.aspectOf(Size(image.width.toDouble(), image.height.toDouble()));
+  }
+
+  /// The decoded photo, decoding it now when it is not loaded yet.
+  Future<ui.Image?> _decoded(String name) async {
+    if (photos[name] case final image?) return image;
+    final image = await decodeImageFile(world!.vault.file(name).path);
+    if (image == null) return null;
+    if (!mounted || photos.containsKey(name)) {
+      image.dispose();
+      return photos[name];
+    }
+    setState(() => photos[name] = image);
+    return image;
+  }
+
+  /// Opens the free-form crop for the photo layer at [index]. The crop is
+  /// stored in the layer; the photo file itself is never changed.
+  Future<void> _cropFreely(int index) async {
+    final layer = doc.layers[index];
+    final name = layer.media;
+    if (name == null) return;
+    final crop = await page<ScrapCrop>(
+      context,
+      ScrapCropPage(image: _decoded(name), initial: layer.crop),
+    );
+    if (crop == null || !mounted || index >= doc.layers.length) return;
+    final current = doc.layers[index];
+    if (current.media != name || current.locked) return;
+    final image = photos[name];
+    setState(() => selected = index);
+    _replace(
+      current.copyWith(
+        crop: crop,
+        aspect: image == null
+            ? null
+            : crop.aspectOf(
+                Size(image.width.toDouble(), image.height.toDouble()),
+              ),
+      ),
+    );
   }
 
   String _layerName(ScrapLayer layer) => switch (layer.kind) {

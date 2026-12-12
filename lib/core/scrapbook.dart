@@ -78,6 +78,163 @@ bool scrapbookMediaName(Object? name) =>
 
 enum ScrapLayerKind { photo, tape, print }
 
+/// The part of a crop rectangle a drag holds: the body moves it, a corner
+/// or an edge resizes it.
+enum CropHandle {
+  move,
+  topLeft,
+  top,
+  topRight,
+  right,
+  bottomRight,
+  bottom,
+  bottomLeft,
+  left,
+}
+
+/// A free-form crop of a photo as fractions of the original image
+/// (0 to 1 on each side). The original file is never changed; the crop is
+/// stored in the layer as `[left, top, right, bottom]`.
+class ScrapCrop {
+  const ScrapCrop(this.left, this.top, this.right, this.bottom);
+
+  static const full = ScrapCrop(0, 0, 1, 1);
+
+  /// The smallest side, so a crop never collapses to nothing.
+  static const minSide = .05;
+
+  final double left, top, right, bottom;
+
+  double get width => right - left;
+  double get height => bottom - top;
+  bool get isFull =>
+      left <= 1e-4 && top <= 1e-4 && right >= 1 - 1e-4 && bottom >= 1 - 1e-4;
+
+  /// The cropped region of an image of [image] size, in pixels.
+  Rect source(Size image) => Rect.fromLTRB(
+    left * image.width,
+    top * image.height,
+    right * image.width,
+    bottom * image.height,
+  );
+
+  /// Width / height of the cropped region of an image of [image] size,
+  /// within the shapes a photo layer can take.
+  double aspectOf(Size image) =>
+      (width * image.width / max(height * image.height, 1e-6))
+          .clamp(_minAspect, _maxAspect)
+          .toDouble();
+
+  /// Drags [handle] by a fraction of the image ([dx], [dy]). Moving keeps
+  /// the size; resizing keeps the opposite side and at least [minSide].
+  ScrapCrop drag(CropHandle handle, double dx, double dy) {
+    if (handle == CropHandle.move) {
+      final x = dx.clamp(-left, 1 - right).toDouble();
+      final y = dy.clamp(-top, 1 - bottom).toDouble();
+      return ScrapCrop(left + x, top + y, right + x, bottom + y);
+    }
+    var l = left, t = top, r = right, b = bottom;
+    if (handle
+        case CropHandle.topLeft || CropHandle.left || CropHandle.bottomLeft) {
+      l = (l + dx).clamp(0, r - minSide).toDouble();
+    }
+    if (handle
+        case CropHandle.topRight ||
+            CropHandle.right ||
+            CropHandle.bottomRight) {
+      r = (r + dx).clamp(l + minSide, 1).toDouble();
+    }
+    if (handle
+        case CropHandle.topLeft || CropHandle.top || CropHandle.topRight) {
+      t = (t + dy).clamp(0, b - minSide).toDouble();
+    }
+    if (handle
+        case CropHandle.bottomLeft ||
+            CropHandle.bottom ||
+            CropHandle.bottomRight) {
+      b = (b + dy).clamp(t + minSide, 1).toDouble();
+    }
+    return ScrapCrop(l, t, r, b);
+  }
+
+  /// Grows or shrinks the crop around its centre by [step] of the image on
+  /// each side, staying inside the image.
+  ScrapCrop resize(double step) {
+    final cx = (left + right) / 2, cy = (top + bottom) / 2;
+    final w = (width + step * 2).clamp(minSide, 1).toDouble();
+    final h = (height + step * 2).clamp(minSide, 1).toDouble();
+    final l = (cx - w / 2).clamp(0, 1 - w).toDouble();
+    final t = (cy - h / 2).clamp(0, 1 - h).toDouble();
+    return ScrapCrop(l, t, l + w, t + h);
+  }
+
+  List<double> toJson() => [
+    for (final value in [left, top, right, bottom])
+      (value * 10000).round() / 10000,
+  ];
+
+  /// Leniently reads a stored crop. Values are clamped into the image;
+  /// anything that is not four numbers or is too small reads as no crop.
+  static ScrapCrop? read(Object? value) {
+    if (value is! List || value.length != 4) return null;
+    if (value.any((item) => item is! num || !item.isFinite)) return null;
+    final [l, t, r, b] = [
+      for (final item in value) (item as num).toDouble().clamp(0.0, 1.0),
+    ];
+    if (r - l < minSide - 1e-6 || b - t < minSide - 1e-6) return null;
+    final crop = ScrapCrop(l, t, r, b);
+    return crop.isFull ? null : crop;
+  }
+
+  /// Strict check of a stored crop (saves, imports).
+  static bool valid(Object? value) =>
+      value is List &&
+      value.length == 4 &&
+      value.every(
+        (item) => item is num && item.isFinite && item >= 0 && item <= 1,
+      ) &&
+      (value[2] as num) - (value[0] as num) >= minSide - 1e-6 &&
+      (value[3] as num) - (value[1] as num) >= minSide - 1e-6;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScrapCrop &&
+      other.left == left &&
+      other.top == top &&
+      other.right == right &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom);
+}
+
+/// Which part of [crop], shown over an image laid out at [view] size, is
+/// under [point]. Corners win over edges, edges over the body; [slop] is
+/// the touch reach in logical pixels. Null outside the crop.
+CropHandle? cropHandleAt(
+  ScrapCrop crop,
+  Offset point,
+  Size view, {
+  double slop = 24,
+}) {
+  final rect = crop.source(view);
+  bool near(double a, double b) => (a - b).abs() <= slop;
+  final inX = point.dx >= rect.left - slop && point.dx <= rect.right + slop;
+  final inY = point.dy >= rect.top - slop && point.dy <= rect.bottom + slop;
+  if (!inX || !inY) return null;
+  final left = near(point.dx, rect.left), right = near(point.dx, rect.right);
+  final top = near(point.dy, rect.top), bottom = near(point.dy, rect.bottom);
+  if (top && left) return CropHandle.topLeft;
+  if (top && right) return CropHandle.topRight;
+  if (bottom && right) return CropHandle.bottomRight;
+  if (bottom && left) return CropHandle.bottomLeft;
+  if (top) return CropHandle.top;
+  if (bottom) return CropHandle.bottom;
+  if (left) return CropHandle.left;
+  if (right) return CropHandle.right;
+  return rect.contains(point) ? CropHandle.move : null;
+}
+
 class ScrapLayer {
   const ScrapLayer.photo(
     String this.media, {
@@ -88,6 +245,7 @@ class ScrapLayer {
     this._scale = .6,
     this._rotation = 0,
     this._locked = false,
+    this.crop,
   }) : kind = ScrapLayerKind.photo,
        style = 0,
        print = null;
@@ -100,6 +258,7 @@ class ScrapLayer {
     this._rotation = -.2,
     this._locked = false,
   }) : kind = ScrapLayerKind.tape,
+       crop = null,
        media = null,
        aspect = 1,
        frame = 'none',
@@ -108,6 +267,7 @@ class ScrapLayer {
   /// A text, sticker or date layer, painted by [paintPrintLayers].
   const ScrapLayer.print(PrintLayer this.print)
     : kind = ScrapLayerKind.print,
+      crop = null,
       media = null,
       aspect = 1,
       frame = 'none',
@@ -126,6 +286,9 @@ class ScrapLayer {
   final String frame;
   final int style;
   final PrintLayer? print;
+
+  /// The part of the photo shown; null shows the whole photo.
+  final ScrapCrop? crop;
   final double _x, _y, _scale, _rotation;
   final bool _locked;
 
@@ -154,7 +317,9 @@ class ScrapLayer {
     String? frame,
     int? style,
     PrintLayer? print,
+    ScrapCrop? crop,
   }) {
+    final cropped = crop ?? this.crop;
     final (low, high) = scaleRange;
     final (start, end) = positionRange;
     final nx = x?.clamp(start, end), ny = y?.clamp(start, end);
@@ -178,6 +343,8 @@ class ScrapLayer {
         scale: ns ?? _scale,
         rotation: rotation ?? _rotation,
         locked: locked ?? _locked,
+        // [ScrapCrop.full] clears the crop.
+        crop: cropped == null || cropped.isFull ? null : cropped,
       ),
       ScrapLayerKind.tape => ScrapLayer.tape(
         style ?? this.style,
@@ -198,6 +365,7 @@ class ScrapLayer {
       'aspect': _round(aspect),
       'frame': frame,
       ..._placement(),
+      if (crop case final crop?) 'crop': crop.toJson(),
     },
     ScrapLayerKind.tape => {'type': 'tape', 'style': style, ..._placement()},
   };
@@ -241,6 +409,7 @@ class ScrapLayer {
           scale: number('scale', .6, _photoScale.$1, _photoScale.$2),
           rotation: number('rotation', 0, -pi, pi),
           locked: value['locked'] == true,
+          crop: ScrapCrop.read(value['crop']),
         );
       case 'tape':
         final style = value['style'];
@@ -388,7 +557,8 @@ bool validScrapbook(Json data) {
             !_placement(layer, _photoScale) ||
             !_inRange(layer['aspect'], _minAspect, _maxAspect) ||
             !scrapbookFrames.containsKey(layer['frame']) ||
-            layer.length > 9) {
+            layer.containsKey('crop') && !ScrapCrop.valid(layer['crop']) ||
+            layer.length > (layer.containsKey('crop') ? 10 : 9)) {
           return false;
         }
         photos.add(name as String);
@@ -619,8 +789,9 @@ void _paintPhoto(Canvas canvas, ScrapLayer layer, Size size, ui.Image? image) {
     canvas.drawCircle(photo.center, photo.shortestSide * .15, icon);
   } else {
     final source = Size(image.width.toDouble(), image.height.toDouble());
-    final fitted = applyBoxFit(BoxFit.cover, source, photo.size);
-    final src = Alignment.center.inscribe(fitted.source, Offset.zero & source);
+    final region = layer.crop?.source(source) ?? Offset.zero & source;
+    final fitted = applyBoxFit(BoxFit.cover, region.size, photo.size);
+    final src = Alignment.center.inscribe(fitted.source, region);
     canvas.drawImageRect(
       image,
       src,
