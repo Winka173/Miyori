@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 import '../core/cloud_account.dart';
 import '../core/cloud_link.dart';
 import '../core/cloud_plans.dart';
+import '../core/cloud_sealed.dart';
 import '../core/domain.dart';
 import 'date_planner.dart';
 import 'cloud_account_deletion.dart';
@@ -458,7 +459,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                 : () => page(context, CloudAccountDeletion(account)),
           ),
           CloudQuotaCard(account),
-          if (account.paired)
+          if (e2eeSyncEnabled && account.paired)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.lock_outline),

@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miyori/core/cloud_plans.dart';
+import 'package:miyori/core/cloud_sealed.dart';
 import 'package:miyori/core/domain.dart';
+import 'package:miyori/core/e2ee.dart';
 import 'package:miyori/core/guest_migration.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
@@ -148,6 +150,39 @@ void main() {
       expect(preview.ready, 3);
     },
   );
+
+  test('encrypted kinds stay local with sync off', () async {
+    final ledger = _ledger(world);
+    final migration = GuestMigration(world: world, plans: ledger);
+    final local = [
+      for (final kind in e2eeKinds)
+        await world.save(kind, {'title': 'Local $kind'}),
+    ];
+    final preview = await migration.preview();
+    expect(preview.kinds, isEmpty);
+    expect(preview.localOnly.keys, unorderedEquals(e2eeKinds));
+    await expectLater(migration.run(e2eeKinds), throwsFormatException);
+    final server = _Server();
+    for (final kind in e2eeKinds) {
+      final id = uuid.v4();
+      server.records[id] = {
+        'id': id,
+        'kind': kind,
+        'account_id': _account,
+        'payload': {'title': 'Obsolete cloud row'},
+        'revision': 1,
+        'operation_id': uuid.v4(),
+        'updated_at': DateTime.utc(2026).toIso8601String(),
+        'cursor': ++server.cursor,
+      };
+    }
+    await ledger.sync(push: server.push, pull: server.pull);
+    expect(ledger.rows.length, e2eeKinds.length);
+    final summary = restoreSummary(world, ledger, local: local);
+    expect(summary.cloudByKind, isEmpty);
+    expect(summary.localOnly.keys, unorderedEquals(e2eeKinds));
+    expect(world.entry(local.first.id), isNotNull);
+  }, skip: e2eeSyncEnabled);
 
   test(
     'runs with consent, resumes, never publishes twice and reconciles',

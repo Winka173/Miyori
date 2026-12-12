@@ -28,7 +28,10 @@ class E2eeSettings extends StatelessWidget {
   final CloudSealed sealed;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) =>
+      e2eeSyncEnabled ? _settings() : const SizedBox.shrink();
+
+  Widget _settings() => ListenableBuilder(
     listenable: sealed,
     builder: (context, _) => Frame(
       title: 'Encrypted space',
@@ -667,7 +670,9 @@ class SealedSyncButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final space = sealed;
-    if (space == null || space.state == SealedState.unavailable) {
+    if (!e2eeSyncEnabled ||
+        space == null ||
+        space.state == SealedState.unavailable) {
       return const SizedBox.shrink();
     }
     return ListenableBuilder(

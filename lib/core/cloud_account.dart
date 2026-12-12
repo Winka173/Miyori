@@ -413,7 +413,9 @@ class CloudAccount extends ChangeNotifier {
     );
     channel.onBroadcast(event: 'questions', callback: (_) => reconcile());
     channel.onBroadcast(event: 'love', callback: (_) => reconcile());
-    channel.onBroadcast(event: 'sealed', callback: (_) => sealed.refresh());
+    if (e2eeSyncEnabled) {
+      channel.onBroadcast(event: 'sealed', callback: (_) => sealed.refresh());
+    }
     channel.onBroadcast(
       event: 'memories',
       callback: (_) => CloudMemoryHub.of(this)?.hint(),

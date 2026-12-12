@@ -202,6 +202,8 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   await sql.exec("insert into miyori_cloud.feature_flags(key, enabled, client_visible) values ('internal_probe', true, false)");
   await identity(operator);
   assert.equal(await rpc('admin_set_flag', ['maintenance_notice', true]), true);
+  assert.equal(await rpc('admin_set_flag', ['e2ee_sync', true]), true);
+  assert.equal(await rpc('admin_set_flag', ['e2ee_sync', false]), false);
   await assert.rejects(rpc('admin_set_flag', ['made_up_flag', true]), { code: '22023' });
   assert.ok((await rpc('admin_flags')).some((flag) => flag.key === 'internal_probe'));
   await aal('');

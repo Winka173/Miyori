@@ -35,6 +35,8 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 
 - **Thanh toán:** xác minh giao dịch phía server (gói tháng/trọn đời), giới hạn dung lượng theo gói của cặp đôi. Migration 0044 kiểm tra quyền sở hữu giao dịch Google Play cũ và vô hiệu hóa token cũ trong cùng giao dịch ghi nhận gói thay thế đã hoàn tất. Các lần xác minh và thông báo sau đó không thể kích hoạt lại token cũ.
 - **Mã hóa đầu cuối (E2EE)** cho nhật ký đồng bộ, thư tình, hộp thời gian và tệp đính kèm:
+  - Bản 1.0 tắt đồng bộ E2EE qua cloud trong khi chờ củng cố xác thực danh tính và ràng buộc phiên với thiết bị (C7/C11). Nhật ký, thư tình, hộp thời gian, lời góp và tệp đính kèm vẫn dùng được trên thiết bị.
+  - Bản dựng mặc định dùng `MIYORI_E2EE_SYNC=off`. Migration `202612120049` tắt cờ `e2ee_sync` trên máy chủ, chặn ghi dữ liệu mã hóa, đăng ký thiết bị và tải tệp lên. Các luồng đọc, xóa và dọn dẹp dữ liệu hiện có vẫn hoạt động.
   - Hỗ trợ duyệt thiết bị, mã khôi phục, số an toàn và thay khóa.
   - Thư và hộp hẹn giờ chỉ mở khi đồng hồ máy chủ tới giờ.
   - Migration `202612120040` và tác vụ định kỳ bổ sung luồng xóa tệp mã hóa đến hạn khỏi `miyori-sealed-files`. Hạn mức chỉ được hoàn lại sau khi xác nhận tệp đã bị xóa. Migration `202612110034` đã bổ sung tệp mã hóa vào luồng xóa tài khoản.
@@ -49,7 +51,6 @@ Tám bảng màu sáng/tối, nội dung tiếng Việt và tiếng Anh, cùng 1
 - **Avatar và bầu trời** đồng bộ lên mây; chuyển dữ liệu khách lên mây; trang khôi phục.
   - Migration 0048 (C9) chỉ nhận lượt duyệt khoảnh khắc mới khi nguồn trên đám mây đủ điều kiện. Mỗi thành viên có thể duyệt riêng cùng một nguồn, còn ứng dụng chỉ hiển thị một ngôi sao hoặc một bước phát triển của cây cho mỗi nguồn. Các lượt duyệt cũ vẫn đọc được. Trong 24 giờ, mỗi thành viên có thể thêm tối đa 100 khoảnh khắc và 100 bản ghi sao, với tổng hạn mức lần lượt là 750 và 250. Máy chủ kiểm tra ID chuẩn trước khi ghi và giữ bản ghi sao hoặc thiên hà đã có khi hai người tạo trùng. Lượt duyệt từ nguồn chỉ có trên thiết bị được lưu trên thiết bị.
 - **Còn chặn phát hành:**
-  - Phiên đăng nhập chưa gắn với thiết bị.
   - Chưa kiểm thử trên thiết bị và với Supabase thật.
   - Các mục pháp lý trong `docs/legal/` cần chủ sở hữu xác nhận.
 

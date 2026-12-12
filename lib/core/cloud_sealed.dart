@@ -296,6 +296,9 @@ class SealedPending {
 
 typedef _Recipient = ({String id, List<int> key});
 
+const e2eeSyncEnabled =
+    String.fromEnvironment('MIYORI_E2EE_SYNC', defaultValue: 'off') == 'on';
+
 class CloudSealed extends ChangeNotifier {
   CloudSealed({
     required this.world,
@@ -307,10 +310,13 @@ class CloudSealed extends ChangeNotifier {
     this.cost = RecoveryCost.standard,
     this.zone,
     this.temporary,
+    this.enabled = e2eeSyncEnabled,
     Object? owner,
   }) : keys = keys ?? const SecureKeyStore() {
-    if (owner != null) _attached[owner] = this;
-    world.addListener(_onWorld);
+    if (enabled) {
+      if (owner != null) _attached[owner] = this;
+      world.addListener(_onWorld);
+    }
   }
 
   static final _attached = Expando<CloudSealed>('CloudSealed');
@@ -339,6 +345,7 @@ class CloudSealed extends ChangeNotifier {
   final RecoveryCost cost;
   final Future<String> Function()? zone;
   final Directory? temporary;
+  final bool enabled;
   final _random = Random();
 
   String? _account, _room;
@@ -389,6 +396,7 @@ class CloudSealed extends ChangeNotifier {
 
   /// Follows CloudAccount: [room] is the couple only while paired.
   void scope(String? account, String? room) {
+    if (!enabled) return;
     if (_account == account && _room == room) return;
     _account = account;
     _room = room;
@@ -2070,7 +2078,7 @@ class CloudSealed extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
-    world.removeListener(_onWorld);
+    if (enabled) world.removeListener(_onWorld);
     super.dispose();
   }
 }

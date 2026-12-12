@@ -1,15 +1,17 @@
 import 'dart:convert';
 
 import 'cloud_plans.dart';
+import 'cloud_sealed.dart';
 import 'coupons.dart';
 import 'domain.dart';
+import 'e2ee.dart';
 import 'model.dart';
 
 /// Guest to cloud migration (V3 §4, §15) and the matching cloud restore summary.
 ///
 /// The migration copies selected shared entries from the guest space into the
-/// couple's cloud plans. It never uploads private entries, sealed letters or
-/// capsules, partner-authored entries or kinds that do not sync. The local
+/// couple's cloud plans. The plan-kind allowlist keeps Journal, letters,
+/// capsules and contributions out of migration. The local
 /// entries stay in the device store untouched; the cloud ledger only hides
 /// them behind the cloud copy while the couple stays paired.
 ///
@@ -461,6 +463,7 @@ RestoreSummary restoreSummary(
   final cloud = <String, int>{};
   var pending = 0, review = 0;
   for (final row in plans.rows) {
+    if (!e2eeSyncEnabled && e2eeKinds.contains(row.entry.kind)) continue;
     if (row.failed || row.conflict != null) {
       review++;
     } else if (row.queue.isNotEmpty) {
