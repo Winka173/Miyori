@@ -1,42 +1,47 @@
-Miyori is a private little world for the two of you. Keep your memories, plans, letters and everyday moments in one cosy place made for couples.
+Miyori is a private couples app for two: count your days together, send a heartbeat you can feel, and keep every memory in one cosy place. It is a love days counter, a shared journal, a couple widget and a long distance relationship app in one.
 
 START WITHOUT AN ACCOUNT
-Miyori works offline from the first minute. Everything you create is kept in encrypted storage on your phone, and nothing is sent anywhere. When you are ready, create an optional account, pair with your partner and choose exactly what to share.
+Miyori works offline from the first minute. What you create is kept in encrypted storage on your phone. When you are ready, create an optional account, pair with your partner and choose exactly what to share.
+
+FEEL CLOSE, EVEN FAR APART
+• Love Ping: sweet presets and a heartbeat you feel in your hand
+• Thumb kiss: touch the screen at the same time and see each other's thumb live
+• Shake your phone to send a hug
+• Today for the two of us: check-in, question and ping, with a gentle streak
+• Daily question: your partner's answer appears once you have both answered
+• Mood check-ins with cute faces, and the distance between you
+
+COUNT YOUR DAYS TOGETHER
+• Days together counter with milestone celebrations and anniversary reminders
+• A countdown to your next date
+• Home screen widgets: days counter, a heart that sends a heartbeat, memories and calendar
+• Wallpapers for your lock screen
 
 KEEP YOUR STORY
-• Memories, photo albums and Our Firsts
-• A journal, voice diary and a relationship timeline
+• Shared journal, voice diary and Voice of Love messages
+• Memories scrapbook, photo albums, Our Firsts and On this day
 • Love letters and time capsules that open on a date you choose
-• Milestones, anniversaries and a countdown to your next date
-
-GROW CLOSER EVERY DAY
-• A daily question: your partner's answer appears once you have both answered
-• Mood check-ins and Love Pings to say "thinking of you"
-• Love languages, a care profile and a shared wishlist
-• Virtual gifts, love coupons and fortune messages
+• Photobooth for two, love coupons and virtual gifts
+• A galaxy of moments and a relationship tree that grow as you do
+• A Relationship Book and Love Wrapped looking back on your year
 
 PLAN TOGETHER
-• Shared plans and calendar, a bucket list and date ideas
+• Shared calendar and plans, a bucket list and date ideas
 • A Date Jar for nights when you can't decide
 • Shared expenses, a playlist and a couple passport of places you visit
 
-MAKE THINGS TOGETHER
-• Photobooth frames and printable keepsakes
-• A Relationship Book and Love Wrapped looking back on your year
-• Cute avatars you can dress up, a shared sky and a relationship tree
-• Home screen widgets for your days together
-
 PRIVATE BY DESIGN
-• Guest data stays on your device in an encrypted vault
+• Your data stays on your device in an encrypted vault until you choose to share
 • Private entries are never uploaded
-• Optional end-to-end encryption for shared journal entries, letters and time capsules
 • App lock with PIN or biometrics
 • Notifications never show what you wrote
 • No ads and no third-party analytics
 • Delete your account at any time from the app
 
-MIYORI PLUS: ONE PURCHASE, TWO PEOPLE
-Miyori Plus is a couple plan. One of you buys it and both of you enjoy Plus while you are paired. Choose 1 month, 6 months, 1 year or a one-time Lifetime purchase. Plus adds every Photobooth design and frame, high-resolution prints and keepsakes, special skies and galaxies, extra avatar outfits and more shared cloud storage. If you unpair, the purchase stays with the partner who bought it. Subscriptions renew automatically until you cancel them in Google Play.
+MIYORI PLUS: ONE PURCHASE COVERS BOTH OF YOU
+Plus is a couple plan. One of you buys it and both of you enjoy Plus while you are paired. Choose 1 month, 1 year or a one-time Lifetime purchase. Plus adds every Photobooth design and frame, high-resolution keepsakes, special skies and galaxies, extra avatar outfits and more shared cloud storage. If you unpair, the purchase stays with the partner who bought it. Subscriptions renew automatically until you cancel them in Google Play.
+
+Drawn in a pastel, candy-floss style for couples near or far, newlyweds, and anyone who wants a sweeter way to say "I love you".
 
 Privacy Policy: https://winka.top/en/apps/miyori/privacy/
 Terms of Service: https://winka.top/en/apps/miyori/terms/

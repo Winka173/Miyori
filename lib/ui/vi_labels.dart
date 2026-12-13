@@ -3408,4 +3408,42 @@ const miyoriViLabels = <String, String>{
       'Mục này vẫn sẽ hiện ở đây là Đã có thể mở.',
   'Talking about your day? Keep a voice diary':
       'Kể chuyện trong ngày? Ghi nhật ký giọng nói',
+  'Thumb kiss': 'Chạm ngón',
+  'Thumb kiss needs your partner': 'Chạm ngón cần có người ấy',
+  'Connect with your partner in Our cloud, then open Thumb kiss on both phones.': 'Kết nối với người ấy trong Đám mây của hai ta, rồi cùng mở Chạm ngón trên hai điện thoại.',
+  'Thumb kiss will reconnect when you are back online.':
+      'Chạm ngón sẽ kết nối lại khi bạn có mạng.',
+  'Connecting…': 'Đang kết nối…',
+  'Ask them to open Thumb kiss too.': 'Rủ người ấy cùng mở Chạm ngón nhé.',
+  'Thumb kiss!': 'Chạm ngón rồi!',
+  'Stay together to feel the heartbeat.': 'Giữ nguyên để cảm nhận nhịp tim.',
+  'is here': 'đang ở đây',
+  'Put your thumb on the pad and find each other.':
+      'Đặt ngón tay lên khung và tìm nhau nhé.',
+  'Touch pad. Hold your thumb here; your partner sees where it is.':
+      'Khung chạm. Giữ ngón tay ở đây; người ấy thấy ngón tay bạn ở đâu.',
+  'Only the two of you share this pad.': 'Chỉ hai bạn dùng chung khung này.',
+  'While Thumb kiss is open, your partner can see that you are here and where your thumb is. Nothing is saved.': 'Khi Chạm ngón đang mở, người ấy thấy bạn đang ở đây và ngón tay bạn ở đâu. Không có gì được lưu lại.',
+  "Couldn't connect. Check your internet.":
+      'Không kết nối được. Kiểm tra mạng nhé.',
+  'An invitation to Thumb kiss': 'Lời mời Chạm ngón',
+  'Join': 'Vào',
+  'Invitation sent': 'Đã gửi lời mời',
+  'Invite to Thumb kiss': 'Mời Chạm ngón',
+  'Your partner sent you a heartbeat': 'Người ấy gửi bạn một nhịp tim',
+  'Your partner is waiting in Thumb kiss': 'Người ấy đang chờ bạn ở Chạm ngón',
+  'You both showed up today': 'Hôm nay cả hai đều có mặt',
+  'Letters include only the ones you have opened. The PDF is not encrypted, so share it with care.': 'Sách chỉ gồm những lá thư bạn đã mở. Tệp PDF không được mã hóa, hãy chia sẻ cẩn thận.',
+  "Show when we're both here": 'Cho biết khi cả hai cùng ở đây',
+  'When you both turn this on, your chibis hug on Home while you both have Miyori open.': 'Khi cả hai cùng bật, chibi sẽ ôm nhau ở Trang chủ lúc hai bạn cùng mở Miyori.',
+  'You are both here right now': 'Hai bạn đang cùng ở đây',
+  'Sending…': 'Đang gửi…',
+  'Send to your partner': 'Gửi cho người ấy',
+  'It is in your shared memories too.':
+      'Lời nhắn cũng nằm trong kỷ niệm chung.',
+  'Sent to your partner.': 'Đã gửi cho người ấy.',
+  'Record a short voice message, then send it to your partner.':
+      'Ghi một lời nhắn thoại ngắn rồi gửi cho người ấy.',
+  'Voice notes your partner sends appear here.':
+      'Lời nhắn thoại người ấy gửi sẽ hiện ở đây.',
 };

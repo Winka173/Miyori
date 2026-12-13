@@ -22,6 +22,9 @@ const voiceMinDuration = Duration(seconds: 1);
 /// Recording stops on its own at this length.
 const voiceMaxDuration = Duration(minutes: 3);
 
+/// Tag on a shared memory that carries a Voice of Love note.
+const voiceLoveTag = 'Voice of Love';
+
 /// Number of stored waveform bars (each 0..100).
 const voiceWaveformBars = 48;
 const voiceWaveformMaxBars = 64;

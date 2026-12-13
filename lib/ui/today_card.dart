@@ -4,6 +4,9 @@ import '../core/domain.dart';
 import '../core/model.dart';
 import 'couple_journal.dart';
 import 'daily_question.dart';
+import '../core/cloud_avatar.dart' show partnerAvatar;
+import 'cloud_space.dart' show CloudScope;
+import 'love_gestures.dart' show PulsingHeart;
 import 'design.dart';
 import 'journal.dart';
 import 'post.dart';
@@ -50,6 +53,22 @@ class TodayTogether extends StatelessWidget {
     bool did(String kind, String day, {required bool mine}) => world
         .list(kind)
         .any((e) => e.date == day && (e.owner == world.me) == mine);
+    // With a paired cloud, pings and the shared question live there.
+    final cloud = CloudScope.maybeOf(context);
+    final paired = cloud?.paired == true;
+    bool pinged({required bool mine}) =>
+        did('ping', today, mine: mine) ||
+        paired &&
+            cloud!.love.recent.any(
+              (p) => p.mine == mine && dayKey(p.instant.toLocal()) == today,
+            );
+    final shared = paired && cloud!.questions.available
+        ? cloud.questions.today
+        : null;
+    bool answered({required bool mine}) =>
+        did('daily_answer', questionDay, mine: mine) ||
+        shared != null &&
+            (mine ? shared.mine != null : shared.partnerSubmitted);
     final rows = [
       (
         'Check in',
@@ -61,19 +80,20 @@ class TodayTogether extends StatelessWidget {
       (
         'Question of the day',
         Icons.chat_bubble_rounded,
-        did('daily_answer', questionDay, mine: true),
-        did('daily_answer', questionDay, mine: false),
+        answered(mine: true),
+        answered(mine: false),
         const DailyQuestion() as Widget,
       ),
       (
         'Love Ping',
         Icons.favorite_rounded,
-        did('ping', today, mine: true),
-        did('ping', today, mine: false),
+        pinged(mine: true),
+        pinged(mine: false),
         const LovePing() as Widget,
       ),
     ];
     final allMine = rows.every((row) => row.$3);
+    final allBoth = allMine && rows.every((row) => row.$4);
     final streak = ritualStreak(ritualDays(world), now);
     final theme = Theme.of(context);
     return Panel(
@@ -86,7 +106,11 @@ class TodayTogether extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.miyoriLabel(
-                    allMine ? 'All done for today' : 'Today for the two of us',
+                    allBoth
+                        ? 'You both showed up today'
+                        : allMine
+                        ? 'All done for today'
+                        : 'Today for the two of us',
                   ),
                   style: theme.textTheme.titleLarge,
                 ),
@@ -119,7 +143,9 @@ class TodayTogether extends StatelessWidget {
                 ),
               ),
             ),
-          if (allMine)
+          if (allBoth)
+            _BothDone(key: ValueKey('both-$today'))
+          else if (allMine)
             Burst(
               key: ValueKey('done-$today'),
               playOnMount: true,
@@ -242,6 +268,50 @@ class OnThisDay extends StatelessWidget {
           ),
           const Icon(Icons.chevron_right_rounded),
         ],
+      ),
+    );
+  }
+}
+
+/// Shown when both partners have done all of today's little things: the two
+/// chibis lean in under a heart, with a confetti burst the first time.
+class _BothDone extends StatelessWidget {
+  const _BothDone({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    return Burst(
+      playOnMount: true,
+      count: 14,
+      radius: 90,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Chibi.of(
+              world.profile?.data['avatar'] as Json?,
+              mood: ChibiMood.love,
+              pose: ChibiPose.heart,
+              full: true,
+              size: 64,
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 30),
+              child: PulsingHeart(size: 26),
+            ),
+            Chibi.of(
+              partnerAvatar(world),
+              partner: true,
+              mood: ChibiMood.love,
+              pose: ChibiPose.heart,
+              full: true,
+              size: 64,
+            ),
+          ],
+        ),
       ),
     );
   }

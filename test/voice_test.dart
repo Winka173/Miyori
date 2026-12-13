@@ -313,9 +313,9 @@ void main() {
     await settle(15);
     await tester.tap(_recordButton);
     await settle(4);
-    expect(find.text('Keep'), findsOneWidget);
-    await tester.tap(find.text('Keep'));
-    await tester.pump();
+    // Stopping keeps the take: there is no separate Keep step.
+    expect(find.text('Keep'), findsNothing);
+    expect(find.text('Record again'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Morning hello');
     await tester.tap(find.text('Save voice note'));
     await settle(30);

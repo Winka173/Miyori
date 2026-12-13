@@ -1,42 +1,47 @@
-Miyori là thế giới nhỏ riêng tư của hai bạn. Kỷ niệm, kế hoạch, những lá thư và khoảnh khắc thường ngày được giữ chung một chỗ, dành riêng cho các cặp đôi.
+Miyori là app cặp đôi riêng tư dành cho hai người: đếm ngày yêu, gửi nhịp tim bạn cảm nhận được trong tay và giữ mọi kỷ niệm ở một nơi ấm áp. Miyori vừa là app đếm ngày yêu, nhật ký tình yêu, widget cặp đôi, vừa là app cho các cặp yêu xa.
 
 DÙNG NGAY, KHÔNG CẦN TÀI KHOẢN
-Miyori dùng được khi không có mạng ngay từ lần mở đầu tiên. Mọi thứ bạn tạo được lưu mã hóa trên điện thoại và không gửi đi đâu cả. Khi sẵn sàng, bạn có thể tạo tài khoản (không bắt buộc), ghép đôi với người ấy và tự chọn những gì muốn chia sẻ.
+Miyori dùng được khi không có mạng ngay từ lần mở đầu tiên. Những gì bạn tạo được lưu mã hóa trên điện thoại. Khi sẵn sàng, bạn có thể tạo tài khoản (không bắt buộc), ghép đôi với người ấy và tự chọn những gì muốn chia sẻ.
+
+GẦN NHAU DÙ Ở XA
+• Love Ping: lời nhắn ngọt ngào và nhịp tim rung ngay trong tay
+• Chạm ngón: cả hai chạm màn hình cùng lúc và thấy ngón tay của nhau trực tiếp
+• Lắc điện thoại để gửi cái ôm
+• Hôm nay của hai ta: check-in, câu hỏi và ping, kèm chuỗi ngày nhẹ nhàng
+• Câu hỏi mỗi ngày: câu trả lời của người ấy chỉ hiện khi cả hai đã trả lời
+• Check-in tâm trạng với gương mặt dễ thương và khoảng cách giữa hai bạn
+
+ĐẾM NGÀY YÊU NHAU
+• Đếm ngày yêu với màn ăn mừng cột mốc và nhắc ngày kỷ niệm
+• Đếm ngược tới buổi hẹn tiếp theo
+• Widget màn hình chính: đếm ngày, trái tim gửi nhịp tim, kỷ niệm và lịch
+• Hình nền cho màn hình khóa
 
 LƯU GIỮ CÂU CHUYỆN CỦA HAI BẠN
-• Kỷ niệm, album ảnh và Những lần đầu
-• Nhật ký, nhật ký giọng nói và dòng thời gian tình yêu
-• Thư tình và hộp thời gian, mở vào ngày bạn chọn
-• Cột mốc, ngày kỷ niệm và đếm ngược tới buổi hẹn tiếp theo
-
-GẦN NHAU HƠN MỖI NGÀY
-• Câu hỏi mỗi ngày: câu trả lời của người ấy chỉ hiện khi cả hai đã trả lời
-• Check-in tâm trạng và Love Ping để nói "đang nhớ em/anh"
-• Ngôn ngữ tình yêu, hồ sơ chăm sóc và danh sách điều ước chung
-• Quà ảo, phiếu yêu thương và lời chúc may mắn
+• Nhật ký chung, nhật ký giọng nói và lời nhắn thoại Voice of Love
+• Sổ kỷ niệm, album ảnh, Lần đầu của chúng ta và Ngày này năm xưa
+• Thư tình và hộp thời gian mở vào ngày bạn chọn
+• Photobooth cho hai người, phiếu yêu thương và quà ảo
+• Thiên hà khoảnh khắc và cây tình yêu lớn lên cùng hai bạn
+• Sách tình yêu và Love Wrapped nhìn lại một năm của hai bạn
 
 CÙNG NHAU LÊN KẾ HOẠCH
-• Kế hoạch và lịch chung, danh sách việc muốn làm cùng nhau, ý tưởng hẹn hò
-• Hũ hẹn hò cho những tối chưa biết đi đâu
-• Chi tiêu chung, danh sách nhạc và cuốn hộ chiếu ghi lại nơi hai bạn đã đến
-
-CÙNG NHAU SÁNG TẠO
-• Khung Photobooth và kỷ vật in được
-• Sách kỷ niệm và Love Wrapped nhìn lại một năm bên nhau
-• Nhân vật đáng yêu để phối đồ, bầu trời chung và cây tình yêu
-• Widget màn hình chính đếm ngày bên nhau
+• Lịch và kế hoạch chung, danh sách điều muốn làm và ý tưởng hẹn hò
+• Hũ hẹn hò cho những tối không biết đi đâu
+• Chi tiêu chung, playlist và hộ chiếu cặp đôi cho những nơi đã đến
 
 RIÊNG TƯ TỪ THIẾT KẾ
-• Dữ liệu ở chế độ khách nằm trong kho mã hóa trên thiết bị
+• Dữ liệu nằm trong kho mã hóa trên máy cho tới khi bạn chọn chia sẻ
 • Mục riêng tư không bao giờ được tải lên
-• Mã hóa đầu cuối (tùy chọn) cho nhật ký chia sẻ, thư tình và hộp thời gian
 • Khóa ứng dụng bằng mã PIN hoặc sinh trắc học
 • Thông báo không bao giờ hiện nội dung bạn viết
 • Không quảng cáo, không dùng công cụ phân tích của bên thứ ba
 • Xóa tài khoản bất cứ lúc nào ngay trong ứng dụng
 
-MIYORI PLUS: MUA MỘT LẦN, DÙNG CHO HAI NGƯỜI
-Miyori Plus là gói dành cho cặp đôi. Một người mua, cả hai cùng dùng Plus khi còn ghép đôi. Bạn chọn gói 1 tháng, 6 tháng, 1 năm hoặc Trọn đời mua một lần. Plus mở toàn bộ mẫu và khung Photobooth, bản in và kỷ vật độ phân giải cao, bầu trời và thiên hà đặc biệt, thêm trang phục cho nhân vật và thêm dung lượng đám mây chung. Nếu hai bạn hủy ghép đôi, giao dịch vẫn thuộc về người đã mua. Gói thuê bao tự động gia hạn cho tới khi bạn hủy trong Google Play.
+MIYORI PLUS: MUA MỘT LẦN, CẢ HAI CÙNG DÙNG
+Plus là gói dành cho cặp đôi. Một người mua, cả hai cùng dùng Plus khi còn ghép đôi. Bạn chọn gói 1 tháng, 1 năm hoặc Trọn đời mua một lần. Plus mở toàn bộ thiết kế và khung Photobooth, kỷ vật độ phân giải cao, bầu trời và thiên hà đặc biệt, thêm trang phục cho nhân vật và thêm dung lượng đám mây chung. Nếu hai bạn hủy ghép đôi, giao dịch vẫn thuộc về người đã mua. Gói thuê bao tự động gia hạn cho tới khi bạn hủy trong Google Play.
+
+Phong cách kẹo bông pastel dễ thương, dành cho các cặp gần hay xa, vợ chồng mới cưới và bất kỳ ai muốn nói lời yêu theo cách ngọt ngào hơn.
 
 Chính sách quyền riêng tư: https://winka.top/vi/apps/miyori/privacy/
 Điều khoản dịch vụ: https://winka.top/vi/apps/miyori/terms/

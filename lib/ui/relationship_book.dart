@@ -318,10 +318,19 @@ class _RelationshipBookPageState extends State<RelationshipBookPage> {
         ),
         Panel(
           tone: CandyTone.butter,
-          child: Text(
-            vi
-                ? '$total mục sẽ vào sách, trong đó $privateCount mục riêng tư. Thư chỉ gồm những lá thư bạn đã mở. Tệp PDF không được mã hóa.'
-                : '$total entries go into the book, $privateCount of them private. Letters include only the ones you have opened. The PDF is not encrypted.',
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  vi
+                      ? '$total mục sẽ vào sách, $privateCount mục riêng tư.'
+                      : '$total entries go into the book, $privateCount of them private.',
+                ),
+              ),
+              const HelpButton(
+                'Letters include only the ones you have opened. The PDF is not encrypted, so share it with care.',
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),

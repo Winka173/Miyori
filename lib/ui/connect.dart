@@ -245,6 +245,16 @@ class SettingsView extends StatelessWidget {
               protect(context, () => world.setting(soundsSetting, value)),
         ),
         SwitchListTile(
+          secondary: const Icon(Icons.favorite_border_rounded),
+          title: const LocalizedText("Show when we're both here"),
+          subtitle: const LocalizedText(
+            'When you both turn this on, your chibis hug on Home while you both have Miyori open.',
+          ),
+          value: world.preferences[togetherSetting] == true,
+          onChanged: (value) =>
+              protect(context, () => world.setting(togetherSetting, value)),
+        ),
+        SwitchListTile(
           secondary: const Icon(Icons.local_fire_department_outlined),
           title: const LocalizedText('Show check-in streak'),
           subtitle: const LocalizedText(

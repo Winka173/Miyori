@@ -58,6 +58,10 @@ const kindTexts: Record<string, Text> = {
   security_sign_in: { en: "New sign-in to your Miyori account", vi: "Có lần đăng nhập mới vào tài khoản Miyori" },
   security_couple_closed: { en: "Your shared space was closed", vi: "Không gian chung đã đóng" },
 };
+const pingTexts: Record<string, Text> = {
+  heartbeat: { en: "Your partner sent you a heartbeat ♥", vi: "Người ấy gửi bạn một nhịp tim ♥" },
+  thumbkiss: { en: "Your partner is waiting in Thumb kiss", vi: "Người ấy đang chờ bạn ở Chạm ngón" },
+};
 const releaseTexts: Record<string, Text> = {
   letter: { en: "A letter is ready to open", vi: "Có một lá thư đã đến lúc mở" },
   capsule: { en: "A time capsule unlocked", vi: "Một hộp thời gian đã mở khóa" },
@@ -73,6 +77,8 @@ export function previewText(job: PushPayload): string {
     : kind === "plan_added"
     ? addedTexts[record] ?? recordTexts[record] ??
       { en: "Your partner shared something new", vi: "Người ấy đã chia sẻ một điều mới" }
+    : kind === "love_ping" && pingTexts[record]
+    ? pingTexts[record]
     : kind.startsWith("plan_")
     ? recordTexts[record] ?? { en: "Your partner updated a plan", vi: "Người ấy đã cập nhật một kế hoạch" }
     : kindTexts[kind] ?? generic;

@@ -16,6 +16,7 @@ import 'cloud_plans.dart';
 import 'cloud_link.dart';
 import 'cloud_photos.dart';
 import 'cloud_presence.dart';
+import 'cloud_touch.dart';
 import 'cloud_questions.dart';
 import 'coupons.dart';
 import 'domain.dart';
@@ -241,6 +242,31 @@ class CloudAccount extends ChangeNotifier {
   bool get signedIn => _account != null;
   bool get hasRoom => _room != null;
   bool get paired => _paired;
+
+  CloudTouch? _touch;
+
+  /// The couple's shared "together now" channel, or null when not paired.
+  /// Views attach and detach; the account owns and disposes it.
+  CloudTouch? touch() {
+    final room = _room, account = _account;
+    final current = _touch;
+    if (!_paired || room == null || account == null || _disposed) {
+      _touch = null;
+      current?.dispose();
+      return null;
+    }
+    if (current != null && current.room == room && current.me == account) {
+      return current;
+    }
+    current?.dispose();
+    return _touch = CloudTouch(
+      client: _client,
+      request: _request,
+      room: room,
+      me: account,
+    )..foreground(_foreground);
+  }
+
   bool get refreshing => _refreshing != null;
   bool get needsFactor {
     if (!signedIn) return false;
@@ -474,6 +500,7 @@ class CloudAccount extends ChangeNotifier {
     if (_disposed || active == _foreground) return;
     _foreground = active;
     presence.foreground(active);
+    _touch?.foreground(active);
     _scheduled?.cancel();
     if (active) {
       _attempt = 0;
@@ -1008,6 +1035,8 @@ class CloudAccount extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _touch?.dispose();
+    _touch = null;
     unawaited(_checkinsChanged.close());
     alerts.dispose();
     photos.dispose();

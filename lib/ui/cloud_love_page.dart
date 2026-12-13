@@ -12,6 +12,7 @@ import 'design.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
+import 'thumb_kiss.dart';
 
 class CloudLovePage extends StatefulWidget {
   const CloudLovePage(
@@ -409,6 +410,24 @@ class _PingTitle extends StatelessWidget {
           LocalizedText(
             'A heartbeat',
             style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ],
+      );
+    }
+    if (note == thumbKissNote) {
+      return Row(
+        children: [
+          const Icon(Icons.touch_app_rounded, color: KeoBong.strawberry),
+          const SizedBox(width: 8),
+          Expanded(
+            child: LocalizedText(
+              'An invitation to Thumb kiss',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          TextButton(
+            onPressed: () => page(context, const ThumbKissPage()),
+            child: const LocalizedText('Join'),
           ),
         ],
       );

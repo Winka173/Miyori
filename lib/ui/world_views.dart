@@ -163,6 +163,18 @@ class Galaxy extends StatefulWidget {
 }
 
 class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
+  int? _newStars;
+
+  /// Stars added since this sky was last opened; remembers the new count.
+  int _countNew(int count) {
+    final world = WorldScope.of(context);
+    final seen = world.preferences['galaxySeen'];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (seen != count) unawaited(world.setting('galaxySeen', count));
+    });
+    return seen is int ? (count - seen).clamp(0, 6) : 0;
+  }
+
   bool openedInitial = false;
   late final AnimationController shimmer = AnimationController(
     vsync: this,
@@ -383,7 +395,9 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
                         const TiltParallax(
                           child: SceneImage(SceneArtwork.galaxy),
                         ),
-                        const ShootingStars(),
+                        ShootingStars(
+                          burst: _newStars ??= _countNew(records.length),
+                        ),
                         CustomPaint(
                           painter: SkyPainter(
                             sky,

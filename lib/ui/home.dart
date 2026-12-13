@@ -13,6 +13,7 @@ import 'cloud_counter_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'connect.dart';
 import 'couple_journal.dart';
+import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
 import 'love_gestures.dart';
@@ -325,37 +326,41 @@ class Home extends StatelessWidget {
                   }
                   return true;
                 },
-                child: _LoveHero(
-                  me: world.profile?.data['avatar'] as Json?,
-                  partner: partnerAvatar(world),
-                  names: '${world.myName} & ${world.partnerName}',
-                  semantic: switch (counter) {
-                    'Calendar' =>
-                      '${strings.calendarAge(age.years, age.months, age.days, spoken: true)} ${context.miyoriLabel('together')}',
-                    'Weeks' =>
-                      '${strings.weeksTogether(together.days ~/ 7)} ${context.miyoriLabel('together')}',
-                    _ => strings.daysTogether(together.days),
-                  },
-                  value: counter == 'Calendar'
-                      ? strings.calendarAge(age.years, age.months, age.days)
-                      : counter == 'Weeks'
-                      ? strings.weeksTogether(together.days ~/ 7)
-                      : NumberFormat.decimalPattern(strings.language)
-                            .format(together.days),
-                  big: counter == 'Days',
-                  valueKey: '$counter/${together.days}',
-                  unit: context.miyoriLabel(switch (counter) {
-                    'Days' when together.days == 1 => 'day together',
-                    'Days' => 'days together',
-                    _ => 'together',
-                  }),
-                  countdown: strings.anniversaryCountdown(
-                    together.countdown,
-                    world.space?.data['anniversaryTitle'] as String?,
+                child: _TogetherNow(
+                  builder: (context, bothHere) => _LoveHero(
+                    together: bothHere,
+                    me: world.profile?.data['avatar'] as Json?,
+                    partner: partnerAvatar(world),
+                    names: '${world.myName} & ${world.partnerName}',
+                    semantic: switch (counter) {
+                      'Calendar' =>
+                        '${strings.calendarAge(age.years, age.months, age.days, spoken: true)} ${context.miyoriLabel('together')}',
+                      'Weeks' =>
+                        '${strings.weeksTogether(together.days ~/ 7)} ${context.miyoriLabel('together')}',
+                      _ => strings.daysTogether(together.days),
+                    },
+                    value: counter == 'Calendar'
+                        ? strings.calendarAge(age.years, age.months, age.days)
+                        : counter == 'Weeks'
+                        ? strings.weeksTogether(together.days ~/ 7)
+                        : NumberFormat.decimalPattern(strings.language)
+                              .format(together.days),
+                    big: counter == 'Days',
+                    valueKey: '$counter/${together.days}',
+                    unit: context.miyoriLabel(switch (counter) {
+                      'Days' when together.days == 1 => 'day together',
+                      'Days' => 'days together',
+                      _ => 'together',
+                    }),
+                    countdown: strings.anniversaryCountdown(
+                      together.countdown,
+                      world.space?.data['anniversaryTitle'] as String?,
+                    ),
+                    progress: (1 - together.countdown / 365).clamp(0.0, 1.0),
+                    onAvatars: () => page(context, const Avatars()),
+                    onTimeline: () =>
+                        page(context, const RelationshipTimeline()),
                   ),
-                  progress: (1 - together.countdown / 365).clamp(0.0, 1.0),
-                  onAvatars: () => page(context, const Avatars()),
-                  onTimeline: () => page(context, const RelationshipTimeline()),
                 ),
               ),
             ),
@@ -666,8 +671,59 @@ bool get _sleepy {
   return hour >= 23 || hour < 6;
 }
 
+/// Joins the couple's "together now" channel while Home is shown, only when
+/// this person turned on "Show when we're both here", and tells [builder]
+/// whether the partner has Miyori open too (they must have it on as well).
+class _TogetherNow extends StatefulWidget {
+  const _TogetherNow({required this.builder});
+  final Widget Function(BuildContext context, bool together) builder;
+  @override
+  State<_TogetherNow> createState() => _TogetherNowState();
+}
+
+class _TogetherNowState extends State<_TogetherNow> {
+  CloudTouch? _touch;
+  bool _together = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final world = WorldScope.of(context);
+    final allowed = world.preferences[togetherSetting] == true;
+    final touch = allowed ? CloudScope.maybeOf(context)?.touch() : null;
+    if (!identical(touch, _touch)) {
+      _touch
+        ?..removeListener(_changed)
+        ..detach(this);
+      _touch = touch
+        ?..addListener(_changed)
+        ..attach(this, kiss: false);
+      _changed();
+    }
+  }
+
+  void _changed() {
+    final together = _touch?.partnerOnline ?? false;
+    if (together == _together || !mounted) return;
+    if (together) MiyoriFeedback.light(context);
+    setState(() => _together = together);
+  }
+
+  @override
+  void dispose() {
+    _touch
+      ?..removeListener(_changed)
+      ..detach(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _together);
+}
+
 class _LoveHero extends StatelessWidget {
   const _LoveHero({
+    this.together = false,
     required this.me,
     required this.partner,
     required this.names,
@@ -682,6 +738,9 @@ class _LoveHero extends StatelessWidget {
     required this.onTimeline,
   });
   final Json? me, partner;
+
+  /// Both of you have Miyori open right now: the chibis lean in and hug.
+  final bool together;
   final String names, semantic, value, valueKey, unit, countdown;
   final bool big;
   final double progress;
@@ -713,6 +772,21 @@ class _LoveHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final still = KeoBong.still(context);
+    return LayoutBuilder(
+      builder: (context, box) => _stack(context, scheme, still, box.maxWidth),
+    );
+  }
+
+  Widget _stack(
+    BuildContext context,
+    ColorScheme scheme,
+    bool still,
+    double width,
+  ) {
+    // Together, the two meet in the middle whatever the screen width.
+    final inward = width.isFinite
+        ? (width / 2 - _peek + 6).clamp(14.0, 400.0)
+        : 58.0;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -730,8 +804,10 @@ class _LoveHero extends StatelessWidget {
             SparkleDeco(Offset(.36, .12), 5, white: true),
           ]),
         ),
-        Positioned(
-          left: 14,
+        AnimatedPositioned(
+          duration: still ? Duration.zero : const Duration(milliseconds: 650),
+          curve: Curves.elasticOut,
+          left: together ? inward : 14,
           top: 0,
           child: Tooltip(
             message: context.miyoriLabel('Couple avatars'),
@@ -740,21 +816,31 @@ class _LoveHero extends StatelessWidget {
               Chibi.of(
                 me,
                 size: _peek,
-                mood: _sleepy ? ChibiMood.sleep : ChibiMood.smile,
+                mood: together
+                    ? ChibiMood.love
+                    : _sleepy
+                    ? ChibiMood.sleep
+                    : ChibiMood.smile,
               ),
               lean: 1,
               onTap: onAvatars,
             ),
           ),
         ),
-        Positioned(
-          right: 14,
+        AnimatedPositioned(
+          duration: still ? Duration.zero : const Duration(milliseconds: 650),
+          curve: Curves.elasticOut,
+          right: together ? inward : 14,
           top: 0,
           child: LivelyChibi(
             Chibi.of(
               partner,
               partner: true,
-              mood: _sleepy ? ChibiMood.sleep : ChibiMood.happy,
+              mood: together
+                  ? ChibiMood.love
+                  : _sleepy
+                  ? ChibiMood.sleep
+                  : ChibiMood.happy,
               size: _peek,
             ),
             delay: const Duration(milliseconds: 1300),
@@ -762,12 +848,17 @@ class _LoveHero extends StatelessWidget {
             onTap: onAvatars,
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
-          top: 34,
+          top: together ? 18 : 34,
           height: 40,
-          child: SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
+          child: together
+              ? Semantics(
+                  label: context.miyoriLabel('You are both here right now'),
+                  child: const Center(child: PulsingHeart(size: 30)),
+                )
+              : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
         ),
         Padding(
           padding: const EdgeInsets.only(top: _peek - _overlap),

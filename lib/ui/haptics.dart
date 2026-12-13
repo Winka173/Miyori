@@ -10,6 +10,9 @@ import 'design.dart' show WorldScope;
 const hapticsSetting = 'haptics';
 const soundsSetting = 'sounds';
 
+/// Opt-in: show on Home when both partners have Miyori open. Default off.
+const togetherSetting = 'showTogether';
+
 /// Short bundled UI sounds (assets/sounds/*.wav), synthesized for Miyori.
 enum MiyoriSound { pop, send, chime }
 

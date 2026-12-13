@@ -107,6 +107,10 @@ String noticeTitle(
     };
   }
   return switch (kind) {
+    'love_ping' when recordKind == 'heartbeat' =>
+      'Your partner sent you a heartbeat',
+    'love_ping' when recordKind == 'thumbkiss' =>
+      'Your partner is waiting in Thumb kiss',
     'partner_joined' => 'Your partner joined your space',
     'question_answered' => 'Your partner answered a question',
     'love_ping' => 'Your partner sent a Love Ping',

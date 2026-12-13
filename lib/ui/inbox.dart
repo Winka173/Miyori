@@ -8,6 +8,7 @@ import '../core/notification_prefs.dart';
 import '../core/tree_growth.dart';
 import 'cloud_space.dart';
 import 'daily_question.dart' show sharedQuestion;
+import 'thumb_kiss.dart';
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
@@ -292,6 +293,12 @@ class _InboxState extends State<Inbox> {
                   };
                   if (simple != null) {
                     widget.open(AppDestination(simple).link);
+                    return;
+                  }
+                  if (notice.kind == 'love_ping' &&
+                      notice.recordKind == 'thumbkiss' &&
+                      cloud?.paired == true) {
+                    await page(context, const ThumbKissPage());
                     return;
                   }
                   if (notice.kind == 'love_ping' && cloud?.paired == true) {

@@ -246,6 +246,18 @@ struct MiyoriTile: View {
       } else {
         mainText
       }
+      // One tap on the heart sends a heartbeat: the app opens straight into
+      // sending it. Links work in medium and large widgets.
+      if entry.surface == .ping && family != .systemSmall,
+         let beat = URL(string: "miyori://ping/heartbeat") {
+        Link(destination: beat) {
+          Text(vietnamese ? "♥ Gửi nhịp tim" : "♥ Send a heartbeat")
+            .font(.caption.weight(.bold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color(red: 0.93, green: 0.36, blue: 0.5)))
+        }
+      }
       if family != .systemSmall && entry.detail && entry.surface == .calendar {
         Text(entry.safeText).font(.caption)
       }

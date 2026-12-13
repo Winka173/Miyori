@@ -11,7 +11,11 @@ import 'package:record/record.dart';
 import '../core/backup.dart';
 import '../core/domain.dart';
 import '../core/voice.dart';
+import '../core/cloud_memories.dart' show CloudMemoryHub, memoryKind;
+import '../core/model.dart';
 import 'booth.dart' show openAppSettings;
+import 'cloud_space.dart' show CloudScope;
+import 'memory_library.dart' show MemoryDetail;
 import 'design.dart';
 import 'forms.dart';
 import 'strings.dart';
@@ -1174,15 +1178,31 @@ class VoiceOfLovePage extends StatelessWidget {
       );
     final mine = notes.where((item) => item.owner == world.me);
     final received = notes.where((item) => item.owner != world.me);
+    // Through the cloud, a partner's voice note arrives as a shared memory
+    // tagged Voice of Love.
+    final paired = CloudScope.maybeOf(context)?.paired == true;
+    final arrived = world
+        .list(memoryKind)
+        .where(
+          (item) =>
+              item.owner != world.me &&
+              !item.deleted &&
+              // The recording plays from the cloud, so there may be no
+              // local file; any attachments it does have are audio.
+              item.data['tags'] == voiceLoveTag &&
+              item.media.every(isAudio),
+        )
+        .toList();
     return Frame(
       title: voiceNoteTitle,
       localizeTitle: true,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.file_open_outlined),
-          tooltip: context.miyoriLabel('Import a voice note file'),
-          onPressed: () => page(context, const TransferView()),
-        ),
+        if (!paired)
+          IconButton(
+            icon: const Icon(Icons.file_open_outlined),
+            tooltip: context.miyoriLabel('Import a voice note file'),
+            onPressed: () => page(context, const TransferView()),
+          ),
       ],
       children: [
         Panel(
@@ -1191,8 +1211,10 @@ class VoiceOfLovePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const LocalizedText(
-                'Record a short voice message for your partner. It stays on this device until you share it.',
+              LocalizedText(
+                paired
+                    ? 'Record a short voice message, then send it to your partner.'
+                    : 'Record a short voice message for your partner. It stays on this device until you share it.',
               ),
               const SizedBox(height: 12),
               CandyButton(
@@ -1226,11 +1248,32 @@ class VoiceOfLovePage extends StatelessWidget {
           const LocalizedText('Voice notes you record appear here.'),
         for (final item in mine) _VoiceNoteLink(item),
         const Section('From your partner', localize: true),
-        if (received.isEmpty)
-          const LocalizedText(
-            'Import a voice note from your partner to keep it here.',
+        if (received.isEmpty && arrived.isEmpty)
+          LocalizedText(
+            paired
+                ? 'Voice notes your partner sends appear here.'
+                : 'Import a voice note from your partner to keep it here.',
+          ),
+        for (final item in arrived)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.graphic_eq_rounded),
+            title: Text(item.title),
+            subtitle: Text(displayDate(context, item.date), maxLines: 1),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => page(context, MemoryDetail(item.id)),
           ),
         for (final item in received) _VoiceNoteLink(item),
+        if (paired)
+          OfflineRoute(
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.file_open_outlined),
+                label: const LocalizedText('Import a voice note file'),
+                onPressed: () => page(context, const TransferView()),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -1327,7 +1370,11 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       localizeTitle: true,
       children: [
         if (clip == null)
-          VoiceRecorder(onKept: (clip) => setState(() => _clip = clip))
+          // Stopping keeps the clip; Save is the only confirmation.
+          VoiceRecorder(
+            autoKeep: true,
+            onKept: (clip) => setState(() => _clip = clip),
+          )
         else ...[
           Panel(
             tone: CandyTone.rose,
@@ -1383,6 +1430,44 @@ class VoiceNoteDetail extends StatefulWidget {
 
 class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
   bool _busy = false;
+
+  /// The shared-memories hub, when paired through the cloud.
+  CloudMemoryHub? _hub(BuildContext context) {
+    final account = CloudScope.maybeOf(context);
+    return account?.paired == true ? CloudMemoryHub.of(account!) : null;
+  }
+
+  static String _sentKey(String id) => 'voiceSent/$id';
+  String? _sentTo(World world, Entry item) =>
+      world.preferences[_sentKey(item.id)] as String?;
+
+  /// Sends the voice note through the couple cloud as a shared memory that
+  /// carries the recording (a copy, so deleting one keeps the other).
+  Future<void> _send(Entry item) async {
+    final world = WorldScope.of(context);
+    final hub = _hub(context);
+    if (hub == null || item.media.isEmpty) return;
+    final copy = await storeVoiceRecording(
+      world.vault,
+      world.vault.file(item.media.first).path,
+      removeSource: false,
+    );
+    final memory = await world.save(memoryKind, {
+      'title': item.title,
+      if (item.body.isNotEmpty) 'body': item.body,
+      'date': dayKey(DateTime.now()),
+      'tags': voiceLoveTag,
+      'media': [copy],
+      voiceDurationKey: item.data[voiceDurationKey],
+      voiceWaveformKey: item.data[voiceWaveformKey],
+    }, personal: false);
+    await hub.memories.publish(memory, me: world.me);
+    await world.setting(_sentKey(item.id), memory.id);
+    if (mounted) {
+      heartRain(context);
+      note(context, 'Sent to your partner.');
+    }
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -1479,7 +1564,34 @@ class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
             child: Text(item.body),
           ),
         const SizedBox(height: 14),
-        if (mine && canSendTransfer(item, world.me))
+        if (mine && _hub(context) != null) ...[
+          _sentTo(world, item) == null
+              ? CandyButton(
+                  icon: const Icon(Icons.send_rounded),
+                  label: LocalizedText(
+                    _busy ? 'Sending…' : 'Send to your partner',
+                  ),
+                  onPressed: _busy ? null : () => _run(() => _send(item)),
+                )
+              : const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.check_circle_rounded),
+                  title: LocalizedText('Sent to your partner'),
+                  subtitle: LocalizedText('It is in your shared memories too.'),
+                ),
+          if (canSendTransfer(item, world.me))
+            OfflineRoute(
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.ios_share),
+                  label: const LocalizedText('Share selected items'),
+                  onPressed: _busy
+                      ? null
+                      : () => page(context, TransferView(selection: [item])),
+                ),
+              ],
+            ),
+        ] else if (mine && canSendTransfer(item, world.me))
           OutlinedButton.icon(
             icon: const Icon(Icons.ios_share),
             label: const LocalizedText('Share selected items'),

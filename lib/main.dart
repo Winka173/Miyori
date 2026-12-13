@@ -64,6 +64,7 @@ import 'core/cloud_memories.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  trackTaps();
   // Keep a content-free trail of recent failures for "Copy diagnostic info".
   final previous = FlutterError.onError;
   FlutterError.onError = (details) {

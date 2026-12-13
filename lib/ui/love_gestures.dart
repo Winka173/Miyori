@@ -285,19 +285,25 @@ class _ShakeListenerState extends State<ShakeListener> {
 
 /// Now and then a shooting star crosses the sky. Off with reduced motion.
 class ShootingStars extends StatefulWidget {
-  const ShootingStars({super.key});
+  const ShootingStars({super.key, this.burst = 0});
+
+  /// New moments since the last visit: this many extra stars shoot across
+  /// the sky one after another when the page opens.
+  final int burst;
   @override
   State<ShootingStars> createState() => _ShootingStarsState();
 }
 
 class _ShootingStarsState extends State<ShootingStars>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
   );
   final _random = Random();
   Offset _from = const Offset(.7, .1);
+  AnimationController? _burst;
+  List<Offset> _burstFrom = const [];
 
   @override
   void initState() {
@@ -321,22 +327,64 @@ class _ShootingStarsState extends State<ShootingStars>
     } else if (!_c.isAnimating) {
       _c.forward(from: .5);
     }
+    final count = widget.burst.clamp(0, 6);
+    if (count > 0 && _burst == null && !KeoBong.still(context)) {
+      _burstFrom = [
+        for (var i = 0; i < count; i++)
+          Offset(.4 + _random.nextDouble() * .55, _random.nextDouble() * .4),
+      ];
+      _burst = AnimationController(
+        vsync: this,
+        duration: Duration(milliseconds: 700 + 450 * count),
+      )..forward();
+    }
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _burst?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) =>
-          CustomPaint(painter: _StreakPainter(_c.value, _from)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final burst = _burst;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_c, ?burst]),
+        builder: (context, _) => CustomPaint(
+          painter: _StreakPainter(_c.value, _from),
+          foregroundPainter: burst == null
+              ? null
+              : _BurstPainter(
+                  burst.value * burst.duration!.inMilliseconds,
+                  _burstFrom,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One streak per new moment, each starting 450 ms after the last and
+/// lasting 700 ms. [ms] is the time since the burst began.
+class _BurstPainter extends CustomPainter {
+  _BurstPainter(this.ms, this.from);
+  final double ms;
+  final List<Offset> from;
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < from.length; i++) {
+      final local = (ms - i * 450) / 700;
+      if (local <= 0 || local >= 1) continue;
+      // Reuse the ambient streak, mapped into its visible window.
+      _StreakPainter(local * .16, from[i]).paint(canvas, size);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BurstPainter old) => old.ms != ms;
 }
 
 class _StreakPainter extends CustomPainter {
@@ -376,6 +424,9 @@ class _StreakPainter extends CustomPainter {
 
 /// The note a heartbeat ping carries; the app shows it as a beating heart.
 const heartbeatNote = 'heartbeat';
+
+/// The note a Thumb kiss invitation carries.
+const thumbKissNote = 'thumbkiss';
 
 /// Two thumps, like a heartbeat, felt in the hand.
 Future<void> playHeartbeat({int beats = 3}) async {

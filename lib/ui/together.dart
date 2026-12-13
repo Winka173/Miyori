@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'daily_question.dart';
 import 'date_planner.dart';
 import 'coupons.dart';
+import 'thumb_kiss.dart';
 import 'design.dart';
 import 'doodle.dart';
 import 'expenses.dart';
@@ -112,6 +113,12 @@ class TogetherDirectory extends StatelessWidget {
         const FeatureGrid([
           ('Daily check-in', Icons.spa_rounded, Checkins(), CandyTone.mint),
           ('Love Ping', Icons.favorite_rounded, LovePing(), CandyTone.rose),
+          (
+            'Thumb kiss',
+            Icons.touch_app_rounded,
+            ThumbKissPage(),
+            CandyTone.rose,
+          ),
           ('Love Doodle', Icons.draw_rounded, DoodleEditor(), CandyTone.sky),
           (
             'Voice of Love',

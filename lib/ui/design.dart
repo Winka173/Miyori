@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -366,8 +367,43 @@ class WorldScope extends InheritedNotifier<World> {
       context.dependOnInheritedWidgetOfExactType<WorldScope>()!.notifier!;
 }
 
-Future<T?> page<T>(BuildContext context, Widget view) =>
-    Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => view));
+Future<T?> page<T>(BuildContext context, Widget view) {
+  // A page opened by a tap grows out of the spot that was tapped.
+  final tap = _recentTap();
+  if (tap != null && !KeoBong.still(context)) {
+    return _grow<T>(
+      context,
+      Rect.fromCenter(center: tap, width: 96, height: 96),
+      view,
+    );
+  }
+  return Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => view));
+}
+
+Offset? _lastTap;
+DateTime? _lastTapAt;
+bool _tracking = false;
+
+/// Remembers where the screen was last touched, so [page] can open a page
+/// from there. Called once at startup.
+void trackTaps() {
+  if (_tracking) return;
+  _tracking = true;
+  GestureBinding.instance.pointerRouter.addGlobalRoute((event) {
+    if (event is PointerUpEvent) {
+      _lastTap = event.position;
+      _lastTapAt = DateTime.now();
+    }
+  });
+}
+
+Offset? _recentTap() {
+  final at = _lastTapAt;
+  if (at == null || DateTime.now().difference(at).inMilliseconds > 700) {
+    return null;
+  }
+  return _lastTap;
+}
 
 /// Opens [view] growing out of the widget at [from] (a tile): the page is
 /// revealed through a rounded window that expands from the tile's rectangle
@@ -377,7 +413,10 @@ Future<T?> pageFrom<T>(BuildContext from, Widget view) {
   if (KeoBong.still(from) || box is! RenderBox || !box.hasSize) {
     return page<T>(from, view);
   }
-  final origin = box.localToGlobal(Offset.zero) & box.size;
+  return _grow<T>(from, box.localToGlobal(Offset.zero) & box.size, view);
+}
+
+Future<T?> _grow<T>(BuildContext from, Rect origin, Widget view) {
   return Navigator.of(from).push<T>(
     PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 460),
@@ -774,6 +813,24 @@ class FeatureGrid extends StatelessWidget {
   );
 }
 
+/// Empty-state still lifes (`assets/illustrations/empty/empty-<name>.webp`),
+/// keyed by the icon each empty state passes.
+final _emptyProps = <IconData, String>{
+  Icons.photo_album_outlined: 'memories',
+  Icons.auto_stories_outlined: 'journal',
+  Icons.markunread_mailbox_outlined: 'letters',
+  Icons.local_post_office_outlined: 'letters',
+  Icons.timeline_outlined: 'plans',
+  Icons.event_outlined: 'plans',
+  Icons.flag_rounded: 'goals',
+  Icons.spa_outlined: 'checkin',
+  Icons.music_note_outlined: 'music',
+  Icons.receipt_long_outlined: 'expenses',
+  Icons.camera_outlined: 'photobooth',
+  Icons.camera_alt_outlined: 'photobooth',
+  Icons.notifications_none: 'inbox',
+};
+
 class Empty extends StatelessWidget {
   const Empty(
     this.title,
@@ -802,7 +859,8 @@ class Empty extends StatelessWidget {
     const poses = [ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer];
     const moods = [ChibiMood.wink, ChibiMood.happy, ChibiMood.smile];
     final seed = icon.codePoint;
-    final prop = featureArt.containsKey(icon)
+    final vignette = _emptyProps[icon];
+    final fallback = featureArt.containsKey(icon)
         ? CandyIcon(icon, size: 50)
         : CircleAvatar(
             radius: 22,
@@ -813,6 +871,15 @@ class Empty extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           );
+    // A painted still life of the feature's object when one exists.
+    final prop = vignette == null
+        ? fallback
+        : Image.asset(
+            'assets/illustrations/empty/empty-$vignette.webp',
+            height: 96,
+            cacheHeight: 288,
+            errorBuilder: (_, _, _) => fallback,
+          );
     final chibi = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -822,7 +889,7 @@ class Empty extends StatelessWidget {
             world?.profile?.data['avatar'] as Json?,
             mood: moods[seed % 3],
             pose: poses[seed % 3],
-            size: 84,
+            size: vignette == null ? 84 : 72,
           ),
           hop: true,
         ),
@@ -836,7 +903,7 @@ class Empty extends StatelessWidget {
             partner: true,
             mood: ChibiMood.love,
             pose: poses[(seed + 1) % 3],
-            size: 84,
+            size: vignette == null ? 84 : 72,
           ),
           delay: const Duration(milliseconds: 900),
         ),

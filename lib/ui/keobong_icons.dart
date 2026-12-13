@@ -39,6 +39,7 @@ final featureArt = <IconData, String>{
   Icons.receipt_long_outlined: 'expense',
   Icons.draw_rounded: 'doodle',
   Icons.mic_rounded: 'voice',
+  Icons.touch_app_rounded: 'thumbkiss',
   Icons.auto_stories_rounded: 'bookmark',
   Icons.wallpaper_rounded: 'wallpaper',
   Icons.collections_rounded: 'scrapbook',
