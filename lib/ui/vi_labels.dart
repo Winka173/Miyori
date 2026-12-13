@@ -926,6 +926,21 @@ const miyoriViLabels = <String, String>{
   'Completed': 'Hoàn thành',
   'Paused': 'Tạm dừng',
   'Archived': 'Đã lưu trữ',
+  'Without the cloud': 'Không dùng cloud',
+  'All done for today': 'Hôm nay xong rồi',
+  'Today for the two of us': 'Hôm nay của hai đứa',
+  'Streak': 'Chuỗi',
+  'done today': 'đã làm hôm nay',
+  'not yet today': 'hôm nay chưa làm',
+  'Your part is done. A little love goes a long way.':
+      'Phần của bạn xong rồi. Một chút yêu thương là đủ ấm cả ngày.',
+  'Waiting for': 'Đang chờ',
+  'Write a small offer for your partner.':
+      'Viết một lời hứa nho nhỏ cho người ấy.',
+  'Gifts from your partner arrive here.': 'Quà từ người ấy sẽ đến đây.',
+  'Share a file by hand instead': 'Gửi tệp thủ công',
+  'Shoot your frames, then send the package to your partner.':
+      'Chụp phần của bạn rồi gửi gói cho người ấy.',
   'Moved back to Journal': 'Đã đưa về Nhật ký',
   'Double-tap us for a heart, or hold for a shower of them':
       'Chạm đôi vào tụi mình để thả tim, giữ lâu để tim bay',

@@ -229,11 +229,12 @@ class _BoothState extends State<Booth> {
                 label: const LocalizedText('Shared Photobooth sessions'),
                 onPressed: () => page(context, const CloudBoothList()),
               ),
-            FilledButton.icon(
-              icon: const Icon(Icons.group_outlined),
-              label: const LocalizedText('Exchange a shoot package'),
-              onPressed: () => create(remote: true),
-            ),
+            if (booth?.available != true)
+              FilledButton.icon(
+                icon: const Icon(Icons.group_outlined),
+                label: const LocalizedText('Exchange a shoot package'),
+                onPressed: () => create(remote: true),
+              ),
             OutlinedButton.icon(
               icon: const Icon(Icons.camera_alt_outlined),
               label: const LocalizedText('Shoot on this device'),
@@ -241,14 +242,33 @@ class _BoothState extends State<Booth> {
             ),
           ],
         ),
-        const Text(
-          'For two devices, shoot your frames first and share an encrypted package. Your partner opens it in Miyori, adds matching frames and can send the updated package back.',
-        ),
-        TextButton.icon(
-          onPressed: () => importBackup(context),
-          icon: const Icon(Icons.file_open_outlined),
-          label: const LocalizedText('Open a shoot package'),
-        ),
+        // Paired through the cloud, shoots sync on their own; the file route
+        // stays one tap away for times without the cloud.
+        if (booth?.available == true)
+          OfflineRoute(
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.group_outlined),
+                label: const LocalizedText('Exchange a shoot package'),
+                onPressed: () => create(remote: true),
+              ),
+              TextButton.icon(
+                onPressed: () => importBackup(context),
+                icon: const Icon(Icons.file_open_outlined),
+                label: const LocalizedText('Open a shoot package'),
+              ),
+            ],
+          )
+        else ...[
+          const LocalizedText(
+            'Shoot your frames, then send the package to your partner.',
+          ),
+          TextButton.icon(
+            onPressed: () => importBackup(context),
+            icon: const Icon(Icons.file_open_outlined),
+            label: const LocalizedText('Open a shoot package'),
+          ),
+        ],
         const Section(
           'Pose ideas',
           subtitle: 'Try one today, or plan a shoot for later.',

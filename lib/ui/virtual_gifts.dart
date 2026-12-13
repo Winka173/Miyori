@@ -124,7 +124,11 @@ class VirtualGifts extends StatelessWidget {
         for (final item in mine) _GiftLink(item, received: false),
         const Section('Received gifts', localize: true),
         if (received.isEmpty)
-          const LocalizedText('Open a gift from your partner to keep it here.'),
+          LocalizedText(
+            CloudScope.maybeOf(context)?.paired == true
+                ? 'Gifts from your partner arrive here.'
+                : 'Open a gift from your partner to keep it here.',
+          ),
         for (final item in received) _GiftLink(item, received: true),
       ],
     );

@@ -1,8 +1,11 @@
+import 'dart:math' show pi, sin;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
+import '../core/cloud_avatar.dart' show partnerAvatar;
 import '../core/cloud_account.dart';
 import '../core/cloud_link.dart';
 import '../core/cloud_plans.dart';
@@ -288,7 +291,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                 icon: const Icon(Icons.link),
                 label: const LocalizedText('Create invite code'),
               )
-            else
+            else ...[
+              const _WaitingForPartner(),
               Panel(
                 color: scheme.secondaryContainer,
                 child: Column(
@@ -351,6 +355,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   ],
                 ),
               ),
+            ],
             const LocalizedText(
               'Share the code only with your partner. They have 30 minutes to join.',
             ),
@@ -726,6 +731,102 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                     }),
               child: const LocalizedText('Discard rejected change'),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// While the invite is open: your chibi waits, your partner's is a soft
+/// ghost that breathes in and out, and a heart beats between you.
+class _WaitingForPartner extends StatefulWidget {
+  const _WaitingForPartner();
+  @override
+  State<_WaitingForPartner> createState() => _WaitingForPartnerState();
+}
+
+class _WaitingForPartnerState extends State<_WaitingForPartner>
+    with SingleTickerProviderStateMixin {
+  late final _beat = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (KeoBong.still(context)) {
+      _beat.value = .5;
+    } else if (!_beat.isAnimating) {
+      _beat.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final partner = world.partnerName;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          AnimatedBuilder(
+            animation: _beat,
+            builder: (context, _) {
+              final t = _beat.value;
+              // Two quick thumps, then a rest, like a heartbeat.
+              final thump = t < .15
+                  ? sin(t / .15 * pi)
+                  : t < .32
+                  ? .7 * sin((t - .17) / .15 * pi).clamp(0, 1)
+                  : 0.0;
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Chibi.of(
+                    world.profile?.data['avatar'] as Json?,
+                    mood: ChibiMood.happy,
+                    pose: ChibiPose.wave,
+                    full: true,
+                    size: 92,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 46),
+                    child: Transform.scale(
+                      scale: 1 + .28 * thump,
+                      child: const Icon(
+                        Icons.favorite_rounded,
+                        color: KeoBong.strawberry,
+                        size: 30,
+                      ),
+                    ),
+                  ),
+                  Opacity(
+                    opacity: .28 + .22 * sin(t * 2 * pi).abs(),
+                    child: Chibi.of(
+                      partnerAvatar(world),
+                      partner: true,
+                      mood: ChibiMood.happy,
+                      full: true,
+                      size: 92,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${context.miyoriLabel('Waiting for')} $partner…',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ],
       ),
     );

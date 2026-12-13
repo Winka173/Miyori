@@ -1564,3 +1564,23 @@ class Keepsake extends StatelessWidget {
 
 /// Selection tick that respects the Haptics preference.
 void tapFeedback([BuildContext? context]) => MiyoriFeedback.selection(context);
+
+/// The file-sharing way of doing something, folded away for couples who are
+/// paired through the cloud (where it happens on its own).
+class OfflineRoute extends StatelessWidget {
+  const OfflineRoute({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+    child: ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      leading: const Icon(Icons.folder_zip_outlined),
+      title: const LocalizedText('Without the cloud'),
+      subtitle: const LocalizedText('Share a file by hand instead'),
+      children: children,
+    ),
+  );
+}

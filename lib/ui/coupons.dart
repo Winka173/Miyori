@@ -151,6 +151,8 @@ class _LoveCouponsState extends State<LoveCoupons> {
             _archived ? 'No archived coupons' : 'No coupons yet',
             _archived
                 ? 'Coupons you archive will appear here.'
+                : CloudScope.maybeOf(context)?.paired == true
+                ? 'Write a small offer for your partner.'
                 : 'Write a small offer or import a coupon from your partner.',
             Icons.local_activity_outlined,
             localize: true,

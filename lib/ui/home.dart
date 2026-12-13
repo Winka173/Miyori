@@ -13,10 +13,10 @@ import 'cloud_counter_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'connect.dart';
 import 'couple_journal.dart';
-import 'daily_question.dart';
 import 'design.dart';
 import 'firsts.dart';
 import 'love_gestures.dart';
+import 'today_card.dart';
 import 'partner_care.dart';
 import 'passport.dart';
 import 'relationship_book.dart';
@@ -199,9 +199,6 @@ class Home extends StatelessWidget {
           ..sort((a, b) => a.date.compareTo(b.date));
     final nextMilestone = milestones.firstOrNull;
     final memories = world.list('memory');
-    final checked = world
-        .list('checkin')
-        .any((e) => e.owner == world.me && e.date == today);
     final active = world
         .list('booth')
         .where(
@@ -457,61 +454,7 @@ class Home extends StatelessWidget {
               ...switch (card) {
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
-                  Panel(
-                    tone: CandyTone.rose,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.miyoriLabel(
-                            checked
-                                ? 'Today’s check-in is saved'
-                                : 'How are you, really?',
-                          ),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            FilledButton.tonalIcon(
-                              icon: const Icon(Icons.spa_outlined),
-                              label: const LocalizedText('Check in'),
-                              onPressed: () => page(context, const Checkins()),
-                            ),
-                            OutlinedButton.icon(
-                              icon: const Icon(Icons.send_outlined),
-                              label: const LocalizedText('Love Ping'),
-                              onPressed: () => page(context, const LovePing()),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Panel(
-                    onTap: () => page(context, const DailyQuestion()),
-                    tone: CandyTone.mint,
-                    child: Row(
-                      children: [
-                        const Icon(Icons.chat_bubble_outline_rounded),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            context.miyoriLabel('Question of the day'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: CandyColors.of(
-                                    context,
-                                    tone: CandyTone.mint,
-                                  ).onTone,
-                                ),
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right),
-                      ],
-                    ),
-                  ),
+                  const TodayTogether(),
                 ],
                 'Upcoming' => [
                   Section(
