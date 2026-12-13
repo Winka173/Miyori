@@ -3406,4 +3406,6 @@ const miyoriViLabels = <String, String>{
   'Reminders for letters and capsules are off. Turn them on in Settings › Reminders.': 'Lời nhắc cho thư và hộp thời gian đang tắt. Bật trong Cài đặt › Lời nhắc.',
   'It will still show here as Ready to open.':
       'Mục này vẫn sẽ hiện ở đây là Đã có thể mở.',
+  'Talking about your day? Keep a voice diary':
+      'Kể chuyện trong ngày? Ghi nhật ký giọng nói',
 };

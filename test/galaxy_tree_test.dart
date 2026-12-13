@@ -284,6 +284,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The sky comes first; the tray of new moments sits below it.
+    await tester.scrollUntilVisible(
+      find.text('Lantern night'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('New moments'), findsOneWidget);
     expect(find.text('Lantern night'), findsOneWidget);
     expect(starApproved(world, null, memory), isFalse);

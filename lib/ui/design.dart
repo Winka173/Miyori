@@ -382,7 +382,9 @@ Future<T?> pageFrom<T>(BuildContext from, Widget view) {
     PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 460),
       reverseTransitionDuration: const Duration(milliseconds: 340),
-      pageBuilder: (_, _, _) => view,
+      // The theme's transition draws the backdrop for MaterialPageRoute;
+      // this route bypasses it, so it paints the backdrop itself.
+      pageBuilder: (_, _, _) => KeoBongBackdrop(child: view),
       transitionsBuilder: (context, animation, _, child) {
         final t = CurvedAnimation(
           parent: animation,

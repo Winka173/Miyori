@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,11 +56,16 @@ abstract final class MiyoriFeedback {
 
   static final Map<MiyoriSound, AudioPlayer> _players = {};
 
+  // Widget tests have no audio plugin; KeoBong.loops uses the same check.
+  static final bool _audible = !Platform.environment.containsKey(
+    'FLUTTER_TEST',
+  );
+
   /// Plays one of the bundled UI sounds softly, if Sounds is on. Failures
   /// (no audio device, tests) are ignored: sound is decoration.
   static Future<void> sound(MiyoriSound which, [BuildContext? context]) async {
     _resolve(context);
-    if (!sounds) return;
+    if (!sounds || !_audible) return;
     try {
       final player = _players[which] ??= AudioPlayer()
         ..setPlayerMode(PlayerMode.lowLatency)

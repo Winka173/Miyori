@@ -1208,6 +1208,16 @@ class VoiceOfLovePage extends StatelessWidget {
                   }
                 },
               ),
+              const SizedBox(height: 4),
+              // Voice of Love is a message to your partner; the Voice Diary
+              // is a journal page about your day. Point to the other one.
+              TextButton.icon(
+                icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                label: const LocalizedText(
+                  'Talking about your day? Keep a voice diary',
+                ),
+                onPressed: () => page(context, const VoiceDiaryPage()),
+              ),
             ],
           ),
         ),
