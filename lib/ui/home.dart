@@ -661,6 +661,11 @@ class _QuickAction extends StatelessWidget {
 
 /// Home hero: the couple's chibis peek over a candy card holding the
 /// together counter.
+bool get _sleepy {
+  final hour = DateTime.now().hour;
+  return hour >= 23 || hour < 6;
+}
+
 class _LoveHero extends StatelessWidget {
   const _LoveHero({
     required this.me,
@@ -731,7 +736,12 @@ class _LoveHero extends StatelessWidget {
           child: Tooltip(
             message: context.miyoriLabel('Couple avatars'),
             child: LivelyChibi(
-              Chibi.of(me, size: _peek),
+              // Late at night the two of you doze off.
+              Chibi.of(
+                me,
+                size: _peek,
+                mood: _sleepy ? ChibiMood.sleep : ChibiMood.smile,
+              ),
               lean: 1,
               onTap: onAvatars,
             ),
@@ -744,7 +754,7 @@ class _LoveHero extends StatelessWidget {
             Chibi.of(
               partner,
               partner: true,
-              mood: ChibiMood.happy,
+              mood: _sleepy ? ChibiMood.sleep : ChibiMood.happy,
               size: _peek,
             ),
             delay: const Duration(milliseconds: 1300),

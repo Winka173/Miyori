@@ -742,33 +742,48 @@ class Empty extends StatelessWidget {
     final world = context
         .dependOnInheritedWidgetOfExactType<WorldScope>()
         ?.notifier;
-    final chibi = Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
+    // Both of you, with the feature's object between you; poses change
+    // from page to page so empty screens don't all look the same.
+    const poses = [ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer];
+    const moods = [ChibiMood.wink, ChibiMood.happy, ChibiMood.smile];
+    final seed = icon.codePoint;
+    final prop = featureArt.containsKey(icon)
+        ? CandyIcon(icon, size: 50)
+        : CircleAvatar(
+            radius: 22,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            child: Icon(
+              icon,
+              size: 24,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          );
+    final chibi = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         LivelyChibi(
           Chibi.of(
             world?.profile?.data['avatar'] as Json?,
-            mood: ChibiMood.wink,
-            pose: ChibiPose.wave,
-            size: 92,
+            mood: moods[seed % 3],
+            pose: poses[seed % 3],
+            size: 84,
           ),
           hop: true,
         ),
-        Positioned(
-          right: -14,
-          bottom: 0,
-          child: featureArt.containsKey(icon)
-              ? CandyIcon(icon, size: 44)
-              : CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
+          child: Wiggle(trigger: seed, child: prop),
+        ),
+        LivelyChibi(
+          Chibi.of(
+            world == null ? null : partnerAvatar(world),
+            partner: true,
+            mood: ChibiMood.love,
+            pose: poses[(seed + 1) % 3],
+            size: 84,
+          ),
+          delay: const Duration(milliseconds: 900),
         ),
       ],
     );
