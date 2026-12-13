@@ -828,6 +828,7 @@ class _CapsulesState extends State<Capsules> with RefreshAtUnlock {
       ),
       children: [
         Scene(
+          artwork: SceneArtwork.capsule,
           height: 178,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1326,6 +1327,7 @@ class _LovePingState extends State<LovePing> {
       title: 'Love Ping',
       children: [
         Scene(
+          artwork: SceneArtwork.ping,
           height: 165,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

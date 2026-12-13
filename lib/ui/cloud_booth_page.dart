@@ -530,7 +530,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
     return [
       Scene(
         height: 155,
-        artwork: SceneArtwork.booth,
+        artwork: SceneArtwork.photobooth,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

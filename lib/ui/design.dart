@@ -809,7 +809,31 @@ class Empty extends StatelessWidget {
   }
 }
 
-enum SceneArtwork { garden, booth, galaxy, cameo, sweetheart }
+enum SceneArtwork {
+  garden,
+  booth,
+  galaxy,
+  cameo,
+  sweetheart,
+  // Painted backgrounds (the couple's own chibis still stand on top).
+  ping,
+  photobooth,
+  firsts,
+  capsule,
+  timeline,
+  distance;
+
+  /// The painted plate behind the chibis, or null for the drawn candy sky.
+  String? get plate => switch (this) {
+    ping => 'assets/illustrations/heroes/hero-ping.webp',
+    photobooth => 'assets/illustrations/heroes/hero-booth.webp',
+    firsts => 'assets/illustrations/heroes/hero-firsts.webp',
+    capsule => 'assets/illustrations/heroes/hero-capsule.webp',
+    timeline => 'assets/illustrations/heroes/hero-timeline.webp',
+    distance => 'assets/illustrations/heroes/hero-distance.webp',
+    _ => null,
+  };
+}
 
 /// Kẹo bông scene art: an evening candy sky (or a night sky for the galaxy
 /// and for spaces without a pair) with both chibis standing bottom-right.
@@ -825,7 +849,10 @@ class SceneImage extends StatelessWidget {
     final night = artwork == SceneArtwork.galaxy || !characters;
     final (ChibiPose mePose, ChibiPose partnerPose) = switch (artwork) {
       SceneArtwork.booth ||
+      SceneArtwork.photobooth ||
       SceneArtwork.cameo => (ChibiPose.camera, ChibiPose.wave),
+      SceneArtwork.ping ||
+      SceneArtwork.distance => (ChibiPose.wave, ChibiPose.heart),
       SceneArtwork.garden => (ChibiPose.wave, ChibiPose.heart),
       _ => (ChibiPose.none, ChibiPose.heart),
     };
@@ -838,13 +865,32 @@ class SceneImage extends StatelessWidget {
             fit: StackFit.expand,
             clipBehavior: Clip.hardEdge,
             children: [
-              AmbientPulse(
-                every: const Duration(milliseconds: 3200),
-                length: const Duration(milliseconds: 1800),
-                builder: (context, t, _) => CustomPaint(
-                  painter: CandySkyScene(night: night, t: t),
+              if (artwork.plate case final plate?)
+                // A slow drift keeps the painted scene alive.
+                AmbientPulse(
+                  every: const Duration(milliseconds: 6000),
+                  length: const Duration(milliseconds: 6000),
+                  builder: (context, t, child) => Transform.scale(
+                    scale: 1.04 + .02 * sin(t * pi),
+                    alignment: Alignment.centerRight,
+                    child: child,
+                  ),
+                  child: Image.asset(
+                    plate,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
+                    errorBuilder: (_, _, _) =>
+                        CustomPaint(painter: CandySkyScene(night: night, t: 0)),
+                  ),
+                )
+              else
+                AmbientPulse(
+                  every: const Duration(milliseconds: 3200),
+                  length: const Duration(milliseconds: 1800),
+                  builder: (context, t, _) => CustomPaint(
+                    painter: CandySkyScene(night: night, t: t),
+                  ),
                 ),
-              ),
               if (!night)
                 Positioned(
                   right: 6,

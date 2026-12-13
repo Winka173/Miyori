@@ -172,7 +172,7 @@ class OurFirsts extends StatelessWidget {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 child: SizedBox(
                   height: 130,
-                  child: SceneImage(SceneArtwork.garden),
+                  child: SceneImage(SceneArtwork.firsts),
                 ),
               ),
               Padding(

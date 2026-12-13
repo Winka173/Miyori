@@ -163,7 +163,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
           children: [
             Scene(
               height: 155,
-              artwork: SceneArtwork.sweetheart,
+              artwork: SceneArtwork.ping,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

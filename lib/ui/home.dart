@@ -1125,6 +1125,7 @@ class RelationshipTimeline extends StatelessWidget {
       ),
       children: [
         Scene(
+          artwork: SceneArtwork.timeline,
           height: 175,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

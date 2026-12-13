@@ -291,20 +291,19 @@ class _CheckinsState extends State<Checkins> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (var i = 0; i < moods.length; i++)
-                ActionChip(
-                  avatar: Icon(moodIcons[i], size: 18),
-                  label: Text(context.miyoriLabel(moods[i])),
-                  onPressed: () async {
-                    setState(() => picked = moods[i]);
-                    if (!KeoBong.still(context)) {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 450),
-                      );
-                    }
-                    if (context.mounted) edit(moods[i]);
-                  },
-                ),
+              // Mood faces: big, bouncy and easy to hit with a thumb.
+              _MoodGrid(
+                picked: picked,
+                onPick: (mood) async {
+                  setState(() => picked = mood);
+                  if (!KeoBong.still(context)) {
+                    await Future<void>.delayed(
+                      const Duration(milliseconds: 450),
+                    );
+                  }
+                  if (context.mounted) edit(mood);
+                },
+              ),
               ActionChip(
                 avatar: const Icon(Icons.edit_note, size: 18),
                 label: const LocalizedText('Write a note'),
@@ -651,4 +650,83 @@ class MonthGrid extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Image for a mood face, or null for "Custom".
+String? moodFace(String mood) => switch (mood) {
+  'Missing you' => 'assets/illustrations/keobong/moods/mood-missing.webp',
+  'Not sure' => 'assets/illustrations/keobong/moods/mood-unsure.webp',
+  'Custom' => null,
+  _ => 'assets/illustrations/keobong/moods/mood-${mood.toLowerCase()}.webp',
+};
+
+class _MoodGrid extends StatelessWidget {
+  const _MoodGrid({required this.picked, required this.onPick});
+  final String? picked;
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = box.maxWidth > 560 ? 6 : 4;
+      final width = (box.maxWidth - 8 * (columns - 1)) / columns;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 10,
+        children: [
+          for (final (i, mood) in moods.indexed)
+            SizedBox(
+              width: width,
+              child: StaggerIn(
+                index: i % 12,
+                child: Semantics(
+                  button: true,
+                  selected: picked == mood,
+                  label: context.miyoriLabel(mood),
+                  excludeSemantics: true,
+                  child: InkResponse(
+                    radius: width / 2,
+                    onTap: () => onPick(mood),
+                    child: Column(
+                      children: [
+                        AnimatedScale(
+                          scale: picked == mood ? 1.22 : 1,
+                          duration: KeoBong.still(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 320),
+                          curve: Curves.elasticOut,
+                          child: switch (moodFace(mood)) {
+                            final face? => Image.asset(
+                              face,
+                              width: 54,
+                              height: 54,
+                              errorBuilder: (_, _, _) =>
+                                  Icon(moodIcons[i], size: 40),
+                            ),
+                            null => SizedBox.square(
+                              dimension: 54,
+                              child: Icon(moodIcons[i], size: 34),
+                            ),
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.miyoriLabel(mood),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }

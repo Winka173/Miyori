@@ -79,7 +79,7 @@ class _BoothState extends State<Booth> {
       children: [
         Scene(
           height: 170,
-          artwork: SceneArtwork.booth,
+          artwork: SceneArtwork.photobooth,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

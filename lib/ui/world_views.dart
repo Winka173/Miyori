@@ -2142,6 +2142,7 @@ class DistanceView extends StatelessWidget {
       title: 'Distance',
       children: [
         Scene(
+          artwork: SceneArtwork.distance,
           height: 190,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -64,6 +64,8 @@ flutter:
     - assets/illustrations/keobong/stickers/
     - assets/illustrations/keobong/scene/
     - assets/illustrations/keobong/illus/
+    - assets/illustrations/keobong/moods/
+    - assets/illustrations/heroes/
   fonts:
     - family: Fraunces
       fonts:
