@@ -786,7 +786,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                                     ),
                               title: Text(item.title),
                               subtitle: Text(
-                                '${context.miyoriLabel(kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                                '${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
                               ),
                               trailing: item.isPrivate
                                   ? Icon(
@@ -1064,4 +1064,16 @@ class JournalEntryView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The kind label under a journal row, or for a voice entry whose title is
+/// already that label, its length ("0:33") so the row does not say the same
+/// word twice.
+String _kindOrLength(BuildContext context, Entry item, String kindLabel) {
+  final label = context.miyoriLabel(kindLabel);
+  final ms = item.data[voiceDurationKey];
+  final untitled = item.title == label || item.title == kindLabel;
+  if (ms is! int || ms <= 0 || !untitled) return label;
+  final seconds = (ms / 1000).round();
+  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }

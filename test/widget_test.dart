@@ -721,6 +721,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Us').last);
     await tester.pumpAndSettle();
+    // Keepsakes sit under the couple's profile on Us.
+    await tester.ensureVisible(find.text('Photobooth').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Photobooth').last);
     await tester.pumpAndSettle();
     expect(find.text('Shoot on this device'), findsOneWidget);

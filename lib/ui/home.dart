@@ -16,6 +16,12 @@ import 'couple_journal.dart';
 import 'daily_question.dart';
 import 'design.dart';
 import 'firsts.dart';
+import 'partner_care.dart';
+import 'passport.dart';
+import 'relationship_book.dart';
+import 'scrapbook.dart';
+import 'wallpaper.dart';
+import 'wrapped.dart';
 import 'forms.dart';
 import 'haptics.dart';
 import 'journal.dart';
@@ -1264,15 +1270,68 @@ class WorldDirectory extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-        const Section('Make a moment', localize: true),
+        // Us is the couple and what they keep; doing things together lives
+        // in Together, so no tile appears on both tabs.
+        const Section('Our profile', localize: true),
+        FeatureGrid([
+          (
+            'Couple avatars',
+            Icons.face_rounded,
+            const Avatars(),
+            CandyTone.butter,
+          ),
+          (
+            'Love languages',
+            Icons.volunteer_activism_rounded,
+            const PartnerCare(),
+            CandyTone.primary,
+          ),
+          (
+            'Distance',
+            Icons.place_rounded,
+            const DistanceView(),
+            CandyTone.sky,
+          ),
+          (
+            MiyoriStrings.of(context).settings,
+            Icons.settings_rounded,
+            SettingsView(device),
+            CandyTone.primary,
+          ),
+        ]),
+        const Section('Keepsakes', localize: true),
         const FeatureGrid([
           ('Photobooth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
           ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
           (
-            'Our Journal',
-            Icons.menu_book_rounded,
-            CoupleJournal(),
-            CandyTone.primary,
+            'Photo Scrapbook',
+            Icons.photo_album_rounded,
+            ScrapbookLibrary(),
+            CandyTone.butter,
+          ),
+          (
+            'Relationship Book',
+            Icons.auto_stories_rounded,
+            RelationshipBookPage(),
+            CandyTone.rose,
+          ),
+          (
+            'Our Firsts',
+            Icons.collections_bookmark_rounded,
+            OurFirsts(),
+            CandyTone.lavender,
+          ),
+          (
+            'Couple Passport',
+            Icons.local_post_office_rounded,
+            CouplePassport(),
+            CandyTone.sky,
+          ),
+          (
+            'Time capsules',
+            Icons.inventory_2_rounded,
+            Capsules(),
+            CandyTone.sky,
           ),
           (
             'Our Galaxy',
@@ -1282,58 +1341,22 @@ class WorldDirectory extends StatelessWidget {
           ),
           ('Relationship tree', Icons.park_rounded, TreeView(), CandyTone.mint),
           (
-            'Time capsules',
-            Icons.inventory_2_rounded,
-            Capsules(),
-            CandyTone.sky,
-          ),
-          ('Love letters', Icons.mail_rounded, Letters(), CandyTone.rose),
-          ('Bucket list', Icons.flag_rounded, Goals(), CandyTone.butter),
-          ('Calendar', Icons.event_rounded, CalendarView(), CandyTone.sky),
-        ]),
-        const Section('Every day', localize: true),
-        FeatureGrid([
-          (
-            'Daily check-in',
-            Icons.spa_rounded,
-            const Checkins(),
-            CandyTone.mint,
+            'Relationship timeline',
+            Icons.timeline_rounded,
+            RelationshipTimeline(),
+            CandyTone.primary,
           ),
           (
-            'Question of the day',
-            Icons.chat_bubble_rounded,
-            const DailyQuestion(),
+            'Love Wrapped',
+            Icons.auto_awesome_rounded,
+            LoveWrapped(),
             CandyTone.lavender,
           ),
           (
-            'Love Ping',
-            Icons.favorite_rounded,
-            const LovePing(),
-            CandyTone.rose,
-          ),
-          (
-            'Distance',
-            Icons.place_rounded,
-            const DistanceView(),
+            'Couple Wallpapers',
+            Icons.wallpaper_rounded,
+            CoupleWallpapers(),
             CandyTone.sky,
-          ),
-          (
-            'Couple avatars',
-            Icons.face_rounded,
-            const Avatars(),
-            CandyTone.butter,
-          ),
-          (
-            'Relationship timeline',
-            Icons.timeline_rounded,
-            const RelationshipTimeline(),
-            CandyTone.primary,
-          ),
-          (
-            MiyoriStrings.of(context).settings,
-            Icons.settings_rounded,
-            SettingsView(device),
-            CandyTone.primary,
           ),
         ]),
       ],

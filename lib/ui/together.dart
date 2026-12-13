@@ -6,11 +6,9 @@ import 'coupons.dart';
 import 'design.dart';
 import 'doodle.dart';
 import 'expenses.dart';
-import 'firsts.dart';
 import 'fortune_cookie.dart';
 import 'journal.dart';
 import 'partner_care.dart';
-import 'passport.dart';
 import 'plans.dart';
 import 'playlist.dart';
 import 'post.dart';
@@ -19,10 +17,6 @@ import 'strings.dart';
 import 'virtual_gifts.dart';
 import 'voice.dart';
 import 'challenges.dart';
-import 'relationship_book.dart';
-import 'scrapbook.dart';
-import 'wallpaper.dart';
-import 'wrapped.dart';
 import 'wishlist.dart';
 
 class TogetherDirectory extends StatelessWidget {
@@ -120,34 +114,10 @@ class TogetherDirectory extends StatelessWidget {
           ('Love Ping', Icons.favorite_rounded, LovePing(), CandyTone.rose),
           ('Love Doodle', Icons.draw_rounded, DoodleEditor(), CandyTone.sky),
           (
-            'Photo Scrapbook',
-            Icons.photo_album_rounded,
-            ScrapbookLibrary(),
-            CandyTone.butter,
-          ),
-          (
-            'Couple Wallpapers',
-            Icons.wallpaper_rounded,
-            CoupleWallpapers(),
-            CandyTone.sky,
-          ),
-          (
             'Voice of Love',
             Icons.mic_rounded,
             VoiceOfLovePage(),
             CandyTone.lavender,
-          ),
-          (
-            'Love Wrapped',
-            Icons.auto_awesome_rounded,
-            LoveWrapped(),
-            CandyTone.lavender,
-          ),
-          (
-            'Relationship Book',
-            Icons.auto_stories_rounded,
-            RelationshipBookPage(),
-            CandyTone.rose,
           ),
           (
             'Love Coupons',
@@ -162,28 +132,10 @@ class TogetherDirectory extends StatelessWidget {
             CandyTone.rose,
           ),
           (
-            'Love Languages and Profile',
-            Icons.volunteer_activism_rounded,
-            PartnerCare(),
-            CandyTone.primary,
-          ),
-          (
             'Love Fortune Cookie',
             Icons.bakery_dining_rounded,
             LoveFortuneCookie(),
             CandyTone.butter,
-          ),
-          (
-            'Couple Passport',
-            Icons.local_post_office_rounded,
-            CouplePassport(),
-            CandyTone.sky,
-          ),
-          (
-            'Our Firsts',
-            Icons.collections_bookmark_rounded,
-            OurFirsts(),
-            CandyTone.lavender,
           ),
           (
             'Couple Playlist',

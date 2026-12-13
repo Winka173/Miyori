@@ -183,7 +183,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
           OutlinedButton.icon(
             onPressed: () => page(context, sharedQuestion(cloud!)),
             icon: const Icon(Icons.people_outline),
-            label: const LocalizedText('Answer together'),
+            label: const LocalizedText('Each answer on your own phone'),
           ),
         if (mine == null)
           FilledButton(
@@ -201,7 +201,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
             child: OutlinedButton.icon(
               onPressed: () => _together(world, day, pick),
               icon: const Icon(Icons.phonelink_ring_outlined),
-              label: const LocalizedText('Answer together on this phone'),
+              label: const LocalizedText('Answer side by side on this phone'),
             ),
           ),
         if (mine != null) ...[

@@ -32,9 +32,68 @@ class WidgetSettings extends StatelessWidget {
     return Frame(
       title: context.miyoriLabel('Widget Studio'),
       children: [
+        Section(context.miyoriLabel('Widget gallery')),
+        for (final surface in WidgetSurface.values)
+          if (!surface.androidOnly ||
+              Theme.of(context).platform == TargetPlatform.android)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.widgets_outlined),
+              title: LocalizedText(surface.title),
+              onTap: () => page(context, _WidgetPreview(surface)),
+              trailing: Theme.of(context).platform == TargetPlatform.android
+                  ? IconButton(
+                      tooltip: MiyoriStrings.of(context)
+                          .addWidget(surface.title),
+                      icon: const Icon(Icons.add_to_home_screen),
+                      onPressed: () => protect(context, () async {
+                        final opened = await DeviceServices.widgetChannel
+                            .invokeMethod<bool>('pin', {
+                              'section': surface.name,
+                            });
+                        if (opened != true && context.mounted) {
+                          note(
+                            context,
+                            'Open the widget picker from your home screen to add this widget.',
+                          );
+                        }
+                      }),
+                    )
+                  : null,
+              subtitle: LocalizedText(switch (surface) {
+                WidgetSurface.counter =>
+                  'Days since your saved relationship date',
+                WidgetSurface.checkin => 'Today’s check-in status',
+                WidgetSurface.calendar => 'Upcoming locally saved events',
+                WidgetSurface.ping =>
+                  'Opens Love Ping so you can choose a message',
+                WidgetSurface.memories => 'Shared memory count or latest title',
+                WidgetSurface.goals =>
+                  'Active goal count or the latest goal title',
+                WidgetSurface.tree => 'Count of saved moments in your tree',
+                WidgetSurface.avatar =>
+                  'Couple names when you choose to show them',
+                WidgetSurface.calendarAge =>
+                  'Calendar years, months and days together',
+                WidgetSurface.anniversary => 'Time until your next anniversary',
+                WidgetSurface.question =>
+                  'Opens the daily question and can show your completion',
+                WidgetSurface.galaxy => 'Number of shared stars in your Galaxy',
+                WidgetSurface.firsts => 'The moment you selected in Our Firsts',
+                WidgetSurface.coupon =>
+                  'The title and status of your selected coupon',
+                WidgetSurface.couponExpiry =>
+                  'Days until your selected coupon expires',
+              }),
+            ),
+        const SizedBox(height: 8),
         const LocalizedText(
           'Touch and hold your home screen, open the widget picker and select a Miyori widget. Widgets refresh when you save changes and when the system schedules an update.',
         ),
+        if (enabled) const _WidgetPresetList(),
+        // What a widget may show sits under the gallery, so the widgets
+        // themselves are the first thing on the page.
+        Section(context.miyoriLabel('What widgets show')),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const LocalizedText('Let widgets show local data'),
@@ -125,61 +184,6 @@ class WidgetSettings extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => page(context, const QuickActionsHelp()),
         ),
-        if (enabled) const _WidgetPresetList(),
-        Section(context.miyoriLabel('Widget gallery')),
-        for (final surface in WidgetSurface.values)
-          if (!surface.androidOnly ||
-              Theme.of(context).platform == TargetPlatform.android)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.widgets_outlined),
-              title: LocalizedText(surface.title),
-              onTap: () => page(context, _WidgetPreview(surface)),
-              trailing: Theme.of(context).platform == TargetPlatform.android
-                  ? IconButton(
-                      tooltip: MiyoriStrings.of(context)
-                          .addWidget(surface.title),
-                      icon: const Icon(Icons.add_to_home_screen),
-                      onPressed: () => protect(context, () async {
-                        final opened = await DeviceServices.widgetChannel
-                            .invokeMethod<bool>('pin', {
-                              'section': surface.name,
-                            });
-                        if (opened != true && context.mounted) {
-                          note(
-                            context,
-                            'Open the widget picker from your home screen to add this widget.',
-                          );
-                        }
-                      }),
-                    )
-                  : null,
-              subtitle: LocalizedText(switch (surface) {
-                WidgetSurface.counter =>
-                  'Days since your saved relationship date',
-                WidgetSurface.checkin => 'Today’s check-in status',
-                WidgetSurface.calendar => 'Upcoming locally saved events',
-                WidgetSurface.ping =>
-                  'Opens Love Ping so you can choose a message',
-                WidgetSurface.memories => 'Shared memory count or latest title',
-                WidgetSurface.goals =>
-                  'Active goal count or the latest goal title',
-                WidgetSurface.tree => 'Count of saved moments in your tree',
-                WidgetSurface.avatar =>
-                  'Couple names when you choose to show them',
-                WidgetSurface.calendarAge =>
-                  'Calendar years, months and days together',
-                WidgetSurface.anniversary => 'Time until your next anniversary',
-                WidgetSurface.question =>
-                  'Opens the daily question and can show your completion',
-                WidgetSurface.galaxy => 'Number of shared stars in your Galaxy',
-                WidgetSurface.firsts => 'The moment you selected in Our Firsts',
-                WidgetSurface.coupon =>
-                  'The title and status of your selected coupon',
-                WidgetSurface.couponExpiry =>
-                  'Days until your selected coupon expires',
-              }),
-            ),
       ],
     );
   }

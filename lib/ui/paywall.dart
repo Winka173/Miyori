@@ -129,8 +129,11 @@ class _PaywallState extends State<Paywall> {
     final legal = termsUrl.isNotEmpty && privacyUrl.isNotEmpty;
     final limits = premium.cloud?.limits ?? const <PremiumPlan, int>{};
     final offered = [
+      // Three plans read faster than four; the 6-month product stays in the
+      // store and on the server for anyone who already has it.
       for (final period in PlusPeriod.values)
-        if (period.product(premium) != null) period,
+        if (period != PlusPeriod.sixMonths && period.product(premium) != null)
+          period,
     ];
     final picked = offered.contains(_picked)
         ? _picked
@@ -435,6 +438,15 @@ class _Perks extends StatelessWidget {
   Widget build(BuildContext context) {
     final bytes = storage;
     final perks = <(IconData, String, CandyTone)>[
+      // The one perk used every week leads the list.
+      (
+        Icons.cloud_outlined,
+        bytes == null
+            ? context.miyoriLabel('The largest shared cloud space')
+            : '${context.miyoriLabel('Shared cloud space up to')} '
+                  '${storageLabel(bytes)}',
+        CandyTone.sky,
+      ),
       (
         Icons.photo_camera_outlined,
         context.miyoriLabel('Every Photobooth design and frame'),
@@ -454,14 +466,6 @@ class _Perks extends StatelessWidget {
         Icons.face_retouching_natural,
         context.miyoriLabel('Extra outfits and details for your avatars'),
         CandyTone.mint,
-      ),
-      (
-        Icons.cloud_outlined,
-        bytes == null
-            ? context.miyoriLabel('The largest shared cloud space')
-            : '${context.miyoriLabel('Shared cloud space up to')} '
-                  '${storageLabel(bytes)}',
-        CandyTone.sky,
       ),
     ];
     return Column(
