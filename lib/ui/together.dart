@@ -9,12 +9,10 @@ import 'doodle.dart';
 import 'expenses.dart';
 import 'fortune_cookie.dart';
 import 'journal.dart';
-import 'partner_care.dart';
 import 'plans.dart';
 import 'playlist.dart';
 import 'post.dart';
 import 'shared_notes.dart';
-import 'strings.dart';
 import 'virtual_gifts.dart';
 import 'voice.dart';
 import 'challenges.dart';
@@ -25,92 +23,20 @@ class TogetherDirectory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Frame(
+    // Three shelves: the little things for every day, planning, and gifts
+    // and play. Profile and keepsakes live in Us.
+    return const Frame(
       title: 'Together',
       localizeTitle: true,
       children: [
-        Panel(
-          tone: CandyTone.lavender,
-          stitched: true,
-          padding: const EdgeInsets.all(22),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LocalizedText(
-                      'Question of the day',
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(
-                            color: CandyColors.of(
-                              context,
-                              tone: CandyTone.lavender,
-                            ).onTone,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    const LocalizedText(
-                      'Make a little time to listen to each other.',
-                    ),
-                    const SizedBox(height: Content.blockSpacing),
-                    CandyButton(
-                      compact: true,
-                      icon: const Icon(Icons.chat_bubble_rounded),
-                      label: const LocalizedText('Open today’s question'),
-                      onPressed: () => page(context, const DailyQuestion()),
-                    ),
-                  ],
-                ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => page(context, const PartnerCare()),
-                child: Tooltip(
-                  message: context.miyoriLabel('Partner profile'),
-                  child: const PartnerProfileAvatar(size: 78),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Section('Plan together', localize: true),
-        const FeatureGrid([
+        Section('Every day', localize: true),
+        FeatureGrid([
           (
-            'Date Planner',
-            Icons.local_cafe_rounded,
-            DatePlannerPage(),
-            CandyTone.butter,
+            'Question of the day',
+            Icons.chat_bubble_rounded,
+            DailyQuestion(),
+            CandyTone.lavender,
           ),
-          ('Bucket list', Icons.flag_rounded, Goals(), CandyTone.rose),
-          (
-            'Love Wishlist',
-            Icons.card_giftcard_rounded,
-            WishlistView(),
-            CandyTone.primary,
-          ),
-          (
-            'Shared notes',
-            Icons.sticky_note_2_rounded,
-            SharedNotes(),
-            CandyTone.mint,
-          ),
-          ('Calendar', Icons.event_rounded, CalendarView(), CandyTone.sky),
-          (
-            'Couple Expenses',
-            Icons.receipt_long_rounded,
-            CoupleExpenses(),
-            CandyTone.butter,
-          ),
-          (
-            'Challenges and Journeys',
-            Icons.explore_outlined,
-            Challenges(),
-            CandyTone.mint,
-          ),
-        ]),
-        const Section('Stay close', localize: true),
-        const FeatureGrid([
           ('Daily check-in', Icons.spa_rounded, Checkins(), CandyTone.mint),
           ('Love Ping', Icons.favorite_rounded, LovePing(), CandyTone.rose),
           (
@@ -119,13 +45,39 @@ class TogetherDirectory extends StatelessWidget {
             ThumbKissPage(),
             CandyTone.rose,
           ),
-          ('Love Doodle', Icons.draw_rounded, DoodleEditor(), CandyTone.sky),
+        ]),
+        Section('Plan together', localize: true),
+        FeatureGrid([
           (
-            'Voice of Love',
-            Icons.mic_rounded,
-            VoiceOfLovePage(),
-            CandyTone.lavender,
+            'Date Planner',
+            Icons.local_cafe_rounded,
+            DatePlannerPage(),
+            CandyTone.butter,
           ),
+          ('Calendar', Icons.event_rounded, CalendarView(), CandyTone.sky),
+          ('Bucket list', Icons.flag_rounded, Goals(), CandyTone.rose),
+          (
+            'Love Wishlist',
+            Icons.card_giftcard_rounded,
+            WishlistView(),
+            CandyTone.primary,
+          ),
+          (
+            'Couple Expenses',
+            Icons.receipt_long_rounded,
+            CoupleExpenses(),
+            CandyTone.butter,
+          ),
+          (
+            'Shared notes',
+            Icons.sticky_note_2_rounded,
+            SharedNotes(),
+            CandyTone.mint,
+          ),
+        ]),
+        Section('Gifts and play', localize: true),
+        FeatureGrid([
+          ('Love letters', Icons.mail_rounded, Letters(), CandyTone.rose),
           (
             'Love Coupons',
             Icons.local_activity_rounded,
@@ -144,13 +96,25 @@ class TogetherDirectory extends StatelessWidget {
             LoveFortuneCookie(),
             CandyTone.butter,
           ),
+          ('Love Doodle', Icons.draw_rounded, DoodleEditor(), CandyTone.sky),
+          (
+            'Voice of Love',
+            Icons.mic_rounded,
+            VoiceOfLovePage(),
+            CandyTone.lavender,
+          ),
           (
             'Couple Playlist',
             Icons.library_music_rounded,
             CouplePlaylists(),
             CandyTone.lavender,
           ),
-          ('Love letters', Icons.mail_rounded, Letters(), CandyTone.rose),
+          (
+            'Challenges and Journeys',
+            Icons.explore_outlined,
+            Challenges(),
+            CandyTone.mint,
+          ),
         ]),
       ],
     );

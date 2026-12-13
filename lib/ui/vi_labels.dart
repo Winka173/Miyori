@@ -3449,4 +3449,7 @@ const miyoriViLabels = <String, String>{
   'Answered': 'Đã trả lời',
   'Not yet': 'Chưa trả lời',
   'Syncing': 'Đang đồng bộ',
+  'Next': 'Tiếp theo',
+  'Gifts and play': 'Quà và trò chơi',
+  'A memory': 'Một kỷ niệm',
 };

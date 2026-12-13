@@ -17,6 +17,7 @@ import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/haptics.dart';
 import 'package:miyori/ui/partner_care.dart';
 import 'package:miyori/ui/plans.dart';
+import 'package:miyori/ui/shared_notes.dart';
 import 'package:miyori/ui/together.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -54,7 +55,7 @@ void main() {
 
   for (final reduceMotion in [false, true]) {
     testWidgets(
-      'Together avatar opens the profile with Reduce Motion $reduceMotion',
+      'Together shelves open their pages with Reduce Motion $reduceMotion',
       (tester) async {
         final dir = (await tester.runAsync(
           () => Directory.systemTemp.createTemp('miyori-profile-hero'),
@@ -74,29 +75,28 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
 
-        final avatars = find.byType(PartnerProfileAvatar);
-        final avatarHeroes = find.descendant(
-          of: avatars,
-          matching: find.byType(Hero),
-        );
-        final tag = tester.widget<Hero>(avatarHeroes).tag;
-        await tester.tap(find.byTooltip('Partner profile'));
+        // Three shelves; the profile moved to Us.
+        expect(find.text('Every day'), findsOneWidget);
+        expect(find.text('Plan together'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Gifts and play'), 300);
+        expect(find.text('Gifts and play'), findsOneWidget);
+        expect(find.byType(PartnerProfileAvatar), findsNothing);
+
+        await tester.ensureVisible(find.text('Shared notes'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('Shared notes'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(
-          find.descendant(of: avatarHeroes, matching: find.byType(Chibi)),
-          reduceMotion ? findsWidgets : findsNothing,
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(PartnerCare), findsOneWidget);
-        expect(tester.widget<Hero>(avatarHeroes).tag, tag);
-
+        // With motion the icon pops first; Reduce Motion opens at once.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(SharedNotes), findsOneWidget);
         await tester.pageBack();
-        await tester.pumpAndSettle();
-        expect(find.byTooltip('Partner profile'), findsOneWidget);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.byType(SharedNotes), findsNothing);
+        expect(find.text('Gifts and play'), findsOneWidget);
       },
     );
   }

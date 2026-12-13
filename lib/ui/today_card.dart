@@ -178,6 +178,25 @@ class _TodayCard extends StatelessWidget {
                 ),
               ),
             ),
+          // One clear next step: the first ritual you have not done yet.
+          if (rows.where((row) => !row.$3).firstOrNull case (
+            final label,
+            final icon,
+            _,
+            _,
+            final screen,
+          ))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: CandyButton(
+                compact: true,
+                icon: Icon(icon),
+                label: Text(
+                  '${context.miyoriLabel('Next')}: ${context.miyoriLabel(label)}',
+                ),
+                onPressed: () => page(context, screen),
+              ),
+            ),
           if (allBoth)
             _BothDone(key: ValueKey('both-$today'))
           else if (allMine)

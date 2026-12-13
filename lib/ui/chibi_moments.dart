@@ -374,7 +374,7 @@ class _HighFiveState extends State<HighFive>
                 avatar,
                 partner: partner,
                 mood: ChibiMood.happy,
-                pose: cheer ? ChibiPose.cheer : ChibiPose.heart,
+                pose: cheer ? ChibiPose.cheer : ChibiPose.none,
                 full: true,
                 size: size,
               );

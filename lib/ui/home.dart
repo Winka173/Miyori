@@ -2,7 +2,6 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/device.dart';
-import '../core/destination.dart';
 import '../core/calendar.dart';
 import '../core/domain.dart';
 import '../core/inbox.dart';
@@ -13,7 +12,6 @@ import 'chibi_moments.dart';
 import 'cloud_counter_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'connect.dart';
-import 'couple_journal.dart';
 import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
@@ -33,44 +31,11 @@ import 'plans.dart';
 import 'platform_settings.dart';
 import 'post.dart';
 import 'strings.dart';
-import 'transfer.dart';
 import 'trash.dart';
 import 'world_views.dart';
 import '../core/cloud_avatar.dart';
 
-const dashboardSections = [
-  'Daily ritual',
-  'Upcoming',
-  'Latest memories',
-  'Recent activity',
-  'Our world',
-];
-
-const _moduleTones = <Destination, CandyTone>{
-  Destination.booth: CandyTone.rose,
-  Destination.memories: CandyTone.butter,
-  Destination.calendar: CandyTone.sky,
-  Destination.ping: CandyTone.rose,
-  Destination.galaxy: CandyTone.lavender,
-  Destination.tree: CandyTone.mint,
-  Destination.goals: CandyTone.butter,
-  Destination.widgets: CandyTone.sky,
-};
-
-const _homeModules = <(String, IconData, Destination)>[
-  ('Photobooth', Icons.camera_alt_outlined, Destination.booth),
-  ('Memories', Icons.photo_album_outlined, Destination.memories),
-  ('Calendar', Icons.event_outlined, Destination.calendar),
-  ('Love Ping', Icons.send_outlined, Destination.ping),
-  ('Our Galaxy', Icons.auto_awesome_outlined, Destination.galaxy),
-  ('Relationship tree', Icons.park_outlined, Destination.tree),
-  ('Bucket list', Icons.flag_outlined, Destination.goals),
-  ('Widget Studio', Icons.widgets_outlined, Destination.widgets),
-];
-
-Set<String> _homeFavorites(Object? stored) => stored is List
-    ? stored.whereType<String>().toSet()
-    : {'booth', 'memories', 'calendar'};
+const dashboardSections = ['Daily ritual', 'Upcoming', 'Latest memories'];
 
 List<String> _orderedDashboard(Object? value) => {
   if (value is List)
@@ -175,7 +140,6 @@ class Home extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final start = DateTime.tryParse(world.relationshipStart) ?? DateTime.now();
     final now = DateTime.now();
-    final favorites = _homeFavorites(world.preferences['homeFavorites']);
     final today = dayKey(now);
     final together = Together(start, now);
     final age = together.calendarAge;
@@ -216,17 +180,6 @@ class Home extends StatelessWidget {
             remoteCount: alerts?.signedIn == true ? alerts!.unread : 0,
             remoteEvents: alerts?.unreadEvents ?? const {},
           );
-    final activity = openLink == null || hidden.contains('Recent activity')
-        ? const <ActivityItem>[]
-        : recentActivity(world).take(3);
-    final sharedGoals = world.list('goal').where((entry) => !entry.isPrivate);
-    final finished = sharedGoals
-        .where((entry) => GoalStatus.of(entry) == GoalStatus.completed)
-        .length;
-    final recentPing = world
-        .list('ping')
-        .where((e) => e.owner != world.me)
-        .firstOrNull;
     MiyoriFeedback.attach(world.preferences);
     // Someone checked in "Angry" today: the two drift apart under a grey
     // cloud until a love ping is sent either way after it.
@@ -403,85 +356,8 @@ class Home extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: Content.blockSpacing),
-            Panel(
-              tone: CandyTone.butter,
-              stitched: true,
-              onTap: () => createJournalEntry(context),
-              child: Row(
-                children: [
-                  const _Blob(
-                    color: Color(0xffffe08a),
-                    child: Icon(Icons.edit_note_rounded, size: 30),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LocalizedText(
-                          'Write in Our Journal',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: CandyColors.of(
-                                  context,
-                                  tone: CandyTone.butter,
-                                ).onTone,
-                              ),
-                        ),
-                        const LocalizedText(
-                          'A thought, a photo, or how you feel.',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
-              ),
-            ),
-            if (openLink != null && favorites.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 16, bottom: 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.spaceAround,
-                  children: [
-                    for (final (label, icon, destination) in _homeModules)
-                      if (favorites.contains(destination.name))
-                        _QuickAction(
-                          label: label,
-                          icon: icon,
-                          tone: _moduleTones[destination] ?? CandyTone.primary,
-                          onTap: () =>
-                              openLink!(AppDestination(destination).link),
-                        ),
-                  ],
-                ),
-              ),
-            if (nextMilestone != null) ...[
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.celebration_outlined),
-                title: Text(nextMilestone.title),
-                subtitle: Text(
-                  '${context.miyoriLabel('Upcoming milestone')} · ${displayDate(context, nextMilestone.date)}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => page(context, MilestoneDetail(nextMilestone.id)),
-              ),
-              const SizedBox(height: 8),
-            ],
-            Panel(
-              onTap: () => page(context, const TransferView()),
-              child: const Row(
-                children: [
-                  Icon(Icons.folder_copy_outlined),
-                  SizedBox(width: 10),
-                  Expanded(child: LocalizedText('Share or back up your world')),
-                  Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
+            // Home answers one question: what is there for us today? The
+            // rest lives in the tabs (Journal, Together, Us) and the bell.
             if (active != null)
               Panel(
                 onTap: () => page(context, BoothSession(active.id)),
@@ -498,17 +374,11 @@ class Home extends StatelessWidget {
                   ],
                 ),
               ),
-            if (recentPing != null && recentPing.date == today)
-              Panel(
-                onTap: () => page(context, const LovePing()),
-                child: Text('${world.partnerName} · ${recentPing.title}'),
-              ),
             for (final card in cards.where((e) => !hidden.contains(e)))
               ...switch (card) {
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
                   const TodayTogether(),
-                  const OnThisDay(),
                 ],
                 'Upcoming' => [
                   Section(
@@ -519,103 +389,25 @@ class Home extends StatelessWidget {
                       child: const LocalizedText('Calendar'),
                     ),
                   ),
-                  if (upcoming.isEmpty)
-                    Panel(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const CandyIcon(
-                          Icons.event_available_outlined,
-                          size: 36,
-                        ),
-                        title: const LocalizedText('Plan something together'),
-                        onTap: () => page(context, eventEditor()),
-                      ),
-                    ),
-                  for (final event in upcoming.take(3))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CandyIcon(Icons.event_outlined, size: 36),
-                      title: Text(event.title),
-                      subtitle: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMediumDate(event.day),
-                      ),
-                      onTap: () =>
-                          page(context, EventDetail(event.event.id, event.key)),
-                    ),
+                  _NextUp(
+                    event: upcoming.firstOrNull,
+                    milestone: nextMilestone,
+                  ),
                 ],
                 'Latest memories' => [
-                  Section(
-                    'Latest memories',
-                    localize: true,
-                    action: TextButton(
-                      onPressed: () => page(context, const Memories()),
-                      child: const LocalizedText('Scrapbook'),
-                    ),
-                  ),
-                  if (memories.isEmpty)
-                    const Empty(
-                      'A page just for you',
-                      'Add the first story to your scrapbook.',
-                      Icons.photo_album_outlined,
-                      localize: true,
-                      art: 'journal',
-                    )
-                  else
-                    MemoryPrint(memories.first),
-                ],
-                'Recent activity' => [
-                  if (activity.isNotEmpty && openLink != null) ...[
+                  if (onThisDay(world, now).isNotEmpty || memories.isNotEmpty)
                     Section(
-                      'Recent activity',
+                      'Latest memories',
                       localize: true,
                       action: TextButton(
-                        onPressed: () => page(context, Inbox(open: openLink!)),
-                        child: const LocalizedText('See activity'),
+                        onPressed: () => page(context, const Memories()),
+                        child: const LocalizedText('Scrapbook'),
                       ),
                     ),
-                    for (final item in activity)
-                      RecentActivityTile(item, open: openLink!),
-                  ],
-                ],
-                'Our world' => [
-                  const Section('A world that grows with you', localize: true),
-                  Panel(
-                    onTap: () => page(context, const Galaxy()),
-                    child: const ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CandyIcon(Icons.auto_awesome_outlined, size: 36),
-                      title: LocalizedText('See your stars'),
-                      trailing: Icon(Icons.chevron_right),
-                    ),
-                  ),
-                  // Same card as the stars row above, so the three line up.
-                  Panel(
-                    onTap: () => page(context, const TreeView()),
-                    child: const ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CandyIcon(Icons.park_outlined, size: 36),
-                      title: LocalizedText('Relationship tree'),
-                      trailing: Icon(Icons.chevron_right),
-                    ),
-                  ),
-                  Panel(
-                    onTap: () => page(context, const Goals()),
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CandyIcon(Icons.flag_outlined, size: 36),
-                      title: const LocalizedText('Bucket list'),
-                      subtitle: sharedGoals.isEmpty
-                          ? null
-                          : Text(
-                              strings.adventuresCompleted(
-                                finished,
-                                sharedGoals.length,
-                              ),
-                            ),
-                      trailing: const Icon(Icons.chevron_right),
-                    ),
-                  ),
+                  if (onThisDay(world, now).isNotEmpty)
+                    const OnThisDay()
+                  else if (memories.isNotEmpty)
+                    _LatestMemory(memories.first),
                 ],
                 _ => <Widget>[],
               },
@@ -624,66 +416,6 @@ class Home extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Blob extends StatelessWidget {
-  const _Blob({required this.color, required this.child});
-  final Color color;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 52,
-    height: 48,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .55),
-      borderRadius: const BorderRadius.all(Radius.elliptical(26, 24)),
-    ),
-    child: IconTheme.merge(
-      data: const IconThemeData(color: KeoBong.line),
-      child: child,
-    ),
-  );
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.label,
-    required this.icon,
-    required this.tone,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final CandyTone tone;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 82,
-    child: Column(
-      children: [
-        CandyCard(
-          tone: tone,
-          radius: 22,
-          padding: const EdgeInsets.all(12),
-          onTap: onTap,
-          child: Icon(
-            icon,
-            size: 30,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? CandyColors.of(context, tone: tone).onTone
-                : KeoBong.line,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.miyoriLabel(label),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Home hero: the couple's chibis peek over a candy card holding the
@@ -1046,7 +778,6 @@ class DashboardSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final order = _orderedDashboard(world.preferences['dashboardOrder']);
-    final favorites = _homeFavorites(world.preferences['homeFavorites']);
     final hidden = List<String>.from(
       world.preferences['dashboardHidden'] as List? ?? [],
     );
@@ -1054,29 +785,6 @@ class DashboardSettings extends StatelessWidget {
       localizeTitle: true,
       title: 'Customize home',
       children: [
-        const Section('Home favorites', localize: true),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final (label, icon, destination) in _homeModules)
-              FilterChip(
-                avatar: Icon(icon, size: 18),
-                label: LocalizedText(label),
-                selected: favorites.contains(destination.name),
-                onSelected: (enabled) {
-                  final next = {...favorites};
-                  if (enabled) {
-                    next.add(destination.name);
-                  } else {
-                    next.remove(destination.name);
-                  }
-                  world.setting('homeFavorites', next.toList());
-                },
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
         DropdownButtonFormField(
           initialValue: world.preferences['counter'] as String? ?? 'Days',
           decoration: InputDecoration(
@@ -1409,7 +1117,6 @@ class WorldDirectory extends StatelessWidget {
                       partnerAvatar(world),
                       partner: true,
                       mood: ChibiMood.happy,
-                      pose: ChibiPose.heart,
                       full: true,
                       size: 108,
                     ),
@@ -1456,6 +1163,12 @@ class WorldDirectory extends StatelessWidget {
             'Distance',
             Icons.place_rounded,
             const DistanceView(),
+            CandyTone.sky,
+          ),
+          (
+            'Widget Studio',
+            Icons.widgets_rounded,
+            const WidgetSettings(),
             CandyTone.sky,
           ),
           (
@@ -1559,4 +1272,104 @@ class _Lean extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The one next thing on the calendar: the sooner of the next event and the
+/// next milestone, or an invitation to plan something.
+class _NextUp extends StatelessWidget {
+  const _NextUp({required this.event, required this.milestone});
+  final CalendarOccurrence? event;
+  final Entry? milestone;
+  @override
+  Widget build(BuildContext context) {
+    final mark = milestone;
+    final next = event;
+    final milestoneDay = mark == null ? null : DateTime.tryParse(mark.date);
+    final showMilestone =
+        milestoneDay != null &&
+        (next == null || !milestoneDay.isAfter(next.day));
+    final (
+      IconData icon,
+      String title,
+      String? note,
+      VoidCallback open,
+    ) = showMilestone
+        ? (
+            Icons.celebration_outlined,
+            mark!.title,
+            '${context.miyoriLabel('Upcoming milestone')} · ${displayDate(context, mark.date)}',
+            () => page<void>(context, MilestoneDetail(mark.id)),
+          )
+        : next != null
+        ? (
+            Icons.event_outlined,
+            next.title,
+            MaterialLocalizations.of(context).formatMediumDate(next.day),
+            () => page<void>(context, EventDetail(next.event.id, next.key)),
+          )
+        : (
+            Icons.event_available_outlined,
+            context.miyoriLabel('Plan something together'),
+            null,
+            () => page<void>(context, eventEditor()),
+          );
+    return Panel(
+      onTap: open,
+      child: Row(
+        children: [
+          CandyIcon(icon, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (note != null) Text(note),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small card for the newest memory.
+class _LatestMemory extends StatelessWidget {
+  const _LatestMemory(this.memory);
+  final Entry memory;
+  @override
+  Widget build(BuildContext context) => Panel(
+    tone: CandyTone.butter,
+    onTap: () => page(context, MemoryDetail(memory.id)),
+    child: Row(
+      children: [
+        const CandyIcon(Icons.photo_album_rounded, size: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                memory.title.isEmpty
+                    ? context.miyoriLabel('A memory')
+                    : memory.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(displayDate(context, memory.date)),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right_rounded),
+      ],
+    ),
+  );
 }

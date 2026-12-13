@@ -692,7 +692,7 @@ class _ShellState extends State<Shell>
 
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
-      registerForRestoration(selected, 'selected_v2');
+      registerForRestoration(selected, 'selected_v3');
 
   @override
   void dispose() {
@@ -709,24 +709,25 @@ class _ShellState extends State<Shell>
       child: ScaleTransition(
         scale: Tween(begin: .97, end: 1.0).animate(_tabCurve),
         child: IndexedStack(
-          index: selected.value.clamp(0, 4),
+          index: selected.value.clamp(0, 3),
           children: [
+            // Four tabs: today, what we write, what we do together, and us
+            // (keepsakes, profile, widgets and settings).
             for (final (i, tab) in [
               Home(device: widget.device, openLink: widget.openLink),
               const CoupleJournal(),
               const TogetherDirectory(),
-              const WidgetSettings(),
               WorldDirectory(device: widget.device),
             ].indexed)
               // Offscreen tabs stop ticking: chibis stop blinking, skies stop
               // twinkling until the tab is shown again.
-              TickerMode(enabled: i == selected.value.clamp(0, 4), child: tab),
+              TickerMode(enabled: i == selected.value.clamp(0, 3), child: tab),
           ],
         ),
       ),
     ),
     bottomNavigationBar: FloatingNavBar(
-      selected: selected.value.clamp(0, 4),
+      selected: selected.value.clamp(0, 3),
       onSelected: _select,
       items: [
         FloatingNavItem(
@@ -743,11 +744,6 @@ class _ShellState extends State<Shell>
           context.miyoriLabel('Together'),
           Icons.favorite_border_rounded,
           Icons.favorite_rounded,
-        ),
-        FloatingNavItem(
-          context.miyoriLabel('Widgets'),
-          Icons.widgets_outlined,
-          Icons.widgets_rounded,
         ),
         FloatingNavItem(
           context.miyoriLabel('Us'),

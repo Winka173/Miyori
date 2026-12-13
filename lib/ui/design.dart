@@ -999,7 +999,7 @@ class Empty extends StatelessWidget {
         ?.notifier;
     // Both of you, with the feature's object between you; poses change
     // from page to page so empty screens don't all look the same.
-    const poses = [ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer];
+    const poses = [ChibiPose.wave, ChibiPose.none, ChibiPose.cheer];
     const moods = [ChibiMood.wink, ChibiMood.happy, ChibiMood.smile];
     final seed = icon.codePoint;
     final vignette = _emptyProps[icon];
@@ -1131,10 +1131,11 @@ class SceneImage extends StatelessWidget {
       SceneArtwork.booth ||
       SceneArtwork.photobooth ||
       SceneArtwork.cameo => (ChibiPose.camera, ChibiPose.wave),
-      SceneArtwork.ping ||
-      SceneArtwork.distance => (ChibiPose.wave, ChibiPose.heart),
-      SceneArtwork.garden => (ChibiPose.wave, ChibiPose.heart),
-      _ => (ChibiPose.none, ChibiPose.heart),
+      // The heart (and its heart eyes) only where love is the point.
+      SceneArtwork.ping => (ChibiPose.wave, ChibiPose.heart),
+      SceneArtwork.distance => (ChibiPose.wave, ChibiPose.wave),
+      SceneArtwork.garden => (ChibiPose.wave, ChibiPose.cheer),
+      _ => (ChibiPose.none, ChibiPose.wave),
     };
     return ExcludeSemantics(
       child: LayoutBuilder(

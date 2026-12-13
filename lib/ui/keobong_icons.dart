@@ -27,6 +27,8 @@ final featureArt = <IconData, String>{
   Icons.chat_bubble_rounded: 'question',
   Icons.favorite_rounded: 'ping',
   Icons.place_rounded: 'distance',
+  Icons.widgets_rounded: 'widgets',
+  Icons.widgets_outlined: 'widgets',
   Icons.face_rounded: 'avatars',
   Icons.timeline_rounded: 'timeline',
   Icons.timeline_outlined: 'timeline',
