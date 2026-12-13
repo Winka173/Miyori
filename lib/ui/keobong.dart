@@ -1483,9 +1483,13 @@ class LivelyChibi extends StatefulWidget {
     this.delay = Duration.zero,
     this.lean = 0,
     this.hop = false,
+    this.acts = true,
     this.onTap,
   });
   final Chibi chibi;
+
+  /// Idle tricks every few seconds (off for a sulking chibi).
+  final bool acts;
   final Duration delay;
   final double lean;
   final bool hop;
@@ -1646,7 +1650,9 @@ class _LivelyChibiState extends State<LivelyChibi>
     _act?.cancel();
     _act = Timer(after, () {
       if (!mounted) return;
-      if (!KeoBong.still(context) && TickerMode.valuesOf(context).enabled) {
+      if (widget.acts &&
+          !KeoBong.still(context) &&
+          TickerMode.valuesOf(context).enabled) {
         _playAct();
       }
       _scheduleAct(Duration(milliseconds: 7000 + _random.nextInt(7000)));

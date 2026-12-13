@@ -582,15 +582,17 @@ class _LoveHero extends StatelessWidget {
               cloud: sulk == _Sulk.me,
               child: LivelyChibi(
                 // Late at night the two of you doze off.
+                // Sulking: eyes shut, "hmph", no idle tricks.
                 Chibi.of(
                   me,
                   size: _peek,
                   mood: together
                       ? ChibiMood.happy
-                      : _sleepy
+                      : sulk == _Sulk.me || _sleepy
                       ? ChibiMood.sleep
                       : ChibiMood.smile,
                 ),
+                acts: sulk != _Sulk.me,
                 lean: 1,
                 onTap: onAvatars,
               ),
@@ -616,11 +618,12 @@ class _LoveHero extends StatelessWidget {
                 partner: true,
                 mood: together
                     ? ChibiMood.happy
-                    : _sleepy
+                    : sulk == _Sulk.partner || _sleepy
                     ? ChibiMood.sleep
                     : ChibiMood.happy,
                 size: _peek,
               ),
+              acts: sulk != _Sulk.partner,
               delay: const Duration(milliseconds: 1300),
               lean: -1,
               onTap: onAvatars,
@@ -1268,7 +1271,22 @@ class _Lean extends StatelessWidget {
           curve: Curves.elasticOut,
           child: child,
         ),
-        if (cloud) const Positioned(top: -26, child: SulkCloud(size: 42)),
+        // The cloud sits low beside the head, clear of the date above; a
+        // little huff puffs out of the cheek now and then.
+        if (cloud) ...[
+          Positioned(
+            top: 2,
+            left: left ? -10 : null,
+            right: left ? null : -10,
+            child: const SulkCloud(size: 34),
+          ),
+          Positioned(
+            top: 46,
+            left: left ? -8 : null,
+            right: left ? null : -8,
+            child: Huff(toRight: !left),
+          ),
+        ],
       ],
     );
   }

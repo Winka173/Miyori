@@ -75,6 +75,14 @@ class _DailyQuestionState extends State<DailyQuestion> {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final cloud = CloudScope.maybeOf(context);
+    // Paired in the cloud, today's question is the shared one: each answers
+    // on their own phone and both see who has answered.
+    if (selected == null &&
+        cloud != null &&
+        cloud.paired &&
+        cloud.questions.available) {
+      return sharedQuestion(cloud);
+    }
     final vi = MiyoriStrings.of(context).vi;
     final prefs = questionPrefs(world);
     final today = localQuestionDay(DateTime.now());

@@ -6,6 +6,7 @@ import '../core/cloud_account.dart';
 import '../core/cloud_questions.dart';
 import '../core/question_bank.dart';
 import 'chibi_moments.dart';
+import 'daily_question.dart' show QuestionLibrary;
 import 'design.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
@@ -108,6 +109,11 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
         title: 'Answer together',
         localizeTitle: true,
         actions: [
+          IconButton(
+            tooltip: context.miyoriLabel('Question library'),
+            onPressed: () => page(context, const QuestionLibrary()),
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
           IconButton(
             tooltip: context.miyoriLabel('Sync shared questions'),
             onPressed: questions.available ? widget.account.refresh : null,

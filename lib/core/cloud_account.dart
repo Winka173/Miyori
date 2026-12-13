@@ -216,6 +216,10 @@ class CloudAccount extends ChangeNotifier {
   String? failure;
   DateTime? lastSync;
   Timer? _scheduled;
+
+  /// Rejoins the hint channel after it errors, times out or closes.
+  Timer? _rewatch;
+  int _watchFailures = 0;
   DateTime? _scheduledAt;
   Future<void>? _refreshing;
   bool _disposed = false;
@@ -475,12 +479,26 @@ class CloudAccount extends ChangeNotifier {
       },
     );
     channel.subscribe((status, _) {
-      if (identical(channel, _changes) &&
-          status == RealtimeSubscribeStatus.subscribed) {
+      if (!identical(channel, _changes)) return;
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        _watchFailures = 0;
         reconcile();
         booth.hint();
         if (!_disposed) _checkinsChanged.add(null);
+        return;
       }
+      // A dropped channel used to stay dropped: hints (a partner's ping,
+      // a shared memory) then waited for a push or a manual refresh.
+      _stopWatching();
+      if (!_foreground || _disposed) return;
+      final wait = Duration(seconds: min(60, 2 << min(_watchFailures, 5)));
+      _watchFailures++;
+      _rewatch?.cancel();
+      _rewatch = Timer(wait, () {
+        if (!_foreground || _disposed) return;
+        _watch();
+        unawaited(refresh());
+      });
     });
   }
 
@@ -502,8 +520,10 @@ class CloudAccount extends ChangeNotifier {
     presence.foreground(active);
     _touch?.foreground(active);
     _scheduled?.cancel();
+    _rewatch?.cancel();
     if (active) {
       _attempt = 0;
+      _watchFailures = 0;
       _watch();
       unawaited(refresh());
     } else {
@@ -1035,6 +1055,7 @@ class CloudAccount extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _rewatch?.cancel();
     _touch?.dispose();
     _touch = null;
     unawaited(_checkinsChanged.close());

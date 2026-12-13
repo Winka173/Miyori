@@ -517,3 +517,52 @@ class SulkCloud extends StatelessWidget {
     ),
   );
 }
+
+/// Three little puffs of air out of a sulking chibi's cheek ("hmph"),
+/// every couple of seconds.
+class Huff extends StatelessWidget {
+  const Huff({super.key, required this.toRight});
+  final bool toRight;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AmbientPulse(
+      every: const Duration(milliseconds: 2600),
+      length: const Duration(milliseconds: 900),
+      jitter: 600,
+      child: const SizedBox(width: 34, height: 18),
+      builder: (context, t, child) => CustomPaint(
+        size: const Size(34, 18),
+        painter: _HuffPainter(t, toRight),
+      ),
+    ),
+  );
+}
+
+class _HuffPainter extends CustomPainter {
+  const _HuffPainter(this.t, this.toRight);
+  final double t;
+  final bool toRight;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1) return;
+    final fill = Paint()..color = Colors.white.withValues(alpha: 1 - t);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = const Color(0xff5e3340).withValues(alpha: .6 * (1 - t));
+    for (var i = 0; i < 3; i++) {
+      final p = (t - i * .12).clamp(0.0, 1.0);
+      if (p <= 0) continue;
+      final dx = 4 + p * 26;
+      final x = toRight ? dx : size.width - dx;
+      final y = size.height / 2 + (i - 1) * 5 * p;
+      final r = 2.5 + 3 * p;
+      canvas
+        ..drawCircle(Offset(x, y), r, fill)
+        ..drawCircle(Offset(x, y), r, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HuffPainter old) => old.t != t;
+}
