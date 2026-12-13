@@ -57,7 +57,7 @@ class _PoseStyle {
 const _poseStyles = {
   'Side by side': _PoseStyle(),
   'Hugging': _PoseStyle(
-    mood: ChibiMood.love,
+    mood: ChibiMood.happy,
     pose: ChibiPose.heart,
     gap: .6,
     tilt: .09,

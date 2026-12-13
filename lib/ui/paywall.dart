@@ -328,7 +328,7 @@ class _CoupleHero extends StatelessWidget {
                                 Chibi.of(
                                   world == null ? null : partnerAvatar(world),
                                   partner: true,
-                                  mood: ChibiMood.love,
+                                  mood: ChibiMood.happy,
                                   size: 104,
                                 ),
                                 lean: -1,

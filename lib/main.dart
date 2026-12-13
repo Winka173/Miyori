@@ -22,6 +22,7 @@ import 'core/premium.dart';
 import 'core/storage.dart';
 import 'ui/app_lock.dart';
 import 'ui/booth.dart';
+import 'ui/chibi_moments.dart';
 import 'ui/cloud_booth_page.dart';
 import 'ui/cloud_space.dart';
 import 'ui/wishlist.dart';
@@ -632,8 +633,10 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                     'en' => const Locale('en'),
                     _ => null,
                   },
-                  builder: (context, child) =>
-                      PrivacyGate(lock: lock, child: child!),
+                  builder: (context, child) => PrivacyGate(
+                    lock: lock,
+                    child: PingArrival(child: child!),
+                  ),
                   theme: miyoriTheme(Brightness.light, palette: palette),
                   darkTheme: miyoriTheme(Brightness.dark, palette: palette),
                   themeMode: switch (active.preferences['theme']) {

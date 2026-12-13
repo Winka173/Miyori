@@ -9,6 +9,7 @@ import '../core/inbox.dart';
 import '../core/profile.dart';
 import '../core/reminders.dart';
 import 'booth.dart';
+import 'chibi_moments.dart';
 import 'cloud_counter_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'connect.dart';
@@ -227,6 +228,27 @@ class Home extends StatelessWidget {
         .where((e) => e.owner != world.me)
         .firstOrNull;
     MiyoriFeedback.attach(world.preferences);
+    // Someone checked in "Angry" today: the two drift apart under a grey
+    // cloud until a love ping is sent either way after it.
+    final angry = world
+        .list('checkin')
+        .where((e) => e.date == today && e.title == 'Angry')
+        .fold<Entry?>(
+          null,
+          (last, e) =>
+              last == null || e.updated.isAfter(last.updated) ? e : last,
+        );
+    final love = CloudScope.maybeOf(context)?.love;
+    final madeUp =
+        angry != null &&
+        (world.list('ping').any((p) => p.updated.isAfter(angry.updated)) ||
+            (love?.recent.any((p) => p.instant.isAfter(angry.updated)) ??
+                false));
+    final sulk = angry == null || madeUp
+        ? null
+        : angry.owner == world.me
+        ? _Sulk.me
+        : _Sulk.partner;
     // Big days get a full celebration once: 100, 200, 300, 365, 500, 1000
     // days and every anniversary.
     final days = together.days;
@@ -297,8 +319,7 @@ class Home extends StatelessWidget {
         ],
       ),
       // Pull down for hearts; with a partner it also syncs the space.
-      body: RefreshIndicator(
-        color: KeoBong.strawberry,
+      body: BalloonRefresh(
         onRefresh: () async {
           flyHearts(context, count: 6);
           final cloud = CloudScope.maybeOf(context);
@@ -329,6 +350,7 @@ class Home extends StatelessWidget {
                 child: _TogetherNow(
                   builder: (context, bothHere) => _LoveHero(
                     together: bothHere,
+                    sulk: bothHere ? null : sulk,
                     me: world.profile?.data['avatar'] as Json?,
                     partner: partnerAvatar(world),
                     names: '${world.myName} & ${world.partnerName}',
@@ -721,9 +743,13 @@ class _TogetherNowState extends State<_TogetherNow> {
   Widget build(BuildContext context) => widget.builder(context, _together);
 }
 
+/// Which chibi is sulking on Home today, if any.
+enum _Sulk { me, partner }
+
 class _LoveHero extends StatelessWidget {
   const _LoveHero({
     this.together = false,
+    this.sulk,
     required this.me,
     required this.partner,
     required this.names,
@@ -741,6 +767,9 @@ class _LoveHero extends StatelessWidget {
 
   /// Both of you have Miyori open right now: the chibis lean in and hug.
   final bool together;
+
+  /// One of you checked in "Angry": the two lean away from each other.
+  final _Sulk? sulk;
   final String names, semantic, value, valueKey, unit, countdown;
   final bool big;
   final double progress;
@@ -807,45 +836,63 @@ class _LoveHero extends StatelessWidget {
         AnimatedPositioned(
           duration: still ? Duration.zero : const Duration(milliseconds: 650),
           curve: Curves.elasticOut,
-          left: together ? inward : 14,
+          left: together
+              ? inward
+              : sulk != null
+              ? 0
+              : 14,
           top: 0,
           child: Tooltip(
             message: context.miyoriLabel('Couple avatars'),
-            child: LivelyChibi(
-              // Late at night the two of you doze off.
-              Chibi.of(
-                me,
-                size: _peek,
-                mood: together
-                    ? ChibiMood.love
-                    : _sleepy
-                    ? ChibiMood.sleep
-                    : ChibiMood.smile,
+            child: _Lean(
+              away: sulk != null,
+              left: true,
+              cloud: sulk == _Sulk.me,
+              child: LivelyChibi(
+                // Late at night the two of you doze off.
+                Chibi.of(
+                  me,
+                  size: _peek,
+                  mood: together
+                      ? ChibiMood.happy
+                      : _sleepy
+                      ? ChibiMood.sleep
+                      : ChibiMood.smile,
+                ),
+                lean: 1,
+                onTap: onAvatars,
               ),
-              lean: 1,
-              onTap: onAvatars,
             ),
           ),
         ),
         AnimatedPositioned(
           duration: still ? Duration.zero : const Duration(milliseconds: 650),
           curve: Curves.elasticOut,
-          right: together ? inward : 14,
+          right: together
+              ? inward
+              : sulk != null
+              ? 0
+              : 14,
           top: 0,
-          child: LivelyChibi(
-            Chibi.of(
-              partner,
-              partner: true,
-              mood: together
-                  ? ChibiMood.love
-                  : _sleepy
-                  ? ChibiMood.sleep
-                  : ChibiMood.happy,
-              size: _peek,
+          child: _Lean(
+            away: sulk != null,
+            left: false,
+            cloud: sulk == _Sulk.partner,
+            child: LivelyChibi(
+              Chibi.of(
+                partner,
+                partner: true,
+                mood: together
+                    ? ChibiMood.happy
+                    : _sleepy
+                    ? ChibiMood.sleep
+                    : ChibiMood.happy,
+                size: _peek,
+              ),
+              delay: const Duration(milliseconds: 1300),
+              lean: -1,
+              onTap: onAvatars,
             ),
-            delay: const Duration(milliseconds: 1300),
-            lean: -1,
-            onTap: onAvatars,
           ),
         ),
         Positioned(
@@ -858,6 +905,8 @@ class _LoveHero extends StatelessWidget {
                   label: context.miyoriLabel('You are both here right now'),
                   child: const Center(child: PulsingHeart(size: 30)),
                 )
+              : sulk != null
+              ? const SizedBox.shrink()
               : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
         ),
         Padding(
@@ -1359,7 +1408,7 @@ class WorldDirectory extends StatelessWidget {
                     Chibi.of(
                       partnerAvatar(world),
                       partner: true,
-                      mood: ChibiMood.love,
+                      mood: ChibiMood.happy,
                       pose: ChibiPose.heart,
                       full: true,
                       size: 108,
@@ -1476,6 +1525,37 @@ class WorldDirectory extends StatelessWidget {
             CandyTone.sky,
           ),
         ]),
+      ],
+    );
+  }
+}
+
+/// Tilts a hero chibi away from the other one while they sulk, with a grey
+/// cloud over the one who is upset. Springs back when they make up.
+class _Lean extends StatelessWidget {
+  const _Lean({
+    required this.away,
+    required this.left,
+    required this.cloud,
+    required this.child,
+  });
+  final bool away, left, cloud;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final still = KeoBong.still(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        AnimatedRotation(
+          turns: away ? (left ? -.03 : .03) : 0,
+          alignment: Alignment.bottomCenter,
+          duration: still ? Duration.zero : const Duration(milliseconds: 600),
+          curve: Curves.elasticOut,
+          child: child,
+        ),
+        if (cloud) const Positioned(top: -26, child: SulkCloud(size: 42)),
       ],
     );
   }

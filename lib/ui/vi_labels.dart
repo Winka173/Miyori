@@ -3446,4 +3446,7 @@ const miyoriViLabels = <String, String>{
       'Ghi một lời nhắn thoại ngắn rồi gửi cho người ấy.',
   'Voice notes your partner sends appear here.':
       'Lời nhắn thoại người ấy gửi sẽ hiện ở đây.',
+  'Answered': 'Đã trả lời',
+  'Not yet': 'Chưa trả lời',
+  'Syncing': 'Đang đồng bộ',
 };

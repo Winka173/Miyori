@@ -6,9 +6,8 @@ import '../core/domain.dart';
 import '../core/model.dart';
 import 'couple_journal.dart';
 import 'daily_question.dart';
-import '../core/cloud_avatar.dart' show partnerAvatar;
 import 'cloud_space.dart' show CloudScope;
-import 'love_gestures.dart' show PulsingHeart;
+import 'chibi_moments.dart';
 import 'design.dart';
 import 'journal.dart';
 import 'post.dart';
@@ -315,40 +314,6 @@ class _BothDone extends StatelessWidget {
   const _BothDone({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final world = WorldScope.of(context);
-    return Burst(
-      playOnMount: true,
-      count: 14,
-      radius: 90,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Chibi.of(
-              world.profile?.data['avatar'] as Json?,
-              mood: ChibiMood.love,
-              pose: ChibiPose.heart,
-              full: true,
-              size: 64,
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 30),
-              child: PulsingHeart(size: 26),
-            ),
-            Chibi.of(
-              partnerAvatar(world),
-              partner: true,
-              mood: ChibiMood.love,
-              pose: ChibiPose.heart,
-              full: true,
-              size: 64,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      const Padding(padding: EdgeInsets.only(top: 8), child: HighFive());
 }

@@ -7,6 +7,7 @@ import '../core/domain.dart';
 import 'cloud_mood_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'icon_motion.dart' show MoodMotion;
 import 'strings.dart';
 import 'forms.dart';
 import 'memory_library.dart';
@@ -93,7 +94,8 @@ class Checkins extends StatefulWidget {
 
 ChibiMood chibiMoodFor(String mood) => switch (mood) {
   'Happy' || 'Excited' || 'Grateful' => ChibiMood.happy,
-  'Loved' || 'Missing you' => ChibiMood.love,
+  'Loved' => ChibiMood.love,
+  'Missing you' => ChibiMood.smile,
   'Relaxed' || 'Calm' => ChibiMood.smile,
   'Tired' => ChibiMood.sleep,
   'Sad' ||
@@ -695,12 +697,17 @@ class _MoodGrid extends StatelessWidget {
                               : const Duration(milliseconds: 320),
                           curve: Curves.elasticOut,
                           child: switch (moodFace(mood)) {
-                            final face? => Image.asset(
-                              face,
-                              width: 54,
-                              height: 54,
-                              errorBuilder: (_, _, _) =>
-                                  Icon(moodIcons[i], size: 40),
+                            // The face acts out its mood once when picked.
+                            final face? => MoodMotion(
+                              mood: mood,
+                              active: picked == mood,
+                              child: Image.asset(
+                                face,
+                                width: 54,
+                                height: 54,
+                                errorBuilder: (_, _, _) =>
+                                    Icon(moodIcons[i], size: 40),
+                              ),
                             ),
                             null => SizedBox.square(
                               dimension: 54,

@@ -742,6 +742,8 @@ void main() {
     await tester.ensureVisible(galaxy);
     await tester.tap(galaxy);
     await tester.pump();
+    // The tile's icon pops for 240 ms before the page opens.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Look what we’ve made'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());

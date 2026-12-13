@@ -22,7 +22,7 @@ class PartnerProfileAvatar extends StatelessWidget {
       child: Chibi.of(
         partnerAvatar(WorldScope.of(context)),
         partner: true,
-        mood: ChibiMood.love,
+        mood: ChibiMood.happy,
         pose: ChibiPose.heart,
         size: size,
       ),

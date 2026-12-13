@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_account.dart';
 import '../core/cloud_questions.dart';
 import '../core/question_bank.dart';
+import 'chibi_moments.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
@@ -160,6 +161,14 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
                 ),
               ),
               const SizedBox(height: 14),
+              if (date == today?.date) ...[
+                AnswerPair(
+                  mine: day?.mine != null,
+                  partner:
+                      day?.partnerSubmitted == true || day?.partner != null,
+                ),
+                const SizedBox(height: 10),
+              ],
               if (day?.mine case final answer?) ...[
                 Section(world.myName),
                 Panel(child: Text(answer)),

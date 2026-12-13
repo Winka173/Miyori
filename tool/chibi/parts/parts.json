@@ -1,0 +1,65 @@
+{
+  "letter": {
+    "pivot": [
+      128,
+      73
+    ],
+    "move": "slide-up"
+  },
+  "mailbox": {
+    "pivot": [
+      164,
+      102
+    ],
+    "move": "swing"
+  },
+  "gift": {
+    "pivot": [
+      128,
+      149
+    ],
+    "move": "lift"
+  },
+  "capsule": {
+    "pivot": [
+      124,
+      81
+    ],
+    "move": "lift"
+  },
+  "journal": {
+    "pivot": [
+      145,
+      225
+    ],
+    "move": "lift"
+  },
+  "doodle": {
+    "pivot": [
+      125,
+      215
+    ],
+    "move": "lift"
+  },
+  "fortune": {
+    "pivot": [
+      145,
+      180
+    ],
+    "move": "slide-right"
+  },
+  "coupon": {
+    "pivot": [
+      166,
+      127
+    ],
+    "move": "tear"
+  },
+  "calendar": {
+    "pivot": [
+      121,
+      102
+    ],
+    "move": "lift"
+  }
+}

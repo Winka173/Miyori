@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -16,6 +17,7 @@ import '../core/model.dart';
 import '../core/storage.dart';
 import '../core/voice.dart';
 import 'haptics.dart';
+import 'icon_motion.dart';
 import 'keobong.dart';
 import 'keobong_icons.dart';
 import 'motion.dart';
@@ -408,7 +410,15 @@ Offset? _recentTap() {
 /// Opens [view] growing out of the widget at [from] (a tile): the page is
 /// revealed through a rounded window that expands from the tile's rectangle
 /// to the whole screen, and shrinks back into it on the way out.
-Future<T?> pageFrom<T>(BuildContext from, Widget view) {
+Future<T?> pageFrom<T>(
+  BuildContext from,
+  Widget view, {
+  (IconData, Object)? mark,
+}) {
+  // The tile's icon flies into the page's title (see [Frame]).
+  if (mark != null) {
+    view = FeatureMark(icon: mark.$1, tag: mark.$2, child: view);
+  }
   final box = from.findRenderObject();
   if (KeoBong.still(from) || box is! RenderBox || !box.hasSize) {
     return page<T>(from, view);
@@ -531,10 +541,23 @@ class Frame extends StatelessWidget {
       title: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,
-        child: KineticText(
-          localizeTitle ? context.miyoriLabel(title) : title,
-          maxLines: 1,
-        ),
+        child: switch (FeatureMark.maybeOf(context)) {
+          final mark? => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Hero(tag: mark.tag, child: CandyIcon(mark.icon, size: 34)),
+              const SizedBox(width: 8),
+              KineticText(
+                localizeTitle ? context.miyoriLabel(title) : title,
+                maxLines: 1,
+              ),
+            ],
+          ),
+          null => KineticText(
+            localizeTitle ? context.miyoriLabel(title) : title,
+            maxLines: 1,
+          ),
+        },
       ),
       actions: actions,
     ),
@@ -726,26 +749,34 @@ class FeatureGrid extends StatelessWidget {
       Widget tile(Feature feature, int index) {
         final (title, icon, screen, tone) = feature;
         final c = CandyColors.of(context, tone: tone);
-        // Tiles pop in one after another, and a tap lets a few hearts fly
-        // from the tile before the page opens.
+        // Tiles pop in one after another; a tap pops the icon out of the
+        // tile, your chibi peeks over it and the page opens from the tile.
         return StaggerIn(
           index: index % 12,
-          child: Builder(
-            builder: (tileContext) => CandyCard(
+          child: _FeatureTile(
+            icon: icon,
+            screen: screen,
+            builder: (pop) => CandyCard(
               tone: tone,
               radius: 22,
               padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-              onTap: () {
-                flyHearts(tileContext, count: 3);
-                pageFrom(tileContext, screen);
-              },
+              onTap: pop.open,
               child: SizedBox(
                 width: double.infinity,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (featureArt.containsKey(icon))
-                      CandyIcon(icon, size: 52)
+                      Hero(
+                        tag: pop.tag,
+                        child: PopIcon(
+                          icon,
+                          size: 52,
+                          trigger: pop.trigger,
+                          pressed: pop.pressed,
+                          tilt: pop.tilt,
+                        ),
+                      )
                     else
                       Container(
                         width: 52,
@@ -811,6 +842,118 @@ class FeatureGrid extends StatelessWidget {
       );
     },
   );
+}
+
+/// One [FeatureGrid] tile's tap: the icon pops out of the tile, your chibi
+/// peeks over its top edge, then (240 ms later) the page grows out of the
+/// tile with the icon flying into its title.
+class _FeatureTile extends StatefulWidget {
+  const _FeatureTile({
+    required this.icon,
+    required this.screen,
+    required this.builder,
+  });
+  final IconData icon;
+  final Widget screen;
+  final Widget Function(_FeatureTileState pop) builder;
+  @override
+  State<_FeatureTile> createState() => _FeatureTileState();
+}
+
+class _FeatureTileState extends State<_FeatureTile>
+    with SingleTickerProviderStateMixin {
+  final tag = Object();
+  int trigger = 0;
+  bool pressed = false;
+  double tilt = 0;
+  Timer? _opening;
+  late final _peek = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+  );
+
+  static const _peekSize = 46.0;
+
+  void open() {
+    if (_opening != null) return;
+    flyHearts(context, count: 3);
+    final mark = featureArt.containsKey(widget.icon);
+    void go() {
+      _opening = null;
+      if (!mounted) return;
+      pageFrom(context, widget.screen, mark: mark ? (widget.icon, tag) : null);
+    }
+
+    if (KeoBong.still(context)) return go();
+    setState(() => trigger++);
+    _peek.forward(from: 0);
+    _opening = Timer(const Duration(milliseconds: 240), go);
+  }
+
+  void _press(bool down, [Offset? at]) {
+    final box = context.findRenderObject();
+    setState(() {
+      pressed = down;
+      if (at != null && box is RenderBox && box.hasSize) {
+        tilt = (at.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _opening?.cancel();
+    _peek.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = WorldScope.of(context).profile?.data['avatar'] as Json?;
+    return Listener(
+      onPointerDown: (event) => _press(true, event.localPosition),
+      onPointerUp: (_) => _press(false),
+      onPointerCancel: (_) => _press(false),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Behind the tile, clipped at its top edge: the chibi rises out of
+          // the tile and sinks back.
+          Positioned(
+            right: 8,
+            top: -_peekSize,
+            width: _peekSize,
+            height: _peekSize,
+            child: AnimatedBuilder(
+              animation: _peek,
+              builder: (context, _) {
+                if (!_peek.isAnimating) return const SizedBox.shrink();
+                final t = _peek.value;
+                final up = t < .35
+                    ? Curves.easeOutBack.transform(t / .35)
+                    : t < .7
+                    ? 1.0
+                    : 1 - Curves.easeIn.transform((t - .7) / .3);
+                return ClipRect(
+                  child: Transform.translate(
+                    offset: Offset(0, _peekSize * (1 - up) + 6),
+                    child: ExcludeSemantics(
+                      child: Chibi.of(
+                        avatar,
+                        mood: ChibiMood.happy,
+                        size: _peekSize,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          widget.builder(this),
+        ],
+      ),
+    );
+  }
 }
 
 /// Empty-state still lifes (`assets/illustrations/empty/empty-<name>.webp`),
@@ -901,7 +1044,7 @@ class Empty extends StatelessWidget {
           Chibi.of(
             world == null ? null : partnerAvatar(world),
             partner: true,
-            mood: ChibiMood.love,
+            mood: ChibiMood.happy,
             pose: poses[(seed + 1) % 3],
             size: vignette == null ? 84 : 72,
           ),
@@ -1061,7 +1204,7 @@ class SceneImage extends StatelessWidget {
                         Chibi.of(
                           (world == null ? null : partnerAvatar(world)),
                           partner: true,
-                          mood: ChibiMood.love,
+                          mood: ChibiMood.happy,
                           pose: partnerPose,
                           full: true,
                           size: chibi,

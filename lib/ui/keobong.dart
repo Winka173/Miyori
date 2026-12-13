@@ -1586,6 +1586,26 @@ class _LivelyChibiState extends State<LivelyChibi>
     duration: const Duration(milliseconds: 520),
   );
 
+  /// A few hearts, sparkles or z's float up from the head (tap, idle act).
+  late final _puff = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  _PuffKind _puffKind = _PuffKind.sparkle;
+
+  /// Idle acts every 7-14 s so a chibi never just stands there: a hop, a
+  /// look the other way, a laugh, a sway, sparkles; z's while asleep and,
+  /// once in a while, hearts.
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
+  late final _sway = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
+  Timer? _act, _actEnd;
+
   /// Continuous breathing (≈2.8 s per breath) drawn every display frame, on
   /// top of the hand-drawn frames. An endless loop, so it only runs when
   /// [KeoBong.loops] allows and Reduce Motion is off; TickerMode mutes it on
@@ -1622,10 +1642,59 @@ class _LivelyChibiState extends State<LivelyChibi>
 
   bool get _animated => _action != null || _loop != null;
 
+  void _scheduleAct(Duration after) {
+    _act?.cancel();
+    _act = Timer(after, () {
+      if (!mounted) return;
+      if (!KeoBong.still(context) && TickerMode.valuesOf(context).enabled) {
+        _playAct();
+      }
+      _scheduleAct(Duration(milliseconds: 7000 + _random.nextInt(7000)));
+    });
+  }
+
+  void _playAct() {
+    if (widget.chibi.mood == ChibiMood.sleep) {
+      _puffKind = _PuffKind.zzz;
+      _puff.forward(from: 0);
+      return;
+    }
+    final roll = _random.nextInt(100);
+    if (roll < 22) {
+      _jump.forward(from: 0);
+    } else if (roll < 42) {
+      // Look the other way for a moment, then back.
+      _turn.forward(from: 0);
+      _actEnd?.cancel();
+      _actEnd = Timer(Duration(milliseconds: 1100 + _random.nextInt(900)), () {
+        if (mounted) _turn.reverse();
+      });
+    } else if (roll < 62) {
+      setState(() => _happy = true);
+      _mood?.cancel();
+      _mood = Timer(const Duration(milliseconds: 1400), () {
+        if (mounted) setState(() => _happy = false);
+      });
+    } else if (roll < 78) {
+      _sway.forward(from: 0);
+    } else if (roll < 94) {
+      _puffKind = _PuffKind.sparkle;
+      _puff.forward(from: 0);
+    } else {
+      _puffKind = _PuffKind.heart;
+      _puff.forward(from: 0);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _schedule(widget.delay + const Duration(seconds: 4));
+    if (KeoBong.loops) {
+      _scheduleAct(
+        widget.delay + Duration(milliseconds: 5000 + _random.nextInt(5000)),
+      );
+    }
     if (widget.hop) {
       _mood = Timer(const Duration(milliseconds: 350), () {
         if (mounted && !KeoBong.still(context)) _jump.forward(from: 0);
@@ -1759,7 +1828,12 @@ class _LivelyChibiState extends State<LivelyChibi>
 
   void _tap() {
     MiyoriFeedback.light(context);
-    if (!KeoBong.still(context)) _jump.forward(from: 0);
+    if (!KeoBong.still(context)) {
+      _jump.forward(from: 0);
+      // Hearts only now and then; sparkles otherwise.
+      _puffKind = _random.nextInt(4) == 0 ? _PuffKind.heart : _PuffKind.sparkle;
+      _puff.forward(from: 0);
+    }
     setState(() => _happy = true);
     _mood?.cancel();
     _mood = Timer(const Duration(milliseconds: 900), () {
@@ -1773,7 +1847,12 @@ class _LivelyChibiState extends State<LivelyChibi>
     _timer?.cancel();
     _mood?.cancel();
     _step?.cancel();
+    _act?.cancel();
+    _actEnd?.cancel();
     _jump.dispose();
+    _puff.dispose();
+    _turn.dispose();
+    _sway.dispose();
     _breath.dispose();
     super.dispose();
   }
@@ -1827,6 +1906,22 @@ class _LivelyChibiState extends State<LivelyChibi>
         );
       }
       body = AnimatedBuilder(
+        animation: Listenable.merge([_turn, _sway]),
+        child: body,
+        builder: (context, child) {
+          final turn = Curves.easeInOut.transform(_turn.value);
+          final sway = _sway.isAnimating
+              ? .07 * sin(_sway.value * pi * 4) * (1 - _sway.value)
+              : 0.0;
+          return Transform(
+            alignment: Alignment.bottomCenter,
+            transform: Matrix4.rotationZ(sway)
+              ..multiply(Matrix4.diagonal3Values(1 - 2 * turn, 1, 1)),
+            child: child,
+          );
+        },
+      );
+      body = AnimatedBuilder(
         animation: _jump,
         child: body,
         builder: (context, child) {
@@ -1848,7 +1943,89 @@ class _LivelyChibiState extends State<LivelyChibi>
         },
       );
     }
+    if (!still) {
+      body = Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          body,
+          AnimatedBuilder(
+            animation: _puff,
+            builder: (context, _) => _puff.isAnimating
+                ? _Puff(_puff.value, size, _puffKind)
+                : const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
     return GestureDetector(onTap: _tap, child: body);
+  }
+}
+
+enum _PuffKind { heart, sparkle, zzz }
+
+/// Three small hearts, sparkles or z's rising out of the top of a chibi.
+class _Puff extends StatelessWidget {
+  const _Puff(this.t, this.size, this.kind);
+  final double t, size;
+  final _PuffKind kind;
+  @override
+  Widget build(BuildContext context) {
+    final heart = size * .2;
+    return IgnorePointer(
+      child: SizedBox(
+        width: size,
+        height: heart,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var i = 0; i < 3; i++)
+              if (t > i * .14)
+                Builder(
+                  builder: (context) {
+                    final p = ((t - i * .14) / (1 - i * .14)).clamp(0.0, 1.0);
+                    final x = size / 2 - heart / 2 + (i - 1) * size * .22;
+                    return Positioned(
+                      left: x + sin(p * pi * 2 + i) * size * .05,
+                      top: size * .05 - p * size * .45,
+                      child: Opacity(
+                        opacity: (p < .7 ? 1.0 : 1 - (p - .7) / .3).clamp(
+                          0.0,
+                          1.0,
+                        ),
+                        child: Transform.scale(
+                          scale: .5 + .6 * sin(pi * min(1, p * 1.6)),
+                          child: kind == _PuffKind.zzz
+                              ? Text(
+                                  'z',
+                                  style: TextStyle(
+                                    fontSize: heart * (.8 + i * .2),
+                                    fontWeight: FontWeight.w900,
+                                    color: const Color(0xff8a8fb8),
+                                  ),
+                                )
+                              : Image.asset(
+                                  kind == _PuffKind.heart
+                                      ? 'assets/illustrations/keobong/stickers/sticker-heart.webp'
+                                      : 'assets/illustrations/keobong/stickers/sticker-sparkle.webp',
+                                  width: heart,
+                                  height: heart,
+                                  cacheWidth:
+                                      (heart *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .round(),
+                                ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
