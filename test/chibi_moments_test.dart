@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miyori/core/cloud_avatar.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/ui/chibi_moments.dart';
@@ -41,6 +42,14 @@ Widget _app(World world, Widget home) => WorldScope(
 );
 
 void main() {
+  test('a person without a shared avatar looks the same on both phones', () {
+    // Binh's own phone draws "me", An's phone draws "partner": same name,
+    // same look.
+    expect(defaultAvatar('Binh'), defaultAvatar(' binh '));
+    expect(defaultAvatar('Binh'), isNot(equals(defaultAvatar('An'))));
+    expect(defaultAvatar('An')['hair'], anyOf(0, 2));
+  });
+
   test('chibis dress for the day only when no hat is chosen', () {
     expect(hatForToday(DateTime(2026, 12, 24, 10)), 'santa');
     expect(hatForToday(DateTime(2026, 10, 31, 10)), 'witch');

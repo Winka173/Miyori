@@ -665,7 +665,7 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
     final content = WallpaperContent(
       myName: world.myName,
       partnerName: world.partnerName,
-      me: world.profile?.data['avatar'] as Json?,
+      me: myAvatar(world),
       partner: partnerAvatar(world),
       start: start,
       today: DateTime.now(),

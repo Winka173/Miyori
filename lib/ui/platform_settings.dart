@@ -314,7 +314,7 @@ class WidgetPreviewCards extends StatelessWidget {
           ].join(' · '),
     ];
     Widget? avatar() => AvatarArt(
-      config: Json.from(world.profile?.data['avatar'] as Map? ?? {}),
+      config: Json.from(myAvatar(world) ?? const {}),
       other: Json.from(partnerAvatar(world) ?? {'clothes': 1, 'skin': 2}),
       pose: world.preferences['widgetAvatarPose'] as String? ?? 'Hugging',
     );

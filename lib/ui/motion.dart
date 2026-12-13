@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_avatar.dart' show myAvatar;
+
 import '../core/domain.dart';
 import 'design.dart' show WorldScope;
 import 'haptics.dart';
@@ -1057,7 +1059,7 @@ void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   MiyoriFeedback.sound(MiyoriSound.chime, context);
   if (KeoBong.still(context)) return;
   final world = context.getInheritedWidgetOfExactType<WorldScope>()?.notifier;
-  final avatar = world?.profile?.data['avatar'] as Json?;
+  final avatar = (world == null ? null : myAvatar(world));
   final label = text == null ? null : context.miyoriLabel(text);
   _overlay(
     context,

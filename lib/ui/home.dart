@@ -326,10 +326,7 @@ class Home extends StatelessWidget {
                   builder: (context, bothHere) => _LoveHero(
                     together: bothHere,
                     sulk: bothHere ? null : sulk,
-                    me: dressed(
-                      world.profile?.data['avatar'] as Json?,
-                      bothHere,
-                    ),
+                    me: dressed(myAvatar(world), bothHere),
                     partner: dressed(partnerAvatar(world), bothHere),
                     meMood: moodOf(mine: true),
                     partnerMood: moodOf(mine: false),
@@ -1173,7 +1170,7 @@ class WorldDirectory extends StatelessWidget {
                 children: [
                   LivelyChibi(
                     Chibi.of(
-                      world.profile?.data['avatar'] as Json?,
+                      myAvatar(world),
                       mood: ChibiMood.happy,
                       pose: ChibiPose.wave,
                       full: true,

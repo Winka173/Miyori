@@ -291,7 +291,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
         : _filter;
     final decoration = _decoration == 'Our avatars'
         ? await renderAvatarImage(
-            Json.from(world.profile?.data['avatar'] as Map? ?? {}),
+            Json.from(myAvatar(world) ?? const {}),
             Json.from(partnerAvatar(world) ?? {'clothes': 1, 'skin': 2}),
             'Hugging',
             size: 256,

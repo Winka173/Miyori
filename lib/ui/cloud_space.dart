@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' show pi, sin;
 
 import 'package:flutter/services.dart';
@@ -5,7 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
-import '../core/cloud_avatar.dart' show partnerAvatar;
+import '../core/cloud_avatar.dart'
+    show
+        avatarShareOffKey,
+        myAvatar,
+        myAvatarEntry,
+        partnerAvatar,
+        saveMyAvatar;
 import '../core/cloud_account.dart';
 import '../core/cloud_link.dart';
 import '../core/cloud_plans.dart';
@@ -45,6 +52,55 @@ class CloudScope extends InheritedNotifier<CloudAccount> {
 
   static CloudAccount? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CloudScope>()?.notifier;
+}
+
+/// Shares the person's avatar with their partner once a cloud space is
+/// synced, so each sees the other's chibi without hunting for a button.
+/// It is only a look (hair, skin, outfit, accessories). "Stop sharing" in
+/// Couple avatars turns this off.
+class AvatarAutoShare extends StatefulWidget {
+  const AvatarAutoShare({super.key, required this.child});
+  final Widget child;
+  @override
+  State<AvatarAutoShare> createState() => _AvatarAutoShareState();
+}
+
+class _AvatarAutoShareState extends State<AvatarAutoShare> {
+  final _tried = <String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final account = CloudScope.maybeOf(context);
+    final plans = account?.plans;
+    final room = plans?.couple;
+    if (account == null ||
+        plans == null ||
+        room == null ||
+        !account.paired ||
+        account.lastSync == null ||
+        _tried.contains(room)) {
+      return;
+    }
+    final world = WorldScope.of(context);
+    if (world.preferences[avatarShareOffKey] == true) return;
+    final own = myAvatarEntry(world);
+    if (own != null && plans.row(own.id) != null) return;
+    final look = myAvatar(world);
+    if (look == null || world.profile == null) return;
+    _tried.add(room);
+    unawaited(() async {
+      try {
+        final saved = await saveMyAvatar(world, look);
+        await account.publish(saved.id, saved.operation);
+      } catch (_) {
+        // Sharing the look is a convenience; the editor still offers it.
+      }
+    }());
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Asks before leaving a couple space and offers to save a backup first.
@@ -791,7 +847,7 @@ class _WaitingForPartnerState extends State<_WaitingForPartner>
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Chibi.of(
-                    world.profile?.data['avatar'] as Json?,
+                    myAvatar(world),
                     mood: ChibiMood.happy,
                     pose: ChibiPose.wave,
                     full: true,

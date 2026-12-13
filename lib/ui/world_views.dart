@@ -1859,7 +1859,18 @@ class _AvatarsState extends State<Avatars> {
   }
 
   Future<void> _save(World world, Json config) async {
-    await saveMyAvatar(world, config);
+    final account = CloudScope.maybeOf(context);
+    final saved = await saveMyAvatar(world, config);
+    // Paired in the cloud, a saved look goes to your partner too, unless
+    // you chose to stop sharing it.
+    final plans = account?.plans;
+    if (account != null &&
+        plans != null &&
+        account.paired &&
+        plans.row(saved.id) == null &&
+        world.preferences[avatarShareOffKey] != true) {
+      await account.publish(saved.id, saved.operation);
+    }
     if (mounted) note(context, 'Avatar saved.');
   }
 
@@ -1941,6 +1952,7 @@ class _AvatarsState extends State<Avatars> {
                     : () => protect(context, () async {
                         final saved = await saveMyAvatar(world, config);
                         await account!.publish(saved.id, saved.operation);
+                        await world.setting(avatarShareOffKey, false);
                         if (context.mounted) note(context, 'Avatar shared.');
                       }),
               ),
@@ -1960,6 +1972,7 @@ class _AvatarsState extends State<Avatars> {
                       deleted: true,
                       expectedOperation: own.operation,
                     );
+                    await world.setting(avatarShareOffKey, true);
                   }
                 }),
                 child: const LocalizedText('Stop sharing'),

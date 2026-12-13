@@ -322,7 +322,7 @@ class _LoveWrappedState extends State<LoveWrapped> {
 
   List<_CardData> _cards(BuildContext context, World world, WrappedRecap r) {
     final strings = MiyoriStrings.of(context);
-    final avatar = world.profile?.data['avatar'] as Json?;
+    final avatar = myAvatar(world);
     final partnerLook = partnerAvatar(world);
     String unit(String key, int n) => strings.wrappedUnit(key, n);
     final hide = _hideDetails;

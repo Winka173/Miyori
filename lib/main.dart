@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:app_links/app_links.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'core/cloud_avatar.dart' show myAvatar;
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -635,7 +638,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                   },
                   builder: (context, child) => PrivacyGate(
                     lock: lock,
-                    child: PingArrival(child: child!),
+                    child: AvatarAutoShare(child: PingArrival(child: child!)),
                   ),
                   theme: miyoriTheme(Brightness.light, palette: palette),
                   darkTheme: miyoriTheme(Brightness.dark, palette: palette),
@@ -730,7 +733,7 @@ class _ShellState extends State<Shell>
       selected: selected.value.clamp(0, 3),
       onSelected: _select,
       mascot: Chibi.of(
-        WorldScope.of(context).profile?.data['avatar'] as Map<String, dynamic>?,
+        myAvatar(WorldScope.of(context)),
         mood: ChibiMood.happy,
         size: 34,
       ),

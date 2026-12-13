@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_avatar.dart' show myAvatar;
+
 import '../core/checkin_streak.dart';
 import '../core/domain.dart';
 import 'cloud_mood_card.dart';
@@ -278,7 +280,7 @@ class _CheckinsState extends State<Checkins> {
                 ),
               LivelyChibi(
                 Chibi.of(
-                  world.profile?.data['avatar'] as Json?,
+                  myAvatar(world),
                   mood: chibiMoodFor(picked ?? mine?.title ?? ''),
                   size: 104,
                 ),

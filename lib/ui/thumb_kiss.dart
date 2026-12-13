@@ -3,7 +3,7 @@ import 'dart:math' show pi, sin;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/cloud_avatar.dart' show partnerAvatar;
+import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/cloud_love.dart' show LoveSignal;
 import '../core/cloud_touch.dart';
 import '../core/domain.dart';
@@ -297,7 +297,7 @@ class _HugStage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                chibi(world.profile?.data['avatar'] as Json?, partner: false),
+                chibi(myAvatar(world), partner: false),
                 AnimatedContainer(
                   duration: duration,
                   curve: curve,

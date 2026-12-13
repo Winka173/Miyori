@@ -180,15 +180,35 @@ Entry? partnerAvatarEntry(World world) => _avatars(world)
           best == null || entry.updated.isAfter(best.updated) ? entry : best,
     );
 
+/// The look drawn for someone who has not shared one. It comes from their
+/// name, so the same person looks the same on both phones (a default by
+/// "me" versus "partner" drew one person two ways).
+Json defaultAvatar(String name) {
+  // FNV-1a over the name's code units.
+  var hash = 0x811c9dc5;
+  for (final unit in name.trim().toLowerCase().codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  return {'hair': hash.isOdd ? 2 : 0, 'skin': 2, 'clothes': (hash >> 3) % 5};
+}
+
 /// The config to draw for one person. Reads, in order: the avatar entry,
-/// the older profile map, then null (the caller's default look).
+/// the older profile map, then [defaultAvatar] for their name. A stored look
+/// that never set hair, skin or outfit takes those from [defaultAvatar] too:
+/// left empty, the chibi would pick them by viewpoint and draw one person
+/// two ways on the two phones.
 Json? avatarOf(World world, {bool partner = false}) {
+  final base = defaultAvatar(partner ? world.partnerName : world.myName);
   final entry = partner ? partnerAvatarEntry(world) : myAvatarEntry(world);
-  if (entry != null) return normalizeAvatar(entry.data);
+  if (entry != null) return {...base, ...normalizeAvatar(entry.data)};
   final profile = partner ? world.partner : world.profile;
   final legacy = profile?.data['avatar'];
-  return legacy is Map ? normalizeAvatar(legacy) : null;
+  if (legacy is Map) return {...base, ...normalizeAvatar(legacy)};
+  return base;
 }
+
+/// Preference set when the person chose "Stop sharing" for their avatar.
+const avatarShareOffKey = 'avatarShareOff';
 
 Json? myAvatar(World world) => avatarOf(world);
 Json? partnerAvatar(World world) => avatarOf(world, partner: true);

@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
-import '../core/cloud_avatar.dart' show partnerAvatar;
+import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
@@ -241,7 +241,7 @@ class _BalloonRefreshState extends State<BalloonRefresh>
 
   @override
   Widget build(BuildContext context) {
-    final avatar = WorldScope.of(context).profile?.data['avatar'] as Json?;
+    final avatar = myAvatar(WorldScope.of(context));
     return Stack(
       children: [
         NotificationListener<ScrollNotification>(
@@ -404,7 +404,7 @@ class _HighFiveState extends State<HighFive>
                   right: null,
                   child: Transform.translate(
                     offset: Offset(-size / 2 - gap + size * .08, 0),
-                    child: chibi(world.profile?.data['avatar'] as Json?),
+                    child: chibi(myAvatar(world)),
                   ),
                 ),
                 Positioned(
@@ -482,7 +482,7 @@ class AnswerPair extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          side(world.myName, world.profile?.data['avatar'] as Json?, mine),
+          side(world.myName, myAvatar(world), mine),
           side(world.partnerName, partnerAvatar(world), partner, other: true),
         ],
       ),
@@ -643,7 +643,7 @@ class ListEnd extends StatelessWidget {
           ExcludeSemantics(
             child: LivelyChibi(
               Chibi.of(
-                world.profile?.data['avatar'] as Json?,
+                myAvatar(world),
                 mood: ChibiMood.happy,
                 pose: ChibiPose.wave,
                 full: true,

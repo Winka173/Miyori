@@ -159,7 +159,11 @@ void main() {
           avatar: {'skin': 1, 'headwear': 2, 'eyes': 3},
         );
         // Before any save the older profile map is read through the migration.
-        expect(myAvatar(world), {'skin': 1, 'wearHead': 'crown'});
+        expect(myAvatar(world), {
+          ...defaultAvatar('An'),
+          'skin': 1,
+          'wearHead': 'crown',
+        });
         await saveMyAvatar(world, {'skin': 4, 'costume': 'hoodie'});
         final entry = myAvatarEntry(world)!;
         expect(entry.kind, avatarKind);
@@ -169,25 +173,33 @@ void main() {
           'skin': 4,
           'costume': 'hoodie',
         });
-        expect(myAvatar(world), {'skin': 4, 'costume': 'hoodie'});
+        expect(myAvatar(world), {
+          ...defaultAvatar('An'),
+          'skin': 4,
+          'costume': 'hoodie',
+        });
         final profile = world.profile!.data['avatar'] as Map;
         expect(profile['eyes'], 3, reason: 'older keys are not lost');
         expect(profile['headwear'], 2);
         expect(profile['costume'], 'hoodie');
         expect(profile[avatarMigratedKey], avatarMigratedVersion);
         // Readers of the older map see the same look (no crown comes back).
-        expect(normalizeAvatar(profile), myAvatar(world));
+        expect({
+          ...defaultAvatar('An'),
+          ...normalizeAvatar(profile),
+        }, myAvatar(world));
         // A second save updates the same entry.
         await saveMyAvatar(world, {'skin': 0});
         expect(world.list(avatarKind), hasLength(1));
-        expect(myAvatar(world), {'skin': 0});
+        expect(myAvatar(world), {...defaultAvatar('An'), 'skin': 0});
       },
     );
 
     test('the partner look comes from their shared avatar entry', () async {
       final world = await _world();
       await world.localSpace('An', 'Minh', DateTime(2025, 2, 1));
-      expect(partnerAvatar(world), isNull);
+      // Nothing shared yet: the look picked from the partner's name.
+      expect(partnerAvatar(world), defaultAvatar(world.partnerName));
       await world.vault.commit(
         entries: [
           Entry(
@@ -203,7 +215,11 @@ void main() {
       final reopened = World(world.vault);
       await reopened.initialize(tick: false);
       addTearDown(reopened.dispose);
-      expect(partnerAvatar(reopened), {'hair': 2, 'wearNeck': 'lei'});
+      expect(partnerAvatar(reopened), {
+        ...defaultAvatar(reopened.partnerName),
+        'hair': 2,
+        'wearNeck': 'lei',
+      });
       expect(myAvatar(reopened), isNot(contains('wearNeck')));
     });
   });

@@ -909,7 +909,7 @@ class _FeatureTileState extends State<_FeatureTile>
 
   @override
   Widget build(BuildContext context) {
-    final avatar = WorldScope.of(context).profile?.data['avatar'] as Json?;
+    final avatar = myAvatar(WorldScope.of(context));
     return Listener(
       onPointerDown: (event) => _press(true, event.localPosition),
       onPointerUp: (_) => _press(false),
@@ -1029,7 +1029,7 @@ class Empty extends StatelessWidget {
       children: [
         LivelyChibi(
           Chibi.of(
-            world?.profile?.data['avatar'] as Json?,
+            (world == null ? null : myAvatar(world)),
             mood: moods[seed % 3],
             pose: poses[seed % 3],
             size: vignette == null ? 84 : 72,
@@ -1184,7 +1184,7 @@ class SceneImage extends StatelessWidget {
                         children: [
                           LivelyChibi(
                             Chibi.of(
-                              world?.profile?.data['avatar'] as Json?,
+                              (world == null ? null : myAvatar(world)),
                               mood: ChibiMood.happy,
                               pose: mePose,
                               full: true,
