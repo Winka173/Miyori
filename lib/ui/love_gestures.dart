@@ -104,6 +104,7 @@ class _HoldHeartsState extends State<HoldHearts> {
 /// with a ring of little hearts around it.
 void heartPop(BuildContext context, {Offset? at}) {
   MiyoriFeedback.medium(context);
+  MiyoriFeedback.sound(MiyoriSound.pop, context);
   if (KeoBong.still(context)) return;
   final box = context.findRenderObject();
   final center =

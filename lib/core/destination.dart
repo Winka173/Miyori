@@ -83,10 +83,22 @@ const _targetKinds = {
 };
 const _boothKinds = {'booth', 'booth_local'};
 
+/// The Love Ping widget's heart: opens Miyori and sends a heartbeat.
+const heartbeatLink = 'miyori://ping/heartbeat';
+
 class AppDestination {
-  const AppDestination(this.kind, {this.target, this.space, this.occurrence});
+  const AppDestination(
+    this.kind, {
+    this.target,
+    this.space,
+    this.occurrence,
+    this.heartbeat = false,
+  });
   final Destination kind;
   final String? target, space, occurrence;
+
+  /// Opened from the widget's heart: send a heartbeat right away.
+  final bool heartbeat;
 
   Set<String> get recordKinds => kind == Destination.booth && target != null
       ? _boothKinds
@@ -94,14 +106,16 @@ class AppDestination {
       ? {_targetKinds[kind]!}
       : const {};
 
-  String get link => Uri(
-    scheme: 'miyori',
-    host: 'open',
-    pathSegments: ['v1', kind.name, ?target],
-    queryParameters: space == null && occurrence == null
-        ? null
-        : {'space': ?space, 'date': ?occurrence},
-  ).toString();
+  String get link => heartbeat
+      ? heartbeatLink
+      : Uri(
+          scheme: 'miyori',
+          host: 'open',
+          pathSegments: ['v1', kind.name, ?target],
+          queryParameters: space == null && occurrence == null
+              ? null
+              : {'space': ?space, 'date': ?occurrence},
+        ).toString();
 
   static AppDestination? parse(String value, {String allowedHost = linkHost}) {
     if (value.length > 240) return null;
@@ -117,6 +131,9 @@ class AppDestination {
       _ => null,
     };
     if (legacy != null) return AppDestination(legacy);
+    if (value == heartbeatLink) {
+      return const AppDestination(Destination.ping, heartbeat: true);
+    }
     if (value == 'letters') return const AppDestination(Destination.letters);
 
     final uri = Uri.tryParse(value);

@@ -10,6 +10,7 @@
     <string name="widget_checkin_done">Đã check-in hôm nay</string>
     <string name="widget_checkin_pending">Check-in hôm nay</string>
     <string name="widget_open">Mở Miyori</string>
+    <string name="widget_heartbeat">♥ Gửi nhịp tim</string>
     <string name="widget_compose">Mở lời yêu thương</string>
     <string name="widget_no_event">Chưa có sự kiện sắp tới</string>
     <string name="widget_identity">Thế giới nhỏ của hai đứa</string>

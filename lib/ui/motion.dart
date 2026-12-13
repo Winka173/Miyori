@@ -994,6 +994,7 @@ void flyHearts(BuildContext context, {Offset? from, int count = 5}) {
 /// hearts rises over the whole screen (like a message effect).
 void heartRain(BuildContext context) {
   MiyoriFeedback.medium(context);
+  MiyoriFeedback.sound(MiyoriSound.send, context);
   if (KeoBong.still(context)) return;
   _overlay(
     context,
@@ -1053,6 +1054,7 @@ class _HeartRainPainter extends CustomPainter {
 /// [context] sits above the overlay (e.g. a Navigator's own context).
 void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   MiyoriFeedback.medium(context);
+  MiyoriFeedback.sound(MiyoriSound.chime, context);
   if (KeoBong.still(context)) return;
   final world = context.getInheritedWidgetOfExactType<WorldScope>()?.notifier;
   final avatar = world?.profile?.data['avatar'] as Json?;

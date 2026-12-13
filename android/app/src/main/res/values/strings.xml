@@ -17,6 +17,7 @@
     <string name="widget_checkin_done">Checked in today</string>
     <string name="widget_checkin_pending">Check in today</string>
     <string name="widget_open">Open Miyori</string>
+    <string name="widget_heartbeat">♥ Send a heartbeat</string>
     <string name="widget_compose">Open Love Ping</string>
     <string name="widget_no_event">No upcoming event</string>
     <string name="widget_identity">Our little world</string>

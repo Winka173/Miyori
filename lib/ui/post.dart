@@ -1274,8 +1274,15 @@ const pings = <String, String>{
 };
 
 class LovePing extends StatefulWidget {
-  const LovePing({super.key, this.localOnly = false});
+  const LovePing({
+    super.key,
+    this.localOnly = false,
+    this.sendHeartbeat = false,
+  });
   final bool localOnly;
+
+  /// Opened from the widget's heart: send a heartbeat as soon as it opens.
+  final bool sendHeartbeat;
   @override
   State<LovePing> createState() => _LovePingState();
 }
@@ -1316,6 +1323,7 @@ class _LovePingState extends State<LovePing> {
     if (!widget.localOnly && cloud?.paired == true) {
       return CloudLovePage(
         cloud!,
+        sendHeartbeat: widget.sendHeartbeat,
         localHistory: const LovePing(localOnly: true),
       );
     }

@@ -14,9 +14,15 @@ import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
 
 class CloudLovePage extends StatefulWidget {
-  const CloudLovePage(this.account, {required this.localHistory, super.key});
+  const CloudLovePage(
+    this.account, {
+    required this.localHistory,
+    this.sendHeartbeat = false,
+    super.key,
+  });
   final CloudAccount account;
   final Widget localHistory;
+  final bool sendHeartbeat;
 
   @override
   State<CloudLovePage> createState() => _CloudLovePageState();
@@ -35,7 +41,11 @@ class _CloudLovePageState extends State<CloudLovePage> {
     super.initState();
     love.viewers++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(widget.account.refresh());
+      if (!mounted) return;
+      unawaited(widget.account.refresh());
+      if (widget.sendHeartbeat) {
+        unawaited(_run(() => _send(LoveSignal.love, note: heartbeatNote)));
+      }
     });
   }
 

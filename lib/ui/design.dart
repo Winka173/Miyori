@@ -369,6 +369,59 @@ class WorldScope extends InheritedNotifier<World> {
 Future<T?> page<T>(BuildContext context, Widget view) =>
     Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => view));
 
+/// Opens [view] growing out of the widget at [from] (a tile): the page is
+/// revealed through a rounded window that expands from the tile's rectangle
+/// to the whole screen, and shrinks back into it on the way out.
+Future<T?> pageFrom<T>(BuildContext from, Widget view) {
+  final box = from.findRenderObject();
+  if (KeoBong.still(from) || box is! RenderBox || !box.hasSize) {
+    return page<T>(from, view);
+  }
+  final origin = box.localToGlobal(Offset.zero) & box.size;
+  return Navigator.of(from).push<T>(
+    PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 460),
+      reverseTransitionDuration: const Duration(milliseconds: 340),
+      pageBuilder: (_, _, _) => view,
+      transitionsBuilder: (context, animation, _, child) {
+        final t = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return AnimatedBuilder(
+          animation: t,
+          child: child,
+          builder: (context, child) {
+            final screen = Offset.zero & MediaQuery.sizeOf(context);
+            final rect = Rect.lerp(origin, screen, t.value)!;
+            final radius = 22 * (1 - t.value);
+            return ClipPath(
+              clipper: _RevealClip(rect, radius),
+              child: Opacity(
+                opacity: (t.value * 2.2).clamp(0.0, 1.0),
+                child: child,
+              ),
+            );
+          },
+        );
+      },
+    ),
+  );
+}
+
+class _RevealClip extends CustomClipper<Path> {
+  const _RevealClip(this.rect, this.radius);
+  final Rect rect;
+  final double radius;
+  @override
+  Path getClip(Size size) =>
+      Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+  @override
+  bool shouldReclip(_RevealClip old) =>
+      old.rect != rect || old.radius != radius;
+}
+
 void note(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: LocalizedText(message)));
@@ -643,7 +696,7 @@ class FeatureGrid extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
               onTap: () {
                 flyHearts(tileContext, count: 3);
-                page(context, screen);
+                pageFrom(tileContext, screen);
               },
               child: SizedBox(
                 width: double.infinity,

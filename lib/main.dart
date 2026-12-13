@@ -523,7 +523,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
             showImported: true,
           ),
           Destination.counter => const RelationshipTimeline(),
-          Destination.ping => const LovePing(),
+          Destination.ping => LovePing(sendHeartbeat: destination.heartbeat),
           Destination.booth =>
             item == null ? const Booth() : BoothSession(item.id),
           Destination.cloudBooth => CloudBoothLinkPage(selection!),

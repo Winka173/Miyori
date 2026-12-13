@@ -101,6 +101,15 @@ abstract class MiyoriWidget(
             } else {
                 root.setTextViewText(R.id.widget_ping, display.getString(R.string.widget_open))
             }
+            if (section == "ping") {
+                // One tap on the heart sends a heartbeat: the app opens straight
+                // into sending it, with no screen to pass first.
+                val beat = open(context, id * 4 + 3, "miyori://ping/heartbeat")
+                val line = if (expanded) R.id.widget_tertiary else R.id.widget_ping
+                root.setViewVisibility(line, View.VISIBLE)
+                root.setTextViewText(line, display.getString(R.string.widget_heartbeat))
+                root.setOnClickPendingIntent(line, beat)
+            }
             manager.updateAppWidget(id, root)
         }
     }
