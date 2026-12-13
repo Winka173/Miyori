@@ -990,126 +990,139 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       ),
     ];
     final chosen = options.any((o) => o.$1 == connect) ? connect : 'later';
-    return _scroll([
-      _Stage(
-        height: 210,
-        children: [
-          const Positioned.fill(
-            child: SkyDecor([
-              HeartDeco(Offset(.5, .2), 16),
-              SparkleDeco(Offset(.2, .22), 8),
-              SparkleDeco(Offset(.8, .3), 9, white: true),
-            ]),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 14,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
+    // The finish button stays pinned under the choices, so on a short phone
+    // it never sits below the fold.
+    return Column(
+      children: [
+        Expanded(
+          child: _scroll([
+            _Stage(
+              height: 210,
               children: [
-                LivelyChibi(Chibi.of(look, mood: ChibiMood.love, size: 120)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 54),
-                  child: Burst(
-                    trigger: chosen,
-                    kind: BurstKind.hearts,
-                    child: Icon(switch (chosen) {
-                      'cloud' => Icons.cloud_rounded,
-                      'nearby' => Icons.sync_alt_rounded,
-                      _ => Icons.favorite_rounded,
-                    }, color: KeoBong.heart),
-                  ),
+                const Positioned.fill(
+                  child: SkyDecor([
+                    HeartDeco(Offset(.5, .2), 16),
+                    SparkleDeco(Offset(.2, .22), 8),
+                    SparkleDeco(Offset(.8, .3), 9, white: true),
+                  ]),
                 ),
-                LivelyChibi(
-                  Chibi.of(
-                    _partnerLook,
-                    partner: true,
-                    mood: ChibiMood.happy,
-                    size: 120,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 14,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      LivelyChibi(
+                        Chibi.of(look, mood: ChibiMood.love, size: 120),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 54),
+                        child: Burst(
+                          trigger: chosen,
+                          kind: BurstKind.hearts,
+                          child: Icon(switch (chosen) {
+                            'cloud' => Icons.cloud_rounded,
+                            'nearby' => Icons.sync_alt_rounded,
+                            _ => Icons.favorite_rounded,
+                          }, color: KeoBong.heart),
+                        ),
+                      ),
+                      LivelyChibi(
+                        Chibi.of(
+                          _partnerLook,
+                          partner: true,
+                          mood: ChibiMood.happy,
+                          size: 120,
+                        ),
+                        delay: const Duration(milliseconds: 600),
+                      ),
+                    ],
                   ),
-                  delay: const Duration(milliseconds: 600),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-      _title(
-        context,
-        strings.connectWith(who.isEmpty ? strings.yourPartner : who),
-        subtitle: context.miyoriLabel(
-          'Choose how you two share. Your space stays private either way.',
-        ),
-      ),
-      for (final (i, (id, icon, tone, title, detail)) in options.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: StaggerIn(
-            index: i,
-            child: Semantics(
-              selected: chosen == id,
-              button: true,
-              child: CandyCard(
-                tone: tone,
-                selected: chosen == id,
-                onTap: busy
-                    ? null
-                    : () {
-                        setState(() => connect = id);
-                        _changed(immediate: true);
-                      },
-                child: Row(
-                  children: [
-                    Icon(icon, size: 30, color: _onTone(context, tone)),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            _title(
+              context,
+              strings.connectWith(who.isEmpty ? strings.yourPartner : who),
+              subtitle: context.miyoriLabel(
+                'Choose how you two share. Your space stays private either way.',
+              ),
+            ),
+            for (final (i, (id, icon, tone, title, detail)) in options.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: StaggerIn(
+                  index: i,
+                  child: Semantics(
+                    selected: chosen == id,
+                    button: true,
+                    child: CandyCard(
+                      tone: tone,
+                      selected: chosen == id,
+                      onTap: busy
+                          ? null
+                          : () {
+                              setState(() => connect = id);
+                              _changed(immediate: true);
+                            },
+                      child: Row(
                         children: [
-                          LocalizedText(
-                            title,
-                            style: TextStyle(
-                              fontFamily: KeoBong.display,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 17,
-                              color: _onTone(context, tone),
+                          Icon(icon, size: 30, color: _onTone(context, tone)),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                LocalizedText(
+                                  title,
+                                  style: TextStyle(
+                                    fontFamily: KeoBong.display,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 17,
+                                    color: _onTone(context, tone),
+                                  ),
+                                ),
+                                LocalizedText(
+                                  detail,
+                                  style: TextStyle(
+                                    height: 1.3,
+                                    color: _onTone(context, tone),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          LocalizedText(
-                            detail,
-                            style: TextStyle(
-                              height: 1.3,
+                          AnimatedScale(
+                            scale: chosen == id ? 1 : 0,
+                            duration: still
+                                ? Duration.zero
+                                : const Duration(milliseconds: 260),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              Icons.check_circle_rounded,
                               color: _onTone(context, tone),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    AnimatedScale(
-                      scale: chosen == id ? 1 : 0,
-                      duration: still
-                          ? Duration.zero
-                          : const Duration(milliseconds: 260),
-                      curve: Curves.easeOutBack,
-                      child: Icon(
-                        Icons.check_circle_rounded,
-                        color: _onTone(context, tone),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _cta(
+            strings.finishSetup,
+            busy ? null : _finish,
+            icon: Icons.auto_awesome_rounded,
           ),
         ),
-      _cta(
-        strings.finishSetup,
-        busy ? null : _finish,
-        icon: Icons.auto_awesome_rounded,
-      ),
-    ]);
+      ],
+    );
   }
 
   static Color _onTone(BuildContext context, CandyTone tone) =>

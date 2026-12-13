@@ -17,7 +17,7 @@ Widget _editNote({Entry? note, bool shared = false}) => EntryEditor(
   kind: 'notes',
   existing: note,
   visibility: !shared,
-  personal: note?.isPrivate ?? true,
+  personal: note?.isPrivate ?? false,
   initial: {'checklistDraft': _tasks(note).map((item) => item.text).join('\n')},
   fields: const [
     Field('title', 'Note title', required: true),

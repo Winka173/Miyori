@@ -94,7 +94,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
   late final _inviteCode = TextEditingController(text: widget.inviteCode);
   String? _codeAddress;
   String? _message;
-  bool _busy = false;
+  bool _busy = false, _pushing = false;
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -476,11 +476,20 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
               title: const LocalizedText(
                 'Partner notifications on this device',
               ),
+              // The first switch-on fetches a push token and can take a few
+              // seconds; say so instead of looking stuck.
+              subtitle: _pushing ? const LocalizedText('Working…') : null,
               value: account.alerts.enabled,
               onChanged: _busy || account.alerts.busy
                   ? null
-                  : (enabled) =>
-                        _run(() => account.alerts.setDevicePush(enabled)),
+                  : (enabled) async {
+                      setState(() => _pushing = true);
+                      try {
+                        await _run(() => account.alerts.setDevicePush(enabled));
+                      } finally {
+                        if (mounted) setState(() => _pushing = false);
+                      }
+                    },
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,

@@ -122,10 +122,20 @@ class VoiceClip {
 /// [voiceMaxDuration]. Then offers "Record again" or "Keep". The state lives
 /// in a [VoiceTake]; this widget only drives the microphone.
 class VoiceRecorder extends StatefulWidget {
-  const VoiceRecorder({super.key, required this.onKept});
+  const VoiceRecorder({
+    super.key,
+    required this.onKept,
+    this.autoKeep = false,
+    this.onCleared,
+  });
 
   /// Receives the kept clip. The caller owns (moves or deletes) its file.
   final ValueChanged<VoiceClip> onKept;
+
+  /// Hands the take over as soon as it stops, so the page's own Save is the
+  /// only confirmation. "Record again" then calls [onCleared].
+  final bool autoKeep;
+  final VoidCallback? onCleared;
 
   @override
   State<VoiceRecorder> createState() => _VoiceRecorderState();
@@ -323,6 +333,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
       return;
     }
     setState(() => _clip = VoiceClip(path!, kept.durationMs, kept.waveform));
+    if (widget.autoKeep) _keep();
   }
 
   /// Throws the live take away: nothing is kept.
@@ -346,6 +357,11 @@ class _VoiceRecorderState extends State<VoiceRecorder>
   }
 
   Future<void> _again() => _guard(() async {
+    if (_kept) {
+      // The page owned this take; let it drop the clip before the file goes.
+      _kept = false;
+      widget.onCleared?.call();
+    }
     await _discardTemp();
     if (mounted) setState(_take.reset);
   });
@@ -404,11 +420,12 @@ class _VoiceRecorderState extends State<VoiceRecorder>
                   icon: const Icon(Icons.replay_rounded),
                   label: const LocalizedText('Record again'),
                 ),
-                CandyButton(
-                  label: const LocalizedText('Keep'),
-                  icon: const Icon(Icons.check_rounded),
-                  onPressed: _busy || _kept ? null : _keep,
-                ),
+                if (!widget.autoKeep)
+                  CandyButton(
+                    label: const LocalizedText('Keep'),
+                    icon: const Icon(Icons.check_rounded),
+                    onPressed: _busy || _kept ? null : _keep,
+                  ),
               ],
             ),
           ],
@@ -1038,7 +1055,11 @@ class _VoiceDiaryPageState extends State<VoiceDiaryPage> {
             label: const LocalizedText('Record again'),
           ),
         ] else ...[
-          VoiceRecorder(onKept: (clip) => setState(() => _clip = clip)),
+          VoiceRecorder(
+            autoKeep: true,
+            onKept: (clip) => setState(() => _clip = clip),
+            onCleared: () => setState(() => _clip = null),
+          ),
           if (_rerecord && _savedAudio)
             TextButton.icon(
               onPressed: () => setState(() => _rerecord = false),

@@ -473,7 +473,8 @@ void main() {
       await settle(tester, 4);
       expect(find.byTooltip('Play voice note'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget, reason: 'scrub bar');
-      await tester.tap(find.text('Keep'));
+      // A stopped take is the page's at once; Save is the only step.
+      expect(find.text('Keep'), findsNothing);
       await tester.pump();
       expect(find.byKey(const ValueKey('voice-diary-discard')), findsOneWidget);
       final temp = fake.path!;
@@ -504,7 +505,7 @@ void main() {
       await cleanUp(tester);
     });
 
-    testWidgets('a take can be discarded while recording or after keeping', (
+    testWidgets('a take can be discarded while recording or after it stops', (
       tester,
     ) async {
       fake = _FakeRecorder();
@@ -523,7 +524,8 @@ void main() {
       await settle(tester, 14);
       await tester.tap(_recordButton);
       await settle(tester, 4);
-      await tester.tap(find.text('Keep'));
+      // A stopped take is the page's at once; Save is the only step.
+      expect(find.text('Keep'), findsNothing);
       await tester.pump();
       final kept = fake.path!;
       await tester.tap(find.byKey(const ValueKey('voice-diary-discard')));
@@ -589,7 +591,8 @@ void main() {
       expect(find.byTooltip('Discard recording'), findsOneWidget);
       await tester.tap(_recordButton);
       await settle(tester, 4);
-      await tester.tap(find.text('Keep'));
+      // A stopped take is the page's at once; Save is the only step.
+      expect(find.text('Keep'), findsNothing);
       await tester.pump();
       await tester.ensureVisible(saveButton());
       await tester.tap(saveButton());

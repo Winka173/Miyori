@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/domain.dart';
 import '../core/letters_capsules.dart' show timeZoneLabel;
 import '../core/model.dart';
+import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'strings.dart';
 
@@ -375,6 +376,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       if (key != null) {
         await world.writeDraft(key, _owner, null).catchError((Object _) {});
       }
+      if (mounted && !personal) {
+        await offerCloudShare(context, entry);
+      }
       if (mounted) Navigator.pop(context, entry);
     } on FormatException catch (issue) {
       if (mounted) setState(() => error = issue.message);
@@ -557,7 +561,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: input(field),
                     ),
-                if (widget.visibility && widget.existing == null)
+                // A private entry can be opened up later; a shared one stays
+                // shared (taking it back is done from the cloud space).
+                if (widget.visibility &&
+                    (widget.existing == null || widget.existing!.isPrivate))
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: personal,
@@ -712,6 +719,39 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
             ),
           ),
   );
+}
+
+/// After a save, offers to send a shareable entry to the partner right away
+/// instead of making the person find it in the cloud space later.
+Future<void> offerCloudShare(BuildContext context, Entry entry) async {
+  final account = CloudScope.maybeOf(context);
+  if (account == null ||
+      !account.publishable.any((candidate) => candidate.id == entry.id)) {
+    return;
+  }
+  if (!await confirm(
+    context,
+    'Share with your partner?',
+    'Your partner will be able to read and edit this on their devices.',
+    'Share',
+  )) {
+    return;
+  }
+  try {
+    await account.publish(entry.id, entry.operation);
+    if (context.mounted) {
+      note(context, context.miyoriLabel('Shared with your partner.'));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      note(
+        context,
+        context.miyoriLabel(
+          'Could not share it now. You can share it from Our cloud space.',
+        ),
+      );
+    }
+  }
 }
 
 Future<bool> confirm(

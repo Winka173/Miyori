@@ -537,6 +537,12 @@ const miyoriViLabels = <String, String>{
   'Your partner will be able to read and edit this plan on their devices.':
       'Người ấy có thể đọc và sửa kế hoạch này trên thiết bị của họ.',
   'Share plan': 'Chia sẻ kế hoạch',
+  'Share with your partner?': 'Chia sẻ với người ấy?',
+  'Your partner will be able to read and edit this on their devices.':
+      'Người ấy có thể đọc và sửa mục này trên thiết bị của họ.',
+  'Shared with your partner.': 'Đã chia sẻ với người ấy.',
+  'Could not share it now. You can share it from Our cloud space.':
+      'Chưa chia sẻ được lúc này. Bạn có thể chia sẻ trong Không gian chung.',
   'Create a shared plan in Calendar, Goals or Milestones to share it here.': 'Tạo kế hoạch trong Lịch, Mục tiêu hoặc Cột mốc rồi quay lại đây để chia sẻ.',
   'Last sync': 'Đồng bộ lần cuối',
   'Sync now': 'Đồng bộ ngay',
