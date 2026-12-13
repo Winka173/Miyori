@@ -37,6 +37,9 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   String? photo, _nameError, _partnerError;
   int _lookTick = 0;
   bool busy = false, _forward = true, _ready = false, _dirty = false;
+  // Joining with a partner's code: no connect step, the cloud page opens
+  // right after the space is made so the code can be entered there.
+  bool _joining = false;
   World? _world;
   String? _owner;
   Timer? _draftTimer;
@@ -89,6 +92,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         _ => 'later',
       };
       photo = (draft['media'] as List?)?.whereType<String>().firstOrNull;
+      _joining = draft['joining'] == true && connect == 'cloud';
+      if (_joining && step == _Step.connect) step = _Step.partner;
     } catch (_) {
       if (mounted) note(context, 'The setup draft could not be recovered.');
     } finally {
@@ -126,6 +131,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             'look': Json.from(look),
             'connect': connect,
             'media': [?photo],
+            'joining': _joining,
           })
           .catchError((Object _) {
             if (mounted) _dirty = true;
@@ -168,6 +174,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         setState(() => _nameError = strings.enterYourName);
       case _Step.partner when partner.text.trim().isEmpty:
         setState(() => _partnerError = strings.enterPartnerName);
+      case _Step.partner when _joining:
+        unawaited(_finish());
       default:
         _go(_Step.values[step.index + 1]);
     }
@@ -213,6 +221,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     });
     _changed(immediate: true);
   }
+
+  int get _steps => _Step.values.length - (_joining ? 2 : 1);
 
   Future<void> _finish() async {
     if (busy) return;
@@ -291,8 +301,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
               if (step != _Step.hero)
                 _TopBar(
                   step: step.index,
-                  total: _Step.values.length - 1,
-                  label: strings.stepOf(step.index, _Step.values.length - 1),
+                  total: _steps,
+                  label: strings.stepOf(step.index, _steps),
                   backLabel: strings.back,
                   onBack: busy ? null : () => _go(_Step.values[step.index - 1]),
                 ),
@@ -496,11 +506,13 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       ),
       StaggerIn(
         index: 2,
-        child: _cta(
-          strings.createSpace,
-          () => _go(_Step.name),
-          icon: Icons.favorite_rounded,
-        ),
+        child: _cta(strings.createSpace, () {
+          if (_joining) {
+            _joining = false;
+            connect = 'later';
+          }
+          _go(_Step.name);
+        }, icon: Icons.favorite_rounded),
       ),
       const SizedBox(height: 10),
       StaggerIn(
@@ -513,7 +525,11 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
               TextButton.icon(
                 icon: const Icon(Icons.mark_email_unread_outlined),
                 label: const LocalizedText('I have an invite code'),
-                onPressed: () => page(context, const CloudSpaceView()),
+                onPressed: () {
+                  _joining = true;
+                  connect = 'cloud';
+                  _go(_Step.name);
+                },
               ),
             TextButton.icon(
               icon: const Icon(Icons.restore_rounded),
