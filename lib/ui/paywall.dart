@@ -635,11 +635,19 @@ class _PlanOption extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      // A price never breaks inside the number; it shrinks
+                      // to fit beside the period and the saving badge.
                       Flexible(
-                        child: Text(
-                          product.price,
-                          style: Theme.of(context).textTheme.headlineSmall!
-                              .copyWith(fontWeight: FontWeight.w800),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            product.price,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: Theme.of(context).textTheme.headlineSmall!
+                                .copyWith(fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ),
                       if (per != null) ...[

@@ -537,6 +537,10 @@ const miyoriViLabels = <String, String>{
   'Your partner will be able to read and edit this plan on their devices.':
       'Người ấy có thể đọc và sửa kế hoạch này trên thiết bị của họ.',
   'Share plan': 'Chia sẻ kế hoạch',
+  'A shared note was saved': 'Đã lưu một ghi chú chung',
+  'A wish was added': 'Đã thêm một điều ước',
+  'A playlist was shared': 'Đã chia sẻ một playlist',
+  'A shared expense was added': 'Đã thêm một khoản chi chung',
   'Share with your partner?': 'Chia sẻ với người ấy?',
   'Your partner will be able to read and edit this on their devices.':
       'Người ấy có thể đọc và sửa mục này trên thiết bị của họ.',

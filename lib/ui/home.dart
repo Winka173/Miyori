@@ -244,7 +244,11 @@ class Home extends StatelessWidget {
               tooltip: strings.activity(unread),
               icon: Badge(
                 isLabelVisible: unread > 0,
-                label: Text(unread > 99 ? '99+' : '$unread'),
+                // The tooltip already says how many are unread; the bare
+                // number alone would replace it for screen readers.
+                label: ExcludeSemantics(
+                  child: Text(unread > 99 ? '99+' : '$unread'),
+                ),
                 child: const Icon(Icons.notifications_none),
               ),
               onPressed: () => page(context, Inbox(open: openLink!)),

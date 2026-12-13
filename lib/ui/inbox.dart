@@ -32,6 +32,10 @@ List<ActivityItem> recentActivity(World world) {
     'checkin': Destination.checkinEntry,
     'letter': Destination.letter,
     'star': Destination.star,
+    'notes': Destination.sharedNote,
+    'wishlist': Destination.wishlistItem,
+    'playlist': Destination.playlist,
+    'expense': Destination.expense,
   };
   for (final group in kinds.entries) {
     for (final entry in world.list(group.key)) {
@@ -46,6 +50,10 @@ List<ActivityItem> recentActivity(World world) {
         'milestone' => 'A milestone was saved',
         'checkin' => 'A check-in was shared',
         'letter' => 'A letter was saved',
+        'notes' => 'A shared note was saved',
+        'wishlist' => 'A wish was added',
+        'playlist' => 'A playlist was shared',
+        'expense' => 'A shared expense was added',
         _ => 'A star was named',
       };
       results.add((
