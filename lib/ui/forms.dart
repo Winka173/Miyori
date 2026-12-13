@@ -379,7 +379,11 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       if (mounted && !personal) {
         await offerCloudShare(context, entry);
       }
-      if (mounted) Navigator.pop(context, entry);
+      if (mounted) {
+        // A little shower of hearts as the saved page closes.
+        flyHearts(context, count: 5);
+        Navigator.pop(context, entry);
+      }
     } on FormatException catch (issue) {
       if (mounted) setState(() => error = issue.message);
     } catch (_) {

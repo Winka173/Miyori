@@ -7,6 +7,7 @@ import '../core/memories.dart';
 import '../core/model.dart' show World;
 import '../core/storage.dart';
 import 'booth.dart' show BoothSession;
+import 'love_gestures.dart';
 import 'cloud_photo_gallery.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'couple_journal.dart' show journalFromSource;

@@ -103,7 +103,7 @@ class TogetherDirectory extends StatelessWidget {
           ),
           (
             'Challenges and Journeys',
-            Icons.flag_outlined,
+            Icons.explore_outlined,
             Challenges(),
             CandyTone.mint,
           ),

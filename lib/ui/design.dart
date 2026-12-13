@@ -629,54 +629,64 @@ class FeatureGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final columns = box.maxWidth > 560 ? 4 : 3;
-      Widget tile(Feature feature) {
+      Widget tile(Feature feature, int index) {
         final (title, icon, screen, tone) = feature;
         final c = CandyColors.of(context, tone: tone);
-        return CandyCard(
-          tone: tone,
-          radius: 22,
-          padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-          onTap: () => page(context, screen),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (featureArt.containsKey(icon))
-                  CandyIcon(icon, size: 52)
-                else
-                  Container(
-                    width: 52,
-                    height: 46,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Color.alphaBlend(
-                        c.edge.withValues(alpha: .3),
-                        c.top,
+        // Tiles pop in one after another, and a tap lets a few hearts fly
+        // from the tile before the page opens.
+        return StaggerIn(
+          index: index % 12,
+          child: Builder(
+            builder: (tileContext) => CandyCard(
+              tone: tone,
+              radius: 22,
+              padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+              onTap: () {
+                flyHearts(tileContext, count: 3);
+                page(context, screen);
+              },
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (featureArt.containsKey(icon))
+                      CandyIcon(icon, size: 52)
+                    else
+                      Container(
+                        width: 52,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            c.edge.withValues(alpha: .3),
+                            c.top,
+                          ),
+                          borderRadius: const BorderRadius.all(
+                            Radius.elliptical(26, 23),
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 26,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? c.onTone
+                              : KeoBong.line,
+                        ),
                       ),
-                      borderRadius: const BorderRadius.all(
-                        Radius.elliptical(26, 23),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.miyoriLabel(title),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        height: 1.15,
                       ),
                     ),
-                    child: Icon(
-                      icon,
-                      size: 26,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? c.onTone
-                          : KeoBong.line,
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  context.miyoriLabel(title),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                    height: 1.15,
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -695,7 +705,7 @@ class FeatureGrid extends StatelessWidget {
                       if (j > i) const SizedBox(width: 10),
                       Expanded(
                         child: j < features.length
-                            ? tile(features[j])
+                            ? tile(features[j], j)
                             : const SizedBox.shrink(),
                       ),
                     ],

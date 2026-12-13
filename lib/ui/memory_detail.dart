@@ -432,16 +432,25 @@ class _MemoryAttachmentsState extends State<_MemoryAttachments> {
     final name = names[selected];
     final label = MiyoriStrings.of(context)
         .attachmentNumber(selected + 1, names.length);
-    final photo = ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(
-        aspectRatio: 1.15,
-        child: MediaTile(
-          item,
-          name,
-          key: ValueKey(name),
-          full: true,
-          fit: BoxFit.contain,
+    final world = WorldScope.of(context);
+    // Double-tap the photo to favourite the memory, with a heart pop.
+    final photo = LoveTap(
+      onLove: () async {
+        final key = 'favorite/${item.id}';
+        if (world.preferences[key] != true) await world.setting(key, true);
+        return true;
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: AspectRatio(
+          aspectRatio: 1.15,
+          child: MediaTile(
+            item,
+            name,
+            key: ValueKey(name),
+            full: true,
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );

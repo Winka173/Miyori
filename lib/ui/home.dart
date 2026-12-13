@@ -16,6 +16,7 @@ import 'couple_journal.dart';
 import 'daily_question.dart';
 import 'design.dart';
 import 'firsts.dart';
+import 'love_gestures.dart';
 import 'partner_care.dart';
 import 'passport.dart';
 import 'relationship_book.dart';
@@ -271,314 +272,358 @@ class Home extends StatelessWidget {
           ),
         ],
       ),
-      body: Content(
-        children: [
-          Text(
-            strings.hello(world.myName),
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          Text(
-            MaterialLocalizations.of(context).formatFullDate(now),
-            style: TextStyle(color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 4),
-          _LoveHero(
-            me: world.profile?.data['avatar'] as Json?,
-            partner: partnerAvatar(world),
-            names: '${world.myName} & ${world.partnerName}',
-            semantic: switch (counter) {
-              'Calendar' =>
-                '${strings.calendarAge(age.years, age.months, age.days, spoken: true)} ${context.miyoriLabel('together')}',
-              'Weeks' =>
-                '${strings.weeksTogether(together.days ~/ 7)} ${context.miyoriLabel('together')}',
-              _ => strings.daysTogether(together.days),
-            },
-            value: counter == 'Calendar'
-                ? strings.calendarAge(age.years, age.months, age.days)
-                : counter == 'Weeks'
-                ? strings.weeksTogether(together.days ~/ 7)
-                : NumberFormat.decimalPattern(strings.language)
-                      .format(together.days),
-            big: counter == 'Days',
-            valueKey: '$counter/${together.days}',
-            unit: context.miyoriLabel(switch (counter) {
-              'Days' when together.days == 1 => 'day together',
-              'Days' => 'days together',
-              _ => 'together',
-            }),
-            countdown: strings.anniversaryCountdown(
-              together.countdown,
-              world.space?.data['anniversaryTitle'] as String?,
+      // Pull down for hearts; with a partner it also syncs the space.
+      body: RefreshIndicator(
+        color: KeoBong.strawberry,
+        onRefresh: () async {
+          flyHearts(context, count: 6);
+          final cloud = CloudScope.maybeOf(context);
+          if (cloud != null && cloud.paired && !cloud.refreshing) {
+            await cloud.refresh();
+          }
+        },
+        child: Content(
+          children: [
+            Text(
+              strings.hello(world.myName),
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
-            progress: (1 - together.countdown / 365).clamp(0.0, 1.0),
-            onAvatars: () => page(context, const Avatars()),
-            onTimeline: () => page(context, const RelationshipTimeline()),
-          ),
-          const SizedBox(height: Content.blockSpacing),
-          Panel(
-            tone: CandyTone.butter,
-            stitched: true,
-            onTap: () => createJournalEntry(context),
-            child: Row(
-              children: [
-                const _Blob(
-                  color: Color(0xffffe08a),
-                  child: Icon(Icons.edit_note_rounded, size: 30),
+            Text(
+              MaterialLocalizations.of(context).formatFullDate(now),
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 4),
+            // Double-tap the couple for a heart, hold to let hearts stream.
+            HoldHearts(
+              child: LoveTap(
+                onLove: () async {
+                  if (world.preferences['heartHintSeen'] != true) {
+                    await world.setting('heartHintSeen', true);
+                  }
+                  return true;
+                },
+                child: _LoveHero(
+                  me: world.profile?.data['avatar'] as Json?,
+                  partner: partnerAvatar(world),
+                  names: '${world.myName} & ${world.partnerName}',
+                  semantic: switch (counter) {
+                    'Calendar' =>
+                      '${strings.calendarAge(age.years, age.months, age.days, spoken: true)} ${context.miyoriLabel('together')}',
+                    'Weeks' =>
+                      '${strings.weeksTogether(together.days ~/ 7)} ${context.miyoriLabel('together')}',
+                    _ => strings.daysTogether(together.days),
+                  },
+                  value: counter == 'Calendar'
+                      ? strings.calendarAge(age.years, age.months, age.days)
+                      : counter == 'Weeks'
+                      ? strings.weeksTogether(together.days ~/ 7)
+                      : NumberFormat.decimalPattern(strings.language)
+                            .format(together.days),
+                  big: counter == 'Days',
+                  valueKey: '$counter/${together.days}',
+                  unit: context.miyoriLabel(switch (counter) {
+                    'Days' when together.days == 1 => 'day together',
+                    'Days' => 'days together',
+                    _ => 'together',
+                  }),
+                  countdown: strings.anniversaryCountdown(
+                    together.countdown,
+                    world.space?.data['anniversaryTitle'] as String?,
+                  ),
+                  progress: (1 - together.countdown / 365).clamp(0.0, 1.0),
+                  onAvatars: () => page(context, const Avatars()),
+                  onTimeline: () => page(context, const RelationshipTimeline()),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LocalizedText(
-                        'Write in Our Journal',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: CandyColors.of(
-                            context,
-                            tone: CandyTone.butter,
-                          ).onTone,
-                        ),
-                      ),
-                      const LocalizedText(
-                        'A thought, a photo, or how you feel.',
-                      ),
-                    ],
+              ),
+            ),
+            // Gestures are invisible until someone tells you; the hint goes
+            // away after the first double-tap.
+            if (world.preferences['heartHintSeen'] != true)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  context.miyoriLabel(
+                    'Double-tap us for a heart, or hold for a shower of them',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12.5,
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
-              ],
-            ),
-          ),
-          if (openLink != null && favorites.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 8),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 12,
-                alignment: WrapAlignment.spaceAround,
-                children: [
-                  for (final (label, icon, destination) in _homeModules)
-                    if (favorites.contains(destination.name))
-                      _QuickAction(
-                        label: label,
-                        icon: icon,
-                        tone: _moduleTones[destination] ?? CandyTone.primary,
-                        onTap: () =>
-                            openLink!(AppDestination(destination).link),
-                      ),
-                ],
               ),
-            ),
-          if (nextMilestone != null) ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.celebration_outlined),
-              title: Text(nextMilestone.title),
-              subtitle: Text(
-                '${context.miyoriLabel('Upcoming milestone')} · ${displayDate(context, nextMilestone.date)}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => page(context, MilestoneDetail(nextMilestone.id)),
-            ),
-            const SizedBox(height: 8),
-          ],
-          Panel(
-            onTap: () => page(context, const TransferView()),
-            child: const Row(
-              children: [
-                Icon(Icons.folder_copy_outlined),
-                SizedBox(width: 10),
-                Expanded(child: LocalizedText('Share or back up your world')),
-                Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-          if (active != null)
+            const SizedBox(height: Content.blockSpacing),
             Panel(
-              onTap: () => page(context, BoothSession(active.id)),
+              tone: CandyTone.butter,
+              stitched: true,
+              onTap: () => createJournalEntry(context),
               child: Row(
                 children: [
-                  const Icon(Icons.camera_outlined),
-                  const SizedBox(width: 10),
+                  const _Blob(
+                    color: Color(0xffffe08a),
+                    child: Icon(Icons.edit_note_rounded, size: 30),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      '${context.miyoriLabel('In the booth')} · ${active.title}',
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          if (recentPing != null && recentPing.date == today)
-            Panel(
-              onTap: () => page(context, const LovePing()),
-              child: Text('${world.partnerName} · ${recentPing.title}'),
-            ),
-          for (final card in cards.where((e) => !hidden.contains(e)))
-            ...switch (card) {
-              'Daily ritual' => [
-                const Section('A moment for you', localize: true),
-                Panel(
-                  tone: CandyTone.rose,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.miyoriLabel(
-                          checked
-                              ? 'Today’s check-in is saved'
-                              : 'How are you, really?',
-                        ),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          FilledButton.tonalIcon(
-                            icon: const Icon(Icons.spa_outlined),
-                            label: const LocalizedText('Check in'),
-                            onPressed: () => page(context, const Checkins()),
-                          ),
-                          OutlinedButton.icon(
-                            icon: const Icon(Icons.send_outlined),
-                            label: const LocalizedText('Love Ping'),
-                            onPressed: () => page(context, const LovePing()),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Panel(
-                  onTap: () => page(context, const DailyQuestion()),
-                  tone: CandyTone.mint,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.chat_bubble_outline_rounded),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          context.miyoriLabel('Question of the day'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LocalizedText(
+                          'Write in Our Journal',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
                                 color: CandyColors.of(
                                   context,
-                                  tone: CandyTone.mint,
+                                  tone: CandyTone.butter,
                                 ).onTone,
                               ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                ),
-              ],
-              'Upcoming' => [
-                Section(
-                  'Coming up',
-                  localize: true,
-                  action: TextButton(
-                    onPressed: () => page(context, const CalendarView()),
-                    child: const LocalizedText('Calendar'),
-                  ),
-                ),
-                if (upcoming.isEmpty)
-                  Panel(
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CandyIcon(
-                        Icons.event_available_outlined,
-                        size: 36,
-                      ),
-                      title: const LocalizedText('Plan something together'),
-                      onTap: () => page(context, eventEditor()),
+                        const LocalizedText(
+                          'A thought, a photo, or how you feel.',
+                        ),
+                      ],
                     ),
                   ),
-                for (final event in upcoming.take(3))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CandyIcon(Icons.event_outlined, size: 36),
-                    title: Text(event.title),
-                    subtitle: Text(
-                      MaterialLocalizations.of(context)
-                          .formatMediumDate(event.day),
-                    ),
-                    onTap: () =>
-                        page(context, EventDetail(event.event.id, event.key)),
-                  ),
-              ],
-              'Latest memories' => [
-                Section(
-                  'Latest memories',
-                  localize: true,
-                  action: TextButton(
-                    onPressed: () => page(context, const Memories()),
-                    child: const LocalizedText('Scrapbook'),
-                  ),
-                ),
-                if (memories.isEmpty)
-                  const Empty(
-                    'A page just for you',
-                    'Add the first story to your scrapbook.',
-                    Icons.photo_album_outlined,
-                    localize: true,
-                    art: 'journal',
-                  )
-                else
-                  MemoryPrint(memories.first),
-              ],
-              'Recent activity' => [
-                if (activity.isNotEmpty && openLink != null) ...[
-                  Section(
-                    'Recent activity',
-                    localize: true,
-                    action: TextButton(
-                      onPressed: () => page(context, Inbox(open: openLink!)),
-                      child: const LocalizedText('See activity'),
-                    ),
-                  ),
-                  for (final item in activity)
-                    RecentActivityTile(item, open: openLink!),
+                  const Icon(Icons.chevron_right_rounded),
                 ],
-              ],
-              'Our world' => [
-                const Section('A world that grows with you', localize: true),
-                Panel(
-                  onTap: () => page(context, const Galaxy()),
-                  child: const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CandyIcon(Icons.auto_awesome_outlined, size: 36),
-                    title: LocalizedText('See your stars'),
-                    trailing: Icon(Icons.chevron_right),
+              ),
+            ),
+            if (openLink != null && favorites.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 8),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceAround,
+                  children: [
+                    for (final (label, icon, destination) in _homeModules)
+                      if (favorites.contains(destination.name))
+                        _QuickAction(
+                          label: label,
+                          icon: icon,
+                          tone: _moduleTones[destination] ?? CandyTone.primary,
+                          onTap: () =>
+                              openLink!(AppDestination(destination).link),
+                        ),
+                  ],
+                ),
+              ),
+            if (nextMilestone != null) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.celebration_outlined),
+                title: Text(nextMilestone.title),
+                subtitle: Text(
+                  '${context.miyoriLabel('Upcoming milestone')} · ${displayDate(context, nextMilestone.date)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => page(context, MilestoneDetail(nextMilestone.id)),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Panel(
+              onTap: () => page(context, const TransferView()),
+              child: const Row(
+                children: [
+                  Icon(Icons.folder_copy_outlined),
+                  SizedBox(width: 10),
+                  Expanded(child: LocalizedText('Share or back up your world')),
+                  Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+            if (active != null)
+              Panel(
+                onTap: () => page(context, BoothSession(active.id)),
+                child: Row(
+                  children: [
+                    const Icon(Icons.camera_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${context.miyoriLabel('In the booth')} · ${active.title}',
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            if (recentPing != null && recentPing.date == today)
+              Panel(
+                onTap: () => page(context, const LovePing()),
+                child: Text('${world.partnerName} · ${recentPing.title}'),
+              ),
+            for (final card in cards.where((e) => !hidden.contains(e)))
+              ...switch (card) {
+                'Daily ritual' => [
+                  const Section('A moment for you', localize: true),
+                  Panel(
+                    tone: CandyTone.rose,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.miyoriLabel(
+                            checked
+                                ? 'Today’s check-in is saved'
+                                : 'How are you, really?',
+                          ),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              icon: const Icon(Icons.spa_outlined),
+                              label: const LocalizedText('Check in'),
+                              onPressed: () => page(context, const Checkins()),
+                            ),
+                            OutlinedButton.icon(
+                              icon: const Icon(Icons.send_outlined),
+                              label: const LocalizedText('Love Ping'),
+                              onPressed: () => page(context, const LovePing()),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CandyIcon(Icons.park_outlined, size: 36),
-                  title: const LocalizedText('Relationship tree'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => page(context, const TreeView()),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CandyIcon(Icons.flag_outlined, size: 36),
-                  title: const LocalizedText('Bucket list'),
-                  subtitle: sharedGoals.isEmpty
-                      ? null
-                      : Text(
-                          strings.adventuresCompleted(
-                            finished,
-                            sharedGoals.length,
+                  Panel(
+                    onTap: () => page(context, const DailyQuestion()),
+                    tone: CandyTone.mint,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.chat_bubble_outline_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            context.miyoriLabel('Question of the day'),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  color: CandyColors.of(
+                                    context,
+                                    tone: CandyTone.mint,
+                                  ).onTone,
+                                ),
                           ),
                         ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => page(context, const Goals()),
-                ),
-              ],
-              _ => <Widget>[],
-            },
-        ],
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                ],
+                'Upcoming' => [
+                  Section(
+                    'Coming up',
+                    localize: true,
+                    action: TextButton(
+                      onPressed: () => page(context, const CalendarView()),
+                      child: const LocalizedText('Calendar'),
+                    ),
+                  ),
+                  if (upcoming.isEmpty)
+                    Panel(
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CandyIcon(
+                          Icons.event_available_outlined,
+                          size: 36,
+                        ),
+                        title: const LocalizedText('Plan something together'),
+                        onTap: () => page(context, eventEditor()),
+                      ),
+                    ),
+                  for (final event in upcoming.take(3))
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CandyIcon(Icons.event_outlined, size: 36),
+                      title: Text(event.title),
+                      subtitle: Text(
+                        MaterialLocalizations.of(context)
+                            .formatMediumDate(event.day),
+                      ),
+                      onTap: () =>
+                          page(context, EventDetail(event.event.id, event.key)),
+                    ),
+                ],
+                'Latest memories' => [
+                  Section(
+                    'Latest memories',
+                    localize: true,
+                    action: TextButton(
+                      onPressed: () => page(context, const Memories()),
+                      child: const LocalizedText('Scrapbook'),
+                    ),
+                  ),
+                  if (memories.isEmpty)
+                    const Empty(
+                      'A page just for you',
+                      'Add the first story to your scrapbook.',
+                      Icons.photo_album_outlined,
+                      localize: true,
+                      art: 'journal',
+                    )
+                  else
+                    MemoryPrint(memories.first),
+                ],
+                'Recent activity' => [
+                  if (activity.isNotEmpty && openLink != null) ...[
+                    Section(
+                      'Recent activity',
+                      localize: true,
+                      action: TextButton(
+                        onPressed: () => page(context, Inbox(open: openLink!)),
+                        child: const LocalizedText('See activity'),
+                      ),
+                    ),
+                    for (final item in activity)
+                      RecentActivityTile(item, open: openLink!),
+                  ],
+                ],
+                'Our world' => [
+                  const Section('A world that grows with you', localize: true),
+                  Panel(
+                    onTap: () => page(context, const Galaxy()),
+                    child: const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CandyIcon(Icons.auto_awesome_outlined, size: 36),
+                      title: LocalizedText('See your stars'),
+                      trailing: Icon(Icons.chevron_right),
+                    ),
+                  ),
+                  // Same card as the stars row above, so the three line up.
+                  Panel(
+                    onTap: () => page(context, const TreeView()),
+                    child: const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CandyIcon(Icons.park_outlined, size: 36),
+                      title: LocalizedText('Relationship tree'),
+                      trailing: Icon(Icons.chevron_right),
+                    ),
+                  ),
+                  Panel(
+                    onTap: () => page(context, const Goals()),
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CandyIcon(Icons.flag_outlined, size: 36),
+                      title: const LocalizedText('Bucket list'),
+                      subtitle: sharedGoals.isEmpty
+                          ? null
+                          : Text(
+                              strings.adventuresCompleted(
+                                finished,
+                                sharedGoals.length,
+                              ),
+                            ),
+                      trailing: const Icon(Icons.chevron_right),
+                    ),
+                  ),
+                ],
+                _ => <Widget>[],
+              },
+          ],
+        ),
       ),
     );
   }
@@ -1305,7 +1350,7 @@ class WorldDirectory extends StatelessWidget {
           ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
           (
             'Photo Scrapbook',
-            Icons.photo_album_rounded,
+            Icons.collections_rounded,
             ScrapbookLibrary(),
             CandyTone.butter,
           ),
@@ -1348,7 +1393,7 @@ class WorldDirectory extends StatelessWidget {
           ),
           (
             'Love Wrapped',
-            Icons.auto_awesome_rounded,
+            Icons.celebration_rounded,
             LoveWrapped(),
             CandyTone.lavender,
           ),

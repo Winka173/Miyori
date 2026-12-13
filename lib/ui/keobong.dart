@@ -1940,7 +1940,11 @@ class FloatingNavBar extends StatelessWidget {
                 ),
               ),
             ),
+            // Inset so the raised circle of the first and last tab stays
+            // inside the bar's rounded ends instead of hanging off them.
             Positioned.fill(
+              left: 8,
+              right: 8,
               child: Row(
                 children: [
                   for (var i = 0; i < items.length; i++)
@@ -1977,6 +1981,9 @@ class FloatingNavBar extends StatelessWidget {
             AnimatedContainer(
               duration: Duration(milliseconds: still ? 0 : 260),
               curve: Curves.easeOutCubic,
+              // Without this the icon (and its burst) sits in the top-left
+              // corner of the raised circle.
+              alignment: Alignment.center,
               width: on ? 58 : 40,
               height: on ? 58 : 34,
               margin: EdgeInsets.only(bottom: on ? 6 : 2),

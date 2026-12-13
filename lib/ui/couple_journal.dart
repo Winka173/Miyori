@@ -13,6 +13,7 @@ import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'journal_book.dart';
+import 'love_gestures.dart';
 import 'passport.dart';
 import 'post.dart' show withSealedSpace;
 import 'relationship_book.dart';
@@ -766,39 +767,43 @@ class _CoupleJournalState extends State<CoupleJournal> {
                           ),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 9),
-                          child: Panel(
-                            padding: EdgeInsets.zero,
-                            child: ListTile(
-                              leading: item.media.isEmpty
-                                  ? Icon(
-                                      journalIcon(kind),
-                                      color: colors.primary,
-                                    )
-                                  : ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: SizedBox.square(
-                                        dimension: 48,
-                                        child: MediaTile(
-                                          item,
-                                          item.media.first,
+                          child: _SwipeLove(
+                            item: item,
+                            trash: trash,
+                            child: Panel(
+                              padding: EdgeInsets.zero,
+                              child: ListTile(
+                                leading: item.media.isEmpty
+                                    ? Icon(
+                                        journalIcon(kind),
+                                        color: colors.primary,
+                                      )
+                                    : ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: SizedBox.square(
+                                          dimension: 48,
+                                          child: MediaTile(
+                                            item,
+                                            item.media.first,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                              title: Text(item.title),
-                              subtitle: Text(
-                                '${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
-                              ),
-                              trailing: item.isPrivate
-                                  ? Icon(
-                                      Icons.lock_outline,
-                                      semanticLabel: context.miyoriLabel(
-                                        'Only for me',
-                                      ),
-                                    )
-                                  : const Icon(Icons.chevron_right),
-                              onTap: () => page(
-                                context,
-                                JournalEntryView(item.id, trash: trash),
+                                title: Text(item.title),
+                                subtitle: Text(
+                                  '${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                                ),
+                                trailing: item.isPrivate
+                                    ? Icon(
+                                        Icons.lock_outline,
+                                        semanticLabel: context.miyoriLabel(
+                                          'Only for me',
+                                        ),
+                                      )
+                                    : const Icon(Icons.chevron_right),
+                                onTap: () => page(
+                                  context,
+                                  JournalEntryView(item.id, trash: trash),
+                                ),
                               ),
                             ),
                           ),
@@ -1076,4 +1081,114 @@ String _kindOrLength(BuildContext context, Entry item, String kindLabel) {
   if (ms is! int || ms <= 0 || !untitled) return label;
   final seconds = (ms / 1000).round();
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+}
+
+/// A journal row you can love: double-tap or swipe right to favourite it
+/// (a heart pops), swipe left to archive it, with Undo.
+class _SwipeLove extends StatelessWidget {
+  const _SwipeLove({
+    required this.item,
+    required this.trash,
+    required this.child,
+  });
+  final Entry item;
+  final bool trash;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final key = 'favorite/${item.id}';
+    Future<bool> love() async {
+      if (world.preferences[key] != true) await world.setting(key, true);
+      return true;
+    }
+
+    final body = LoveTap(onLove: love, child: child);
+    if (trash) return body;
+    final own = item.owner == world.me;
+    final archived = item.data['archived'] == true;
+    final scheme = Theme.of(context).colorScheme;
+    Widget side(IconData icon, String label, Color color, bool start) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          alignment: start ? Alignment.centerLeft : Alignment.centerRight,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .18),
+            borderRadius: BorderRadius.circular(KeoBong.cardRadius),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(width: 8),
+              LocalizedText(
+                label,
+                style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+        );
+    return Dismissible(
+      key: ValueKey('swipe-${item.id}'),
+      direction: own
+          ? DismissDirection.horizontal
+          : DismissDirection.startToEnd,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: .28,
+        DismissDirection.endToStart: .35,
+      },
+      background: side(
+        Icons.favorite_rounded,
+        'Add to favorites',
+        KeoBong.strawberry,
+        true,
+      ),
+      secondaryBackground: side(
+        archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+        archived ? 'Move back to Journal' : 'Archive Journal entry',
+        scheme.tertiary,
+        false,
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await love();
+          if (context.mounted) heartPop(context);
+          return false;
+        }
+        final messenger = ScaffoldMessenger.of(context);
+        final undo = context.miyoriLabel('Undo');
+        final done = context.miyoriLabel(
+          archived ? 'Moved back to Journal' : 'Archived',
+        );
+        await protect(
+          context,
+          () => world.save(
+            'journal',
+            {'archived': !archived},
+            id: item.id,
+            merge: true,
+            expectedOperation: item.operation,
+          ),
+        );
+        messenger.showSnackBar(
+          SnackBar(
+            persist: false,
+            content: Text(done),
+            action: SnackBarAction(
+              label: undo,
+              onPressed: () => world.save(
+                'journal',
+                {'archived': archived},
+                id: item.id,
+                merge: true,
+              ),
+            ),
+          ),
+        );
+        return false;
+      },
+      child: body,
+    );
+  }
 }

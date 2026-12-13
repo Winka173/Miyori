@@ -926,6 +926,9 @@ const miyoriViLabels = <String, String>{
   'Completed': 'Hoàn thành',
   'Paused': 'Tạm dừng',
   'Archived': 'Đã lưu trữ',
+  'Moved back to Journal': 'Đã đưa về Nhật ký',
+  'Double-tap us for a heart, or hold for a shower of them':
+      'Chạm đôi vào tụi mình để thả tim, giữ lâu để tim bay',
   'Memories': 'Kỷ niệm',
   'Memory': 'Kỷ niệm',
   'Restore memory': 'Khôi phục kỷ niệm',
