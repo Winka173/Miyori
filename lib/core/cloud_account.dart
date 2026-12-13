@@ -758,6 +758,11 @@ class CloudAccount extends ChangeNotifier {
         provider,
         redirectTo: CloudLink.auth.toString(),
         authScreenLaunchMode: LaunchMode.externalApplication,
+        // Google otherwise reuses the browser's last account without asking,
+        // so a second person on a shared device could never sign in.
+        queryParams: provider == OAuthProvider.google
+            ? const {'prompt': 'select_account'}
+            : null,
       );
 
   Future<void> signOut() async {
