@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart';
+import 'strings.dart';
 
 /// Love gestures shared across Miyori: double-tap to send a heart, hold to
 /// let hearts stream out. Both stay quiet (haptics only) when the system
@@ -369,4 +371,143 @@ class _StreakPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StreakPainter old) => old.t != t || old.from != from;
+}
+
+/// The note a heartbeat ping carries; the app shows it as a beating heart.
+const heartbeatNote = 'heartbeat';
+
+/// Two thumps, like a heartbeat, felt in the hand.
+Future<void> playHeartbeat({int beats = 3}) async {
+  for (var i = 0; i < beats; i++) {
+    await HapticFeedback.heavyImpact();
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    await HapticFeedback.mediumImpact();
+    await Future<void>.delayed(const Duration(milliseconds: 620));
+  }
+}
+
+/// A heart that beats on its own (still with reduced motion).
+class PulsingHeart extends StatefulWidget {
+  const PulsingHeart({super.key, this.size = 24});
+  final double size;
+  @override
+  State<PulsingHeart> createState() => _PulsingHeartState();
+}
+
+class _PulsingHeartState extends State<PulsingHeart>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (KeoBong.still(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) {
+      final t = _c.value;
+      final thump = t < .14
+          ? sin(t / .14 * pi)
+          : t < .3
+          ? .6 * sin(((t - .16) / .14 * pi).clamp(0, pi))
+          : 0.0;
+      return Transform.scale(scale: 1 + .25 * thump, child: child);
+    },
+    child: Icon(
+      Icons.favorite_rounded,
+      color: KeoBong.strawberry,
+      size: widget.size,
+    ),
+  );
+}
+
+/// Hold the big heart to send your heartbeat: it beats in your hand while
+/// held, hearts float up, and letting go after a moment sends it.
+class HeartbeatButton extends StatefulWidget {
+  const HeartbeatButton({super.key, required this.onSend});
+  final VoidCallback? onSend;
+  @override
+  State<HeartbeatButton> createState() => _HeartbeatButtonState();
+}
+
+class _HeartbeatButtonState extends State<HeartbeatButton> {
+  DateTime? _since;
+  Timer? _beat;
+
+  void _start() {
+    if (widget.onSend == null) return;
+    setState(() => _since = DateTime.now());
+    unawaited(playHeartbeat(beats: 1));
+    _beat = Timer.periodic(
+      const Duration(milliseconds: 900),
+      (_) => unawaited(playHeartbeat(beats: 1)),
+    );
+  }
+
+  void _end({bool send = true}) {
+    _beat?.cancel();
+    final since = _since;
+    setState(() => _since = null);
+    if (send &&
+        since != null &&
+        DateTime.now().difference(since) > const Duration(milliseconds: 900)) {
+      widget.onSend?.call();
+    }
+  }
+
+  @override
+  void dispose() {
+    _beat?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final holding = _since != null;
+    return Semantics(
+      button: true,
+      label: context.miyoriLabel('Hold to send your heartbeat'),
+      onTap: widget.onSend,
+      excludeSemantics: true,
+      child: HoldHearts(
+        child: GestureDetector(
+          onLongPressStart: (_) => _start(),
+          onLongPressEnd: (_) => _end(),
+          onLongPressCancel: () => _end(send: false),
+          child: Row(
+            children: [
+              AnimatedScale(
+                scale: holding ? 1.2 : 1,
+                duration: const Duration(milliseconds: 200),
+                child: const PulsingHeart(size: 56),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: LocalizedText(
+                  holding ? 'Keep holding…' : 'Hold to send your heartbeat',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

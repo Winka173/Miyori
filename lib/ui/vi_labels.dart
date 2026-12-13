@@ -930,6 +930,10 @@ const miyoriViLabels = <String, String>{
   'All done for today': 'Hôm nay xong rồi',
   'Today for the two of us': 'Hôm nay của hai đứa',
   'Streak': 'Chuỗi',
+  'Hug sent': 'Đã gửi một cái ôm',
+  'A heartbeat': 'Một nhịp tim',
+  'Hold to send your heartbeat': 'Giữ để gửi nhịp tim của bạn',
+  'Keep holding…': 'Giữ thêm chút nữa…',
   'More about this': 'Tìm hiểu thêm',
   'Make a wallpaper from your days together.':
       'Tạo hình nền từ những ngày bên nhau.',

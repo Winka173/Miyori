@@ -744,6 +744,7 @@ Future<void> offerCloudShare(BuildContext context, Entry entry) async {
   try {
     await account.publish(entry.id, entry.operation);
     if (context.mounted) {
+      heartRain(context);
       note(context, context.miyoriLabel('Shared with your partner.'));
     }
   } catch (_) {

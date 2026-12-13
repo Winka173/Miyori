@@ -990,6 +990,64 @@ void flyHearts(BuildContext context, {Offset? from, int count = 5}) {
   );
 }
 
+/// Screen effect for sending something to your partner: a soft rain of
+/// hearts rises over the whole screen (like a message effect).
+void heartRain(BuildContext context) {
+  MiyoriFeedback.medium(context);
+  if (KeoBong.still(context)) return;
+  _overlay(
+    context,
+    (done) => _OverlayPlayer(
+      length: const Duration(milliseconds: 1900),
+      onDone: done,
+      painter: _HeartRainPainter.new,
+    ),
+  );
+}
+
+class _HeartRainPainter extends CustomPainter {
+  _HeartRainPainter(this.t);
+  final double t;
+  static const _colors = [
+    Color(0xffde4a74),
+    Color(0xffff8fab),
+    Color(0xffffc2d1),
+    Color(0xffc8a2ff),
+  ];
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = Random(7);
+    for (var i = 0; i < 26; i++) {
+      final delay = random.nextDouble() * .45;
+      final local = ((t - delay) / .55).clamp(0.0, 1.0);
+      if (local == 0 || local == 1) continue;
+      final x = random.nextDouble() * size.width + sin(local * pi * 2 + i) * 18;
+      final y = size.height * (1.05 - local * 1.15);
+      final scale = .6 + random.nextDouble() * .9;
+      final fade = local < .15
+          ? local / .15
+          : (local > .8 ? (1 - local) / .2 : 1.0);
+      final paint = Paint()
+        ..color = _colors[i % _colors.length].withValues(alpha: .9 * fade);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(sin(local * pi + i) * .3);
+      canvas.scale(scale);
+      final heart = Path()
+        ..moveTo(0, 6)
+        ..cubicTo(-14, -4, -8, -16, 0, -8)
+        ..cubicTo(8, -16, 14, -4, 0, 6)
+        ..close();
+      canvas.scale(1.4);
+      canvas.drawPath(heart, paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeartRainPainter old) => old.t != t;
+}
+
 /// Full-screen celebration: candy confetti rains down while the user's
 /// chibi pops up cheering with a [text] sticker. Pass [overlay] when
 /// [context] sits above the overlay (e.g. a Navigator's own context).

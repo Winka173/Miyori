@@ -230,6 +230,7 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
         onPressed: () async {
           final draft = await page<Entry>(context, writeLetter());
           if (draft != null && context.mounted) {
+            heartRain(context);
             await page(context, LetterDetail(draft.id));
           }
         },
