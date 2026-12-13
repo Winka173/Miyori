@@ -1082,9 +1082,31 @@ class _HillPainter extends CustomPainter {
   bool shouldRepaint(covariant _HillPainter old) => old.dark != dark;
 }
 
-enum ChibiMood { smile, happy, love, wink, sleep, cry }
+enum ChibiMood { smile, happy, love, wink, sleep, cry, angry, tired }
 
-enum ChibiPose { none, wave, cheer, heart, camera }
+enum ChibiPose {
+  none,
+  wave,
+  cheer,
+  heart,
+  camera,
+  // Today's mood (lib/ui/today_mood.dart): a still and three idle frames
+  // each, no 12 fps action frames.
+  sulk,
+  sorry,
+  flowers,
+  boba,
+  sign,
+  gift,
+  hug,
+  sad,
+  tired,
+  sit,
+  dance;
+
+  /// Poses drawn with the nine 12 fps action frames as well.
+  bool get acts => index <= ChibiPose.camera.index;
+}
 
 /// Original chibi avatar drawn from the couple's avatar settings.
 class Chibi extends StatelessWidget {
@@ -1164,7 +1186,7 @@ class Chibi extends StatelessWidget {
   /// Whether this chibi has [actionFrames] (base outfit only; costumes keep
   /// their 4-frame idle loop).
   bool get hasActions =>
-      costume == null && (full || framedMoods.contains(mood));
+      costume == null && (full ? pose.acts : framedMoods.contains(mood));
 
   /// Hand-drawn costume (wardrobe), which replaces the outfit, its colour
   /// and pattern, and — for full-body chibis — the pose.
@@ -1219,7 +1241,7 @@ class Chibi extends StatelessWidget {
       }
       final face = switch (mood) {
         ChibiMood.happy || ChibiMood.love => mood.name,
-        ChibiMood.sleep => 'sleep',
+        ChibiMood.sleep || ChibiMood.angry || ChibiMood.tired => 'sleep',
         _ => blink ? 'sleep' : 'smile',
       };
       return 'assets/illustrations/keobong/chibi-$who-$dress-bust-$face';
@@ -1430,6 +1452,9 @@ class Chibi extends StatelessWidget {
       ChibiMood.cry =>
         '$openEye$openEyeRight<path d="M38 58l12 3M82 58l-12 3" stroke="#3A2229" stroke-width="2.2" stroke-linecap="round"/>'
             '<path d="M40 73q-4 7 0 10q4-3 0-10zM80 73q-4 7 0 10q4-3 0-10z" fill="#9AD5F7" stroke="$l" stroke-width="1.3"/>',
+      ChibiMood.angry =>
+        '$openEye$openEyeRight<path d="M37 56l13 5M83 56l-13 5" stroke="#3A2229" stroke-width="2.6" stroke-linecap="round"/>',
+      ChibiMood.tired => closed,
     });
     b.write(
       '<ellipse cx="35" cy="77" rx="7" ry="4" fill="#FF9DB2" opacity=".7"/><ellipse cx="85" cy="77" rx="7" ry="4" fill="#FF9DB2" opacity=".7"/>'
@@ -1439,8 +1464,9 @@ class Chibi extends StatelessWidget {
       ChibiMood.smile || ChibiMood.wink => '<path d="M55 78q5 5.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
       ChibiMood.happy || ChibiMood.love => '<path d="M54 77.5q6 0 12 0q-1 7-6 7t-6-7z" fill="#C2405F" stroke="#3A2229" stroke-width="2" stroke-linejoin="round"/>',
       ChibiMood.cry => '<path d="M55 82q5-4.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
-      ChibiMood.sleep =>
+      ChibiMood.sleep || ChibiMood.tired =>
         '<ellipse cx="60" cy="80" rx="2.6" ry="2" fill="#3A2229"/>',
+      ChibiMood.angry => '<path d="M54 82q6-5 12 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
     });
     String arm(String d) =>
         '<path d="$d" stroke="$l" stroke-width="13" stroke-linecap="round"/><path d="$d" stroke="$shirt" stroke-width="8" stroke-linecap="round"/>';
@@ -1459,6 +1485,7 @@ class Chibi extends StatelessWidget {
         '<rect x="38" y="96" width="44" height="28" rx="7" fill="#F7B7C3" stroke="$l" stroke-width="2.4"/>'
             '<circle cx="60" cy="110" r="8" fill="#fff" stroke="$l" stroke-width="2.2"/><circle cx="60" cy="110" r="3.6" fill="$l"/>'
             '${hand(37, 112, 6)}${hand(83, 112, 6)}',
+      _ => '',
     });
     b.write('</svg>');
     return b.toString();
@@ -1540,6 +1567,11 @@ class _LivelyChibiState extends State<LivelyChibi>
   static const _breathe = _IdleLoop(
     [(0, 900), (1, 800)],
     [(2, 150), (3, 1100)],
+  );
+  // Today's mood poses: a calm loop through their three idle drawings.
+  static const _bob = _IdleLoop(
+    [(0, 520), (1, 420), (0, 380), (2, 460)],
+    [(3, 900)],
   );
   static const _loops = {
     ChibiPose.none: _breathe,
@@ -1640,7 +1672,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     // Costumes: one standing idle loop; their busts have no idle frames.
     if (chibi.costume != null) return chibi.full ? _breathe : null;
     return chibi.full
-        ? _loops[chibi.pose]
+        ? _loops[chibi.pose] ?? (chibi.pose.acts ? null : _bob)
         : _busts[_happy ? ChibiMood.happy : chibi.mood];
   }
 

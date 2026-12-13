@@ -12,6 +12,7 @@ import 'design.dart';
 import 'journal.dart';
 import 'post.dart';
 import 'strings.dart';
+import 'today_mood.dart';
 
 /// Days on which [me] did at least one daily ritual.
 Set<String> ritualDays(World world) => {
@@ -67,10 +68,11 @@ class _TodayTogetherState extends State<TodayTogether> {
   @override
   Widget build(BuildContext context) {
     final love = CloudScope.maybeOf(context)?.love;
+    final moods = todayMoodsOf(context);
     return love == null
         ? const _TodayCard()
         : ListenableBuilder(
-            listenable: love,
+            listenable: Listenable.merge([love, ?moods]),
             builder: (context, _) => const _TodayCard(),
           );
   }
@@ -91,6 +93,7 @@ class _TodayCard extends StatelessWidget {
     // With a paired cloud, pings and the shared question live there.
     final cloud = CloudScope.maybeOf(context);
     final paired = cloud?.paired == true;
+    final moods = todayMoodsOf(context);
     bool pinged({required bool mine}) =>
         did('ping', today, mine: mine) ||
         paired &&
@@ -106,11 +109,11 @@ class _TodayCard extends StatelessWidget {
             (mine ? shared.mine != null : shared.partnerSubmitted);
     final rows = [
       (
-        'Check in',
-        Icons.spa_rounded,
-        did('checkin', today, mine: true),
-        did('checkin', today, mine: false),
-        const Checkins() as Widget,
+        'Today’s mood',
+        Icons.mood_rounded,
+        moods == null ? localMood(world) != null : moods.mine != null,
+        moods?.partner != null,
+        const MoodPage() as Widget,
       ),
       (
         'Question of the day',

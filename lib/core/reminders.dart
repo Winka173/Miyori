@@ -37,8 +37,8 @@ class DeviceReminder {
     (ReminderCategory.calendar, true) => 'Sắp đến một sự kiện',
     (ReminderCategory.goal, false) => 'A plan is coming up',
     (ReminderCategory.goal, true) => 'Sắp đến ngày đã hẹn',
-    (ReminderCategory.checkin, false) => 'A moment to check in',
-    (ReminderCategory.checkin, true) => 'Dành một phút check-in',
+    (ReminderCategory.checkin, false) => 'How do you feel today?',
+    (ReminderCategory.checkin, true) => 'Hôm nay bạn thấy sao?',
     (ReminderCategory.letter, false) => 'A letter is ready to open',
     (ReminderCategory.letter, true) => 'Đã đến lúc mở thư',
     (ReminderCategory.capsule, false) => 'A capsule is ready to open',
@@ -295,11 +295,16 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       entry,
     );
   }
-  final completed = world
-      .list('checkin')
-      .where((e) => e.owner == world.me)
-      .map((e) => e.date)
-      .toSet();
+  // Today's mood (mirrored into preferences) counts like a check-in.
+  final todayMood = world.preferences['todayMood'];
+  final completed = {
+    ...world
+        .list('checkin')
+        .where((e) => e.owner == world.me)
+        .map((e) => e.date),
+    if (todayMood is Map && todayMood['mood'] != null)
+      todayMood['day'] as String,
+  };
   if (prefs.allowed.contains(ReminderCategory.checkin.name)) {
     for (var offset = 0; offset < 14; offset++) {
       final day = DateTime(
@@ -340,7 +345,7 @@ const checkinCategoryId = 'miyori_checkin';
 }) => category == ReminderCategory.checkin && showCategory
     ? (
         id: reminderCheckinAction,
-        label: vietnamese ? 'Check-in ngay' : 'Check in now',
+        label: vietnamese ? 'Chọn cảm xúc' : 'Pick a mood',
       )
     : (id: reminderOpenAction, label: vietnamese ? 'Mở' : 'Open');
 

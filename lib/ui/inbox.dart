@@ -289,6 +289,9 @@ class _InboxState extends State<Inbox> {
                     'anniversary' => Destination.counter,
                     'memory_comment' ||
                     'memory_reaction' => Destination.memories,
+                    'mood_shared' ||
+                    'mood_soothed' ||
+                    'mood_answered' => Destination.checkin,
                     _ => null,
                   };
                   if (simple != null) {

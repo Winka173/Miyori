@@ -1,14 +1,14 @@
 <resources>
     <string name="miyori_counter_widget">Ngày bên nhau</string>
-    <string name="miyori_checkin_widget">Check-in hôm nay</string>
+    <string name="miyori_checkin_widget">Cảm xúc hôm nay</string>
     <string name="miyori_calendar_widget">Lịch của hai đứa</string>
     <string name="miyori_ping_widget">Lời yêu thương</string>
     <string name="miyori_memories_widget">Kỷ niệm</string>
     <string name="miyori_goals_widget">Điều muốn làm cùng nhau</string>
     <string name="miyori_tree_widget">Cây tình yêu</string>
     <string name="miyori_avatar_widget">Avatar cặp đôi</string>
-    <string name="widget_checkin_done">Đã check-in hôm nay</string>
-    <string name="widget_checkin_pending">Check-in hôm nay</string>
+    <string name="widget_checkin_done">Đã chia sẻ cảm xúc hôm nay</string>
+    <string name="widget_checkin_pending">Hôm nay bạn thấy sao?</string>
     <string name="widget_open">Mở Miyori</string>
     <string name="widget_heartbeat">♥ Gửi nhịp tim</string>
     <string name="widget_compose">Mở lời yêu thương</string>
@@ -20,8 +20,8 @@
     <string name="widget_next_anniversary">Kỷ niệm sắp tới · %s</string>
     <string name="widget_distance">Cách nhau khoảng %1$d %2$s</string>
     <string name="widget_distance_near">Ở gần nhau trong vòng 10 %s</string>
-    <string name="widget_partner_checked">Người ấy đã check-in</string>
-    <string name="widget_partner_pending">Chưa có check-in được người ấy chia sẻ</string>
+    <string name="widget_partner_checked">Người ấy đã chia sẻ cảm xúc</string>
+    <string name="widget_partner_pending">Người ấy chưa chia sẻ cảm xúc</string>
     <string name="widget_customize">Cài đặt widget</string>
     <string name="widget_customize_summary">Các lựa chọn này áp dụng cho widget này. Cài đặt quyền riêng tư trong Miyori áp dụng cho mọi widget.</string>
     <string name="widget_keep_private">Ẩn tên, tiêu đề và hình ảnh</string>

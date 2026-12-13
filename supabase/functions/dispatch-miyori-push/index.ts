@@ -62,6 +62,29 @@ const pingTexts: Record<string, Text> = {
   heartbeat: { en: "Your partner sent you a heartbeat ♥", vi: "Người ấy gửi bạn một nhịp tim ♥" },
   thumbkiss: { en: "Your partner is waiting in Thumb kiss", vi: "Người ấy đang chờ bạn ở Chạm ngón" },
 };
+const moodTexts: Record<string, Text> = {
+  angry: { en: "Your partner is upset today. Maybe say sorry?", vi: "Người ấy đang giận đó. Dỗ dành chút nhé?" },
+  sad: { en: "Your partner feels sad today", vi: "Hôm nay người ấy thấy buồn" },
+  tired: { en: "Your partner is tired today", vi: "Hôm nay người ấy mệt rồi" },
+  stressed: { en: "Your partner feels stressed today", vi: "Hôm nay người ấy căng thẳng" },
+  lonely: { en: "Your partner feels lonely today", vi: "Hôm nay người ấy thấy cô đơn" },
+  missing: { en: "Your partner misses you", vi: "Người ấy đang nhớ bạn" },
+};
+const sootheTexts: Record<string, Text> = {
+  sorry: { en: "Your partner bowed and said sorry", vi: "Người ấy cúi đầu xin lỗi bạn" },
+  sign: { en: "Your partner is holding up a sorry sign", vi: "Người ấy giơ bảng xin lỗi bạn" },
+  flowers: { en: "Your partner brought you flowers", vi: "Người ấy mang hoa tới dỗ bạn" },
+  boba: { en: "Your partner brought you bubble tea", vi: "Người ấy mang trà sữa tới dỗ bạn" },
+  gift: { en: "Your partner knelt with a gift", vi: "Người ấy quỳ xuống tặng quà xin lỗi" },
+  hug: { en: "Your partner sent you a hug", vi: "Người ấy gửi bạn một cái ôm" },
+  tea: { en: "Your partner made you a warm tea", vi: "Người ấy pha cho bạn tách trà ấm" },
+  visit: { en: "Your partner came over to be with you", vi: "Người ấy chạy sang ở bên bạn" },
+};
+const answerTexts: Record<string, Text> = {
+  forgive: { en: "You're forgiven! Time for a hug", vi: "Người ấy hết giận rồi! Ôm một cái nào" },
+  notyet: { en: "Not yet... try something bigger", vi: "Chưa đâu... dỗ thêm chút nữa nhé" },
+  thanks: { en: "Your partner says thank you", vi: "Người ấy cảm ơn bạn" },
+};
 const releaseTexts: Record<string, Text> = {
   letter: { en: "A letter is ready to open", vi: "Có một lá thư đã đến lúc mở" },
   capsule: { en: "A time capsule unlocked", vi: "Một hộp thời gian đã mở khóa" },
@@ -79,6 +102,12 @@ export function previewText(job: PushPayload): string {
       { en: "Your partner shared something new", vi: "Người ấy đã chia sẻ một điều mới" }
     : kind === "love_ping" && pingTexts[record]
     ? pingTexts[record]
+    : kind === "mood_shared"
+    ? moodTexts[record] ?? { en: "Your partner shared today's mood", vi: "Người ấy đã chia sẻ cảm xúc hôm nay" }
+    : kind === "mood_soothed"
+    ? sootheTexts[record] ?? { en: "Your partner is cheering you up", vi: "Người ấy đang dỗ dành bạn" }
+    : kind === "mood_answered"
+    ? answerTexts[record] ?? { en: "Your partner answered", vi: "Người ấy đã trả lời" }
     : kind.startsWith("plan_")
     ? recordTexts[record] ?? { en: "Your partner updated a plan", vi: "Người ấy đã cập nhật một kế hoạch" }
     : kindTexts[kind] ?? generic;

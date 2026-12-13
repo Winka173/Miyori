@@ -1059,7 +1059,7 @@ class NotificationSettings extends StatelessWidget {
               ReminderCategory.milestone => 'Milestones',
               ReminderCategory.calendar => 'Calendar',
               ReminderCategory.goal => 'Bucket list',
-              ReminderCategory.checkin => 'Daily check-in',
+              ReminderCategory.checkin => 'Today’s mood',
               ReminderCategory.letter => 'Scheduled letters',
               ReminderCategory.capsule => 'Time Capsule',
               ReminderCategory.memories => 'On this day',
@@ -1095,7 +1095,7 @@ class NotificationSettings extends StatelessWidget {
           ),
         if (prefs.allowed.contains('checkin'))
           ListTile(
-            title: const LocalizedText('Check-in reminder time'),
+            title: const LocalizedText('Mood reminder time'),
             trailing: Text(formatted(prefs.checkinMinute)),
             onTap: () => time('checkinMinute', prefs.checkinMinute),
           ),

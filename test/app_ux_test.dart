@@ -17,7 +17,6 @@ import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/haptics.dart';
 import 'package:miyori/ui/partner_care.dart';
 import 'package:miyori/ui/plans.dart';
-import 'package:miyori/ui/shared_notes.dart';
 import 'package:miyori/ui/together.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -84,18 +83,34 @@ void main() {
         expect(find.text('Gifts and play'), findsOneWidget);
         expect(find.byType(PartnerProfileAvatar), findsNothing);
 
-        await tester.ensureVisible(find.text('Shared notes'));
+        // Today's mood replaced the check-in; notes, expenses, the fortune
+        // cookie and the merged tiles are gone.
+        expect(find.text('Today’s mood'), findsOneWidget);
+        for (final gone in [
+          'Daily check-in',
+          'Shared notes',
+          'Couple Expenses',
+          'Love Fortune Cookie',
+          'Calendar',
+          'Love Wishlist',
+          'Thumb kiss',
+        ]) {
+          expect(find.text(gone), findsNothing, reason: gone);
+        }
+        await tester.ensureVisible(find.text('Bucket list'));
         await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text('Shared notes'));
+        await tester.tap(find.text('Bucket list'));
         await tester.pump();
         // With motion the icon pops first; Reduce Motion opens at once.
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump(const Duration(seconds: 1));
-        expect(find.byType(SharedNotes), findsOneWidget);
+        expect(find.byType(Goals), findsOneWidget);
+        // The wishlist lives behind the bucket list now.
+        expect(find.byTooltip('Love Wishlist'), findsOneWidget);
         await tester.pageBack();
         await tester.pump();
         await tester.pump(const Duration(seconds: 2));
-        expect(find.byType(SharedNotes), findsNothing);
+        expect(find.byType(Goals), findsNothing);
         expect(find.text('Gifts and play'), findsOneWidget);
       },
     );

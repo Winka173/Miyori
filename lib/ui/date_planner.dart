@@ -132,6 +132,12 @@ class _DatePlannerPageState extends State<DatePlannerPage> {
       title: 'Date Planner',
       localizeTitle: true,
       actions: [
+        // The shared calendar lives here (it had its own tile before).
+        IconButton(
+          tooltip: context.miyoriLabel('Calendar'),
+          icon: const Icon(Icons.event_rounded),
+          onPressed: () => page(context, const CalendarView()),
+        ),
         IconButton(
           tooltip: context.miyoriLabel('New date idea'),
           icon: const Icon(Icons.add),

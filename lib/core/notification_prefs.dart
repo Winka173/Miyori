@@ -63,7 +63,7 @@ String noticeCategoryOf(String kind, [String? recordKind]) {
     'security_sign_in' ||
     'security_couple_closed' => securityCategory,
     'question_answered' => 'questions',
-    'love_ping' => 'love',
+    'love_ping' || 'mood_shared' || 'mood_soothed' || 'mood_answered' => 'love',
     'content_released' => 'gifts',
     'anniversary' => 'anniversaries',
     _ when kind.startsWith('booth_') => 'photobooth',
@@ -111,6 +111,13 @@ String noticeTitle(
       'Your partner sent you a heartbeat',
     'love_ping' when recordKind == 'thumbkiss' =>
       'Your partner is waiting in Thumb kiss',
+    'mood_shared' when recordKind == 'angry' => 'Your partner is upset today',
+    'mood_shared' => 'Your partner shared today’s mood',
+    'mood_soothed' => 'Your partner is making it up to you',
+    'mood_answered' when recordKind == 'forgive' => 'You are forgiven!',
+    'mood_answered' when recordKind == 'notyet' =>
+      'Not yet… try something bigger',
+    'mood_answered' => 'Your partner says thank you',
     'partner_joined' => 'Your partner joined your space',
     'question_answered' => 'Your partner answered a question',
     'love_ping' => 'Your partner sent a Love Ping',

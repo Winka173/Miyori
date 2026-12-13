@@ -7,15 +7,15 @@
         <item quantity="other">%d days together</item>
     </plurals>
     <string name="miyori_counter_widget">Love Counter</string>
-    <string name="miyori_checkin_widget">Daily check-in</string>
+    <string name="miyori_checkin_widget">Today\'s mood</string>
     <string name="miyori_calendar_widget">Calendar</string>
     <string name="miyori_ping_widget">Love Ping</string>
     <string name="miyori_memories_widget">Memories</string>
     <string name="miyori_goals_widget">Bucket list</string>
     <string name="miyori_tree_widget">Relationship Tree</string>
     <string name="miyori_avatar_widget">Couple avatars</string>
-    <string name="widget_checkin_done">Checked in today</string>
-    <string name="widget_checkin_pending">Check in today</string>
+    <string name="widget_checkin_done">Mood shared today</string>
+    <string name="widget_checkin_pending">How do you feel today?</string>
     <string name="widget_open">Open Miyori</string>
     <string name="widget_heartbeat">♥ Send a heartbeat</string>
     <string name="widget_compose">Open Love Ping</string>
@@ -27,8 +27,8 @@
     <string name="widget_next_anniversary">Next anniversary · %s</string>
     <string name="widget_distance">About %1$d %2$s apart</string>
     <string name="widget_distance_near">Within 10 %s of each other</string>
-    <string name="widget_partner_checked">Your partner checked in</string>
-    <string name="widget_partner_pending">No shared check-in from your partner</string>
+    <string name="widget_partner_checked">Your partner shared a mood</string>
+    <string name="widget_partner_pending">No mood from your partner yet</string>
     <string name="widget_customize">Widget settings</string>
     <string name="widget_customize_summary">These choices apply to this widget. Miyori’s privacy settings apply to all widgets.</string>
     <string name="widget_keep_private">Hide names, titles and pictures</string>

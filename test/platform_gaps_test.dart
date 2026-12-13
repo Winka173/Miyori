@@ -59,10 +59,10 @@ void main() {
   test('reminder actions route through existing destinations', () {
     final checkin = reminderAction(ReminderCategory.checkin);
     expect(checkin.id, reminderCheckinAction);
-    expect(checkin.label, 'Check in now');
+    expect(checkin.label, 'Pick a mood');
     expect(
       reminderAction(ReminderCategory.checkin, vietnamese: true).label,
-      'Check-in ngay',
+      'Chọn cảm xúc',
     );
     // A generic preview never reveals the category through the button.
     expect(

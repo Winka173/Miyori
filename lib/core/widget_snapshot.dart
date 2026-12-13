@@ -10,7 +10,7 @@ import 'widget_presets.dart';
 
 enum WidgetSurface {
   counter('Love Counter', Destination.counter),
-  checkin('Daily check-in', Destination.checkin),
+  checkin('Today’s mood', Destination.checkin),
   calendar('Calendar', Destination.calendar),
   ping('Love Ping', Destination.ping),
   memories('Memories', Destination.memories),
@@ -203,7 +203,15 @@ Json widgetSnapshot(
   ).take(4).toList();
   final event = events.firstOrNull;
   final checkins = world.list('checkin').where((e) => e.date == date);
-  final checked = checkins.any((e) => e.owner == world.me);
+  // Today's mood replaced the daily check-in; the app mirrors both moods
+  // of the day into preferences (lib/core/today_mood.dart).
+  bool moodToday(String key) {
+    final saved = world.preferences[key];
+    return saved is Map && saved['day'] == date;
+  }
+
+  final checked =
+      checkins.any((e) => e.owner == world.me) || moodToday('todayMood');
   // Same civil day as the Question of the day page (device midnight).
   final questionDay = dayKey(now.toLocal());
   final waiting = {for (final m in pendingMoments(world, now)) m.key};
@@ -283,9 +291,9 @@ Json widgetSnapshot(
     'checkin': {
       'checked': checked,
       if (exposeDetails && world.exchangePeer != null)
-        'partnerChecked': checkins.any(
-          (e) => e.owner != world.me && !e.isPrivate,
-        ),
+        'partnerChecked':
+            checkins.any((e) => e.owner != world.me && !e.isPrivate) ||
+            moodToday('partnerMood'),
       'link': link(Destination.checkin),
     },
     'calendar': {

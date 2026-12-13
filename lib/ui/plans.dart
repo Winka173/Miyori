@@ -15,7 +15,8 @@ import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
 import 'journal.dart';
 import 'trash.dart';
-import 'world_views.dart' show Galaxy, TreeView;
+import 'wishlist.dart' show WishlistView;
+import 'world_views.dart' show TreeView;
 
 const goalCategories = [
   'Travel',
@@ -131,7 +132,15 @@ class _GoalsState extends State<Goals> {
 
     return Frame(
       title: context.miyoriLabel('Bucket list'),
-      actions: const [TrashButton(kind: 'goal', title: 'Bucket list trash')],
+      actions: [
+        // Wishes share the bucket list's tile.
+        IconButton(
+          tooltip: context.miyoriLabel('Love Wishlist'),
+          icon: const Icon(Icons.card_giftcard_rounded),
+          onPressed: () => page(context, const WishlistView()),
+        ),
+        const TrashButton(kind: 'goal', title: 'Bucket list trash'),
+      ],
       fab: FloatingActionButton.extended(
         label: const LocalizedText('Add a goal'),
         icon: const Icon(Icons.add),
@@ -514,11 +523,6 @@ class GoalDetail extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                TextButton.icon(
-                  onPressed: () => page(context, Galaxy(initialStar: id)),
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                  label: const LocalizedText('View star'),
-                ),
                 TextButton.icon(
                   onPressed: () => page(context, const TreeView()),
                   icon: const Icon(Icons.park_outlined),

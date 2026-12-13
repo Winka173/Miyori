@@ -17,6 +17,7 @@ import 'connect.dart';
 import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
+import 'today_mood.dart';
 import 'love_gestures.dart';
 import 'today_card.dart';
 import 'partner_care.dart';
@@ -37,7 +38,12 @@ import 'trash.dart';
 import 'world_views.dart';
 import '../core/cloud_avatar.dart';
 
-const dashboardSections = ['Daily ritual', 'Upcoming', 'Latest memories'];
+const dashboardSections = [
+  'Today’s mood',
+  'Daily ritual',
+  'Upcoming',
+  'Latest memories',
+];
 
 List<String> _orderedDashboard(Object? value) => {
   if (value is List)
@@ -183,22 +189,9 @@ class Home extends StatelessWidget {
             remoteEvents: alerts?.unreadEvents ?? const {},
           );
     MiyoriFeedback.attach(world.preferences);
-    // Someone checked in "Angry" today: the two drift apart under a grey
-    // cloud until a love ping is sent either way after it.
-    final angry = world
-        .list('checkin')
-        .where((e) => e.date == today && e.title == 'Angry')
-        .fold<Entry?>(
-          null,
-          (last, e) =>
-              last == null || e.updated.isAfter(last.updated) ? e : last,
-        );
-    final love = CloudScope.maybeOf(context)?.love;
-    final madeUp =
-        angry != null &&
-        (world.list('ping').any((p) => p.updated.isAfter(angry.updated)) ||
-            (love?.recent.any((p) => p.instant.isAfter(angry.updated)) ??
-                false));
+    // Today's moods (lib/ui/today_mood.dart): an angry one, until it is
+    // forgiven, sets the two apart under a grey cloud.
+    final moods = todayMoodsOf(context);
     // Chibis dress for the day (a night cap, a party hat on your
     // anniversary, santa at Christmas) unless a hat was chosen or this is off.
     final dressUp = world.preferences['dressUp'] != false;
@@ -210,20 +203,17 @@ class Home extends StatelessWidget {
             anniversary: together.countdown == 0 && together.days >= 365,
           )
         : avatar;
-    // Today's check-in mood floats beside each chibi.
-    String? moodOf({required bool mine}) {
-      final entry = world
-          .list('checkin')
-          .where((e) => e.date == today && (e.owner == world.me) == mine)
-          .firstOrNull;
-      return entry == null ? null : moodFace(entry.title);
+    String? moodOf({required bool mine}) => mine
+        ? (moods == null ? localMood(world) : moods.mine?.mood)
+        : moods?.partner?.mood;
+    _Sulk? sulkOf() {
+      final mine = moods?.mine, theirs = moods?.partner;
+      if (mine != null && mine.angry && mine.upset) return _Sulk.me;
+      if (theirs != null && theirs.angry && theirs.upset) return _Sulk.partner;
+      if (moods == null && localMood(world) == 'angry') return _Sulk.me;
+      return null;
     }
 
-    final sulk = angry == null || madeUp
-        ? null
-        : angry.owner == world.me
-        ? _Sulk.me
-        : _Sulk.partner;
     // Big days get a full celebration once: 100, 200, 300, 365, 500, 1000
     // days and every anniversary.
     final days = together.days;
@@ -323,9 +313,11 @@ class Home extends StatelessWidget {
                   return true;
                 },
                 child: _TogetherNow(
+                  moods: moods,
                   builder: (context, bothHere) => _LoveHero(
-                    together: bothHere,
-                    sulk: bothHere ? null : sulk,
+                    // A sulk wins over "both here": no hug until forgiven.
+                    together: bothHere && sulkOf() == null,
+                    sulk: sulkOf(),
                     me: dressed(myAvatar(world), bothHere),
                     partner: dressed(partnerAvatar(world), bothHere),
                     meMood: moodOf(mine: true),
@@ -400,6 +392,7 @@ class Home extends StatelessWidget {
               ),
             for (final card in cards.where((e) => !hidden.contains(e)))
               ...switch (card) {
+                'Today’s mood' => [const TodayMoodCard()],
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
                   const TodayTogether(),
@@ -453,8 +446,11 @@ bool get _sleepy {
 /// this person turned on "Show when we're both here", and tells [builder]
 /// whether the partner has Miyori open too (they must have it on as well).
 class _TogetherNow extends StatefulWidget {
-  const _TogetherNow({required this.builder});
+  const _TogetherNow({required this.builder, this.moods});
   final Widget Function(BuildContext context, bool together) builder;
+
+  /// Today's moods: the couple redraws when either changes.
+  final Listenable? moods;
   @override
   State<_TogetherNow> createState() => _TogetherNowState();
 }
@@ -496,7 +492,14 @@ class _TogetherNowState extends State<_TogetherNow> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _together);
+  Widget build(BuildContext context) {
+    final moods = widget.moods;
+    if (moods == null) return widget.builder(context, _together);
+    return ListenableBuilder(
+      listenable: moods,
+      builder: (context, _) => widget.builder(context, _together),
+    );
+  }
 }
 
 /// Which chibi is sulking on Home today, if any.
@@ -529,7 +532,8 @@ class _LoveHero extends StatelessWidget {
   /// One of you checked in "Angry": the two lean away from each other.
   final _Sulk? sulk;
 
-  /// Mood face images of today's check-ins, shown beside each head.
+  /// Today's mood presets (lib/core/today_mood.dart): a face beside each
+  /// head and the bust's expression.
   final String? meMood, partnerMood;
   final String names, semantic, value, valueKey, unit, countdown;
   final bool big;
@@ -634,7 +638,7 @@ class _LoveHero extends StatelessWidget {
               away: sulk != null,
               left: true,
               cloud: sulk == _Sulk.me,
-              mood: together ? null : meMood,
+              mood: together ? null : moodFaceOf(meMood),
               child: LivelyChibi(
                 // Late at night the two of you doze off.
                 // Sulking: eyes shut, "hmph", no idle tricks.
@@ -643,9 +647,11 @@ class _LoveHero extends StatelessWidget {
                   size: _peek,
                   mood: together
                       ? ChibiMood.happy
-                      : sulk == _Sulk.me || _sleepy
+                      : sulk == _Sulk.me
+                      ? ChibiMood.angry
+                      : _sleepy
                       ? ChibiMood.sleep
-                      : ChibiMood.smile,
+                      : chibiMoodOf(meMood) ?? ChibiMood.smile,
                 ),
                 acts: sulk != _Sulk.me,
                 lean: 1,
@@ -667,16 +673,18 @@ class _LoveHero extends StatelessWidget {
             away: sulk != null,
             left: false,
             cloud: sulk == _Sulk.partner,
-            mood: together ? null : partnerMood,
+            mood: together ? null : moodFaceOf(partnerMood),
             child: LivelyChibi(
               Chibi.of(
                 partner,
                 partner: true,
                 mood: together
                     ? ChibiMood.happy
-                    : sulk == _Sulk.partner || _sleepy
+                    : sulk == _Sulk.partner
+                    ? ChibiMood.angry
+                    : _sleepy
                     ? ChibiMood.sleep
-                    : ChibiMood.happy,
+                    : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
                 size: _peek,
               ),
               acts: sulk != _Sulk.partner,
@@ -1015,12 +1023,6 @@ class MilestoneDetail extends StatelessWidget {
           label: const LocalizedText('Keep in Our Firsts'),
           onPressed: () => openFirstFromSource(context, item),
         ),
-        if (reached && !item.isPrivate)
-          OutlinedButton.icon(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            label: const LocalizedText('View in Galaxy'),
-            onPressed: () => page(context, Galaxy(initialStar: id)),
-          ),
       ],
     );
   }
@@ -1043,7 +1045,15 @@ class RelationshipTimeline extends StatelessWidget {
     return Frame(
       localizeTitle: true,
       title: 'Our timeline',
-      actions: const [TrashButton(kind: 'milestone', title: 'Milestone trash')],
+      actions: [
+        // Our firsts are part of the timeline now.
+        IconButton(
+          tooltip: context.miyoriLabel('Our Firsts'),
+          icon: const Icon(Icons.auto_awesome_rounded),
+          onPressed: () => page(context, const OurFirsts()),
+        ),
+        const TrashButton(kind: 'milestone', title: 'Milestone trash'),
+      ],
       fab: FloatingActionButton.extended(
         label: const LocalizedText('Milestone'),
         icon: const Icon(Icons.add),
@@ -1263,12 +1273,6 @@ class WorldDirectory extends StatelessWidget {
             CandyTone.rose,
           ),
           (
-            'Our Firsts',
-            Icons.collections_bookmark_rounded,
-            OurFirsts(),
-            CandyTone.lavender,
-          ),
-          (
             'Couple Passport',
             Icons.local_post_office_rounded,
             CouplePassport(),
@@ -1279,12 +1283,6 @@ class WorldDirectory extends StatelessWidget {
             Icons.inventory_2_rounded,
             Capsules(),
             CandyTone.sky,
-          ),
-          (
-            'Our Galaxy',
-            Icons.auto_awesome_rounded,
-            Galaxy(),
-            CandyTone.lavender,
           ),
           ('Relationship tree', Icons.park_rounded, TreeView(), CandyTone.mint),
           (

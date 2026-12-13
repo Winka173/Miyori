@@ -22,6 +22,7 @@ import 'package:miyori/ui/plans.dart';
 import 'package:miyori/ui/print_editor.dart';
 import 'package:miyori/ui/print_frame_crop.dart';
 import 'package:miyori/ui/print_layers_editor.dart';
+import 'package:miyori/ui/world_views.dart' show TreeView;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -738,14 +739,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Us').last);
     await tester.pumpAndSettle();
-    final galaxy = find.text('Our Galaxy');
-    await tester.ensureVisible(galaxy);
-    await tester.tap(galaxy);
+    // Our Galaxy and Our Firsts left Us (the firsts live in the timeline).
+    expect(find.text('Our Galaxy'), findsNothing);
+    expect(find.text('Our Firsts'), findsNothing);
+    final tree = find.text('Relationship tree');
+    await tester.ensureVisible(tree);
+    await tester.tap(tree);
     await tester.pump();
     // The tile's icon pops for 240 ms before the page opens.
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Look what we’ve made'), findsOneWidget);
+    expect(find.byType(TreeView), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
@@ -968,9 +972,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('completed goal opens its Galaxy star and linked tree history', (
-    tester,
-  ) async {
+  testWidgets('completed goal opens its linked tree history', (tester) async {
     final (world, goal) = (await tester.runAsync(() async {
       final root = await Directory.systemTemp.createTemp('miyori-goal-links');
       final vault = await Vault.open(
@@ -1013,14 +1015,8 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('View star'));
-    await tester.pumpAndSettle();
-    expect(find.text('Open adventure'), findsOneWidget);
-    Navigator.of(tester.element(find.text('Open adventure'))).pop();
-    await tester.pumpAndSettle();
-    final galaxy = tester.element(find.text('Our Galaxy'));
-    Navigator.of(galaxy).pop();
-    await tester.pumpAndSettle();
+    // Galaxy is gone from the app, so a goal has no star button.
+    expect(find.text('View star'), findsNothing);
     await tester.tap(find.text('View tree growth'));
     await tester.pumpAndSettle();
     expect(find.text('Sprout').first, findsOneWidget);

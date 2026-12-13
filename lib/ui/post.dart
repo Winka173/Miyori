@@ -17,6 +17,7 @@ import 'strings.dart';
 import 'forms.dart';
 import 'transfer.dart';
 import 'world_views.dart' show AvatarArt;
+import 'thumb_kiss.dart' show ThumbKissPage;
 
 const letterModes = [
   'Open immediately',
@@ -1333,6 +1334,14 @@ class _LovePingState extends State<LovePing> {
     );
     return Frame(
       title: 'Love Ping',
+      actions: [
+        // Thumb kiss is a kind of ping now (it had its own tile before).
+        IconButton(
+          tooltip: context.miyoriLabel('Thumb kiss'),
+          icon: const Icon(Icons.touch_app_rounded),
+          onPressed: () => page(context, const ThumbKissPage()),
+        ),
+      ],
       children: [
         Scene(
           artwork: SceneArtwork.ping,

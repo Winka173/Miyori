@@ -6,7 +6,7 @@ import 'strings.dart';
 /// The launcher quick actions Miyori publishes, in the order main.dart
 /// registers them. Launchers show as many as they allow, from the top.
 const quickActionGuide = <(IconData, String)>[
-  (Icons.check_circle_outline, 'Daily check-in'),
+  (Icons.mood_rounded, 'Today’s mood'),
   (Icons.favorite_border, 'Love Ping'),
   (Icons.photo_outlined, 'Memories'),
   (Icons.event_outlined, 'Calendar'),

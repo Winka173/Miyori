@@ -60,6 +60,7 @@ import 'ui/post.dart';
 import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
 import 'ui/together.dart';
+import 'ui/today_mood.dart';
 import 'ui/world_views.dart';
 import 'ui/strings.dart';
 import 'core/cloud_sky.dart';
@@ -391,7 +392,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           ShortcutItem(
             type: const AppDestination(Destination.checkin).link,
             icon: Platform.isAndroid ? 'ic_shortcut_checkin' : null,
-            localizedTitle: vi ? 'Check-in hôm nay' : 'Daily check-in',
+            localizedTitle: vi ? 'Cảm xúc hôm nay' : 'Today’s mood',
           ),
           ShortcutItem(
             type: const AppDestination(Destination.ping).link,
@@ -532,7 +533,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.booth =>
             item == null ? const Booth() : BoothSession(item.id),
           Destination.cloudBooth => CloudBoothLinkPage(selection!),
-          Destination.checkin => const Checkins(),
+          // Daily check-in became Today's mood.
+          Destination.checkin => const MoodPage(),
           Destination.checkinEntry => CheckinDetail(item!.id),
           Destination.memories => const Memories(),
           Destination.onThisDay => const Memories(onThisDay: true),
