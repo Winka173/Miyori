@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
@@ -41,8 +43,42 @@ int ritualStreak(Set<String> days, DateTime now) {
 
 /// "Today for the two of us": the three small rituals, who has done each,
 /// a gentle streak, and a little burst when your part is done.
-class TodayTogether extends StatelessWidget {
+class TodayTogether extends StatefulWidget {
   const TodayTogether({super.key});
+  @override
+  State<TodayTogether> createState() => _TodayTogetherState();
+}
+
+class _TodayTogetherState extends State<TodayTogether> {
+  bool _fetched = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Love Pings are fetched only while someone looks at them; fetch once so
+    // today's pings from both of you count here.
+    final cloud = CloudScope.maybeOf(context);
+    if (_fetched || cloud == null || !cloud.paired) return;
+    _fetched = true;
+    final love = cloud.love;
+    love.viewers++;
+    unawaited(love.refresh().whenComplete(() => love.viewers--));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final love = CloudScope.maybeOf(context)?.love;
+    return love == null
+        ? const _TodayCard()
+        : ListenableBuilder(
+            listenable: love,
+            builder: (context, _) => const _TodayCard(),
+          );
+  }
+}
+
+class _TodayCard extends StatelessWidget {
+  const _TodayCard();
 
   @override
   Widget build(BuildContext context) {
