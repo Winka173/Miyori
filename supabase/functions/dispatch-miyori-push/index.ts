@@ -34,6 +34,16 @@ const recordTexts: Record<string, Text> = {
   first_moment: { en: "Your partner saved a first moment", vi: "Người ấy đã lưu một lần đầu tiên" },
   passport: { en: "Your partner added a passport stamp", vi: "Người ấy đã thêm một con dấu hộ chiếu" },
 };
+// A plan the partner has just shared names what it is.
+const addedTexts: Record<string, Text> = {
+  event: { en: "Your partner added to the calendar", vi: "Người ấy đã thêm một mục vào lịch" },
+  goal: { en: "Your partner shared a goal", vi: "Người ấy đã chia sẻ một mục tiêu" },
+  milestone: { en: "Your partner shared a milestone", vi: "Người ấy đã chia sẻ một cột mốc" },
+  wishlist: { en: "Your partner shared a wish", vi: "Người ấy đã chia sẻ một điều ước" },
+  notes: { en: "Your partner shared a note", vi: "Người ấy đã chia sẻ một ghi chú" },
+  playlist: { en: "Your partner shared a playlist", vi: "Người ấy đã chia sẻ một playlist" },
+  expense: { en: "Your partner added a shared expense", vi: "Người ấy đã thêm một khoản chi chung" },
+};
 const kindTexts: Record<string, Text> = {
   partner_joined: { en: "Your partner joined your space", vi: "Người ấy đã vào không gian chung" },
   question_answered: { en: "Your partner answered today's question", vi: "Người ấy đã trả lời câu hỏi hôm nay" },
@@ -60,6 +70,9 @@ export function previewText(job: PushPayload): string {
   const record = job.record_kind ?? "";
   const text = kind === "content_released"
     ? releaseTexts[record] ?? { en: "Something is ready to open", vi: "Có điều bất ngờ đã đến lúc mở" }
+    : kind === "plan_added"
+    ? addedTexts[record] ?? recordTexts[record] ??
+      { en: "Your partner shared something new", vi: "Người ấy đã chia sẻ một điều mới" }
     : kind.startsWith("plan_")
     ? recordTexts[record] ?? { en: "Your partner updated a plan", vi: "Người ấy đã cập nhật một kế hoạch" }
     : kindTexts[kind] ?? generic;
