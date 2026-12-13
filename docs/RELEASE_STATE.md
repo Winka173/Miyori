@@ -56,7 +56,9 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 
 ## Open issues
 - E2EE is off for 1.0; C7/C11 must land before re-enabling it.
-- Database backup on the Free plan: not set up yet (owner to choose GitHub encrypted dump or local scheduled dump).
+- Database backup on the Free plan: owner decision 2026-12-13: turn it on right after the production launch (GitHub encrypted daily dump recommended, 30 days). Until then the privacy page must not promise backups.
+- versionCode 3 (1.0.0, 2026-12-13): FCM client defines, Love Book order/covers, scrapbook free crop, Voice Diary pause/resume, capsule notices. Built on the second PC (key.properties storeFile points to C:/Users/Winka/.secrets there), alpha completed via play.py.
+- Custom SMTP: not needed (owner 2026-12-13). Release builds offer Google only (Apple to be added for iOS); account deletion re-confirms through the provider, not an email code.
 - C8 (sealed upload size policy) held pending a live Storage test.
 
 ## Tooling on this PC
