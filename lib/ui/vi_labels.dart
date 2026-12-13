@@ -3452,4 +3452,7 @@ const miyoriViLabels = <String, String>{
   'Next': 'Tiếp theo',
   'Gifts and play': 'Quà và trò chơi',
   'A memory': 'Một kỷ niệm',
+  'That’s everything for now': 'Tạm thời hết rồi',
+  'Dress up for the day': 'Diện đồ theo ngày',
+  'A night cap after 11 pm, a party hat on your anniversary, santa at Christmas. Only when no hat is chosen.': 'Mũ ngủ sau 11 giờ đêm, mũ tiệc ngày kỷ niệm, mũ Noel dịp Giáng sinh. Chỉ khi chưa chọn mũ.',
 };

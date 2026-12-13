@@ -729,6 +729,11 @@ class _ShellState extends State<Shell>
     bottomNavigationBar: FloatingNavBar(
       selected: selected.value.clamp(0, 3),
       onSelected: _select,
+      mascot: Chibi.of(
+        WorldScope.of(context).profile?.data['avatar'] as Map<String, dynamic>?,
+        mood: ChibiMood.happy,
+        size: 34,
+      ),
       items: [
         FloatingNavItem(
           MiyoriStrings.of(context).home,

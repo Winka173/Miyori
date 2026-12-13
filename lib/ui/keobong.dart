@@ -2050,10 +2050,15 @@ class FloatingNavBar extends StatelessWidget {
     required this.items,
     required this.selected,
     required this.onSelected,
+    this.mascot,
   });
   final List<FloatingNavItem> items;
   final int selected;
   final ValueChanged<int> onSelected;
+
+  /// A small chibi that sits on the raised tab and hops over the tabs in
+  /// between when another tab is picked.
+  final Widget? mascot;
 
   static const barHeight = 70.0;
   static const rise = 26.0;
@@ -2135,6 +2140,46 @@ class FloatingNavBar extends StatelessWidget {
                 ],
               ),
             ),
+            if (mascot case final rider?)
+              Positioned.fill(
+                left: 8,
+                right: 8,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final slot = box.maxWidth / items.length;
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween(end: selected.toDouble()),
+                          duration: Duration(milliseconds: still ? 0 : 520),
+                          curve: Curves.easeInOutCubic,
+                          child: rider,
+                          builder: (context, at, child) {
+                            // One hop per tab crossed.
+                            final hop = sin(pi * (at - at.floorToDouble()));
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                // Peeks over the bar's top edge beside the
+                                // raised tab, never over the page above.
+                                Positioned(
+                                  // Left of the last tab, so it stays
+                                  // inside the bar's rounded end.
+                                  left:
+                                      slot * (at + .5) +
+                                      (at > items.length - 1.5 ? -54 : 20),
+                                  top: rise - 24 - hop * 18,
+                                  child: child!,
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

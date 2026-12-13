@@ -41,6 +41,25 @@ Widget _app(World world, Widget home) => WorldScope(
 );
 
 void main() {
+  test('chibis dress for the day only when no hat is chosen', () {
+    expect(hatForToday(DateTime(2026, 12, 24, 10)), 'santa');
+    expect(hatForToday(DateTime(2026, 10, 31, 10)), 'witch');
+    expect(hatForToday(DateTime(2027, 2, 7, 10)), 'marigold');
+    expect(hatForToday(DateTime(2026, 6, 3, 10)), isNull);
+    expect(hatForToday(DateTime(2026, 6, 3, 23), asleep: true), 'nightcap');
+    expect(hatForToday(DateTime(2026, 6, 3, 10), anniversary: true), 'party');
+    final christmas = DateTime(2026, 12, 25);
+    expect(dressForToday(null, christmas)?['wearHead'], 'santa');
+    expect(
+      dressForToday({'wearHead': 'beret'}, christmas)?['wearHead'],
+      'beret',
+    );
+    expect(
+      dressForToday({'costume': 'winter'}, christmas)?['wearHead'],
+      isNull,
+    );
+  });
+
   testWidgets('a feature tile pops its icon, then opens the page with the '
       'icon in its title', (tester) async {
     final world = await _world(tester);

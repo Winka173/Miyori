@@ -1352,20 +1352,25 @@ class TreeView extends StatelessWidget {
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
             height: 320,
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(stage),
-              tween: Tween(begin: 0, end: 1),
-              duration: KeoBong.still(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 1900),
-              builder: (context, grow, _) => CustomPaint(
-                painter: TreePainter(
-                  stage,
-                  data,
-                  grow: grow,
-                  dark: Theme.of(context).brightness == Brightness.dark,
+            // Moments added since the last visit fall on the tree as drops
+            // of water, and the tree shakes them off.
+            child: _WateredTree(
+              count: count,
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(stage),
+                tween: Tween(begin: 0, end: 1),
+                duration: KeoBong.still(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 1900),
+                builder: (context, grow, _) => CustomPaint(
+                  painter: TreePainter(
+                    stage,
+                    data,
+                    grow: grow,
+                    dark: Theme.of(context).brightness == Brightness.dark,
+                  ),
+                  size: Size.infinite,
                 ),
-                size: Size.infinite,
               ),
             ),
           ),
@@ -2346,4 +2351,96 @@ class DistanceView extends StatelessWidget {
       ],
     );
   }
+}
+
+class _WateredTree extends StatefulWidget {
+  const _WateredTree({required this.count, required this.child});
+  final int count;
+  final Widget child;
+  @override
+  State<_WateredTree> createState() => _WateredTreeState();
+}
+
+class _WateredTreeState extends State<_WateredTree>
+    with SingleTickerProviderStateMixin {
+  late final _rain = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
+  int _drops = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final world = WorldScope.of(context);
+      final seen = world.preferences['treeSeen'];
+      if (seen != widget.count) {
+        unawaited(world.setting('treeSeen', widget.count));
+      }
+      // First visit: nothing to water yet.
+      if (seen is! int || widget.count <= seen || KeoBong.still(context)) {
+        return;
+      }
+      setState(() => _drops = min(6, widget.count - seen));
+      _rain.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _rain.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _rain,
+    child: widget.child,
+    builder: (context, child) {
+      if (!_rain.isAnimating || _drops == 0) return child!;
+      final t = _rain.value;
+      // The tree sways after the last drop lands.
+      final landed = .25 + (_drops - 1) * .08 + .3;
+      final sway = t > landed
+          ? .025 * sin((t - landed) * pi * 8) * (1 - t)
+          : 0.0;
+      return LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            Positioned.fill(
+              child: Transform.rotate(
+                angle: sway,
+                alignment: Alignment.bottomCenter,
+                child: child,
+              ),
+            ),
+            for (var i = 0; i < _drops; i++)
+              Builder(
+                builder: (context) {
+                  final start = i * .08;
+                  final p = ((t - start) / .45).clamp(0.0, 1.0);
+                  if (p <= 0 || p >= 1) return const SizedBox.shrink();
+                  final x = box.maxWidth * (.36 + .28 * ((i * 37 % 10) / 10));
+                  return Positioned(
+                    left: x,
+                    top:
+                        box.maxHeight * (.02 + .5 * Curves.easeIn.transform(p)),
+                    child: Opacity(
+                      opacity: p < .85 ? 1 : (1 - p) / .15,
+                      child: const Icon(
+                        Icons.water_drop_rounded,
+                        size: 22,
+                        color: Color(0xff6fb6f0),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }

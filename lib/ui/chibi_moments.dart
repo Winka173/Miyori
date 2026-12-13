@@ -566,3 +566,101 @@ class _HuffPainter extends CustomPainter {
   @override
   bool shouldRepaint(_HuffPainter old) => old.t != t;
 }
+
+/// Tết (Lunar New Year) first days, 2027-2030.
+const _tet = [(2027, 2, 6), (2028, 1, 26), (2029, 2, 13), (2030, 2, 3)];
+
+/// The accessory id a chibi wears today on its own, or null: a night cap
+/// while asleep, a party hat on your anniversary, a santa hat at Christmas,
+/// a witch hat at Halloween, a marigold at Tết. Only used where the person
+/// has not chosen a hat themselves.
+String? hatForToday(
+  DateTime now, {
+  bool asleep = false,
+  bool anniversary = false,
+}) {
+  if (asleep) return 'nightcap';
+  if (anniversary) return 'party';
+  final day = DateTime(now.year, now.month, now.day);
+  if (now.month == 12 && now.day >= 20 && now.day <= 26) return 'santa';
+  if (now.month == 10 && now.day >= 25) return 'witch';
+  for (final (y, m, d) in _tet) {
+    final first = DateTime(y, m, d);
+    if (!day.isBefore(first) && day.difference(first).inDays < 3) {
+      return 'marigold';
+    }
+  }
+  return null;
+}
+
+/// [avatar] dressed for today ([hatForToday]) when its hat slot is empty and
+/// no costume is worn.
+Json? dressForToday(
+  Json? avatar,
+  DateTime now, {
+  bool asleep = false,
+  bool anniversary = false,
+}) {
+  final hat = hatForToday(now, asleep: asleep, anniversary: anniversary);
+  if (hat == null) return avatar;
+  final current = avatar ?? const <String, Object?>{};
+  if (current['wearHead'] != null || current['costume'] != null) return avatar;
+  return {...current, 'wearHead': hat};
+}
+
+/// Today's check-in mood as a small bubble beside a chibi's head.
+class MoodBubble extends StatelessWidget {
+  const MoodBubble(this.face, {super.key, this.size = 30});
+  final String face;
+  final double size;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size + 10,
+      height: size + 10,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xff5e3340), width: 2),
+      ),
+      child: Image.asset(face, width: size, height: size),
+    ),
+  );
+}
+
+/// The end of a long list: your chibi waves, so the bottom feels like an
+/// ending rather than a gap.
+class ListEnd extends StatelessWidget {
+  const ListEnd({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: LivelyChibi(
+              Chibi.of(
+                world.profile?.data['avatar'] as Json?,
+                mood: ChibiMood.happy,
+                pose: ChibiPose.wave,
+                full: true,
+                size: 72,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          LocalizedText(
+            'That’s everything for now',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

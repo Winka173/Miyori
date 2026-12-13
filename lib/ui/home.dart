@@ -1,3 +1,5 @@
+import 'dart:math' show pi, sin;
+
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -197,6 +199,26 @@ class Home extends StatelessWidget {
         (world.list('ping').any((p) => p.updated.isAfter(angry.updated)) ||
             (love?.recent.any((p) => p.instant.isAfter(angry.updated)) ??
                 false));
+    // Chibis dress for the day (a night cap, a party hat on your
+    // anniversary, santa at Christmas) unless a hat was chosen or this is off.
+    final dressUp = world.preferences['dressUp'] != false;
+    Json? dressed(Json? avatar, bool bothHere) => dressUp
+        ? dressForToday(
+            avatar,
+            now,
+            asleep: !bothHere && _sleepy,
+            anniversary: together.countdown == 0 && together.days >= 365,
+          )
+        : avatar;
+    // Today's check-in mood floats beside each chibi.
+    String? moodOf({required bool mine}) {
+      final entry = world
+          .list('checkin')
+          .where((e) => e.date == today && (e.owner == world.me) == mine)
+          .firstOrNull;
+      return entry == null ? null : moodFace(entry.title);
+    }
+
     final sulk = angry == null || madeUp
         ? null
         : angry.owner == world.me
@@ -304,8 +326,13 @@ class Home extends StatelessWidget {
                   builder: (context, bothHere) => _LoveHero(
                     together: bothHere,
                     sulk: bothHere ? null : sulk,
-                    me: world.profile?.data['avatar'] as Json?,
-                    partner: partnerAvatar(world),
+                    me: dressed(
+                      world.profile?.data['avatar'] as Json?,
+                      bothHere,
+                    ),
+                    partner: dressed(partnerAvatar(world), bothHere),
+                    meMood: moodOf(mine: true),
+                    partnerMood: moodOf(mine: false),
                     names: '${world.myName} & ${world.partnerName}',
                     semantic: switch (counter) {
                       'Calendar' =>
@@ -482,6 +509,8 @@ class _LoveHero extends StatelessWidget {
   const _LoveHero({
     this.together = false,
     this.sulk,
+    this.meMood,
+    this.partnerMood,
     required this.me,
     required this.partner,
     required this.names,
@@ -502,6 +531,9 @@ class _LoveHero extends StatelessWidget {
 
   /// One of you checked in "Angry": the two lean away from each other.
   final _Sulk? sulk;
+
+  /// Mood face images of today's check-ins, shown beside each head.
+  final String? meMood, partnerMood;
   final String names, semantic, value, valueKey, unit, countdown;
   final bool big;
   final double progress;
@@ -565,6 +597,31 @@ class _LoveHero extends StatelessWidget {
             SparkleDeco(Offset(.36, .12), 5, white: true),
           ]),
         ),
+        // A sun by day, a moon by night, floating over the couple.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -6,
+          child: Center(
+            child: ExcludeSemantics(
+              child: AmbientPulse(
+                every: const Duration(seconds: 4),
+                length: const Duration(seconds: 4),
+                child: Image.asset(
+                  DateTime.now().hour >= 6 && DateTime.now().hour < 18
+                      ? 'assets/illustrations/keobong/stickers/sticker-sun.webp'
+                      : 'assets/illustrations/keobong/stickers/sticker-moon.webp',
+                  width: 30,
+                  height: 30,
+                ),
+                builder: (context, t, child) => Transform.translate(
+                  offset: Offset(0, -4 * sin(pi * t)),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
         AnimatedPositioned(
           duration: still ? Duration.zero : const Duration(milliseconds: 650),
           curve: Curves.elasticOut,
@@ -580,6 +637,7 @@ class _LoveHero extends StatelessWidget {
               away: sulk != null,
               left: true,
               cloud: sulk == _Sulk.me,
+              mood: together ? null : meMood,
               child: LivelyChibi(
                 // Late at night the two of you doze off.
                 // Sulking: eyes shut, "hmph", no idle tricks.
@@ -612,6 +670,7 @@ class _LoveHero extends StatelessWidget {
             away: sulk != null,
             left: false,
             cloud: sulk == _Sulk.partner,
+            mood: together ? null : partnerMood,
             child: LivelyChibi(
               Chibi.of(
                 partner,
@@ -797,6 +856,15 @@ class DashboardSettings extends StatelessWidget {
               .map((e) => DropdownMenuItem(value: e, child: LocalizedText(e)))
               .toList(),
           onChanged: (value) => world.setting('counter', value ?? 'Days'),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('Dress up for the day'),
+          subtitle: const LocalizedText(
+            'A night cap after 11 pm, a party hat on your anniversary, santa at Christmas. Only when no hat is chosen.',
+          ),
+          value: world.preferences['dressUp'] != false,
+          onChanged: (value) => world.setting('dressUp', value),
         ),
         const Section('Dashboard sections', localize: true),
         for (var i = 0; i < order.length; i++)
@@ -1254,8 +1322,10 @@ class _Lean extends StatelessWidget {
     required this.left,
     required this.cloud,
     required this.child,
+    this.mood,
   });
   final bool away, left, cloud;
+  final String? mood;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -1273,6 +1343,13 @@ class _Lean extends StatelessWidget {
         ),
         // The cloud sits low beside the head, clear of the date above; a
         // little huff puffs out of the cheek now and then.
+        if (mood case final face?)
+          Positioned(
+            top: -2,
+            left: left ? null : -22,
+            right: left ? -22 : null,
+            child: MoodBubble(face, size: 22),
+          ),
         if (cloud) ...[
           Positioned(
             top: 2,

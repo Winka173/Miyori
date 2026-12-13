@@ -6,6 +6,7 @@ import '../core/domain.dart';
 import '../core/memories.dart';
 import '../core/storage.dart';
 import '../core/voice.dart';
+import 'chibi_moments.dart' show ListEnd;
 import 'design.dart';
 import 'doodle.dart';
 import 'e2ee_settings.dart' show SealedSyncButton;
@@ -813,6 +814,8 @@ class _CoupleJournalState extends State<CoupleJournal> {
                   );
                 },
               ),
+            if (entries.length >= 4 && !trash)
+              const SliverToBoxAdapter(child: ListEnd()),
           ],
         ),
       ),
