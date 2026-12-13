@@ -16,6 +16,7 @@ import '../core/galaxy.dart';
 import '../core/model.dart' show World;
 import '../core/storage.dart' show isVideo;
 import '../core/tree_growth.dart';
+import 'love_gestures.dart';
 import 'avatar_art.dart';
 import 'cloud_distance_card.dart';
 import 'cloud_space.dart' show CloudScope;
@@ -349,8 +350,8 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
                 ? 'Anniversary skies are glowing tonight.'
                 : 'Every star holds a moment.',
           ),
-        if (!theater) const MomentsTray(),
-        if (!theater) const SharedSkyCard(),
+        // The sky itself comes first; how moments are added and shared sits
+        // under it.
         ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
@@ -379,7 +380,10 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        const SceneImage(SceneArtwork.galaxy),
+                        const TiltParallax(
+                          child: SceneImage(SceneArtwork.galaxy),
+                        ),
+                        const ShootingStars(),
                         CustomPaint(
                           painter: SkyPainter(
                             sky,
@@ -480,6 +484,8 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
               ),
           ],
         ),
+        if (!theater) const MomentsTray(),
+        if (!theater) const SharedSkyCard(),
         if (!theater) ...[
           Wrap(
             spacing: 8,
@@ -1131,7 +1137,7 @@ class MomentsTray extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.how_to_reg_outlined),
           title: const LocalizedText('Add new moments'),
-          subtitle: const LocalizedText(
+          trailing: const HelpButton(
             'Ask lets you choose each moment. Automatic adds them as they happen.',
           ),
         ),
@@ -2169,7 +2175,7 @@ class DistanceView extends StatelessWidget {
           title: const LocalizedText(
             'Show distance on the Love Counter widget',
           ),
-          subtitle: const LocalizedText(
+          secondary: const HelpButton(
             'Only when widget details are on, app lock is off and both places were updated in the last 14 days.',
           ),
         ),
@@ -2187,7 +2193,7 @@ class DistanceView extends StatelessWidget {
         ),
         const Section(
           'Set two places',
-          subtitle: 'Choose the places with your partner’s agreement. Miyori uses these saved places for your calculation on this device.',
+          subtitle: 'Agree on both places together.',
         ),
         OutlinedButton(
           onPressed: () => page(

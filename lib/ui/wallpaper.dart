@@ -687,7 +687,8 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const LocalizedText(
+              const HelpLine(
+                'Make a wallpaper from your days together.',
                 'Make a wallpaper for your phone from your days together, your chibis or a photo. Everything is made on this phone.',
               ),
               Section(context.miyoriLabel('Template')),

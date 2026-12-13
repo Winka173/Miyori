@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 import 'haptics.dart';
 import 'keobong.dart';
@@ -178,4 +180,193 @@ class _HeartPopState extends State<_HeartPop>
       },
     ),
   );
+}
+
+/// Moves [child] a few pixels against the phone's tilt, so a sky or scene
+/// feels deep. Still when reduced motion is on or there is no sensor.
+class TiltParallax extends StatefulWidget {
+  const TiltParallax({super.key, required this.child, this.depth = 14});
+  final Widget child;
+  final double depth;
+  @override
+  State<TiltParallax> createState() => _TiltParallaxState();
+}
+
+class _TiltParallaxState extends State<TiltParallax> {
+  StreamSubscription<AccelerometerEvent>? _sub;
+  Offset _tilt = Offset.zero;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (KeoBong.still(context)) {
+      _sub?.cancel();
+      _sub = null;
+      _tilt = Offset.zero;
+      return;
+    }
+    _sub ??= accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
+        .listen(
+          (e) {
+            // Gravity along x/y, clamped and smoothed.
+            final target = Offset(
+              (-e.x / 9.8).clamp(-1.0, 1.0),
+              ((e.y - 6) / 9.8).clamp(-1.0, 1.0),
+            );
+            final next = Offset.lerp(_tilt, target, .12)!;
+            if (mounted && (next - _tilt).distance > .004) {
+              setState(() => _tilt = next);
+            }
+          },
+          onError: (Object _) {},
+          cancelOnError: true,
+        );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+    offset: _tilt * widget.depth,
+    child: Transform.scale(scale: 1 + widget.depth / 400, child: widget.child),
+  );
+}
+
+/// Calls [onShake] when the phone is shaken firmly (at most once a second).
+class ShakeListener extends StatefulWidget {
+  const ShakeListener({super.key, required this.child, required this.onShake});
+  final Widget child;
+  final VoidCallback onShake;
+  @override
+  State<ShakeListener> createState() => _ShakeListenerState();
+}
+
+class _ShakeListenerState extends State<ShakeListener> {
+  StreamSubscription<UserAccelerometerEvent>? _sub;
+  DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+  int _hits = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = userAccelerometerEventStream().listen(
+      (e) {
+        final force = e.x * e.x + e.y * e.y + e.z * e.z;
+        if (force < 260) return;
+        final now = DateTime.now();
+        _hits = now.difference(_last).inMilliseconds < 400 ? _hits + 1 : 1;
+        _last = now;
+        if (_hits >= 3) {
+          _hits = -6;
+          widget.onShake();
+        }
+      },
+      onError: (Object _) {},
+      cancelOnError: true,
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Now and then a shooting star crosses the sky. Off with reduced motion.
+class ShootingStars extends StatefulWidget {
+  const ShootingStars({super.key});
+  @override
+  State<ShootingStars> createState() => _ShootingStarsState();
+}
+
+class _ShootingStarsState extends State<ShootingStars>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
+  final _random = Random();
+  Offset _from = const Offset(.7, .1);
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        _from = Offset(
+          .35 + _random.nextDouble() * .6,
+          _random.nextDouble() * .35,
+        );
+        _c.forward(from: 0);
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (KeoBong.still(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.forward(from: .5);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) =>
+          CustomPaint(painter: _StreakPainter(_c.value, _from)),
+    ),
+  );
+}
+
+class _StreakPainter extends CustomPainter {
+  _StreakPainter(this.t, this.from);
+  final double t;
+  final Offset from;
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Visible only in the first sixth of each cycle.
+    if (t > .16) return;
+    final p = t / .16;
+    final start = Offset(from.dx * size.width, from.dy * size.height);
+    final travel = Offset(-size.width * .35, size.height * .22) * p;
+    final head = start + travel;
+    final tail = head - Offset(-size.width * .1, size.height * .065);
+    final fade = p < .7 ? 1.0 : (1 - p) / .3;
+    final paint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0),
+          Colors.white.withValues(alpha: .9 * fade),
+        ],
+      ).createShader(Rect.fromPoints(tail, head))
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(tail, head, paint);
+    canvas.drawCircle(
+      head,
+      2.6,
+      Paint()..color = Colors.white.withValues(alpha: fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StreakPainter old) => old.t != t || old.from != from;
 }

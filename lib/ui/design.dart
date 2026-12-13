@@ -1584,3 +1584,36 @@ class OfflineRoute extends StatelessWidget {
     ),
   );
 }
+
+/// A small "?" that opens the longer explanation in a sheet, so pages keep
+/// to one line of text.
+class HelpButton extends StatelessWidget {
+  const HelpButton(this.more, {super.key});
+  final String more;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.miyoriLabel('More about this'),
+    icon: const Icon(Icons.help_outline_rounded),
+    onPressed: () => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+        child: LocalizedText(more),
+      ),
+    ),
+  );
+}
+
+/// One short line with a [HelpButton] for the rest.
+class HelpLine extends StatelessWidget {
+  const HelpLine(this.short, this.more, {super.key});
+  final String short, more;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: LocalizedText(short)),
+      HelpButton(more),
+    ],
+  );
+}

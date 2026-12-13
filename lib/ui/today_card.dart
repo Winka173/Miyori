@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
 import '../core/model.dart';
+import 'couple_journal.dart';
 import 'daily_question.dart';
 import 'design.dart';
 import 'journal.dart';
@@ -176,6 +177,71 @@ class _Done extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// Memories and journal entries from this day in earlier years, newest
+/// year first.
+List<Entry> onThisDay(World world, DateTime now) {
+  final md = dayKey(now).substring(4);
+  final year = now.year.toString();
+  return [
+    for (final kind in const ['memory', 'journal'])
+      for (final entry in world.list(kind))
+        if (entry.date.length >= 10 &&
+            entry.date.substring(4) == md &&
+            entry.date.substring(0, 4).compareTo(year) < 0 &&
+            entry.data['sealed'] != true)
+          entry,
+  ]..sort((a, b) => b.date.compareTo(a.date));
+}
+
+/// "On this day": a card with a memory from a year (or more) ago.
+class OnThisDay extends StatelessWidget {
+  const OnThisDay({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final now = DateTime.now();
+    final found = onThisDay(world, now);
+    if (found.isEmpty) return const SizedBox.shrink();
+    final item = found.first;
+    final years = now.year - int.parse(item.date.substring(0, 4));
+    return Panel(
+      tone: CandyTone.lavender,
+      onTap: () => page(
+        context,
+        item.kind == 'memory'
+            ? MemoryDetail(item.id)
+            : JournalEntryView(item.id),
+      ),
+      child: Row(
+        children: [
+          const CandyIcon(Icons.history, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  years == 1
+                      ? context.miyoriLabel('On this day, a year ago')
+                      : '${context.miyoriLabel('On this day')} · $years ${context.miyoriLabel('years ago')}',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                Text(
+                  item.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
       ),
     );
   }

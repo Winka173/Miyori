@@ -930,6 +930,12 @@ const miyoriViLabels = <String, String>{
   'All done for today': 'Hôm nay xong rồi',
   'Today for the two of us': 'Hôm nay của hai đứa',
   'Streak': 'Chuỗi',
+  'More about this': 'Tìm hiểu thêm',
+  'Make a wallpaper from your days together.':
+      'Tạo hình nền từ những ngày bên nhau.',
+  'Agree on both places together.': 'Cùng nhau thống nhất hai nơi.',
+  'On this day, a year ago': 'Ngày này năm trước',
+  'years ago': 'năm trước',
   'done today': 'đã làm hôm nay',
   'not yet today': 'hôm nay chưa làm',
   'Your part is done. A little love goes a long way.':

@@ -226,6 +226,32 @@ class Home extends StatelessWidget {
         .where((e) => e.owner != world.me)
         .firstOrNull;
     MiyoriFeedback.attach(world.preferences);
+    // Big days get a full celebration once: 100, 200, 300, 365, 500, 1000
+    // days and every anniversary.
+    final days = together.days;
+    final milestoneKey = together.countdown == 0 && days >= 365
+        ? 'celebrated/anniversary-${now.year}'
+        : const {100, 200, 300, 365, 500, 1000, 1500, 2000}.contains(days)
+        ? 'celebrated/days-$days'
+        : null;
+    if (openLink != null &&
+        milestoneKey != null &&
+        world.preferences[milestoneKey] != true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!context.mounted || world.preferences[milestoneKey] == true) {
+          return;
+        }
+        await world.setting(milestoneKey, true);
+        if (context.mounted) {
+          celebrate(
+            context,
+            text: milestoneKey.contains('anniversary')
+                ? 'Happy anniversary!'
+                : strings.daysTogether(days),
+          );
+        }
+      });
+    }
     return Scaffold(
       appBar: AppBar(
         title: customSpaceTitle(world.space)
@@ -455,6 +481,7 @@ class Home extends StatelessWidget {
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
                   const TodayTogether(),
+                  const OnThisDay(),
                 ],
                 'Upcoming' => [
                   Section(
