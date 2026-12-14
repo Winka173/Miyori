@@ -9,9 +9,11 @@ import '../core/today_mood.dart';
 import 'chibi_moments.dart' show Huff, MoodBubble;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import '../core/pet.dart';
 import 'duo_scene.dart';
 import 'forms.dart' show confirm;
 import 'journal.dart' show moodFace;
+import 'pet.dart';
 import 'stage_motion.dart';
 import 'strings.dart';
 
@@ -185,12 +187,20 @@ class _TodayMoodCardState extends State<TodayMoodCard> {
         });
       }
     }
+    // Mochi keeps the little stage up every day.
+    final pet = world.preferences[petSetting] != false;
     final scene =
         widget.stage ||
+        pet ||
         (mine?.upset ?? false) ||
         (partner?.upset ?? false) ||
         lastAnswered(mine, partner)?.answer == 'forgive';
-    final (line, actions) = _story(context, hub, mine, partner, name);
+    var (line, actions) = _story(context, hub, mine, partner, name);
+    if (line == null && pet && mine == null && partner == null) {
+      line = context.miyoriLabel(
+        'Mochi is hungry. Share how you feel to feed it.',
+      );
+    }
     return Panel(
       tone: CandyTone.lavender,
       child: Column(
@@ -203,6 +213,7 @@ class _TodayMoodCardState extends State<TodayMoodCard> {
               mine: mine,
               theirs: partner,
               myMood: myMood,
+              pet: pet,
             ),
             const SizedBox(height: 10),
           ],
@@ -405,10 +416,14 @@ class _MoodStage extends StatelessWidget {
     required this.mine,
     required this.theirs,
     required this.myMood,
+    this.pet = false,
   });
   final Json? me, partner;
   final MoodShare? mine, theirs;
   final String? myMood;
+
+  /// Whether Mochi sits beside the two.
+  final bool pet;
 
   static const _size = 92.0;
 
@@ -673,6 +688,23 @@ class _MoodStage extends StatelessWidget {
                     ),
             ),
           ),
+          if (pet)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: PetMochi(
+                size: 62,
+                pose: petPose(
+                  fed: mine != null || theirs != null,
+                  upset: upset,
+                  low:
+                      ((mine?.low ?? false) && !mine!.settled) ||
+                      ((theirs?.low ?? false) && !theirs!.settled),
+                  forgiven: forgiven,
+                  hour: DateTime.now().hour,
+                ),
+              ),
+            ),
           Positioned.fill(child: MakeUpBurst(token: hugToken)),
         ],
       ),

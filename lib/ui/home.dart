@@ -22,6 +22,7 @@ import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
 import 'partner_sky.dart';
 import 'roaming_chibi.dart' show roamerSetting;
+import '../core/pet.dart' show petSetting;
 import 'stage_motion.dart' show PoseSwap;
 import 'today_mood.dart';
 import 'love_gestures.dart';
@@ -987,6 +988,15 @@ class DashboardSettings extends StatelessWidget {
           ),
           value: world.preferences['dressUp'] != false,
           onChanged: (value) => world.setting('dressUp', value),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('Our cat Mochi'),
+          subtitle: const LocalizedText(
+            'Mochi sits with your chibis on Today’s mood. Sharing how you feel feeds it, and it worries when one of you is upset.',
+          ),
+          value: world.preferences[petSetting] != false,
+          onChanged: (value) => world.setting(petSetting, value),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
