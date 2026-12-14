@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' show pi, sin;
 
 import 'package:intl/intl.dart' show NumberFormat;
@@ -17,6 +18,8 @@ import 'connect.dart';
 import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
+import 'couple_touch.dart';
+import 'roaming_chibi.dart' show roamerSetting;
 import 'stage_motion.dart' show PoseSwap;
 import 'today_mood.dart';
 import 'love_gestures.dart';
@@ -319,7 +322,10 @@ class Home extends StatelessWidget {
                 },
                 child: _TogetherNow(
                   moods: moods,
-                  builder: (context, bothHere) => _LoveHero(
+                  builder: (context, bothHere, touch, hold) => _LoveHero(
+                    touch: touch,
+                    hold: hold,
+                    partnerName: world.partnerName,
                     // A sulk wins over "both here": no hug until forgiven.
                     together: bothHere && sulkOf() == null,
                     sulk: sulkOf(),
@@ -452,7 +458,17 @@ bool get _sleepy {
 /// whether the partner has Miyori open too (they must have it on as well).
 class _TogetherNow extends StatefulWidget {
   const _TogetherNow({required this.builder, this.moods});
-  final Widget Function(BuildContext context, bool together) builder;
+
+  /// [together]: both have Home open (or both are holding for a hug);
+  /// [touch] is the live channel, null when "Show when we're both here"
+  /// is off.
+  final Widget Function(
+    BuildContext context,
+    bool together,
+    CloudTouch? touch,
+    HugHold hold,
+  )
+  builder;
 
   /// Today's moods: the couple redraws when either changes.
   final Listenable? moods;
@@ -462,7 +478,14 @@ class _TogetherNow extends StatefulWidget {
 
 class _TogetherNowState extends State<_TogetherNow> {
   CloudTouch? _touch;
-  bool _together = false;
+  bool _together = false, _hugging = false;
+  final _hold = HugHold();
+
+  @override
+  void initState() {
+    super.initState();
+    _hold.addListener(_changed);
+  }
 
   @override
   void didChangeDependencies() {
@@ -482,10 +505,17 @@ class _TogetherNowState extends State<_TogetherNow> {
   }
 
   void _changed() {
+    if (!mounted) return;
     final together = _touch?.partnerOnline ?? false;
-    if (together == _together || !mounted) return;
-    if (together) MiyoriFeedback.light(context);
-    setState(() => _together = together);
+    // Both holding at once: a hug, with heartbeats on both phones.
+    final hugging = _hold.holding && (_touch?.partnerHolding ?? false);
+    if (together == _together && hugging == _hugging) return;
+    if (together && !_together) MiyoriFeedback.light(context);
+    if (hugging && !_hugging) unawaited(hugHeartbeat());
+    setState(() {
+      _together = together;
+      _hugging = hugging;
+    });
   }
 
   @override
@@ -493,16 +523,19 @@ class _TogetherNowState extends State<_TogetherNow> {
     _touch
       ?..removeListener(_changed)
       ..detach(this);
+    _hold.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final moods = widget.moods;
-    if (moods == null) return widget.builder(context, _together);
+    Widget build(BuildContext context) =>
+        widget.builder(context, _together || _hugging, _touch, _hold);
+    if (moods == null) return build(context);
     return ListenableBuilder(
       listenable: moods,
-      builder: (context, _) => widget.builder(context, _together),
+      builder: (context, _) => build(context),
     );
   }
 }
@@ -512,6 +545,9 @@ enum _Sulk { me, partner }
 
 class _LoveHero extends StatelessWidget {
   const _LoveHero({
+    this.touch,
+    required this.hold,
+    required this.partnerName,
     this.together = false,
     this.sulk,
     this.meMood,
@@ -530,6 +566,11 @@ class _LoveHero extends StatelessWidget {
     required this.onTimeline,
   });
   final Json? me, partner;
+
+  /// The live channel for touching each other's chibi (null when off).
+  final CloudTouch? touch;
+  final HugHold hold;
+  final String partnerName;
 
   /// Both of you have Miyori open right now: the chibis lean in and hug.
   final bool together;
@@ -645,25 +686,30 @@ class _LoveHero extends StatelessWidget {
               cloud: sulk == _Sulk.me,
               mood: together ? null : moodFaceOf(meMood),
               // A new mood (or a sulk) squashes into a puff and pops back.
-              child: PoseSwap(
-                token: '$together/$sulk/$meMood',
-                child: LivelyChibi(
-                  // Late at night the two of you doze off.
-                  // Sulking: eyes shut, "hmph", no idle tricks.
-                  Chibi.of(
-                    me,
-                    size: _peek,
-                    mood: together
-                        ? ChibiMood.happy
-                        : sulk == _Sulk.me
-                        ? ChibiMood.angry
-                        : _sleepy
-                        ? ChibiMood.sleep
-                        : chibiMoodOf(meMood) ?? ChibiMood.smile,
+              child: SelfTouch(
+                touch: touch,
+                hold: hold,
+                partnerName: partnerName,
+                child: PoseSwap(
+                  token: '$together/$sulk/$meMood',
+                  child: LivelyChibi(
+                    // Late at night the two of you doze off.
+                    // Sulking: eyes shut, "hmph", no idle tricks.
+                    Chibi.of(
+                      me,
+                      size: _peek,
+                      mood: together
+                          ? ChibiMood.happy
+                          : sulk == _Sulk.me
+                          ? ChibiMood.angry
+                          : _sleepy
+                          ? ChibiMood.sleep
+                          : chibiMoodOf(meMood) ?? ChibiMood.smile,
+                    ),
+                    acts: sulk != _Sulk.me,
+                    lean: 1,
+                    onTap: onAvatars,
                   ),
-                  acts: sulk != _Sulk.me,
-                  lean: 1,
-                  onTap: onAvatars,
                 ),
               ),
             ),
@@ -683,25 +729,29 @@ class _LoveHero extends StatelessWidget {
             left: false,
             cloud: sulk == _Sulk.partner,
             mood: together ? null : moodFaceOf(partnerMood),
-            child: PoseSwap(
-              token: '$together/$sulk/$partnerMood',
-              child: LivelyChibi(
-                Chibi.of(
-                  partner,
-                  partner: true,
-                  mood: together
-                      ? ChibiMood.happy
-                      : sulk == _Sulk.partner
-                      ? ChibiMood.angry
-                      : _sleepy
-                      ? ChibiMood.sleep
-                      : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
-                  size: _peek,
+            // Tap the partner's chibi to touch it on their phone.
+            child: PartnerTouch(
+              touch: touch,
+              hold: hold,
+              child: PoseSwap(
+                token: '$together/$sulk/$partnerMood',
+                child: LivelyChibi(
+                  Chibi.of(
+                    partner,
+                    partner: true,
+                    mood: together
+                        ? ChibiMood.happy
+                        : sulk == _Sulk.partner
+                        ? ChibiMood.angry
+                        : _sleepy
+                        ? ChibiMood.sleep
+                        : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
+                    size: _peek,
+                  ),
+                  acts: sulk != _Sulk.partner,
+                  delay: const Duration(milliseconds: 1300),
+                  lean: -1,
                 ),
-                acts: sulk != _Sulk.partner,
-                delay: const Duration(milliseconds: 1300),
-                lean: -1,
-                onTap: onAvatars,
               ),
             ),
           ),
@@ -882,6 +932,15 @@ class DashboardSettings extends StatelessWidget {
           ),
           value: world.preferences['dressUp'] != false,
           onChanged: (value) => world.setting('dressUp', value),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('A chibi drops by'),
+          subtitle: const LocalizedText(
+            'Now and then your partner’s chibi walks across the app. Pick it up and throw it.',
+          ),
+          value: world.preferences[roamerSetting] != false,
+          onChanged: (value) => world.setting(roamerSetting, value),
         ),
         const Section('Dashboard sections', localize: true),
         for (var i = 0; i < order.length; i++)

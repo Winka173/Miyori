@@ -20,6 +20,19 @@ Offset? touchPoint(Map<String, dynamic> message) {
   return Offset(x.toDouble().clamp(0, 1), y.toDouble().clamp(0, 1));
 }
 
+/// Ways to touch the partner's chibi (Home): stroke its head, poke its
+/// cheek, tickle its tummy.
+const boopKinds = {'pat', 'poke', 'tickle'};
+
+/// The kind of a chibi touch from a broadcast message, or null.
+String? boopKind(Map<String, dynamic> message) {
+  final body = message['payload'] is Map
+      ? Map<String, dynamic>.from(message['payload'] as Map)
+      : message;
+  final kind = body['kind'];
+  return kind is String && boopKinds.contains(kind) ? kind : null;
+}
+
 /// The couple's "together now" channel: a private Realtime channel where each
 /// partner shares that they have Miyori open (presence) and, on the Thumb
 /// kiss page, where their thumb is (broadcast). Nothing is stored.
@@ -55,6 +68,15 @@ class CloudTouch extends ChangeNotifier {
 
   /// The partner's thumb in 0..1 pad coordinates, or null when lifted.
   Offset? partnerTouch;
+
+  /// The partner is holding the two chibis (a hug happens when both are).
+  bool partnerHolding = false;
+
+  final _boops = StreamController<String>.broadcast();
+
+  /// Touches the partner gives your chibi: pat, poke or tickle.
+  Stream<String> get boops => _boops.stream;
+  Timer? _holdStale;
 
   DateTime _lastSent = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _pending, _stale;
@@ -111,6 +133,8 @@ class CloudTouch extends ChangeNotifier {
       channel
         ..onPresenceSync((_) => _sync())
         ..onBroadcast(event: 'touch', callback: _received)
+        ..onBroadcast(event: 'boop', callback: _booped)
+        ..onBroadcast(event: 'hold', callback: _held)
         ..subscribe((status, _) async {
           if (_closed || !identical(channel, _channel)) return;
           connected = status == RealtimeSubscribeStatus.subscribed;
@@ -175,6 +199,55 @@ class CloudTouch extends ChangeNotifier {
     _changed();
   }
 
+  void _booped(Map<String, dynamic> message) {
+    final kind = boopKind(message);
+    if (_closed || kind == null) return;
+    _boops.add(kind);
+  }
+
+  void _held(Map<String, dynamic> message) {
+    if (_closed) return;
+    final body = message['payload'] is Map
+        ? Map<String, dynamic>.from(message['payload'] as Map)
+        : message;
+    partnerHolding = body['down'] == true;
+    // A lost release must not leave the partner holding forever.
+    _holdStale?.cancel();
+    if (partnerHolding) {
+      _holdStale = Timer(const Duration(seconds: 6), () {
+        partnerHolding = false;
+        _changed();
+      });
+    }
+    _changed();
+  }
+
+  /// Touches the partner's chibi on their phone. False when they are not
+  /// here right now (the caller then sends a Love Ping instead).
+  bool boop(String kind) {
+    if (_closed || !connected || !partnerOnline || !boopKinds.contains(kind)) {
+      return false;
+    }
+    _broadcast('boop', {'kind': kind});
+    return true;
+  }
+
+  /// Shares that I am holding the chibis (or let go).
+  void hold(bool down) {
+    if (_closed || !connected) return;
+    _broadcast('hold', {'down': down});
+  }
+
+  void _broadcast(String event, Json payload) {
+    final channel = _channel;
+    if (channel == null) return;
+    unawaited(
+      channel
+          .sendBroadcastMessage(event: event, payload: payload)
+          .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+    );
+  }
+
   /// Shares my thumb ([point] in 0..1 pad coordinates), or that it lifted.
   /// Moves are throttled; a lift is sent at once.
   void send(Offset? point) {
@@ -219,8 +292,9 @@ class CloudTouch extends ChangeNotifier {
     _stale?.cancel();
     final channel = _channel;
     _channel = null;
-    connected = partnerOnline = partnerHere = false;
+    connected = partnerOnline = partnerHere = partnerHolding = false;
     partnerTouch = null;
+    _holdStale?.cancel();
     _trackedKiss = null;
     if (channel != null) {
       unawaited(
@@ -236,6 +310,7 @@ class CloudTouch extends ChangeNotifier {
     _closed = true;
     _views.clear();
     _leave();
+    unawaited(_boops.close());
     super.dispose();
   }
 }

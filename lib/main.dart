@@ -6,7 +6,7 @@ import 'package:app_links/app_links.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/cloud_avatar.dart' show myAvatar;
+import 'core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +59,7 @@ import 'ui/platform_settings.dart';
 import 'ui/post.dart';
 import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
+import 'ui/roaming_chibi.dart';
 import 'ui/together.dart';
 import 'ui/today_mood.dart';
 import 'ui/world_views.dart';
@@ -709,27 +710,43 @@ class _ShellState extends State<Shell>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: FadeTransition(
-      opacity: _tabCurve,
-      child: ScaleTransition(
-        scale: Tween(begin: .97, end: 1.0).animate(_tabCurve),
-        child: IndexedStack(
-          index: selected.value.clamp(0, 3),
-          children: [
-            // Four tabs: today, what we write, what we do together, and us
-            // (keepsakes, profile, widgets and settings).
-            for (final (i, tab) in [
-              Home(device: widget.device, openLink: widget.openLink),
-              const CoupleJournal(),
-              const TogetherDirectory(),
-              WorldDirectory(device: widget.device),
-            ].indexed)
-              // Offscreen tabs stop ticking: chibis stop blinking, skies stop
-              // twinkling until the tab is shown again.
-              TickerMode(enabled: i == selected.value.clamp(0, 3), child: tab),
-          ],
+    body: Stack(
+      children: [
+        Positioned.fill(
+          child: FadeTransition(
+            opacity: _tabCurve,
+            child: ScaleTransition(
+              scale: Tween(begin: .97, end: 1.0).animate(_tabCurve),
+              child: IndexedStack(
+                index: selected.value.clamp(0, 3),
+                children: [
+                  // Four tabs: today, what we write, what we do together, and us
+                  // (keepsakes, profile, widgets and settings).
+                  for (final (i, tab) in [
+                    Home(device: widget.device, openLink: widget.openLink),
+                    const CoupleJournal(),
+                    const TogetherDirectory(),
+                    WorldDirectory(device: widget.device),
+                  ].indexed)
+                    // Offscreen tabs stop ticking: chibis stop blinking, skies stop
+                    // twinkling until the tab is shown again.
+                    TickerMode(
+                      enabled: i == selected.value.clamp(0, 3),
+                      child: tab,
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
+        // Now and then the partner's chibi drops by (Customize home).
+        Positioned.fill(
+          child: RoamingChibi(
+            avatar: partnerAvatar(WorldScope.of(context)),
+            enabled: WorldScope.of(context).preferences[roamerSetting] != false,
+          ),
+        ),
+      ],
     ),
     bottomNavigationBar: FloatingNavBar(
       selected: selected.value.clamp(0, 3),

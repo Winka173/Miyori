@@ -3490,4 +3490,15 @@ const miyoriViLabels = <String, String>{
   'Your partner is making it up to you': 'Người ấy đang dỗ dành bạn',
   'You are forgiven!': 'Người ấy hết giận rồi!',
   'Your partner says thank you': 'Người ấy cảm ơn bạn',
+  'Living chibi (preview)': 'Chibi sống (xem thử)',
+  'Tap a head, a cheek or a tummy. They watch your finger.':
+      'Chạm vào đầu, má hoặc bụng. Hai bạn sẽ nhìn theo ngón tay.',
+  'Feelings': 'Cảm xúc',
+  'Moves': 'Động tác',
+  'Talk': 'Nói chuyện',
+  'strokes your head': 'xoa đầu bạn',
+  'pokes your cheek': 'chọc má bạn',
+  'tickles you': 'cù lét bạn',
+  'A chibi drops by': 'Chibi ghé chơi',
+  'Now and then your partner’s chibi walks across the app. Pick it up and throw it.': 'Thỉnh thoảng chibi của người ấy đi dạo qua app. Nhấc lên và ném thử xem.',
 };
