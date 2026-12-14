@@ -165,6 +165,12 @@ class _CloudLovePageState extends State<CloudLovePage> {
           title: 'Love Ping',
           localizeTitle: true,
           actions: [
+            // Thumb kiss is a kind of ping now (it had its own tile before).
+            IconButton(
+              tooltip: context.miyoriLabel('Thumb kiss'),
+              icon: const Icon(Icons.touch_app_rounded),
+              onPressed: () => page(context, const ThumbKissPage()),
+            ),
             IconButton(
               onPressed: love.available ? widget.account.refresh : null,
               icon: const Icon(Icons.refresh),

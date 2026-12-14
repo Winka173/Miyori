@@ -203,9 +203,13 @@ class Home extends StatelessWidget {
             anniversary: together.countdown == 0 && together.days >= 365,
           )
         : avatar;
-    String? moodOf({required bool mine}) => mine
-        ? (moods == null ? localMood(world) : moods.mine?.mood)
-        : moods?.partner?.mood;
+    // A low mood that was forgiven or thanked no longer shows on Home.
+    String? moodOf({required bool mine}) {
+      if (moods == null) return mine ? localMood(world) : null;
+      final share = mine ? moods.mine : moods.partner;
+      return share == null || share.low && share.settled ? null : share.mood;
+    }
+
     _Sulk? sulkOf() {
       final mine = moods?.mine, theirs = moods?.partner;
       if (mine != null && mine.angry && mine.upset) return _Sulk.me;

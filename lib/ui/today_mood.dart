@@ -421,7 +421,8 @@ class _MoodStage extends StatelessWidget {
       if (other != null && other.pending && other.act != null) {
         return _actPose(other.act!);
       }
-      if (own != null && own.answer == 'thanks') return ChibiPose.none;
+      // A soothed low mood is over: the chibi stands easy again.
+      if (own != null && own.low && own.settled) return ChibiPose.none;
       return _moodPose(mood);
     }
 
@@ -535,7 +536,9 @@ class _MoodStage extends StatelessWidget {
                         pose: myPose,
                         sulk: sulkMe,
                         left: true,
-                        mood: myMood,
+                        mood: (mine?.low ?? false) && mine!.settled
+                            ? null
+                            : myMood,
                         step: mine?.step ?? 0,
                       ),
                     ),
@@ -557,7 +560,9 @@ class _MoodStage extends StatelessWidget {
                           pose: theirPose,
                           sulk: sulkThem,
                           left: false,
-                          mood: theirs?.mood,
+                          mood: (theirs?.low ?? false) && theirs!.settled
+                              ? null
+                              : theirs?.mood,
                           step: theirs?.step ?? 0,
                         ),
                       ),
