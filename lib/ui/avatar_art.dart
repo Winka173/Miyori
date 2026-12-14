@@ -15,6 +15,7 @@ import 'wardrobe.dart';
 const avatarPoses = [
   'Side by side',
   'Hugging',
+  'Big hug',
   'Holding hands',
   'Kissing',
   'Sitting',
@@ -61,6 +62,13 @@ const _poseStyles = {
     pose: ChibiPose.heart,
     gap: .6,
     tilt: .09,
+  ),
+  // Open arms, overlapping (the widget plays it when tapped).
+  'Big hug': _PoseStyle(
+    mood: ChibiMood.happy,
+    pose: ChibiPose.hug,
+    gap: .5,
+    tilt: .07,
   ),
   'Holding hands': _PoseStyle(mood: ChibiMood.happy, gap: .74),
   'Kissing': _PoseStyle(full: false, mood: ChibiMood.love, gap: .6, tilt: .16),

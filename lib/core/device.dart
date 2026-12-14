@@ -42,7 +42,7 @@ class DeviceServices {
   bool _needsRefresh = false;
   bool initialized = false;
   final _memoryArt = <String, String>{};
-  String? _avatarArtKey, _avatarArt;
+  String? _avatarArtKey, _avatarArt, _avatarHugKey, _avatarHug;
 
   Future<String?> initialize(void Function(String) callback) async {
     if (!Platform.isAndroid && !Platform.isIOS) return null;
@@ -287,10 +287,23 @@ class DeviceServices {
         _avatarArt = _avatarArtKey = null;
       }
     }
+    // The hug the widget plays when tapped (in place, no app).
+    final hugKey = jsonEncode([mine, theirs, 'Big hug']);
+    if (hugKey != _avatarHugKey) {
+      try {
+        _avatarHug = await _encodeWidgetImage(
+          await renderAvatarImage(mine, theirs, 'Big hug', size: 144),
+        );
+        _avatarHugKey = _avatarHug == null ? null : hugKey;
+      } catch (_) {
+        _avatarHug = _avatarHugKey = null;
+      }
+    }
     return {
       for (final entry in sources.entries)
         'memory/${entry.key}': ?_memoryArt[entry.value],
       if (_avatarArt case final String image) 'avatar': image,
+      if (_avatarHug case final String image) 'avatarHug': image,
     };
   }
 

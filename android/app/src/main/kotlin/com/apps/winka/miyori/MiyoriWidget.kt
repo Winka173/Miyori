@@ -10,6 +10,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.Looper
+import android.os.Handler
 import android.util.Base64
 import android.util.TypedValue
 import android.view.View
@@ -23,6 +25,8 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
+
+private const val ACTION_HUG = "com.apps.winka.miyori.WIDGET_HUG"
 
 abstract class MiyoriWidget(
     val section: String,
@@ -68,7 +72,11 @@ abstract class MiyoriWidget(
                 else render(display, snapshot, row, today, events)
             val route = (if (section == "calendar") events.firstOrNull() else row)
                 ?.optString("link")?.ifBlank { null } ?: home
-            val picture = if (privateMode) null else if (style != null) stylePicture else publicPicture
+            val chosen = if (privateMode) null else if (style != null) stylePicture else publicPicture
+            // Tapped a moment ago: the two hug for a couple of seconds.
+            val hugging = section == "avatar" && chosen != null &&
+                settings.getLong("hug/$id", 0) > System.currentTimeMillis()
+            val picture = if (hugging) decodeHug(published) ?: chosen else chosen
             val options = manager.getAppWidgetOptions(id)
             val expanded = !settings.getBoolean("compact/$id", false) &&
                 style?.optBoolean("compact") != true &&
@@ -101,6 +109,10 @@ abstract class MiyoriWidget(
             } else {
                 root.setTextViewText(R.id.widget_ping, display.getString(R.string.widget_open))
             }
+            if (section == "avatar" && picture != null && !privateMode) {
+                // A tap on the couple makes them hug right on the widget.
+                root.setOnClickPendingIntent(R.id.widget_picture, hugIntent(context, id))
+            }
             if (section == "ping") {
                 // One tap on the heart sends a heartbeat: the app opens straight
                 // into sending it, with no screen to pass first.
@@ -113,6 +125,46 @@ abstract class MiyoriWidget(
             manager.updateAppWidget(id, root)
         }
     }
+
+    private fun hugIntent(context: Context, id: Int): PendingIntent {
+        val intent = Intent(context, javaClass).apply {
+            action = ACTION_HUG
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            data = Uri.parse("miyori-widget://hug/$id")
+        }
+        return PendingIntent.getBroadcast(context, id * 4 + 3, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_HUG) {
+            super.onReceive(context, intent)
+            return
+        }
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val manager = AppWidgetManager.getInstance(context)
+        val settings = widgetInstances(context)
+        settings.edit().putLong("hug/$id", System.currentTimeMillis() + 2500).apply()
+        onUpdate(context, manager, intArrayOf(id))
+        // Back to the chosen pose after a moment.
+        val pending = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                settings.edit().remove("hug/$id").apply()
+                onUpdate(context, manager, intArrayOf(id))
+            } finally {
+                pending.finish()
+            }
+        }, 2600)
+    }
+
+    private fun decodeHug(row: JSONObject?): Bitmap? =
+        row?.optString("pictureHug")?.takeIf { it.isNotEmpty() && it.length <= 140_000 }
+            ?.let { encoded -> runCatching {
+                val data = Base64.decode(encoded, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(data, 0, data.size)
+            }.getOrNull() }
 
     private fun decodePicture(row: JSONObject?): Bitmap? =
         row?.optString("picture")?.takeIf { it.isNotEmpty() && it.length <= 140_000 }

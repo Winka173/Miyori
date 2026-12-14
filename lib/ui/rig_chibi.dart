@@ -418,10 +418,11 @@ class _RigChibiState extends State<RigChibi>
     final droop = emotion == RigEmotion.sad ? 10.0 : 0.0;
 
     // Joint angles in radians.
+    // arm-r hangs on the viewer's left: a positive angle lifts it outward.
     final wave = _action == RigAction.wave
-        ? -2.2 + .35 * sin(p * pi * 6)
+        ? 2.2 + .35 * sin(p * pi * 6)
         : emotion == RigEmotion.love
-        ? -.5
+        ? .5
         : 0.0;
     final armR = wave + .04 * breath;
     final armL =
@@ -497,6 +498,21 @@ class _RigChibiState extends State<RigChibi>
                   slot == 'blush'
               ? headMatrix
               : Matrix4.identity());
+      // Turning the head without 3D: the face slides toward the look,
+      // the fringe a little less (parallax), the pupils a little more.
+      final face =
+          slot.startsWith('brow') ||
+          slot.startsWith('lid') ||
+          slot == 'mouth' ||
+          slot.startsWith('pupil') ||
+          slot.startsWith('eye-white') ||
+          slot == 'blush';
+      if (face || slot == 'hair-front') {
+        final k = face ? 1.0 : .45;
+        matrix = matrix.multiplied(
+          Matrix4.translationValues(_look.dx * 11 * k, _look.dy * 6 * k, 0),
+        );
+      }
       if (slot.startsWith('pupil-')) {
         final eye = rig.eyes[slot.substring(6)];
         if (eye != null) {

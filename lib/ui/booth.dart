@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/composition.dart';
 import '../core/domain.dart';
+import 'camera_chibis.dart';
 import 'design.dart';
 import 'cloud_booth_page.dart';
 import 'cloud_space.dart' show CloudScope;
@@ -842,6 +843,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   int current = 0, timer = 3, remaining = 0;
   bool ghost = true, grid = true, flash = false, busy = false;
   bool mirrorPreview = false;
+
+  /// The two chibis standing in the shot, or null when they are off.
+  CameraChibiPlacement? chibis;
   String? error;
   CameraIssue? issue;
   int initialization = 0;
@@ -1027,7 +1031,16 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       if (!mounted || camera != controller) return;
       setState(() => remaining = 0);
       cameraFlash(context);
-      final capture = await controller.takePicture();
+      var capture = await controller.takePicture();
+      final standing = chibis;
+      if (standing != null) {
+        // The couple joins the photo where they stood in the viewfinder.
+        final stamped = await stampChibis(File(capture.path), world, standing);
+        await File(capture.path)
+            .delete()
+            .catchError((Object _) => File(capture.path));
+        capture = XFile(stamped.path);
+      }
       if (widget.returnTemporary) {
         if (mounted) {
           Navigator.pop(context, capture.path);
@@ -1065,6 +1078,21 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       appBar: AppBar(
         title: const LocalizedText('Viewfinder'),
         actions: [
+          IconButton(
+            tooltip: context.miyoriLabel(
+              chibis == null ? 'Add our chibis' : 'Remove our chibis',
+            ),
+            isSelected: chibis != null,
+            icon: const Icon(Icons.emoji_people_outlined),
+            selectedIcon: const Icon(Icons.emoji_people),
+            onPressed: busy
+                ? null
+                : () => setState(
+                    () => chibis = chibis == null
+                        ? const CameraChibiPlacement()
+                        : null,
+                  ),
+          ),
           IconButton(
             tooltip: 'Switch camera',
             onPressed: cameras.length < 2 || busy
@@ -1106,7 +1134,17 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                     Center(
                       child: Transform.flip(
                         flipX: mirrorPreview && front,
-                        child: CameraPreview(controller),
+                        // The chibis sit inside the preview, so where they
+                        // stand matches the photo.
+                        child: CameraPreview(
+                          controller,
+                          child: chibis == null
+                              ? null
+                              : CameraChibis(
+                                  placement: chibis!,
+                                  onChanged: (p) => setState(() => chibis = p),
+                                ),
+                        ),
                       ),
                     )
                   else if (error == null && issue == null)

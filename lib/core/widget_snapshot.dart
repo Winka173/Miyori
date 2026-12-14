@@ -187,6 +187,7 @@ Json widgetSnapshot(
                   }())
       : null;
   final avatarImage = visuals ? pictures['avatar'] : null;
+  final avatarHug = visuals ? pictures['avatarHug'] : null;
   final goals = world
       .list('goal')
       .where((e) => !e.isPrivate && GoalStatus.of(e).canPlan)
@@ -346,6 +347,8 @@ Json widgetSnapshot(
       if (exposeDetails && cloud?.partnerStatus != null)
         'status': cloud!.partnerStatus,
       'picture': ?avatarImage,
+      // Shown for a moment when the picture is tapped.
+      'pictureHug': ?avatarHug,
       'link': link(Destination.avatar),
     },
     'calendarAge': {
