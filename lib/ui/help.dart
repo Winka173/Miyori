@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/checkin_streak.dart';
 import '../core/diagnostics.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
@@ -75,7 +74,6 @@ String diagnosticReport(BuildContext context) {
       'appLock': prefs['appLock'] == true,
       'haptics': prefs[hapticsSetting] != false,
       'sounds': prefs[soundsSetting] != false,
-      'checkinStreak': prefs[checkinStreakSetting] == true,
       'reduceMotion': KeoBong.still(context),
     },
   );

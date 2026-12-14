@@ -36,15 +36,6 @@ class MiyoriStrings {
   String daysSoFar(int days) => vi
       ? 'ngày bên nhau rồi đó'
       : '${days == 1 ? 'day' : 'days'} together so far';
-  String checkinStreak(int days) => days == 0
-      ? (vi
-            ? 'Lần check-in tới sẽ bắt đầu một chuỗi mới.'
-            : 'Your next check-in starts a new streak.')
-      : vi
-      ? '$days ngày liên tiếp có check-in'
-      : days == 1
-      ? '1 day of check-ins so far'
-      : '$days days in a row with a check-in';
   String questionCount(int n) =>
       vi ? '$n câu hỏi' : '$n ${n == 1 ? 'question' : 'questions'}';
   String gardenGrown(int count) => vi

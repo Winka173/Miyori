@@ -4,7 +4,6 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:miyori/core/checkin_streak.dart';
 import 'package:miyori/core/diagnostics.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/event_reminders.dart';
@@ -37,16 +36,6 @@ Future<void> _close(World world, Directory dir) async {
   await world.vault.db.close();
   if (await dir.exists()) await dir.delete(recursive: true);
 }
-
-Entry _checkin(String owner, String date, {bool deleted = false}) => Entry(
-  id: uuid.v4(),
-  kind: 'checkin',
-  owner: owner,
-  data: {'title': 'Happy', 'date': date},
-  updated: DateTime.utc(2026),
-  operation: uuid.v4(),
-  deleted: deleted,
-);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -115,36 +104,6 @@ void main() {
       },
     );
   }
-
-  test('check-in streak counts consecutive civil days by me only', () {
-    final now = DateTime(2026, 12, 10, 20);
-    expect(checkinStreak([], 'me', now), 0);
-    final days = [
-      _checkin('me', '2026-12-09'),
-      _checkin('me', '2026-12-08'),
-      _checkin('me', '2026-12-08'),
-      _checkin('me', '2026-12-06'),
-      _checkin('partner', '2026-12-07'),
-      _checkin('me', '2026-12-07', deleted: true),
-    ];
-    // No check-in yet today keeps yesterday's run alive.
-    expect(checkinStreak(days, 'me', now), 2);
-    expect(
-      checkinStreak([...days, _checkin('me', '2026-12-10')], 'me', now),
-      3,
-    );
-    // A full missed day starts a new count.
-    expect(checkinStreak(days, 'me', DateTime(2026, 12, 11)), 0);
-    // Month boundaries are civil days.
-    expect(
-      checkinStreak(
-        [_checkin('me', '2026-03-01'), _checkin('me', '2026-02-28')],
-        'me',
-        DateTime(2026, 3, 1),
-      ),
-      2,
-    );
-  });
 
   test('trash restores and deletes forever for goals, events, check-ins '
       'and milestones', () async {

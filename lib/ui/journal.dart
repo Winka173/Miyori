@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show myAvatar;
 
-import '../core/checkin_streak.dart';
 import '../core/domain.dart';
 import 'cloud_mood_card.dart';
 import 'cloud_space.dart' show CloudScope;
@@ -237,9 +236,6 @@ class _CheckinsState extends State<Checkins> {
         )
         .toList();
 
-    final streak = world.preferences[checkinStreakSetting] == true
-        ? checkinStreak(entries, world.me, now)
-        : null;
     return Frame(
       title: context.miyoriLabel('Check-in'),
       actions: const [TrashButton(kind: 'checkin', title: 'Check-in trash')],
@@ -248,27 +244,6 @@ class _CheckinsState extends State<Checkins> {
           'How is your heart today?',
           subtitle: 'Share as much as feels right.',
         ),
-        if (streak != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Panel(
-              tone: CandyTone.mint,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  const ExcludeSemantics(
-                    child: Icon(Icons.local_fire_department_outlined),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      MiyoriStrings.of(context).checkinStreak(streak),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         Center(
           child: Column(
             children: [

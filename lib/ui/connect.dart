@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../core/checkin_streak.dart';
 import '../core/device.dart';
 import '../core/diagnostics.dart';
 import '../core/domain.dart';
@@ -253,18 +252,6 @@ class SettingsView extends StatelessWidget {
           value: world.preferences[togetherSetting] == true,
           onChanged: (value) =>
               protect(context, () => world.setting(togetherSetting, value)),
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.local_fire_department_outlined),
-          title: const LocalizedText('Show check-in streak'),
-          subtitle: const LocalizedText(
-            'Counts days in a row with your check-in. Missing a day simply starts a new count.',
-          ),
-          value: world.preferences[checkinStreakSetting] == true,
-          onChanged: (value) => protect(
-            context,
-            () => world.setting(checkinStreakSetting, value),
-          ),
         ),
         if (Platform.isAndroid || Platform.isIOS) ...[
           if (lock != null)
