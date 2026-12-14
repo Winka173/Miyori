@@ -21,6 +21,7 @@ import 'firsts.dart';
 import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
 import 'partner_sky.dart';
+import 'couple_room.dart' show CoupleRoom;
 import 'roaming_chibi.dart' show roamerSetting;
 import '../core/pet.dart' show petSetting;
 import 'stage_motion.dart' show PoseSwap;
@@ -1405,6 +1406,7 @@ class WorldDirectory extends StatelessWidget {
         const FeatureGrid([
           ('Photobooth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
           ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
+          ('Our room', Icons.weekend_rounded, CoupleRoom(), CandyTone.lavender),
           (
             'Photo Scrapbook',
             Icons.collections_rounded,

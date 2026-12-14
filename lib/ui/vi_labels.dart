@@ -3436,6 +3436,16 @@ const miyoriViLabels = <String, String>{
   'Letters include only the ones you have opened. The PDF is not encrypted, so share it with care.': 'Sách chỉ gồm những lá thư bạn đã mở. Tệp PDF không được mã hóa, hãy chia sẻ cẩn thận.',
   "Show when we're both here": 'Cho biết khi cả hai cùng ở đây',
   'Our cat Mochi': 'Mèo Mochi của hai đứa',
+  'Our room': 'Phòng của hai đứa',
+  'Tap a frame to hang a photo. Tap your chibis to say hi.':
+      'Chạm vào khung để treo ảnh. Chạm vào chibi để chào nhau.',
+  'Photo frame': 'Khung ảnh',
+  'Your chibi': 'Chibi của bạn',
+  'Your partner’s chibi': 'Chibi của người ấy',
+  'From your phone': 'Từ điện thoại',
+  'Newest photo': 'Ảnh mới nhất',
+  'Photos you keep in Memories or the journal show up here.':
+      'Ảnh bạn lưu trong Kỷ niệm hoặc nhật ký sẽ hiện ở đây.',
   'Mochi sits with your chibis on Today’s mood. Sharing how you feel feeds it, and it worries when one of you is upset.': 'Mochi ngồi cạnh hai chibi ở Cảm xúc hôm nay. Chia sẻ cảm xúc là cho Mochi ăn, và Mochi lo lắng khi một trong hai đang giận.',
   'Mochi is hungry. Share how you feel to feed it.':
       'Mochi đói rồi. Chia sẻ cảm xúc hôm nay để cho Mochi ăn nhé.',
