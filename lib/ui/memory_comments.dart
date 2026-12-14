@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_account.dart';
+import '../core/cloud_avatar.dart' show avatarOf;
 import '../core/cloud_media.dart';
 import '../core/cloud_memories.dart';
 import '../core/domain.dart';
+import '../core/voice.dart' show voiceWaveform;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'forms.dart';
@@ -96,7 +98,12 @@ class SharedMemoryPanel extends StatelessWidget {
             ),
             if (showMedia && print != null) _BoothPrint(hub.media, print),
             if (showMedia && assets.isNotEmpty)
-              CloudMediaStrip(hub.media, assets),
+              CloudMediaStrip(
+                hub.media,
+                assets,
+                speaker: avatarOf(world, partner: item.owner != world.me),
+                waveform: voiceWaveform(item.data),
+              ),
             MemoryFeedbackStrip(hub.memories, item.id),
           ],
         );
@@ -236,9 +243,21 @@ class _BoothPrintState extends State<_BoothPrint> {
 /// Finalized cloud attachments of a shared memory, read through short-lived
 /// signed URLs.
 class CloudMediaStrip extends StatefulWidget {
-  const CloudMediaStrip(this.media, this.assets, {super.key});
+  const CloudMediaStrip(
+    this.media,
+    this.assets, {
+    super.key,
+    this.speaker,
+    this.waveform = const [],
+  });
   final CloudMedia media;
   final List<String> assets;
+
+  /// Whoever made the memory: their chibi lip-syncs to a voice note.
+  final Json? speaker;
+
+  /// The voice note's stored loudness bars, when the memory has them.
+  final List<int> waveform;
   @override
   State<CloudMediaStrip> createState() => _CloudMediaStripState();
 }
@@ -272,7 +291,13 @@ class _CloudMediaStripState extends State<CloudMediaStrip> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final item in items) _MediaTileCloud(widget.media, item),
+              for (final item in items)
+                _MediaTileCloud(
+                  widget.media,
+                  item,
+                  speaker: widget.speaker,
+                  waveform: widget.waveform,
+                ),
             ],
           ),
         ],
@@ -282,9 +307,16 @@ class _CloudMediaStripState extends State<CloudMediaStrip> {
 }
 
 class _MediaTileCloud extends StatefulWidget {
-  const _MediaTileCloud(this.media, this.item);
+  const _MediaTileCloud(
+    this.media,
+    this.item, {
+    this.speaker,
+    this.waveform = const [],
+  });
   final CloudMedia media;
   final CloudMediaInfo item;
+  final Json? speaker;
+  final List<int> waveform;
   @override
   State<_MediaTileCloud> createState() => _MediaTileCloudState();
 }
@@ -306,7 +338,14 @@ class _MediaTileCloudState extends State<_MediaTileCloud> {
       context,
       Scaffold(
         appBar: AppBar(title: Text(label)),
-        body: SafeArea(child: _MediaViewer(widget.item, file)),
+        body: SafeArea(
+          child: _MediaViewer(
+            widget.item,
+            file,
+            speaker: widget.speaker,
+            waveform: widget.waveform,
+          ),
+        ),
       ),
     );
   });
@@ -385,9 +424,16 @@ class _MediaTileCloudState extends State<_MediaTileCloud> {
 }
 
 class _MediaViewer extends StatelessWidget {
-  const _MediaViewer(this.item, this.file);
+  const _MediaViewer(
+    this.item,
+    this.file, {
+    this.speaker,
+    this.waveform = const [],
+  });
   final CloudMediaInfo item;
   final File file;
+  final Json? speaker;
+  final List<int> waveform;
 
   @override
   Widget build(BuildContext context) => switch (item.kind) {
@@ -402,7 +448,8 @@ class _MediaViewer extends StatelessWidget {
         child: VoiceNotePlayer(
           file: file,
           duration: Duration(milliseconds: item.durationMs ?? 0),
-          waveform: List.filled(32, 50),
+          waveform: waveform.isEmpty ? List.filled(32, 50) : waveform,
+          speaker: speaker,
         ),
       ),
     ),
