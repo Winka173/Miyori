@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../core/backup.dart';
+import '../core/cloud_avatar.dart' show avatarOf;
 import '../core/domain.dart';
 import '../core/voice.dart';
 import '../core/cloud_memories.dart' show CloudMemoryHub, memoryKind;
@@ -17,6 +18,7 @@ import 'booth.dart' show openAppSettings;
 import 'cloud_space.dart' show CloudScope;
 import 'memory_library.dart' show MemoryDetail;
 import 'design.dart';
+import 'rig_chibi.dart';
 import 'forms.dart';
 import 'strings.dart';
 import 'transfer.dart';
@@ -679,10 +681,14 @@ class VoiceNotePlayer extends StatefulWidget {
     required this.file,
     required this.duration,
     required this.waveform,
+    this.speaker,
   });
   final File file;
   final Duration duration;
   final List<int> waveform;
+
+  /// The look of whoever recorded it: their chibi lip-syncs while it plays.
+  final Json? speaker;
 
   @override
   State<VoiceNotePlayer> createState() => _VoiceNotePlayerState();
@@ -695,6 +701,16 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   late Duration _total = widget.duration;
   bool _playing = false, _failed = false;
   double? _dragging;
+  final _rig = RigController();
+
+  /// The waveform bar under [position], 0 to 1, for the lip-sync.
+  double _loudness(Duration position) {
+    final bars = widget.waveform;
+    if (bars.isEmpty) return .5;
+    final at = position.inMilliseconds / max(1, _total.inMilliseconds);
+    final index = (at * bars.length).floor().clamp(0, bars.length - 1);
+    return (bars[index] / 100).clamp(0.0, 1.0);
+  }
 
   @override
   void didUpdateWidget(VoiceNotePlayer old) {
@@ -710,6 +726,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   @override
   void dispose() {
     unawaited(_release());
+    _rig.dispose();
     super.dispose();
   }
 
@@ -730,15 +747,18 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     _player = player;
     _subs.addAll([
       player.onPositionChanged.listen((value) {
+        _rig.loudness = _loudness(value);
         if (mounted && _dragging == null) setState(() => _position = value);
       }),
       player.onDurationChanged.listen((value) {
         if (mounted && value > Duration.zero) setState(() => _total = value);
       }),
       player.onPlayerStateChanged.listen((state) {
+        _rig.talking = state == PlayerState.playing;
         if (mounted) setState(() => _playing = state == PlayerState.playing);
       }),
       player.onPlayerComplete.listen((_) {
+        _rig.talking = false;
         if (mounted) {
           setState(() {
             _playing = false;
@@ -793,9 +813,21 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     final totalMs = max(1, _total.inMilliseconds);
     final fraction =
         _dragging ?? (_position.inMilliseconds / totalMs).clamp(0.0, 1.0);
+    final speaker = widget.speaker;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (speaker != null)
+          Center(
+            child: ExcludeSemantics(
+              child: RigChibi(
+                longHair: Chibi.of(speaker).longHair,
+                size: 120,
+                controller: _rig,
+                fallback: LivelyChibi(Chibi.of(speaker, size: 120)),
+              ),
+            ),
+          ),
         Row(
           children: [
             IconButton.filled(
@@ -855,14 +887,15 @@ class VoiceEntryPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vault = WorldScope.of(context).vault;
+    final world = WorldScope.of(context);
     if (!validVoiceAudio(entry.data)) {
       return const LocalizedText('This recording is not on this device.');
     }
     return VoiceNotePlayer(
-      file: vault.file(entry.media.first),
+      file: world.vault.file(entry.media.first),
       duration: voiceDuration(entry.data),
       waveform: voiceWaveform(entry.data),
+      speaker: avatarOf(world, partner: entry.owner != world.me),
     );
   }
 }

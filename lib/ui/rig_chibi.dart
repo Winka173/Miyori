@@ -104,6 +104,10 @@ class RigController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How loud the voice is right now, 0 to 1, while [talking]: the mouth
+  /// opens with it (lip-sync). Null: the mouth babbles at random.
+  double? loudness;
+
   final _actions = StreamController<RigAction>.broadcast();
   Stream<RigAction> get actions => _actions.stream;
   void play(RigAction action) => _actions.add(action);
@@ -114,6 +118,15 @@ class RigController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// The mouth shape for a voice at [level] (0 to 1); [alt] varies the vowel
+/// so a steady sound still moves.
+String rigMouthFor(double level, bool alt) => switch (level) {
+  < .12 => 'mouth-m',
+  < .35 => alt ? 'mouth-e' : 'mouth-m',
+  < .65 => alt ? 'mouth-open' : 'mouth-e',
+  _ => alt ? 'mouth-o' : 'mouth-wide',
+};
 
 class RigChibi extends StatefulWidget {
   const RigChibi({
@@ -290,9 +303,21 @@ class _RigChibiState extends State<RigChibi>
           (_random.nextDouble() < .2 ? .25 : 2.4 + _random.nextDouble() * 3);
     }
     if ((_c?.talking ?? false) && _t > _nextTalk) {
-      const shapes = ['mouth-e', 'mouth-o', 'mouth-m', 'mouth-open', 'mouth-e'];
-      _talkMouth = shapes[_random.nextInt(shapes.length)];
-      _nextTalk = _t + .07 + _random.nextDouble() * .09;
+      final level = _c?.loudness;
+      if (level == null) {
+        const shapes = [
+          'mouth-e',
+          'mouth-o',
+          'mouth-m',
+          'mouth-open',
+          'mouth-e',
+        ];
+        _talkMouth = shapes[_random.nextInt(shapes.length)];
+        _nextTalk = _t + .07 + _random.nextDouble() * .09;
+      } else {
+        _talkMouth = rigMouthFor(level, _random.nextBool());
+        _nextTalk = _t + .06;
+      }
     }
     if (_action != null && _t - _actionAt > _actionLength(_action!)) {
       _action = null;
