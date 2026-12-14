@@ -29,7 +29,6 @@ import 'paywall.dart';
 import 'plans.dart';
 import 'transfer.dart' show TransferView;
 import 'wardrobe_editor.dart';
-import 'rig_lab.dart';
 
 export 'avatar_art.dart' show AvatarArt;
 
@@ -1985,15 +1984,6 @@ class _AvatarsState extends State<Avatars> {
                 onPressed: () => page(context, TransferView(selection: [own])),
               ),
           ],
-        ),
-        // Preview of the jointed chibi (the next generation of avatars).
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.auto_awesome),
-            label: const LocalizedText('Living chibi (preview)'),
-            onPressed: () => page(context, const RigLab()),
-          ),
         ),
         const Section('Sticker portrait', localize: true),
         Panel(

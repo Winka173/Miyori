@@ -18,7 +18,6 @@ import 'booth.dart' show openAppSettings;
 import 'cloud_space.dart' show CloudScope;
 import 'memory_library.dart' show MemoryDetail;
 import 'design.dart';
-import 'rig_chibi.dart';
 import 'forms.dart';
 import 'strings.dart';
 import 'transfer.dart';
@@ -701,7 +700,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   late Duration _total = widget.duration;
   bool _playing = false, _failed = false;
   double? _dragging;
-  final _rig = RigController();
+  final _loud = ValueNotifier<double>(0);
 
   /// The waveform bar under [position], 0 to 1, for the lip-sync.
   double _loudness(Duration position) {
@@ -726,7 +725,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   @override
   void dispose() {
     unawaited(_release());
-    _rig.dispose();
+    _loud.dispose();
     super.dispose();
   }
 
@@ -747,18 +746,18 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     _player = player;
     _subs.addAll([
       player.onPositionChanged.listen((value) {
-        _rig.loudness = _loudness(value);
+        _loud.value = _playing ? _loudness(value) : 0;
         if (mounted && _dragging == null) setState(() => _position = value);
       }),
       player.onDurationChanged.listen((value) {
         if (mounted && value > Duration.zero) setState(() => _total = value);
       }),
       player.onPlayerStateChanged.listen((state) {
-        _rig.talking = state == PlayerState.playing;
+        if (state != PlayerState.playing) _loud.value = 0;
         if (mounted) setState(() => _playing = state == PlayerState.playing);
       }),
       player.onPlayerComplete.listen((_) {
-        _rig.talking = false;
+        _loud.value = 0;
         if (mounted) {
           setState(() {
             _playing = false;
@@ -820,11 +819,31 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
         if (speaker != null)
           Center(
             child: ExcludeSemantics(
-              child: RigChibi(
-                longHair: Chibi.of(speaker).longHair,
-                size: 120,
-                controller: _rig,
-                fallback: LivelyChibi(Chibi.of(speaker, size: 120)),
+              child: ValueListenableBuilder<double>(
+                valueListenable: _loud,
+                // The hand-drawn chibi bobs with the voice: a soft stretch
+                // on loud bars, still when the OS asks for less motion.
+                builder: (context, loud, child) {
+                  final k = MediaQuery.disableAnimationsOf(context)
+                      ? 0.0
+                      : loud;
+                  return Transform(
+                    alignment: Alignment.bottomCenter,
+                    transform: Matrix4.diagonal3Values(
+                      1 - .03 * k,
+                      1 + .06 * k,
+                      1,
+                    ),
+                    child: child,
+                  );
+                },
+                child: LivelyChibi(
+                  Chibi.of(
+                    speaker,
+                    size: 120,
+                    mood: _playing ? ChibiMood.happy : ChibiMood.smile,
+                  ),
+                ),
               ),
             ),
           ),
