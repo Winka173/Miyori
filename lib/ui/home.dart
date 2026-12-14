@@ -18,7 +18,9 @@ import 'connect.dart';
 import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
+import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
+import 'partner_sky.dart';
 import 'roaming_chibi.dart' show roamerSetting;
 import 'stage_motion.dart' show PoseSwap;
 import 'today_mood.dart';
@@ -196,6 +198,8 @@ class Home extends StatelessWidget {
     // Today's moods (lib/ui/today_mood.dart): an angry one, until it is
     // forgiven, sets the two apart under a grey cloud.
     final moods = todayMoodsOf(context);
+    // Where the partner is (if they share it): their night and weather.
+    final partnerSample = CloudScope.maybeOf(context)?.distance.partner;
     // Chibis dress for the day (a night cap, a party hat on your
     // anniversary, santa at Christmas) unless a hat was chosen or this is off.
     final dressUp = world.preferences['dressUp'] != false;
@@ -323,6 +327,12 @@ class Home extends StatelessWidget {
                 child: _TogetherNow(
                   moods: moods,
                   builder: (context, bothHere, touch, hold) => _LoveHero(
+                    partnerAsleep: partnerNight(partnerSample) ?? _sleepy,
+                    weather:
+                        partnerSample != null &&
+                            world.preferences[partnerWeatherSetting] == true
+                        ? _PartnerWeather(partnerSample)
+                        : null,
                     touch: touch,
                     hold: hold,
                     partnerName: world.partnerName,
@@ -545,6 +555,8 @@ enum _Sulk { me, partner }
 
 class _LoveHero extends StatelessWidget {
   const _LoveHero({
+    this.partnerAsleep = false,
+    this.weather,
     this.touch,
     required this.hold,
     required this.partnerName,
@@ -566,6 +578,11 @@ class _LoveHero extends StatelessWidget {
     required this.onTimeline,
   });
   final Json? me, partner;
+
+  /// Night where the partner is (their shared time zone), and the weather
+  /// drawn over their chibi when that is turned on.
+  final bool partnerAsleep;
+  final Widget? weather;
 
   /// The live channel for touching each other's chibi (null when off).
   final CloudTouch? touch;
@@ -730,29 +747,36 @@ class _LoveHero extends StatelessWidget {
             cloud: sulk == _Sulk.partner,
             mood: together ? null : moodFaceOf(partnerMood),
             // Tap the partner's chibi to touch it on their phone.
-            child: PartnerTouch(
-              touch: touch,
-              hold: hold,
-              child: PoseSwap(
-                token: '$together/$sulk/$partnerMood',
-                child: LivelyChibi(
-                  Chibi.of(
-                    partner,
-                    partner: true,
-                    mood: together
-                        ? ChibiMood.happy
-                        : sulk == _Sulk.partner
-                        ? ChibiMood.angry
-                        : _sleepy
-                        ? ChibiMood.sleep
-                        : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
-                    size: _peek,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PartnerTouch(
+                  touch: touch,
+                  hold: hold,
+                  child: PoseSwap(
+                    token: '$together/$sulk/$partnerMood',
+                    child: LivelyChibi(
+                      Chibi.of(
+                        partner,
+                        partner: true,
+                        mood: together
+                            ? ChibiMood.happy
+                            : sulk == _Sulk.partner
+                            ? ChibiMood.angry
+                            : partnerAsleep
+                            ? ChibiMood.sleep
+                            : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
+                        size: _peek,
+                      ),
+                      acts: sulk != _Sulk.partner,
+                      delay: const Duration(milliseconds: 1300),
+                      lean: -1,
+                    ),
                   ),
-                  acts: sulk != _Sulk.partner,
-                  delay: const Duration(milliseconds: 1300),
-                  lean: -1,
                 ),
-              ),
+                if (weather != null)
+                  Positioned(left: 0, right: 0, top: -30, child: weather!),
+              ],
             ),
           ),
         ),
@@ -852,6 +876,37 @@ class _LoveHero extends StatelessWidget {
   }
 }
 
+/// Weather where the partner is, over their chibi (fetched hourly).
+class _PartnerWeather extends StatefulWidget {
+  const _PartnerWeather(this.sample);
+  final SharedDistanceSample sample;
+  @override
+  State<_PartnerWeather> createState() => _PartnerWeatherState();
+}
+
+class _PartnerWeatherState extends State<_PartnerWeather> {
+  SkyWeather? _sky;
+
+  @override
+  void initState() {
+    super.initState();
+    _sky = PartnerWeather.cached(widget.sample);
+    unawaited(
+      PartnerWeather.of(widget.sample).then((sky) {
+        if (mounted && sky != null) setState(() => _sky = sky);
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sky = _sky;
+    return sky == null
+        ? const SizedBox.shrink()
+        : Center(child: WeatherProp(sky, size: 104));
+  }
+}
+
 class _HeartProgress extends StatelessWidget {
   const _HeartProgress(this.value);
   final double value;
@@ -941,6 +996,15 @@ class DashboardSettings extends StatelessWidget {
           ),
           value: world.preferences[roamerSetting] != false,
           onChanged: (value) => world.setting(roamerSetting, value),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const LocalizedText('Weather where your partner is'),
+          subtitle: const LocalizedText(
+            'Rain, snow or sun over their chibi. Uses the rough location they share for distance (about 10 km) and asks Open-Meteo once an hour.',
+          ),
+          value: world.preferences[partnerWeatherSetting] == true,
+          onChanged: (value) => world.setting(partnerWeatherSetting, value),
         ),
         const Section('Dashboard sections', localize: true),
         for (var i = 0; i < order.length; i++)
