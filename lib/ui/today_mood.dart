@@ -9,6 +9,7 @@ import '../core/today_mood.dart';
 import 'chibi_moments.dart' show Huff, MoodBubble;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'duo_scene.dart';
 import 'forms.dart' show confirm;
 import 'journal.dart' show moodFace;
 import 'stage_motion.dart';
@@ -450,6 +451,42 @@ class _MoodStage extends StatelessWidget {
         : close
         ? 4.0
         : (sulkMe || sulkThem ? 56.0 : 28.0);
+    // One picture of the two together, when the drawn pair can stand for
+    // them: the hug when they make up, today's scene on an easy day.
+    final duoSide = duoFlip(me, partner);
+    final easy =
+        calm &&
+        !((mine?.low ?? false) && !mine!.settled) &&
+        !((theirs?.low ?? false) && !theirs!.settled);
+    final duo = duoSide == null
+        ? null
+        : forgiven
+        ? duoScenes.first
+        : easy
+        ? duoOfDay(DateTime.now())
+        : null;
+    Widget duoStage(String scene) {
+      final left = moodFaceOf(
+        (mine?.low ?? false) && mine!.settled ? null : myMood,
+      );
+      final right = moodFaceOf(
+        (theirs?.low ?? false) && theirs!.settled ? null : theirs?.mood,
+      );
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          PoseSwap(
+            token: scene,
+            child: DuoScene(scene, height: _size * 850 / 600, flip: duoSide!),
+          ),
+          if (left != null && !forgiven)
+            Positioned(top: -10, left: -6, child: MoodBubble(left, size: 22)),
+          if (right != null && !forgiven)
+            Positioned(top: -10, right: -6, child: MoodBubble(right, size: 22)),
+        ],
+      );
+    }
+
     Widget actor({
       required Json? avatar,
       required ChibiPose pose,
@@ -545,90 +582,95 @@ class _MoodStage extends StatelessWidget {
             child: HopIn(
               token: hugToken,
               from: 0,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: gap),
-                duration: still
-                    ? Duration.zero
-                    : const Duration(milliseconds: 700),
-                curve: Curves.easeOutBack,
-                builder: (context, space, _) => Duet(
-                  active: calm && !still,
-                  builder: (context, lean, heart) {
-                    final pull = space < 0 ? -space / 2 : 0.0;
-                    Widget leaning(Widget child, double sign) =>
-                        Transform.rotate(
-                          alignment: Alignment.bottomCenter,
-                          angle: sign * .1 * lean,
-                          child: child,
-                        );
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.topCenter,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Transform.translate(
-                              offset: Offset(pull, 0),
-                              child: leaning(
-                                actor(
-                                  avatar: me,
-                                  pose: myPose,
-                                  sulk: sulkMe,
-                                  left: true,
-                                  mood: (mine?.low ?? false) && mine!.settled
-                                      ? null
-                                      : myMood,
-                                  step: mine?.step ?? 0,
-                                  entrance: theirs?.pending ?? false
-                                      ? 'act/${theirs!.step}'
-                                      : null,
+              child: duo != null
+                  ? duoStage(duo)
+                  : TweenAnimationBuilder<double>(
+                      tween: Tween(end: gap),
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 700),
+                      curve: Curves.easeOutBack,
+                      builder: (context, space, _) => Duet(
+                        active: calm && !still,
+                        builder: (context, lean, heart) {
+                          final pull = space < 0 ? -space / 2 : 0.0;
+                          Widget leaning(Widget child, double sign) =>
+                              Transform.rotate(
+                                alignment: Alignment.bottomCenter,
+                                angle: sign * .1 * lean,
+                                child: child,
+                              );
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.topCenter,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Transform.translate(
+                                    offset: Offset(pull, 0),
+                                    child: leaning(
+                                      actor(
+                                        avatar: me,
+                                        pose: myPose,
+                                        sulk: sulkMe,
+                                        left: true,
+                                        mood:
+                                            (mine?.low ?? false) &&
+                                                mine!.settled
+                                            ? null
+                                            : myMood,
+                                        step: mine?.step ?? 0,
+                                        entrance: theirs?.pending ?? false
+                                            ? 'act/${theirs!.step}'
+                                            : null,
+                                      ),
+                                      1,
+                                    ),
+                                  ),
+                                  SizedBox(width: space > 0 ? space : 0),
+                                  Transform.translate(
+                                    offset: Offset(-pull, 0),
+                                    child: leaning(
+                                      actor(
+                                        avatar: partner,
+                                        pose: theirPose,
+                                        sulk: sulkThem,
+                                        left: false,
+                                        mood:
+                                            (theirs?.low ?? false) &&
+                                                theirs!.settled
+                                            ? null
+                                            : theirs?.mood,
+                                        step: theirs?.step ?? 0,
+                                        entrance: mine?.pending ?? false
+                                            ? 'act/${mine!.step}'
+                                            : null,
+                                      ),
+                                      -1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              // A little heart hops between the two.
+                              if (heart)
+                                Positioned(
+                                  top: _size * .25 - 14 * lean,
+                                  child: Opacity(
+                                    opacity: lean.clamp(0, 1),
+                                    child: const Icon(
+                                      Icons.favorite_rounded,
+                                      size: 18,
+                                      color: Color(0xfff0607a),
+                                    ),
+                                  ),
                                 ),
-                                1,
-                              ),
-                            ),
-                            SizedBox(width: space > 0 ? space : 0),
-                            Transform.translate(
-                              offset: Offset(-pull, 0),
-                              child: leaning(
-                                actor(
-                                  avatar: partner,
-                                  pose: theirPose,
-                                  sulk: sulkThem,
-                                  left: false,
-                                  mood:
-                                      (theirs?.low ?? false) && theirs!.settled
-                                      ? null
-                                      : theirs?.mood,
-                                  step: theirs?.step ?? 0,
-                                  entrance: mine?.pending ?? false
-                                      ? 'act/${mine!.step}'
-                                      : null,
-                                ),
-                                -1,
-                              ),
-                            ),
-                          ],
-                        ),
-                        // A little heart hops between the two.
-                        if (heart)
-                          Positioned(
-                            top: _size * .25 - 14 * lean,
-                            child: Opacity(
-                              opacity: lean.clamp(0, 1),
-                              child: const Icon(
-                                Icons.favorite_rounded,
-                                size: 18,
-                                color: Color(0xfff0607a),
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
             ),
           ),
           Positioned.fill(child: MakeUpBurst(token: hugToken)),
