@@ -17,6 +17,7 @@ import 'connect.dart';
 import '../core/cloud_touch.dart';
 import 'design.dart';
 import 'firsts.dart';
+import 'stage_motion.dart' show PoseSwap;
 import 'today_mood.dart';
 import 'love_gestures.dart';
 import 'today_card.dart';
@@ -643,23 +644,27 @@ class _LoveHero extends StatelessWidget {
               left: true,
               cloud: sulk == _Sulk.me,
               mood: together ? null : moodFaceOf(meMood),
-              child: LivelyChibi(
-                // Late at night the two of you doze off.
-                // Sulking: eyes shut, "hmph", no idle tricks.
-                Chibi.of(
-                  me,
-                  size: _peek,
-                  mood: together
-                      ? ChibiMood.happy
-                      : sulk == _Sulk.me
-                      ? ChibiMood.angry
-                      : _sleepy
-                      ? ChibiMood.sleep
-                      : chibiMoodOf(meMood) ?? ChibiMood.smile,
+              // A new mood (or a sulk) squashes into a puff and pops back.
+              child: PoseSwap(
+                token: '$together/$sulk/$meMood',
+                child: LivelyChibi(
+                  // Late at night the two of you doze off.
+                  // Sulking: eyes shut, "hmph", no idle tricks.
+                  Chibi.of(
+                    me,
+                    size: _peek,
+                    mood: together
+                        ? ChibiMood.happy
+                        : sulk == _Sulk.me
+                        ? ChibiMood.angry
+                        : _sleepy
+                        ? ChibiMood.sleep
+                        : chibiMoodOf(meMood) ?? ChibiMood.smile,
+                  ),
+                  acts: sulk != _Sulk.me,
+                  lean: 1,
+                  onTap: onAvatars,
                 ),
-                acts: sulk != _Sulk.me,
-                lean: 1,
-                onTap: onAvatars,
               ),
             ),
           ),
@@ -678,23 +683,26 @@ class _LoveHero extends StatelessWidget {
             left: false,
             cloud: sulk == _Sulk.partner,
             mood: together ? null : moodFaceOf(partnerMood),
-            child: LivelyChibi(
-              Chibi.of(
-                partner,
-                partner: true,
-                mood: together
-                    ? ChibiMood.happy
-                    : sulk == _Sulk.partner
-                    ? ChibiMood.angry
-                    : _sleepy
-                    ? ChibiMood.sleep
-                    : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
-                size: _peek,
+            child: PoseSwap(
+              token: '$together/$sulk/$partnerMood',
+              child: LivelyChibi(
+                Chibi.of(
+                  partner,
+                  partner: true,
+                  mood: together
+                      ? ChibiMood.happy
+                      : sulk == _Sulk.partner
+                      ? ChibiMood.angry
+                      : _sleepy
+                      ? ChibiMood.sleep
+                      : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
+                  size: _peek,
+                ),
+                acts: sulk != _Sulk.partner,
+                delay: const Duration(milliseconds: 1300),
+                lean: -1,
+                onTap: onAvatars,
               ),
-              acts: sulk != _Sulk.partner,
-              delay: const Duration(milliseconds: 1300),
-              lean: -1,
-              onTap: onAvatars,
             ),
           ),
         ),
