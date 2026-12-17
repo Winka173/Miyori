@@ -13,8 +13,14 @@ const soundsSetting = 'sounds';
 /// Opt-in: show on Home when both partners have Miyori open. Default off.
 const togetherSetting = 'showTogether';
 
-/// Short bundled UI sounds (assets/sounds/*.wav), synthesized for Miyori.
-enum MiyoriSound { pop, send, chime }
+/// Motion level for effects: `full` (default), `light` (no full-screen
+/// rains or confetti, chibis rest instead of breathing) or `off` (the app
+/// runs as if the OS asked for reduced motion, see main.dart).
+const effectsSetting = 'effects';
+
+/// Short bundled UI sounds (assets/sounds/*.wav), synthesized for Miyori
+/// (`tool/sounds/synth.py` makes rustle, thud, twinkle and purr).
+enum MiyoriSound { pop, send, chime, rustle, thud, twinkle, purr }
 
 /// Every haptic tick and UI sound goes through here so the "Haptics" and
 /// "Sounds" preferences apply everywhere.
@@ -30,6 +36,23 @@ abstract final class MiyoriFeedback {
 
   static bool get haptics => _preferences?[hapticsSetting] != false;
   static bool get sounds => _preferences?[soundsSetting] != false;
+
+  /// `full`, `light` or `off` (see [effectsSetting]).
+  static String get effects => switch (_preferences?[effectsSetting]) {
+    'light' => 'light',
+    'off' => 'off',
+    _ => 'full',
+  };
+
+  /// Effects is set to Light or Off: skip full-screen rains, confetti and
+  /// endless chibi breathing (the haptic, sound and end state stay).
+  static bool get lightEffects => effects != 'full';
+
+  /// [lightEffects], reading the live preferences through [context].
+  static bool effectsLight([BuildContext? context]) {
+    _resolve(context);
+    return lightEffects;
+  }
 
   static void _resolve(BuildContext? context) {
     if (context == null || !context.mounted) return;
@@ -58,6 +81,7 @@ abstract final class MiyoriFeedback {
   }
 
   static final Map<MiyoriSound, AudioPlayer> _players = {};
+  static final Map<MiyoriSound, DateTime> _lastPlayed = {};
 
   // Widget tests have no audio plugin; KeoBong.loops uses the same check.
   static final bool _audible = !Platform.environment.containsKey(
@@ -69,6 +93,12 @@ abstract final class MiyoriFeedback {
   static Future<void> sound(MiyoriSound which, [BuildContext? context]) async {
     _resolve(context);
     if (!sounds || !_audible) return;
+    // Many kit pieces can land together (a list of stamps, a few bursts):
+    // the same sound plays at most every 220 ms.
+    final now = DateTime.now();
+    final last = _lastPlayed[which];
+    if (last != null && now.difference(last).inMilliseconds < 220) return;
+    _lastPlayed[which] = now;
     try {
       final player = _players[which] ??= AudioPlayer()
         ..setPlayerMode(PlayerMode.lowLatency)

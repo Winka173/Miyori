@@ -581,9 +581,12 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             right: 0,
             bottom: 14,
             child: Center(
-              child: LivelyChibi(
-                Chibi.of(look, pose: ChibiPose.wave, full: true, size: 170),
-                hop: true,
+              child: TryOn(
+                config: look,
+                child: LivelyChibi(
+                  Chibi.of(look, pose: ChibiPose.wave, full: true, size: 170),
+                  hop: true,
+                ),
               ),
             ),
           ),

@@ -307,6 +307,7 @@ const miyoriViLabels = <String, String>{
   'This invite has expired or is unavailable.':
       'Mã mời đã hết hạn hoặc không còn hiệu lực.',
   'Join partner': 'Kết nối với người ấy',
+  'You two are connected': 'Hai bạn đã kết nối rồi',
   'Accept this invitation?': 'Chấp nhận lời mời này?',
   'You and your partner will be able to share plans in this space.':
       'Hai bạn có thể chia sẻ kế hoạch trong không gian này.',
@@ -2405,6 +2406,10 @@ const miyoriViLabels = <String, String>{
   'Haptics': 'Rung phản hồi',
   'Gentle vibrations when you tap.': 'Rung nhẹ khi bạn chạm.',
   'Sounds': 'Âm thanh',
+  'Effects': 'Hiệu ứng',
+  'Heart rain, confetti and breathing chibis. Soft keeps them small, Off keeps the app still.': 'Mưa tim, pháo giấy và chibi nhún nhảy. Nhẹ nhàng giữ chúng nhỏ gọn, Tắt giữ ứng dụng đứng yên.',
+  'Full': 'Đầy đủ',
+  'Soft': 'Nhẹ nhàng',
   'The camera shutter and other sounds.':
       'Tiếng chụp ảnh và các âm thanh khác.',
   'Show check-in streak': 'Hiện chuỗi check-in',

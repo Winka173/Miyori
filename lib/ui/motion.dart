@@ -489,10 +489,14 @@ class Burst extends StatefulWidget {
     this.count = 10,
     this.radius = 60,
     this.playOnMount = false,
+    this.sound = true,
   });
   final Widget child;
   final Object? trigger;
   final bool playOnMount;
+
+  /// Sparkle bursts twinkle softly (behind the Sounds switch).
+  final bool sound;
   final BurstKind kind;
   final int count;
   final double radius;
@@ -525,6 +529,9 @@ class _BurstState extends State<Burst> with SingleTickerProviderStateMixin {
         !KeoBong.still(context)) {
       _seed++;
       _controller.forward(from: 0);
+      if (widget.sound && widget.kind == BurstKind.sparkles) {
+        MiyoriFeedback.sound(MiyoriSound.twinkle, context);
+      }
     }
   }
 
@@ -680,7 +687,10 @@ class _StampState extends State<Stamp>
     entrance.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted && !_landed) {
         if (KeoBong.still(context)) return; // no thud, no dust
-        if (widget.haptic) MiyoriFeedback.light(context);
+        if (widget.haptic) {
+          MiyoriFeedback.light(context);
+          MiyoriFeedback.sound(MiyoriSound.thud, context);
+        }
         setState(() => _landed = true);
       }
     });
@@ -697,6 +707,7 @@ class _StampState extends State<Stamp>
 
   Widget _stamped() => Burst(
     trigger: _landed ? 1 : null,
+    sound: false,
     radius: 46,
     count: 8,
     child: AnimatedBuilder(
@@ -861,7 +872,7 @@ class _WiggleState extends State<Wiggle> with SingleTickerProviderStateMixin {
 }
 
 /// Turns [front] over to [back] around the vertical axis when [flipped].
-class FlipCard extends StatelessWidget {
+class FlipCard extends StatefulWidget {
   const FlipCard({
     super.key,
     required this.front,
@@ -870,6 +881,24 @@ class FlipCard extends StatelessWidget {
   });
   final Widget front, back;
   final bool flipped;
+  @override
+  State<FlipCard> createState() => _FlipCardState();
+}
+
+class _FlipCardState extends State<FlipCard> {
+  @override
+  void didUpdateWidget(FlipCard old) {
+    super.didUpdateWidget(old);
+    // A reveal twinkles (behind the Sounds switch).
+    if (widget.flipped && !old.flipped) {
+      MiyoriFeedback.sound(MiyoriSound.twinkle, context);
+    }
+  }
+
+  Widget get front => widget.front;
+  Widget get back => widget.back;
+  bool get flipped => widget.flipped;
+
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: flipped ? 1 : 0),
@@ -909,6 +938,19 @@ class _DevelopState extends State<Develop>
     with SingleTickerProviderStateMixin, _Entrance {
   @override
   Duration get entranceLength => const Duration(milliseconds: 1700);
+
+  @override
+  void initState() {
+    super.initState();
+    // The print slides out with a paper rustle (not under Reduce Motion,
+    // where the entrance jumps straight to the end).
+    entrance.addStatusListener((status) {
+      if (status == AnimationStatus.forward && mounted) {
+        MiyoriFeedback.sound(MiyoriSound.rustle, context);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (KeoBong.still(context)) return widget.child;
@@ -998,18 +1040,25 @@ void heartRain(BuildContext context) {
   MiyoriFeedback.medium(context);
   MiyoriFeedback.sound(MiyoriSound.send, context);
   if (KeoBong.still(context)) return;
+  if (MiyoriFeedback.effectsLight(context)) {
+    // Effects: Light keeps a few local hearts instead of the full rain.
+    final size = MediaQuery.sizeOf(context);
+    flyHearts(context, from: Offset(size.width / 2, size.height * .7));
+    return;
+  }
   _overlay(
     context,
     (done) => _OverlayPlayer(
       length: const Duration(milliseconds: 1900),
       onDone: done,
-      painter: _HeartRainPainter.new,
+      painter: HeartRainPainter.new,
     ),
   );
 }
 
-class _HeartRainPainter extends CustomPainter {
-  _HeartRainPainter(this.t);
+/// The [heartRain] painter (also used by the pairing moment).
+class HeartRainPainter extends CustomPainter {
+  HeartRainPainter(this.t);
   final double t;
   static const _colors = [
     Color(0xffde4a74),
@@ -1048,7 +1097,7 @@ class _HeartRainPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeartRainPainter old) => old.t != t;
+  bool shouldRepaint(HeartRainPainter old) => old.t != t;
 }
 
 /// Full-screen celebration: candy confetti rains down while the user's
@@ -1058,6 +1107,11 @@ void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   MiyoriFeedback.medium(context);
   MiyoriFeedback.sound(MiyoriSound.chime, context);
   if (KeoBong.still(context)) return;
+  if (MiyoriFeedback.effectsLight(context)) {
+    final size = MediaQuery.sizeOf(context);
+    flyHearts(context, from: Offset(size.width / 2, size.height * .7));
+    return;
+  }
   final world = context.getInheritedWidgetOfExactType<WorldScope>()?.notifier;
   final avatar = (world == null ? null : myAvatar(world));
   final label = text == null ? null : context.miyoriLabel(text);
@@ -1392,6 +1446,12 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
     MiyoriFeedback.medium(context);
     _shake.forward(from: 0).whenComplete(() {
       if (!mounted) return;
+      MiyoriFeedback.sound(
+        widget.kind == TreasureKind.capsule
+            ? MiyoriSound.pop
+            : MiyoriSound.rustle,
+        context,
+      );
       setState(() => _burst++);
       _open.forward(from: 0);
     });
@@ -1792,6 +1852,7 @@ class _EnvelopeState extends State<Envelope> with TickerProviderStateMixin {
         widget.onOpened?.call();
       } else {
         MiyoriFeedback.light(context);
+        MiyoriFeedback.sound(MiyoriSound.rustle, context);
         _open.forward(from: 0);
       }
     }

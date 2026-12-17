@@ -62,6 +62,7 @@ class _PetMochiState extends State<PetMochi> {
 
   void _stroke() {
     MiyoriFeedback.light(context);
+    MiyoriFeedback.sound(MiyoriSound.purr, context);
     final box = context.findRenderObject() as RenderBox?;
     if (box != null && box.hasSize) {
       flyHearts(

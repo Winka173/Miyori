@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -1492,6 +1493,42 @@ class Chibi extends StatelessWidget {
   }
 }
 
+/// Chibis doze off after [after] without a touch anywhere on screen: eyes
+/// close, a "z" floats up every 6 s and their breathing stops, so a screen
+/// nobody is touching stops redrawing at display rate. Any touch wakes them
+/// with a hop. Watching starts with the first [LivelyChibi] when
+/// [KeoBong.loops] is on (never under `flutter test`; tests set [dozing]).
+abstract final class ChibiDoze {
+  static const after = Duration(seconds: 40);
+  static final dozing = ValueNotifier<bool>(false);
+  static Timer? _timer;
+  static bool _listening = false;
+
+  static void watch() {
+    if (!_listening) {
+      _listening = true;
+      GestureBinding.instance.pointerRouter.addGlobalRoute((event) {
+        if (event is PointerDownEvent) poke();
+      });
+    }
+    if (_timer == null && !dozing.value) _arm();
+  }
+
+  /// A touch: wake up and start counting again.
+  static void poke() {
+    if (dozing.value) dozing.value = false;
+    if (_listening) _arm();
+  }
+
+  static void _arm() {
+    _timer?.cancel();
+    _timer = Timer(after, () {
+      _timer = null;
+      dozing.value = true;
+    });
+  }
+}
+
 /// Gives a [Chibi] ambient life (V2 §10.7):
 /// - base sprites play hand-drawn 12 fps actions ([Chibi.actionFrames]:
 ///   blink and head tilt, wave, hop, heartbeat, laugh); costumes play their
@@ -1501,7 +1538,10 @@ class Chibi extends StatelessWidget {
 ///   allows (off under `flutter test`) and pause on hidden tabs;
 /// - with [lean] (−1 left, 1 right) it now and then leans toward the
 ///   partner standing beside it;
-/// - a tap makes it hop, tilt its head and smile ([hop] also hops on show).
+/// - a tap makes it hop, tilt its head and smile ([hop] also hops on show);
+/// - after [ChibiDoze.after] without a touch it dozes (no breathing, no
+///   frame playback, a z now and then) until the next touch;
+/// - Effects: Light keeps the drawings and tricks but drops the breathing.
 /// Reduce Motion keeps only the tap mood change.
 class LivelyChibi extends StatefulWidget {
   const LivelyChibi(
@@ -1650,8 +1690,9 @@ class _LivelyChibiState extends State<LivelyChibi>
     vsync: this,
     duration: const Duration(milliseconds: 2800),
   );
-  Timer? _timer, _mood, _step;
+  Timer? _timer, _mood, _step, _zzz;
   bool _blink = false, _happy = false, _warm = false;
+  bool _dozing = ChibiDoze.dozing.value;
   int _frame = 0, _beat = 0;
   _Beat? _extra;
   // Action playback: -1 while holding the first drawing.
@@ -1683,6 +1724,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     _act = Timer(after, () {
       if (!mounted) return;
       if (widget.acts &&
+          !_dozing &&
           !KeoBong.still(context) &&
           TickerMode.valuesOf(context).enabled) {
         _playAct();
@@ -1724,11 +1766,53 @@ class _LivelyChibiState extends State<LivelyChibi>
     }
   }
 
+  /// Whether the endless breathing may run now.
+  bool get _breathes =>
+      KeoBong.loops &&
+      !_dozing &&
+      !KeoBong.still(context) &&
+      !MiyoriFeedback.effectsLight(context);
+
+  void _dozeChanged() {
+    if (!mounted) return;
+    final dozing = ChibiDoze.dozing.value;
+    if (dozing == _dozing) return;
+    setState(() => _dozing = dozing);
+    _step?.cancel();
+    _zzz?.cancel();
+    _actionStep = -1;
+    if (dozing) {
+      _breath.value = 0; // stops the endless breathing redraw
+      _frame = 0;
+      if (KeoBong.loops) {
+        _zzz = Timer.periodic(const Duration(seconds: 6), (_) {
+          if (!mounted ||
+              KeoBong.still(context) ||
+              !TickerMode.valuesOf(context).enabled) {
+            return;
+          }
+          _puffKind = _PuffKind.zzz;
+          _puff.forward(from: 0);
+        });
+      }
+      return;
+    }
+    // Woken by a touch: a little hop, then back to life.
+    if (!KeoBong.still(context)) _jump.forward(from: 0);
+    if (_breathes && !_breath.isAnimating) _breath.repeat();
+    if (_animated && KeoBong.loops) {
+      if (_action != null) _frame = Chibi.actionFrames.first;
+      _step = Timer(const Duration(milliseconds: 400), _next);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    ChibiDoze.dozing.addListener(_dozeChanged);
     _schedule(widget.delay + const Duration(seconds: 4));
     if (KeoBong.loops) {
+      ChibiDoze.watch();
       _scheduleAct(
         widget.delay + Duration(milliseconds: 5000 + _random.nextInt(5000)),
       );
@@ -1738,7 +1822,7 @@ class _LivelyChibiState extends State<LivelyChibi>
         if (mounted && !KeoBong.still(context)) _jump.forward(from: 0);
       });
     }
-    if (_animated && KeoBong.loops) {
+    if (_animated && KeoBong.loops && !_dozing) {
       // Start on the first action drawing so the sheet never pops in.
       if (_action != null) _frame = Chibi.actionFrames.first;
       _step = Timer(widget.delay + const Duration(milliseconds: 400), _next);
@@ -1748,7 +1832,7 @@ class _LivelyChibiState extends State<LivelyChibi>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KeoBong.loops && !KeoBong.still(context)) {
+    if (_breathes) {
       if (!_breath.isAnimating) _breath.repeat();
     } else if (_breath.isAnimating) {
       _breath.stop();
@@ -1770,7 +1854,7 @@ class _LivelyChibiState extends State<LivelyChibi>
   }
 
   void _next() {
-    if (!mounted) return;
+    if (!mounted || _dozing) return; // waking restarts playback
     if (KeoBong.still(context) || !TickerMode.valuesOf(context).enabled) {
       if (_frame != 0) setState(() => _frame = 0);
       _actionStep = -1;
@@ -1831,7 +1915,9 @@ class _LivelyChibiState extends State<LivelyChibi>
     _timer?.cancel();
     _timer = Timer(after, () {
       if (!mounted) return;
-      if (KeoBong.still(context) || !TickerMode.valuesOf(context).enabled) {
+      if (_dozing ||
+          KeoBong.still(context) ||
+          !TickerMode.valuesOf(context).enabled) {
         _schedule(const Duration(seconds: 5));
         return;
       }
@@ -1858,13 +1944,15 @@ class _LivelyChibiState extends State<LivelyChibi>
       _extra = null;
       _warm = false;
       _frame = _action != null && KeoBong.loops ? Chibi.actionFrames.first : 0;
-      if (_animated && KeoBong.loops) {
+      if (_animated && KeoBong.loops && !_dozing) {
         _step = Timer(const Duration(milliseconds: 400), _next);
       }
     }
   }
 
   void _tap() {
+    // The global touch watcher wakes every chibi; this also covers tests.
+    if (_dozing) ChibiDoze.poke();
     MiyoriFeedback.light(context);
     if (!KeoBong.still(context)) {
       _jump.forward(from: 0);
@@ -1882,9 +1970,11 @@ class _LivelyChibiState extends State<LivelyChibi>
 
   @override
   void dispose() {
+    ChibiDoze.dozing.removeListener(_dozeChanged);
     _timer?.cancel();
     _mood?.cancel();
     _step?.cancel();
+    _zzz?.cancel();
     _act?.cancel();
     _actEnd?.cancel();
     _jump.dispose();
@@ -1895,20 +1985,37 @@ class _LivelyChibiState extends State<LivelyChibi>
     super.dispose();
   }
 
+  /// Eyes closed: busts switch to their sleep face; standing, waving and
+  /// camera poses hold their blink drawing (frame C); others hold still.
+  Chibi get _dozingChibi {
+    final chibi = widget.chibi;
+    if (!chibi.full) return chibi.copyWith(mood: ChibiMood.sleep, frame: 0);
+    const blinkFrame = {ChibiPose.none, ChibiPose.camera, ChibiPose.wave};
+    final closed = chibi.costume == null && blinkFrame.contains(chibi.pose);
+    return chibi.copyWith(frame: closed ? 2 : 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final still = KeoBong.still(context);
     // Hand-drawn frames already breathe and blink; the squash pulse and the
     // sleep-face blink are for moods without frames.
     final framed = _animated && KeoBong.loops;
-    final chibi = widget.chibi.copyWith(
-      mood: _happy ? ChibiMood.happy : null,
-      blink: _blink && !framed,
-      frame: still ? 0 : _frame,
-    );
+    final dozing = _dozing && !_happy;
+    final chibi = dozing
+        ? _dozingChibi
+        : widget.chibi.copyWith(
+            mood: _happy ? ChibiMood.happy : null,
+            blink: _blink && !framed,
+            frame: still ? 0 : _frame,
+          );
     final size = widget.chibi.size;
     Widget body = AnimatedRotation(
-      turns: _happy && !still ? .025 : 0,
+      turns: _happy && !still
+          ? .025
+          : dozing && !still
+          ? -.012
+          : 0,
       alignment: Alignment.bottomCenter,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutBack,

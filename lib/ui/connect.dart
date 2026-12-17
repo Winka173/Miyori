@@ -243,6 +243,36 @@ class SettingsView extends StatelessWidget {
           onChanged: (value) =>
               protect(context, () => world.setting(soundsSetting, value)),
         ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.auto_awesome_outlined),
+          title: const LocalizedText('Effects'),
+          subtitle: const LocalizedText(
+            'Heart rain, confetti and breathing chibis. Soft keeps them small, Off keeps the app still.',
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: 'full', label: LocalizedText('Full')),
+              ButtonSegment(value: 'light', label: LocalizedText('Soft')),
+              ButtonSegment(value: 'off', label: LocalizedText('Off')),
+            ],
+            selected: {
+              switch (world.preferences[effectsSetting]) {
+                'light' => 'light',
+                'off' => 'off',
+                _ => 'full',
+              },
+            },
+            onSelectionChanged: (value) => protect(
+              context,
+              () => world.setting(effectsSetting, value.first),
+            ),
+          ),
+        ),
         SwitchListTile(
           secondary: const Icon(Icons.favorite_border_rounded),
           title: const LocalizedText("Show when we're both here"),

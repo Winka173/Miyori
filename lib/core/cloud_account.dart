@@ -245,6 +245,9 @@ class CloudAccount extends ChangeNotifier {
   };
   bool get signedIn => _account != null;
   bool get hasRoom => _room != null;
+
+  /// The couple space id, if any (the pairing moment plays once per space).
+  String? get room => _room;
   bool get paired => _paired;
 
   CloudTouch? _touch;

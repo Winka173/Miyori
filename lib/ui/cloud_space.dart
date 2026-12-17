@@ -37,6 +37,7 @@ import 'playlist.dart' show PlaylistDetail;
 import 'shared_notes.dart' show SharedNoteDetail;
 import 'strings.dart';
 import 'notification_settings.dart';
+import 'pairing_moment.dart';
 import 'cloud_quota.dart';
 import 'guest_migration.dart';
 import 'e2ee_settings.dart';
@@ -154,6 +155,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
   String? _codeAddress;
   String? _message;
   bool _busy = false, _pushing = false;
+  bool? _wasPaired;
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -191,6 +193,13 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
     final scheme = Theme.of(context).colorScheme;
     final signedIn = account?.signedIn == true;
     final paired = account?.paired == true;
+    // The inviter's side: the partner joined while this page was open.
+    if (_wasPaired == false && paired && signedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) celebratePairing(context, room: account?.room);
+      });
+    }
+    _wasPaired = paired;
     final invite = account?.invite;
     final ledger = account?.plans;
     final entries = account?.publishable.toList() ?? [];
@@ -319,6 +328,12 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                         switch (await account.join(code)) {
                           case 'paired':
                             if (mounted) _inviteCode.clear();
+                            if (context.mounted) {
+                              await celebratePairing(
+                                context,
+                                room: account.room,
+                              );
+                            }
                             if (context.mounted) {
                               await offerGuestMigration(context, account);
                             }

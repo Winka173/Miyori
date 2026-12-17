@@ -1898,10 +1898,16 @@ class _AvatarsState extends State<Avatars> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                LivelyChibi(Chibi.of(config, full: true, size: 150)),
-                LivelyChibi(
-                  Chibi.of(config, size: 132),
-                  delay: const Duration(milliseconds: 900),
+                TryOn(
+                  config: config,
+                  child: LivelyChibi(Chibi.of(config, full: true, size: 150)),
+                ),
+                TryOn(
+                  config: config,
+                  child: LivelyChibi(
+                    Chibi.of(config, size: 132),
+                    delay: const Duration(milliseconds: 900),
+                  ),
                 ),
               ],
             ),
