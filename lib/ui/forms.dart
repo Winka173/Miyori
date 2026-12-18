@@ -137,10 +137,8 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       _saved = false,
       _restored = false;
 
-  bool get _keepDraftOnBack =>
-      widget.kind == 'journal' &&
-      widget.initial['entryType'] == 'diary' &&
-      widget.existing == null;
+  bool get _isDiary =>
+      widget.kind == 'journal' && widget.initial['entryType'] == 'diary';
 
   String? get _draftKey {
     const kinds = {
@@ -211,12 +209,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     } catch (_) {
       // The saved record can still be edited if a draft cannot be recovered.
     } finally {
-      if (mounted) {
-        for (final controller in controllers.values) {
-          controller.addListener(_draftChanged);
-        }
-        setState(() => _draftReady = true);
-      }
+      if (mounted) setState(() => _draftReady = true);
     }
   }
 
@@ -261,6 +254,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
 
   Future<void> _leaveWithDraft() async {
     if (busy) return;
+    final changed = _dirtyDraft || _draftWrite != null;
     setState(() => busy = true);
     try {
       // Save before closing so immediately reopening Write sees this draft.
@@ -273,6 +267,16 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
         }
       } while (mounted && _dirtyDraft);
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        if (changed) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, 80),
+                content: LocalizedText('Diary draft saved.'),
+              ),
+            );
+        }
         Navigator.pop(context);
       }
     } finally {
@@ -518,13 +522,23 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       );
     }
     final valuePicker = field.date || field.pick != null;
+    final localizedDate = _isDiary && field.date;
     return TextFormField(
-      controller: controller,
+      key: localizedDate ? ValueKey(controller.text) : null,
+      controller: localizedDate ? null : controller,
+      initialValue: localizedDate
+          ? displayDate(context, controller.text)
+          : null,
       decoration: label.copyWith(
         suffixIcon: field.clearable && controller.text.isNotEmpty
             ? IconButton(
                 tooltip: 'Clear ${field.label.toLowerCase()}',
-                onPressed: busy ? null : () => setState(controller.clear),
+                onPressed: busy
+                    ? null
+                    : () {
+                        setState(controller.clear);
+                        _draftChanged();
+                      },
                 icon: const Icon(Icons.close),
               )
             : field.date
@@ -535,6 +549,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       ),
       validator: check,
       readOnly: valuePicker,
+      onChanged: (_) => _draftChanged(),
       maxLines: field.lines,
       maxLength: field.date || field.number
           ? null
@@ -566,197 +581,229 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
               if (!mounted) return;
               if (result case final String chosen) {
                 setState(() => controller.text = chosen);
+                _draftChanged();
               }
             }
           : null,
     );
   }
 
+  Widget _submitButton() => FilledButton(
+    onPressed: busy ? null : _submit,
+    child: busy
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : LocalizedText(widget.submit),
+  );
+
+  Widget _errorMessage() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Text(
+      context.miyoriLabel(error!),
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.miyoriLabel(widget.title))),
-    body: !_draftReady
-        ? const Content(children: [SkeletonList(avatar: false)])
-        : Form(
-            key: _form,
-            canPop: !_keepDraftOnBack,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && _keepDraftOnBack) unawaited(_leaveWithDraft());
-            },
-            child: Content(
-              children: [
-                if (widget.description case final description?)
-                  LocalizedText(description),
-                if (_restored)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: LocalizedText('Recovered your unsaved draft.'),
-                  ),
-                for (final field in widget.fields)
-                  if (field.visibleWhen == null ||
-                      data[field.visibleWhen!.$1] == field.visibleWhen!.$2)
-                    Padding(
-                      key: ValueKey(field.key),
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: input(field),
-                    ),
-                // A private entry can be opened up later; a shared one stays
-                // shared (taking it back is done from the cloud space).
-                if (widget.visibility &&
-                    (widget.existing == null || widget.existing!.isPrivate))
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: personal,
-                    title: const LocalizedText('Only for me'),
-                    subtitle: const LocalizedText(
-                      'Keep this entry in your personal collection.',
-                    ),
-                    onChanged: busy
-                        ? null
-                        : (value) {
-                            setState(() => personal = value);
-                            _draftChanged();
-                          },
-                  ),
-                if (widget.schedule)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.lock_clock_outlined),
-                    title: Text(
-                      release == null
-                          ? context.miyoriLabel('Choose an opening date')
-                          : '${context.miyoriLabel('Opens')} ${displayLocalMoment(context, release!)}',
-                    ),
-                    subtitle: Text(scheduleClockNote(context)),
-                    onTap: busy
-                        ? null
-                        : () async {
-                            final day = await selectDate(
-                              context,
-                              future: true,
-                              initial: release?.toLocal(),
-                            );
-                            if (day == null || !context.mounted) return;
-                            final time = await showTimePicker(
-                              context: context,
-                              initialTime: const TimeOfDay(hour: 9, minute: 0),
-                            );
-                            if (time == null || !mounted) return;
-                            final date = DateTime(
-                              day.year,
-                              day.month,
-                              day.day,
-                              time.hour,
-                              time.minute,
-                            );
-                            if (!date.isAfter(DateTime.now())) {
-                              setState(() => error = 'Choose a future time.');
-                            } else {
-                              setState(() {
-                                release = date.toUtc();
-                                error = null;
-                              });
-                              _draftChanged();
-                            }
-                          },
-                    trailing: release != null && !widget.mustSchedule
-                        ? IconButton(
-                            tooltip: 'Clear opening date',
-                            onPressed: () {
-                              setState(() => release = null);
-                              _draftChanged();
-                            },
-                            icon: const Icon(Icons.close),
-                          )
-                        : null,
-                  ),
-                if (widget.media) ...[
-                  for (var index = 0; index < images.length; index++)
-                    ListTile(
-                      title: Text('Attachment ${index + 1}'),
-                      leading: attachmentIcon(images[index]),
-                      trailing: IconButton(
-                        tooltip: 'Remove attachment ${index + 1}',
-                        onPressed: busy
-                            ? null
-                            : () {
-                                setState(() => images.removeAt(index));
-                                _draftChanged();
-                              },
-                        icon: const Icon(Icons.close),
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: !_isDiary,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _isDiary) unawaited(_leaveWithDraft());
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: _isDiary ? BackButton(onPressed: _leaveWithDraft) : null,
+        title: Text(context.miyoriLabel(widget.title)),
+      ),
+      body: !_draftReady
+          ? const Content(children: [SkeletonList(avatar: false)])
+          : _isDiary
+          ? SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Expanded(child: _editorForm()),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 740),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (error != null) _errorMessage(),
+                          _submitButton(),
+                        ],
                       ),
                     ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: busy || images.length >= _attachmentLimit
-                            ? null
-                            : _libraryMedia
-                            ? _attachMultiple
-                            : () => _attach(),
-                        icon: const Icon(Icons.add_photo_alternate_outlined),
-                        label: LocalizedText(
-                          _libraryMedia ? 'Add photos or videos' : 'Photo',
-                        ),
-                      ),
-                      if (_libraryMedia)
-                        OutlinedButton.icon(
-                          onPressed: busy || images.length >= _attachmentLimit
-                              ? null
-                              : () => _attach(camera: true),
-                          icon: const Icon(Icons.photo_camera_outlined),
-                          label: const LocalizedText('Take photo'),
-                        ),
-                      if (widget.video)
-                        OutlinedButton.icon(
-                          onPressed: busy || images.length >= _attachmentLimit
-                              ? null
-                              : () => _attach(video: true),
-                          icon: const Icon(Icons.video_library_outlined),
-                          label: const LocalizedText('Add a video'),
-                        ),
-                      if (_libraryMedia && widget.video)
-                        OutlinedButton.icon(
-                          onPressed: busy || images.length >= _attachmentLimit
-                              ? null
-                              : () => _attach(video: true, camera: true),
-                          icon: const Icon(Icons.videocam_outlined),
-                          label: const LocalizedText('Record video'),
-                        ),
-                    ],
                   ),
                 ],
-                if (preparingVideo)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: LinearProgressIndicator(
-                      semanticsLabel: 'Preparing video',
-                    ),
-                  ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      context.miyoriLabel(error!),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: busy ? null : _submit,
-                  child: busy
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.miyoriLabel(widget.submit)),
-                ),
-              ],
-            ),
+              ),
+            )
+          : _editorForm(),
+    ),
+  );
+
+  Widget _editorForm() => Form(
+    key: _form,
+    child: Content(
+      bottomInset: _isDiary ? 20 : 96,
+      children: [
+        if (widget.description case final description?)
+          LocalizedText(description),
+        if (_restored)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: LocalizedText('Recovered your unsaved draft.'),
           ),
+        for (final field in widget.fields)
+          if (field.visibleWhen == null ||
+              data[field.visibleWhen!.$1] == field.visibleWhen!.$2)
+            Padding(
+              key: ValueKey(field.key),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: input(field),
+            ),
+        // A private entry can be opened up later; a shared one stays
+        // shared (taking it back is done from the cloud space).
+        if (widget.visibility &&
+            (widget.existing == null || widget.existing!.isPrivate))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: personal,
+            title: const LocalizedText('Only for me'),
+            subtitle: const LocalizedText(
+              'Keep this entry in your personal collection.',
+            ),
+            onChanged: busy
+                ? null
+                : (value) {
+                    setState(() => personal = value);
+                    _draftChanged();
+                  },
+          ),
+        if (widget.schedule)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_clock_outlined),
+            title: Text(
+              release == null
+                  ? context.miyoriLabel('Choose an opening date')
+                  : '${context.miyoriLabel('Opens')} ${displayLocalMoment(context, release!)}',
+            ),
+            subtitle: Text(scheduleClockNote(context)),
+            onTap: busy
+                ? null
+                : () async {
+                    final day = await selectDate(
+                      context,
+                      future: true,
+                      initial: release?.toLocal(),
+                    );
+                    if (day == null || !mounted) return;
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: const TimeOfDay(hour: 9, minute: 0),
+                    );
+                    if (time == null || !mounted) return;
+                    final date = DateTime(
+                      day.year,
+                      day.month,
+                      day.day,
+                      time.hour,
+                      time.minute,
+                    );
+                    if (!date.isAfter(DateTime.now())) {
+                      setState(() => error = 'Choose a future time.');
+                    } else {
+                      setState(() {
+                        release = date.toUtc();
+                        error = null;
+                      });
+                      _draftChanged();
+                    }
+                  },
+            trailing: release != null && !widget.mustSchedule
+                ? IconButton(
+                    tooltip: 'Clear opening date',
+                    onPressed: () {
+                      setState(() => release = null);
+                      _draftChanged();
+                    },
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
+          ),
+        if (widget.media) ...[
+          for (var index = 0; index < images.length; index++)
+            ListTile(
+              title: Text('Attachment ${index + 1}'),
+              leading: attachmentIcon(images[index]),
+              trailing: IconButton(
+                tooltip: 'Remove attachment ${index + 1}',
+                onPressed: busy
+                    ? null
+                    : () {
+                        setState(() => images.removeAt(index));
+                        _draftChanged();
+                      },
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy || images.length >= _attachmentLimit
+                    ? null
+                    : _libraryMedia
+                    ? _attachMultiple
+                    : () => _attach(),
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: LocalizedText(
+                  _libraryMedia ? 'Add photos or videos' : 'Photo',
+                ),
+              ),
+              if (_libraryMedia)
+                OutlinedButton.icon(
+                  onPressed: busy || images.length >= _attachmentLimit
+                      ? null
+                      : () => _attach(camera: true),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const LocalizedText('Take photo'),
+                ),
+              if (widget.video)
+                OutlinedButton.icon(
+                  onPressed: busy || images.length >= _attachmentLimit
+                      ? null
+                      : () => _attach(video: true),
+                  icon: const Icon(Icons.video_library_outlined),
+                  label: const LocalizedText('Add a video'),
+                ),
+              if (_libraryMedia && widget.video)
+                OutlinedButton.icon(
+                  onPressed: busy || images.length >= _attachmentLimit
+                      ? null
+                      : () => _attach(video: true, camera: true),
+                  icon: const Icon(Icons.videocam_outlined),
+                  label: const LocalizedText('Record video'),
+                ),
+            ],
+          ),
+        ],
+        if (preparingVideo)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: LinearProgressIndicator(semanticsLabel: 'Preparing video'),
+          ),
+        if (!_isDiary) ...[
+          if (error != null) _errorMessage(),
+          const SizedBox(height: 12),
+          _submitButton(),
+        ],
+      ],
+    ),
   );
 }
 

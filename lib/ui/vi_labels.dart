@@ -617,6 +617,7 @@ const miyoriViLabels = <String, String>{
   'Keep this entry in your personal collection.':
       'Lưu mục này vào bộ sưu tập riêng.',
   'Recovered your unsaved draft.': 'Đã khôi phục bản nháp.',
+  'Diary draft saved.': 'Đã lưu bản nháp nhật ký.',
   'Could not save. Your changes are still here.':
       'Chưa lưu được. Các thay đổi vẫn còn trong bản nháp.',
   'Calendar': 'Lịch',

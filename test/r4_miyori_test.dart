@@ -4,14 +4,19 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miyori/core/cloud_avatar.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/model.dart';
+import 'package:miyori/core/pet.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/main.dart';
 import 'package:miyori/ui/couple_journal.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/forms.dart';
+import 'package:miyori/ui/pet.dart';
 import 'package:miyori/ui/roaming_chibi.dart';
+import 'package:miyori/ui/today_mood.dart';
+import 'package:miyori/ui/wardrobe_editor.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _TestWorld extends World {
@@ -84,6 +89,14 @@ Future<void> _openJournal(WidgetTester tester, World world) async {
 }
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
+
+Future<void> _writeDiary(WidgetTester tester) async {
+  await tester.tap(find.text('Write'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, 'Diary'));
+  await tester.pumpAndSettle();
+  await _waitFor(tester, _field('Title'));
+}
 
 void main() {
   sqfliteFfiInit();
@@ -205,10 +218,70 @@ void main() {
       await tester.tap(next.hitTestable());
       await tester.pumpAndSettle();
 
+      expect(tester.widget<CandyButton>(next).onPressed, isNull);
+      expect(
+        find.text('Enter your partner’s name.').hitTestable(),
+        findsOneWidget,
+      );
       await enterAndContinue('Partner’s name', 'Minh');
       expect(find.text('Start our little world').hitTestable(), findsOneWidget);
     },
   );
+
+  testWidgets('landscape wardrobe previews the same chibi that Home uses', (
+    tester,
+  ) async {
+    _size(tester, const Size(1120, 680));
+    final world = await _openWorld(tester);
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await _waitFor(tester, find.text('Our little\nworld.'));
+    final create = find.text('Create our space');
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(create, 150, scrollable: scrollable);
+    await tester.tap(create.hitTestable());
+    await tester.pumpAndSettle();
+    final name = _field('Your name');
+    await tester.scrollUntilVisible(name, 150, scrollable: scrollable);
+    await tester.enterText(name, 'Alex');
+    final next = find.widgetWithText(CandyButton, 'Continue');
+    await tester.tap(next.hitTestable());
+    await tester.pumpAndSettle();
+
+    final preview = find.byType(Chibi).first;
+    final wardrobe = find.byType(WardrobeEditor);
+    final look = tester.widget<Chibi>(preview).config;
+    expect(
+      tester.getRect(preview).right,
+      lessThan(tester.getRect(wardrobe).left),
+    );
+    expect(find.text('Skin tone').hitTestable(), findsOneWidget);
+    expect(look['hair'], 0);
+    expect(look['clothes'], 3);
+
+    await tester.tap(next.hitTestable());
+    await tester.pumpAndSettle();
+    final partner = _field('Partner’s name');
+    await tester.scrollUntilVisible(partner, 150, scrollable: scrollable);
+    await tester.enterText(partner, 'Sam');
+    await tester.pumpAndSettle();
+    await tester.tap(next.hitTestable());
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Start our little world').hitTestable());
+      await tester.pump();
+    });
+    await _waitFor(tester, find.byType(FloatingNavBar));
+    expect(myAvatar(world), look);
+    final hero = find.byTooltip('Couple avatars').first;
+    expect(
+      tester
+          .widget<Chibi>(
+            find.descendant(of: hero, matching: find.byType(Chibi)).first,
+          )
+          .longHair,
+      isFalse,
+    );
+  });
 
   testWidgets('Back waits for a new diary draft and Write restores it', (
     tester,
@@ -216,15 +289,7 @@ void main() {
     _size(tester, const Size(390, 844));
     final world = await _openWorld(tester, setup: true);
     await _openJournal(tester, world);
-    Future<void> writeDiary() async {
-      await tester.tap(find.text('Write'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Diary'));
-      await tester.pumpAndSettle();
-      await _waitFor(tester, _field('Title'));
-    }
-
-    await writeDiary();
+    await _writeDiary(tester);
     final pending = world.diaryWrite = Completer<void>();
     await tester.enterText(_field('Title'), 'An unfinished thought');
     final reflection = _field('Reflection');
@@ -236,10 +301,112 @@ void main() {
 
     pending.complete();
     await _waitFor(tester, find.text('Write').hitTestable());
+    expect(find.text('Diary draft saved.'), findsOneWidget);
     expect(world.list('journal'), isEmpty);
-    await writeDiary();
+    await _writeDiary(tester);
     expect(find.text('An unfinished thought'), findsOneWidget);
     expect(find.text('A few words worth keeping.'), findsOneWidget);
     expect(find.text('Recovered your unsaved draft.'), findsOneWidget);
+
+    await tester.enterText(_field('Title'), 'Keep this revision too');
+    await tester.runAsync(() => tester.tap(find.byType(BackButton)));
+    await _waitFor(tester, find.text('Write').hitTestable());
+    await _writeDiary(tester);
+    expect(find.text('Keep this revision too'), findsOneWidget);
+  });
+
+  testWidgets('diary keeps Save above insets and saves a civil date', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    tester.view.padding = const FakeViewPadding(bottom: 30);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewInsets);
+    final world = await _openWorld(tester, setup: true);
+    await _openJournal(tester, world);
+    await _writeDiary(tester);
+    final date = _field('Journal date');
+    final save = find.widgetWithText(FilledButton, 'Save');
+    final today = dayKey(DateTime.now());
+    expect(
+      find.descendant(
+        of: date,
+        matching: find.text(displayDate(tester.element(date), today)),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(today), findsNothing);
+    expect(save.hitTestable(), findsOneWidget);
+
+    await tester.enterText(_field('Title'), 'A saved entry');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(save).dy, lessThanOrEqualTo(524));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    final pinned = tester.getRect(save);
+    final media = find.text('Add photos or videos');
+    await tester.scrollUntilVisible(
+      media,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(Content),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(media);
+    await tester.pumpAndSettle();
+    expect(media.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(media).dy, lessThan(pinned.top));
+    expect(tester.getRect(save), pinned);
+
+    await tester.runAsync(() => tester.tap(save));
+    await _waitFor(tester, find.text('A saved entry'));
+    expect(world.list('journal').single.data['date'], today);
+  });
+
+  testWidgets('recording a guest mood feeds Mochi on Home', (tester) async {
+    _size(tester, const Size(480, 900));
+    final world = await _openWorld(tester, setup: true);
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await tester.pumpAndSettle();
+    final hungry = find.text('Mochi is hungry. Share how you feel to feed it.');
+    final card = find.byType(TodayMoodCard);
+    await tester.scrollUntilVisible(
+      card,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final happy = find.descendant(
+      of: find.descendant(of: card, matching: find.byTooltip('Happy')),
+      matching: find.byType(InkResponse),
+    );
+    await tester.scrollUntilVisible(
+      happy,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(tester.element(happy), alignment: .5);
+    await tester.pumpAndSettle();
+    expect(hungry, findsOneWidget);
+    await tester.runAsync(() => tester.tap(happy.hitTestable()));
+    await _waitFor(tester, find.text('Your mood today'));
+    expect(hungry, findsNothing);
+    final mochi = tester.widget<PetMochi>(
+      find.descendant(of: card, matching: find.byType(PetMochi)),
+    );
+    expect(
+      mochi.pose,
+      petPose(
+        fed: true,
+        upset: false,
+        low: false,
+        forgiven: false,
+        hour: DateTime.now().hour,
+      ),
+    );
   });
 }

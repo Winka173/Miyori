@@ -197,7 +197,7 @@ class _TodayMoodCardState extends State<TodayMoodCard> {
         (partner?.upset ?? false) ||
         lastAnswered(mine, partner)?.answer == 'forgive';
     var (line, actions) = _story(context, hub, mine, partner, name);
-    if (line == null && pet && mine == null && partner == null) {
+    if (line == null && pet && myMood == null && partner == null) {
       line = context.miyoriLabel(
         'Mochi is hungry. Share how you feel to feed it.',
       );
@@ -701,7 +701,7 @@ class _MoodStage extends StatelessWidget {
                 child: PetMochi(
                   size: 62,
                   pose: petPose(
-                    fed: mine != null || theirs != null,
+                    fed: myMood != null || theirs != null,
                     upset: upset,
                     low:
                         ((mine?.low ?? false) && !mine!.settled) ||

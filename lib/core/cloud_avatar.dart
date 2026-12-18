@@ -192,18 +192,29 @@ Json defaultAvatar(String name) {
   return {'hair': hash.isOdd ? 2 : 0, 'skin': 2, 'clothes': (hash >> 3) % 5};
 }
 
+/// The defaults shown by the first-run wardrobe before any chip is tapped.
+Json onboardingAvatar(Object? look) {
+  final chosen = normalizeAvatar(look);
+  final longHair = const {2, 3, 4}.contains(chosen['hair']);
+  return {'hair': 0, 'skin': 2, 'clothes': longHair ? 4 : 3, ...chosen};
+}
+
 /// The config to draw for one person. Reads, in order: the avatar entry,
-/// the older profile map, then [defaultAvatar] for their name. A stored look
-/// that never set hair, skin or outfit takes those from [defaultAvatar] too:
-/// left empty, the chibi would pick them by viewpoint and draw one person
-/// two ways on the two phones.
+/// the older profile map, then [defaultAvatar] for their name. First-run
+/// profiles can omit any of the wardrobe defaults shown during setup.
 Json? avatarOf(World world, {bool partner = false}) {
   final base = defaultAvatar(partner ? world.partnerName : world.myName);
   final entry = partner ? partnerAvatarEntry(world) : myAvatarEntry(world);
   if (entry != null) return {...base, ...normalizeAvatar(entry.data)};
   final profile = partner ? world.partner : world.profile;
   final legacy = profile?.data['avatar'];
-  if (legacy is Map) return {...base, ...normalizeAvatar(legacy)};
+  if (legacy is Map) {
+    if (!legacy.containsKey(avatarMigratedKey) &&
+        !legacy.keys.any(legacyPortraitKeys.contains)) {
+      return onboardingAvatar(legacy);
+    }
+    return {...base, ...normalizeAvatar(legacy)};
+  }
   return base;
 }
 

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_avatar.dart' show onboardingAvatar;
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/premium.dart' show privacyUrl;
@@ -34,7 +35,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   _Step step = _Step.hero;
   Json look = {};
   String connect = 'later';
-  String? photo, _nameError, _partnerError;
+  String? photo, _nameError;
   int _lookTick = 0;
   bool busy = false, _forward = true, _ready = false, _dirty = false;
   // Joining with a partner's code: no connect step, the cloud page opens
@@ -173,7 +174,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       case _Step.name when name.text.trim().isEmpty:
         setState(() => _nameError = strings.enterYourName);
       case _Step.partner when partner.text.trim().isEmpty:
-        setState(() => _partnerError = strings.enterPartnerName);
+        return;
       case _Step.partner when _joining:
         unawaited(_finish());
       default:
@@ -241,7 +242,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         name.text.trim(),
         partner.text.trim(),
         date,
-        avatar: Json.from(look),
+        avatar: _myLook,
         photo: photo,
       );
       created = true;
@@ -345,10 +346,46 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   currentStep == _Step.partner)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: _cta(
-                    context.miyoriLabel('Continue'),
-                    busy ? null : () => _next(currentStep),
-                  ),
+                  child: currentStep == _Step.partner
+                      ? ValueListenableBuilder(
+                          valueListenable: partner,
+                          builder: (context, value, _) {
+                            final missing = value.text.trim().isEmpty;
+                            return Column(
+                              children: [
+                                if (missing)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      8,
+                                      20,
+                                      0,
+                                    ),
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        strings.enterPartnerName,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge,
+                                      ),
+                                    ),
+                                  ),
+                                _cta(
+                                  context.miyoriLabel('Continue'),
+                                  busy || missing
+                                      ? null
+                                      : () => _next(currentStep),
+                                ),
+                              ],
+                            );
+                          },
+                        )
+                      : _cta(
+                          context.miyoriLabel('Continue'),
+                          busy ? null : () => _next(currentStep),
+                        ),
                 ),
             ],
           ),
@@ -416,6 +453,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
           ),
         ),
       );
+
+  Json get _myLook => onboardingAvatar(look);
 
   Json get _partnerLook {
     final long = const {2, 3, 4}.contains((look['hair'] as num?)?.toInt());
@@ -595,7 +634,12 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
               child: TryOn(
                 config: look,
                 child: LivelyChibi(
-                  Chibi.of(look, pose: ChibiPose.wave, full: true, size: 170),
+                  Chibi.of(
+                    _myLook,
+                    pose: ChibiPose.wave,
+                    full: true,
+                    size: 170,
+                  ),
                   hop: true,
                 ),
               ),
@@ -647,105 +691,139 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     final strings = MiyoriStrings.of(context);
     final world = WorldScope.of(context);
     final premium = PremiumScope.of(context);
-    return Stack(
+    final preview = _Stage(
+      height: 310,
       children: [
-        _scroll([
-          _Stage(
-            height: 310,
-            children: [
-              const Positioned.fill(
-                child: SkyDecor([
-                  SparkleDeco(Offset(.18, .24), 10),
-                  SparkleDeco(Offset(.84, .36), 8),
-                  SparkleDeco(Offset(.3, .6), 5, white: true),
-                ]),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Align(
-                  alignment: const Alignment(-.3, 1),
-                  child: Burst(
-                    trigger: _lookTick,
-                    radius: 90,
-                    child: LivelyChibi(Chibi.of(look, full: true, size: 178)),
+        const Positioned.fill(
+          child: SkyDecor([
+            SparkleDeco(Offset(.18, .24), 10),
+            SparkleDeco(Offset(.84, .36), 8),
+            SparkleDeco(Offset(.3, .6), 5, white: true),
+          ]),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 14,
+          child: Align(
+            alignment: const Alignment(-.3, 1),
+            child: Burst(
+              trigger: _lookTick,
+              radius: 90,
+              child: LivelyChibi(Chibi.of(_myLook, full: true, size: 178)),
+            ),
+          ),
+        ),
+        if (photo != null)
+          Positioned(
+            top: 18,
+            left: 20,
+            child: Transform.rotate(
+              angle: -.1,
+              child: Container(
+                width: 62,
+                height: 62,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x22000000), blurRadius: 8),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.file(
+                    world.vault.file(photo!),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(Icons.person_outline),
                   ),
                 ),
               ),
-              if (photo != null)
-                Positioned(
-                  top: 18,
-                  left: 20,
-                  child: Transform.rotate(
-                    angle: -.1,
-                    child: Container(
-                      width: 62,
-                      height: 62,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x22000000), blurRadius: 8),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.file(
-                          world.vault.file(photo!),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.person_outline),
-                        ),
+            ),
+          ),
+        Positioned(
+          bottom: 10,
+          right: 10,
+          child: CandyButton(
+            compact: true,
+            icon: const Icon(Icons.casino_outlined),
+            label: const LocalizedText('Surprise me'),
+            onPressed: _surprise,
+          ),
+        ),
+      ],
+    );
+    final title = _title(
+      context,
+      context.miyoriLabel('Make your chibi'),
+      subtitle: context.miyoriLabel(
+        'Hair, skin tone, outfits from around the world and little '
+        'accessories. You can change it any time.',
+      ),
+    );
+    final options = CandyCard(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: WardrobeEditor(
+        config: _myLook,
+        premium: premium.active,
+        onLocked: () => page(context, const Paywall()),
+        onChange: _edit,
+      ),
+    );
+    final choosePhoto = OutlinedButton.icon(
+      icon: const Icon(Icons.photo_outlined),
+      label: Text(strings.chooseProfilePhoto),
+      onPressed: () => protect(context, () async {
+        final chosen = await pickMedia(context);
+        if (mounted && chosen != null) {
+          setState(() => photo = chosen);
+          _changed(immediate: true);
+        }
+      }),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= 760 &&
+            MediaQuery.orientationOf(context) == Orientation.landscape) {
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: ListView(children: [title, preview, choosePhoto]),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      flex: 3,
+                      child: ListView(
+                        padding: const EdgeInsets.only(top: 8, bottom: 16),
+                        children: [options],
                       ),
                     ),
-                  ),
-                ),
-              Positioned(
-                bottom: 10,
-                right: 10,
-                child: CandyButton(
-                  compact: true,
-                  icon: const Icon(Icons.casino_outlined),
-                  label: const LocalizedText('Surprise me'),
-                  onPressed: _surprise,
+                  ],
                 ),
               ),
-            ],
-          ),
-          _title(
-            context,
-            context.miyoriLabel('Make your chibi'),
-            subtitle: context.miyoriLabel(
-              'Hair, skin tone, outfits from around the world and little '
-              'accessories. You can change it any time.',
             ),
-          ),
-          CandyCard(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: WardrobeEditor(
-              config: look,
-              premium: premium.active,
-              onLocked: () => page(context, const Paywall()),
-              onChange: _edit,
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.photo_outlined),
-            label: Text(strings.chooseProfilePhoto),
-            onPressed: () => protect(context, () async {
-              final chosen = await pickMedia(context);
-              if (mounted && chosen != null) {
-                setState(() => photo = chosen);
-                _changed(immediate: true);
-              }
-            }),
-          ),
-        ], controller: _lookScroll),
-        _miniLook(context),
-      ],
+          );
+        }
+        return Stack(
+          children: [
+            _scroll([
+              preview,
+              title,
+              options,
+              const SizedBox(height: 12),
+              choosePhoto,
+            ], controller: _lookScroll),
+            _miniLook(context),
+          ],
+        );
+      },
     );
   }
 
@@ -787,7 +865,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   child: ClipOval(
                     child: Align(
                       alignment: Alignment.bottomCenter,
-                      child: Chibi.of(look, size: 72),
+                      child: Chibi.of(_myLook, size: 72),
                     ),
                   ),
                 ),
@@ -835,7 +913,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   children: [
                     LivelyChibi(
                       Chibi.of(
-                        look,
+                        _myLook,
                         pose: ChibiPose.heart,
                         full: true,
                         size: pair,
@@ -908,16 +986,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             TextFormField(
               controller: partner,
               textCapitalization: TextCapitalization.words,
-              onChanged: (_) {
-                if (_partnerError != null) {
-                  setState(() => _partnerError = null);
-                }
-                _changed();
-              },
-              decoration: InputDecoration(
-                labelText: strings.partnerName,
-                errorText: _partnerError,
-              ),
+              onChanged: (_) => _changed(),
+              decoration: InputDecoration(labelText: strings.partnerName),
               maxLength: 50,
             ),
             const SizedBox(height: 4),
@@ -1026,7 +1096,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       LivelyChibi(
-                        Chibi.of(look, mood: ChibiMood.love, size: 120),
+                        Chibi.of(_myLook, mood: ChibiMood.love, size: 120),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 54),

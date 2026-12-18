@@ -195,6 +195,22 @@ void main() {
       },
     );
 
+    test('a sparse onboarding profile keeps its preview defaults', () async {
+      final world = await _world();
+      await world.localSpace(
+        'Alex',
+        'Sam',
+        DateTime(2025),
+        avatar: {'skin': 4},
+      );
+      expect(myAvatar(world), {'hair': 0, 'skin': 4, 'clothes': 3});
+      expect(onboardingAvatar({'hair': 2}), {
+        'hair': 2,
+        'skin': 2,
+        'clothes': 4,
+      });
+    });
+
     test('the partner look comes from their shared avatar entry', () async {
       final world = await _world();
       await world.localSpace('An', 'Minh', DateTime(2025, 2, 1));
