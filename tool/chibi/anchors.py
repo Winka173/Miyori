@@ -29,9 +29,9 @@ DART = ROOT / 'lib/ui/chibi_anchors.dart'
 WALK = re.compile(r'chibi-(an|minh)-[a-z0-9]+-walk-[1-6]$')
 MOTION = re.compile(
     r'chibi-(an|minh)-[a-z0-9]+-'
-    r'((walk|run)-[1-6]|(sit|wave|peek|carry|brake|heart-hands)-[12]|nap|'
-    r'((back|front)-walk|turn|stretch-yawn|jog-heart|skip-hop|jump-land)-[1-4]|'
-    r'(blow-kiss|tab-peek-(left|right))-[1-3])$'
+    r'((walk|run)-[1-6]|(sit|sit-upward|sit-knees|wave|peek|carry|brake|heart-hands|hang)-[12]|nap|'
+    r'((back|front)-walk|turn|stretch-yawn|jog-heart|skip-hop|jump-land|tiptoe|trip|climb)-[1-4]|'
+    r'(blow-kiss|catch-heart|tab-peek-(left|right)|slide)-[1-3])$'
 )
 
 
@@ -151,7 +151,7 @@ def motion_anchor(name):
     ys, xs = np.where(labels == 1 + np.argmax(sizes[1:]))
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     alpha = base.getchannel('A')
-    if any(f'-{pose}-' in name for pose in ('stretch-yawn', 'jump-land')):
+    if any(f'-{pose}-' in name for pose in ('stretch-yawn', 'jump-land', 'hang')):
         # Raised hands may reach above the ears. Measure the hair in a
         # face-centred strip so they cannot shift or enlarge a hat.
         pad = round((x1 - x0) * .3)

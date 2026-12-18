@@ -15,6 +15,11 @@ enum ChibiMotion {
   run(['run-1', 'run-2', 'run-3', 'run-4', 'run-5', 'run-6']),
   jogHeart(['jog-heart-1', 'jog-heart-2', 'jog-heart-3', 'jog-heart-4']),
   skipHop(['skip-hop-1', 'skip-hop-2', 'skip-hop-3', 'skip-hop-4']),
+  tiptoe(['tiptoe-1', 'tiptoe-2', 'tiptoe-3', 'tiptoe-4']),
+  trip(['trip-1', 'trip-2', 'trip-3', 'trip-4']),
+  climb(['climb-1', 'climb-2', 'climb-3', 'climb-4']),
+  hang(['hang-1', 'hang-2']),
+  slide(['slide-1', 'slide-2', 'slide-3']),
   jumpLand(['jump-land-1', 'jump-land-2', 'jump-land-3', 'jump-land-4']),
   brake(['brake-1', 'brake-2']),
   backWalk(['back-walk-1', 'back-walk-2', 'back-walk-3', 'back-walk-4']),
@@ -26,8 +31,11 @@ enum ChibiMotion {
     'stretch-yawn-3',
     'stretch-yawn-4',
   ]),
+  sitUpward(['sit-upward-1', 'sit-upward-2']),
+  sitKnees(['sit-knees-1', 'sit-knees-2']),
   heartHands(['heart-hands-1', 'heart-hands-2']),
   blowKiss(['blow-kiss-1', 'blow-kiss-2', 'blow-kiss-3']),
+  catchHeart(['catch-heart-1', 'catch-heart-2', 'catch-heart-3']),
   tabPeekLeft(['tab-peek-left-1', 'tab-peek-left-2', 'tab-peek-left-3']),
   tabPeekRight(['tab-peek-right-1', 'tab-peek-right-2', 'tab-peek-right-3']);
 
@@ -35,6 +43,7 @@ enum ChibiMotion {
   final List<String> frames;
 
   bool get tabPeek => this == tabPeekLeft || this == tabPeekRight;
+  bool get dangling => this == sit || this == sitUpward;
 
   int step(int profileFrame) => frames.length == 2
       ? profileFrame % 3 ~/ 2
@@ -88,9 +97,72 @@ enum ChibiPairMotion {
   }
 }
 
+/// Outfit-independent painted heads on a transparent 512 × 512 canvas.
+/// Callers keep their current pose if the expression or its skin mask is absent.
+enum ChibiExpression {
+  sad,
+  angry,
+  surprised,
+  shy,
+  wink,
+  laugh,
+  cry,
+  sleepy,
+  thinking,
+  blinkOpen('blink-1'),
+  blinkHalf('blink-2'),
+  blinkClosed('blink-3');
+
+  const ChibiExpression([this.fileName]);
+  final String? fileName;
+
+  String path(String character, {bool skin = false}) =>
+      'assets/illustrations/keobong/expression-$character-${fileName ?? name}${skin ? '-skin' : ''}.webp';
+
+  bool availableIn(Set<String> assets, String character) =>
+      assets.contains(path(character)) &&
+      assets.contains(path(character, skin: true));
+}
+
+/// Painted effects and props on transparent 256 × 256 canvases.
+enum ChibiProp {
+  heartSmall('heart-small'),
+  heartMedium('heart-medium'),
+  heartLarge('heart-large'),
+  sparkle('sparkle'),
+  star('star'),
+  sweatDrop('sweat-drop'),
+  angerVein('anger-vein'),
+  musicNote('music-note'),
+  dustPuff('dust-puff'),
+  footprints('footprints'),
+  speechBubble('speech-bubble'),
+  thoughtBubble('thought-bubble'),
+  balloon('balloon'),
+  blanket('blanket'),
+  pillow('pillow'),
+  letter('letter');
+
+  const ChibiProp(this.fileName);
+  final String fileName;
+
+  String get path => 'assets/illustrations/keobong/prop-$fileName.webp';
+}
+
 /// Drawn motion sprites, with the same three WebP layers as standing art.
 abstract final class ChibiPoses {
-  static const outfits = {'default', 'tee', 'couple', 'hoodie'};
+  static const coreOutfits = {'default', 'tee', 'couple', 'hoodie'};
+  static const outfits = {
+    ...coreOutfits,
+    'denim',
+    'stripes',
+    'flannel',
+    'polo',
+    'sweats',
+    'summer',
+    'street',
+    'bomber',
+  };
   static const walk = [
     'walk-1',
     'walk-2',

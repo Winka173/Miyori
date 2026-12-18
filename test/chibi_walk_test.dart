@@ -183,6 +183,49 @@ void main() {
     },
   );
 
+  test('backlog cycles require every frame and layer', () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final assets = manifest.listAssets().toSet();
+    for (final who in ['an', 'minh']) {
+      for (final outfit in ChibiPoses.coreOutfits) {
+        for (final motion in ChibiMotion.values) {
+          if (motion.tabPeek && outfit != 'default') continue;
+          expect(
+            ChibiPoses.hasMotion(assets, who, outfit, motion),
+            isTrue,
+            reason: '$who $outfit ${motion.name}',
+          );
+        }
+      }
+      for (final expression in ChibiExpression.values) {
+        expect(expression.availableIn(assets, who), isTrue);
+      }
+    }
+    for (final prop in ChibiProp.values) {
+      expect(assets, contains(prop.path));
+    }
+    for (final motion in ChibiPairMotion.values) {
+      for (final outfit in ['default', 'couple']) {
+        expect(motion.availableIn(assets, outfit), isTrue);
+      }
+      expect(
+        motion.availableIn(
+          {...assets}
+            ..remove(motion.path('default', motion.frames - 1, '-minh-skin')),
+          'default',
+        ),
+        isFalse,
+      );
+    }
+    for (final motion in MochiMotion.values) {
+      expect(motion.availableIn(assets), isTrue);
+      expect(
+        motion.availableIn({...assets}..remove(motion.path(motion.frames - 1))),
+        isFalse,
+      );
+    }
+  });
+
   group('ChibiStride', () {
     test('depth travel keeps its direction through settling', () {
       final stride = ChibiStride(size: 40)..walkTo(const Offset(0, -6));
@@ -340,6 +383,41 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('uses the matching depth walk instead of the profile walk', (
+      tester,
+    ) async {
+      for (final (heading, pose) in [
+        (-1.0, 'back-walk'),
+        (1.0, 'front-walk'),
+      ]) {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Center(
+                child: ChibiFigure(
+                  Chibi.of(null, full: true, size: 60),
+                  gait: ChibiGait.walking(
+                    distance: 1,
+                    heading: 0,
+                    depth: heading,
+                    size: 60,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await ChibiPoses.assets(rootBundle);
+        });
+        await tester.pumpAndSettle();
+        final image = tester.widget<Image>(find.byType(Image));
+        final provider = image.image as ResizeImage;
+        expect(
+          (provider.imageProvider as AssetImage).assetName,
+          '${ChibiPoses.sprite('an', 'default', '$pose-1')}.webp',
+        );
+      }
     });
 
     testWidgets('bakes a tinted profile at the requested decode size', (

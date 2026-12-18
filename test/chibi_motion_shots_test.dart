@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/ui/chibi_moments.dart' show highFiveGait, pingWalk;
@@ -38,6 +39,10 @@ Future<void> _shot(
       ),
     ),
   );
+  await tester.runAsync(() async {
+    await ChibiPoses.assets(rootBundle);
+  });
+  await tester.pump();
   await tester.runAsync(() async {
     for (final element in find.byType(Image).evaluate()) {
       final image = (element.widget as Image).image;
@@ -129,11 +134,20 @@ void main() {
       tester,
       '04-ping',
       _row([
-        for (final t in [.05, .15, .25, .32, .37, .6, .81, .9, .97])
+        for (final t in [.05, .15, .32, .43, .52, .58, .69, .76, .9])
           ChibiFigure(
             heart,
             gait: pingWalk(t).$2,
             travelMotion: t < .4 ? ChibiMotion.carry : null,
+            alternateTravelMotion: t < .22 ? ChibiMotion.jogHeart : null,
+            gesture: t < .4 || t >= .78
+                ? null
+                : t < .55
+                ? ChibiMotion.heartHands
+                : ChibiMotion.blowKiss,
+            gestureFrame: t < .55
+                ? ((t - .40) / .15 * 2).floor()
+                : ((t - .55) / .23 * 3).floor(),
           ),
       ]),
       size: const Size(800, 190),
@@ -188,15 +202,24 @@ void main() {
         }
       }
 
-      await frames(ChibiMoment.meet, [600, 1500, 2600, 3400, 5200]);
+      await frames(ChibiMoment.meet, [120, 260, 600, 1500, 2600, 3400, 5200]);
       await frames(ChibiMoment.greet, [500, 1300, 2300, 3200]);
+      await frames(ChibiMoment.barWalk, [600, 1300]);
       await frames(ChibiMoment.heartChase, [800, 1600, 2400, 3200]);
-      await frames(ChibiMoment.ledgeSit, [250, 900, 2000, 4200, 7000]);
+      await frames(ChibiMoment.ledgeSit, [
+        250,
+        570,
+        900,
+        2000,
+        4200,
+        7000,
+        8600,
+      ]);
       await frames(ChibiMoment.peek, [200, 600, 1300, 2000]);
       ChibiDoze.dozing.value = true;
       await frames(
         ChibiMoment.nap,
-        [600, 1600, 3000, 3700, 4200],
+        [600, 1600, 3000, 3700, 4200, 4700, 5100],
         at: (i) {
           if (i == 3) ChibiDoze.dozing.value = false;
         },
