@@ -1,0 +1,1 @@
+App per coppie, con contatore dei giorni, battiti e widget. Un Plus per due.
