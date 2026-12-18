@@ -28,7 +28,10 @@ ASSETS = ROOT / 'assets/illustrations/keobong'
 DART = ROOT / 'lib/ui/chibi_anchors.dart'
 WALK = re.compile(r'chibi-(an|minh)-[a-z0-9]+-walk-[1-6]$')
 MOTION = re.compile(
-    r'chibi-(an|minh)-[a-z0-9]+-(walk-[1-6]|(sit|wave|peek|carry)-[12]|nap)$'
+    r'chibi-(an|minh)-[a-z0-9]+-'
+    r'((walk|run)-[1-6]|(sit|wave|peek|carry|brake|heart-hands)-[12]|nap|'
+    r'((back|front)-walk|turn|stretch-yawn|jog-heart|skip-hop|jump-land)-[1-4]|'
+    r'(blow-kiss|tab-peek-(left|right))-[1-3])$'
 )
 
 
@@ -131,15 +134,35 @@ def tilt(ref, cur):
 
 
 def motion_anchor(name):
-    """Use the painted face for profile frames, where the front template fails."""
+    """Use the painted face or rear silhouette for non-standing frames."""
+    base = Image.open(ASSETS / f'{name}.webp').convert('RGBA')
+    if '-back-walk-' in name or name.endswith('-turn-4'):
+        # The skin components are the hands and neck. Fit hats and hair
+        # accessories to the upper silhouette of the head instead.
+        alpha = base.getchannel('A')
+        _, top, _, floor = alpha.getbbox()
+        chin = top + round((floor - top) * .53)
+        left, _, right, _ = alpha.crop((0, top, base.width, chin)).getbbox()
+        return dict(x=(left + right) / 2, y=(top + chin) / 2,
+                    w=(right - left) * .7, h=chin - top, top=top, angle=0, chin=chin)
     skin = np.asarray(Image.open(ASSETS / f'{name}-skin.webp').convert('RGBA'))[..., 3]
     labels, count = ndimage.label(skin > 100)
     sizes = np.bincount(labels.ravel(), minlength=count + 1)
     ys, xs = np.where(labels == 1 + np.argmax(sizes[1:]))
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    base = Image.open(ASSETS / f'{name}.webp').convert('RGBA')
-    head = base.getchannel('A').crop((0, 0, base.width, y1 + 1))
-    left, top, right, _ = head.getbbox()
+    alpha = base.getchannel('A')
+    if any(f'-{pose}-' in name for pose in ('stretch-yawn', 'jump-land')):
+        # Raised hands may reach above the ears. Measure the hair in a
+        # face-centred strip so they cannot shift or enlarge a hat.
+        pad = round((x1 - x0) * .3)
+        start = max(0, x0 - pad)
+        head = alpha.crop((start, 0, min(base.width, x1 + pad), y1 + 1))
+        left, top, right, _ = head.getbbox()
+        left += start
+        right += start
+    else:
+        head = alpha.crop((0, 0, base.width, y1 + 1))
+        left, top, right, _ = head.getbbox()
     w = (right - left) * .7
     x = (left + right + x0 + x1) / 4
     return dict(x=x, y=(y0 + y1) / 2, w=w, h=y1 - y0, top=top, angle=0, chin=y1)

@@ -11,6 +11,7 @@ import '../core/domain.dart' show Json;
 import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'keobong.dart';
+import 'wardrobe.dart' show WearSlot, patternOf, wearOf;
 
 /// Preference: the day the chibis last walked in to say hello.
 const chibiGreetSetting = 'chibiGreetDay';
@@ -291,7 +292,9 @@ class _Actor {
   final ChibiStride stride;
   ChibiPose pose = ChibiPose.none;
   final art = <(ChibiPose, int), _PoseImage>{};
-  List<_PoseImage> profile = [];
+  final motionArt = <ChibiMotion, List<_PoseImage>>{};
+  double peekOffset = 0;
+  bool danglingAllowed = false;
 
   /// Feet below the perch's top edge (positive is lower).
   double sink = 0;
@@ -299,10 +302,16 @@ class _Actor {
   /// Drawn only above the edge, as if behind the perch.
   bool behind = true;
   bool seated = false, asleep = false;
+  bool running = false;
+  int? stretchFrame;
   double jump = 0, sway = 0, hold = 0, clock = 0;
 
   double get height => size * 170 / 120;
   double get x => stride.position.dx;
+  double get paintSink =>
+      gesture == ChibiMotion.sit && motionArt.containsKey(ChibiMotion.sit)
+      ? sink + height * .15
+      : sink;
 
   ChibiGait get gait {
     if (seated) {
@@ -321,6 +330,15 @@ class _Actor {
     // every few seconds.
     if (seated) return (ChibiPose.sit, asleep || clock % 4 > 3.85 ? 2 : 0);
     return (hold > .3 ? ChibiPose.cheer : pose, 0);
+  }
+
+  ChibiMotion? get gesture {
+    if (peekOffset > 0) return ChibiMotion.peek;
+    if (asleep) return ChibiMotion.nap;
+    if (stretchFrame != null) return ChibiMotion.stretchYawn;
+    if (seated && danglingAllowed) return ChibiMotion.sit;
+    if (pose == ChibiPose.wave) return ChibiMotion.wave;
+    return null;
   }
 
   Future<void> prepare(
@@ -366,27 +384,42 @@ class _Actor {
     );
     final character = chibi.longHair ? 'minh' : 'an';
     final outfit = chibi.costume?.id ?? 'default';
-    if (cancelled() ||
-        moment == ChibiMoment.peek ||
-        moment == ChibiMoment.nap ||
-        !ChibiPoses.hasWalk(assets, character, outfit)) {
-      return;
-    }
-    final frames = await Future.wait([
-      for (final pose in ChibiPoses.walk)
-        cache.load(
-          chibi,
-          ChibiPoses.sprite(character, outfit, pose),
-          config,
-          decode,
-        ),
-    ], cleanUp: (frame) => frame.image.dispose());
-    if (cancelled()) {
-      for (final frame in frames) {
-        frame.image.dispose();
+    if (cancelled()) return;
+    final motions = [
+      if (moment != ChibiMoment.peek && moment != ChibiMoment.nap)
+        ChibiMotion.walk,
+      if (moment == ChibiMoment.greet) ChibiMotion.wave,
+      if (moment == ChibiMoment.heartChase) ...[
+        ChibiMotion.run,
+        ChibiMotion.brake,
+      ],
+      if (moment == ChibiMoment.peek) ChibiMotion.peek,
+      if (moment == ChibiMoment.ledgeSit || moment == ChibiMoment.nap)
+        ChibiMotion.sit,
+      if (moment == ChibiMoment.nap) ...[
+        ChibiMotion.nap,
+        ChibiMotion.stretchYawn,
+      ],
+    ];
+    for (final motion in motions) {
+      if (cancelled()) return;
+      if (!ChibiPoses.hasMotion(assets, character, outfit, motion)) continue;
+      final frames = await Future.wait([
+        for (final pose in motion.frames)
+          cache.load(
+            chibi,
+            ChibiPoses.sprite(character, outfit, pose),
+            config,
+            decode,
+          ),
+      ], cleanUp: (frame) => frame.image.dispose());
+      if (cancelled()) {
+        for (final frame in frames) {
+          frame.image.dispose();
+        }
+        return;
       }
-    } else {
-      profile = frames;
+      motionArt[motion] = frames;
     }
   }
 
@@ -395,10 +428,12 @@ class _Actor {
       image.dispose();
     }
     art.clear();
-    for (final frame in profile) {
-      frame.image.dispose();
+    for (final frames in motionArt.values) {
+      for (final frame in frames) {
+        frame.image.dispose();
+      }
     }
-    profile = [];
+    motionArt.clear();
   }
 }
 
@@ -421,6 +456,8 @@ class _Show {
   final ChibiMoment moment;
   final ChibiPerchState perch;
   final List<_Actor> actors;
+  final pair = <ChibiPairMotion, List<ui.Image>>{};
+  double? pairClock;
   final fx = <_Fx>[];
   final beats = <_Beat Function()>[];
   late final Future<void> prepared;
@@ -435,6 +472,18 @@ class _Show {
   double visible = 0;
   bool ending = false;
   double probeClock = 0;
+
+  void releaseArt() {
+    for (final actor in actors) {
+      actor.releaseArt();
+    }
+    for (final frames in pair.values) {
+      for (final image in frames) {
+        image.dispose();
+      }
+    }
+    pair.clear();
+  }
 
   bool step(double dt) {
     while (true) {
@@ -688,6 +737,10 @@ class ChibiStageState extends State<ChibiStage>
           ),
       ]);
       if (_show != show) return;
+      if (show.moment == ChibiMoment.meet) {
+        await _preparePair(show, config, decode, assets);
+      }
+      if (_show != show) return;
       final box = _box;
       if (box == null || show.perch.rectIn(box) == null) {
         _end();
@@ -702,6 +755,106 @@ class ChibiStageState extends State<ChibiStage>
     _last = Duration.zero;
     unawaited(_ticker.start());
     show.onStarted?.call();
+  }
+
+  Future<void> _preparePair(
+    _Show show,
+    ImageConfiguration config,
+    int decode,
+    Set<String> assets,
+  ) async {
+    final first = show.actors.first.chibi, last = show.actors.last.chibi;
+    if (first.longHair == last.longHair) return;
+    final an = first.longHair ? last : first;
+    final minh = first.longHair ? first : last;
+    final outfit = an.costume?.id ?? 'default';
+    if ((minh.costume?.id ?? 'default') != outfit ||
+        [an, minh].any(
+          (avatar) =>
+              patternOf(avatar.config) != 'none' ||
+              WearSlot.values.any(
+                (slot) => wearOf(avatar.config, slot) != null,
+              ),
+        )) {
+      return;
+    }
+    Color? tint(Chibi avatar, String key, List<Color> colors, int base) {
+      final index = (avatar.config[key] as num?)?.toInt().clamp(
+        0,
+        colors.length - 1,
+      );
+      return index == null || index == base ? null : colors[index];
+    }
+
+    final tints = <String, Color?>{
+      '': null,
+      '-an-skin': tint(an, 'skin', Chibi.skins, 2),
+      '-minh-skin': tint(minh, 'skin', Chibi.skins, 2),
+      if (outfit == 'default') ...{
+        '-an-outfit': tint(an, 'clothes', Chibi.outfits, 3),
+        '-minh-outfit': tint(minh, 'clothes', Chibi.outfits, 4),
+      },
+    };
+    final width = (decode * 1.5).round();
+    final height = (decode * 850 / 600).round();
+    for (final action in ChibiPairMotion.values) {
+      if (!action.availableIn(assets, outfit)) continue;
+      final frames = <ui.Image>[];
+      try {
+        for (var i = 0; i < action.frames && _show == show; i++) {
+          final layers = <(ui.Image, Color?)>[];
+          try {
+            for (final tint in tints.entries) {
+              if (tint.key.isNotEmpty && tint.value == null) continue;
+              final data = await config.bundle!.load(
+                action.path(outfit, i, tint.key),
+              );
+              final codec = await ui.instantiateImageCodec(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+                targetWidth: width,
+                targetHeight: height,
+              );
+              try {
+                layers.add(((await codec.getNextFrame()).image, tint.value));
+              } finally {
+                codec.dispose();
+              }
+            }
+            final recorder = ui.PictureRecorder();
+            final canvas = Canvas(recorder);
+            for (final (image, tint) in layers) {
+              canvas.drawImage(
+                image,
+                Offset.zero,
+                Paint()
+                  ..colorFilter = tint == null
+                      ? null
+                      : ColorFilter.mode(tint, BlendMode.modulate),
+              );
+            }
+            final picture = recorder.endRecording();
+            try {
+              frames.add(picture.toImageSync(width, height));
+            } finally {
+              picture.dispose();
+            }
+          } finally {
+            for (final (image, _) in layers) {
+              image.dispose();
+            }
+          }
+        }
+        if (_show == show) {
+          show.pair[action] = frames;
+          continue;
+        }
+      } catch (_) {
+        // A failed optional decode leaves the normal two-actor greeting.
+      }
+      for (final frame in frames) {
+        frame.dispose();
+      }
+    }
   }
 
   Iterable<(ChibiPerchState, Rect)> _perches(
@@ -849,6 +1002,7 @@ class ChibiStageState extends State<ChibiStage>
             _walk(them, middle - meSide * size * .36, faceCamera: false),
           ]),
           () => _call(() {
+            show.pairClock = 0;
             for (final a in [me, them]) {
               a.pose = ChibiPose.hug;
             }
@@ -859,6 +1013,7 @@ class ChibiStageState extends State<ChibiStage>
           () => _together([_hop(me, 5), _hop(them, 5)]),
           () => _wait(1.6),
           () => _call(() {
+            show.pairClock = null;
             for (final a in [me, them]) {
               a.pose = ChibiPose.none;
             }
@@ -920,11 +1075,13 @@ class ChibiStageState extends State<ChibiStage>
           ..actors.add(visitor)
           ..fx.add(heart);
         final stop = catchAt + dir * size * .55;
-        final speed = ChibiGait.speed(size) * .8;
         show.beats.addAll([
           // The heart drifts in and the chibi follows it.
           () {
             var started = false;
+            final hasRun = visitor.motionArt.containsKey(ChibiMotion.run);
+            final pace = hasRun ? 1.32 : 1.0;
+            final speed = ChibiGait.speed(size) * .8 * pace;
             return (dt) {
               final left = (stop - heart.at.dx) * dir;
               if (left > 0) {
@@ -937,7 +1094,12 @@ class ChibiStageState extends State<ChibiStage>
               final gap = (heart.at.dx - (fromRight ? width : 0)) * dir;
               if (!started && gap > size * 1.2) {
                 started = true;
-                visitor.stride.walkTo(Offset(catchAt, 0), faceCamera: false);
+                visitor.running = hasRun;
+                visitor.stride.walkTo(
+                  Offset(catchAt, 0),
+                  faceCamera: false,
+                  pace: pace,
+                );
               }
               return started &&
                   left <= 0 &&
@@ -946,6 +1108,7 @@ class ChibiStageState extends State<ChibiStage>
           },
           () => _hop(visitor, 7),
           () => _call(() {
+            visitor.running = false;
             heart.age = heart.life;
             show.fx.add(_Fx('pop', heart.at, life: .6));
           }),
@@ -1006,7 +1169,8 @@ class ChibiStageState extends State<ChibiStage>
           final visitor = _Actor(widget.visitor, partner: true, size: size)
             ..stride.place(Offset(x, 0))
             ..behind = true
-            ..sink = height;
+            ..sink = height
+            ..peekOffset = height - room;
           final up = height - room;
           final show = _Show(moment, perch, [visitor], edgeY: edge);
           show.beats.addAll([
@@ -1038,6 +1202,15 @@ class ChibiStageState extends State<ChibiStage>
           final visitor = _Actor(widget.visitor, partner: true, size: size)
             ..stride.place(Offset(start, 0))
             ..behind = true
+            ..danglingAllowed = probe.clear(
+              Rect.fromLTRB(
+                seat - size * .35,
+                edge,
+                seat + size * .35,
+                edge + height * .17,
+              ),
+              step: 5,
+            )
             ..sink = height;
           final show = _Show(moment, perch, [visitor], edgeY: edge);
           void sit() => visitor
@@ -1057,7 +1230,7 @@ class ChibiStageState extends State<ChibiStage>
             if (seat != start) () => _walk(visitor, seat),
             () => _call(sit),
             if (moment == ChibiMoment.nap) ...[
-              () => _wait(1.4),
+              () => _stretch(visitor),
               () => _call(() => visitor.asleep = true),
               () => _nap(show, visitor),
               () => _call(() => visitor.asleep = false),
@@ -1096,6 +1269,23 @@ class ChibiStageState extends State<ChibiStage>
   _Beat _wait(double seconds) {
     var left = seconds;
     return (dt) => (left -= dt) <= 0;
+  }
+
+  _Beat _stretch(_Actor actor) {
+    const seconds = 1.4;
+    final frames = actor.motionArt[ChibiMotion.stretchYawn];
+    if (frames == null) return _wait(seconds);
+    var time = 0.0;
+    actor.stretchFrame = 0;
+    return (dt) {
+      time += dt;
+      if (time >= seconds) {
+        actor.stretchFrame = null;
+        return true;
+      }
+      actor.stretchFrame = (time / seconds * frames.length).floor();
+      return false;
+    };
   }
 
   _Beat _call(VoidCallback action) {
@@ -1172,6 +1362,7 @@ class ChibiStageState extends State<ChibiStage>
       return;
     }
     show.edgeY = rect.top;
+    if (show.pairClock case final time?) show.pairClock = time + dt;
     if (show.lastEdge != null && dt > 0) {
       final v = (rect.top - show.lastEdge!) / dt;
       show.velocity = show.velocity * .7 + v * .3;
@@ -1245,10 +1436,10 @@ class ChibiStageState extends State<ChibiStage>
       return true;
     }
     for (final actor in show.actors) {
-      final top = show.edgeY + actor.sink - actor.height;
+      final top = show.edgeY + actor.paintSink - actor.height;
       final bottom = actor.behind
           ? show.edgeY - 4
-          : show.edgeY + actor.sink - 2;
+          : show.edgeY + actor.paintSink - 2;
       if (bottom - top < 8) continue;
       final rect = Rect.fromLTRB(
         actor.x - actor.size * .35,
@@ -1264,12 +1455,14 @@ class ChibiStageState extends State<ChibiStage>
   void _leave(_Show show) {
     show
       ..ending = true
+      ..pairClock = null
       ..current = null
       ..beats.clear();
     for (final actor in show.actors) {
       actor
         ..seated = false
         ..asleep = false
+        ..stretchFrame = null
         ..behind = true;
       actor.stride.turnTo(0);
     }
@@ -1286,9 +1479,7 @@ class ChibiStageState extends State<ChibiStage>
     final show = _show;
     if (show == null) return;
     _show = null;
-    for (final actor in show.actors) {
-      actor.releaseArt();
-    }
+    show.releaseArt();
     ChibiTraffic.hostOut.value = false;
     if (ChibiTraffic.busy.value == this) ChibiTraffic.busy.value = null;
     if (mounted) {
@@ -1310,9 +1501,7 @@ class ChibiStageState extends State<ChibiStage>
     final show = _show;
     _show = null;
     if (show != null) {
-      for (final actor in show.actors) {
-        actor.releaseArt();
-      }
+      show.releaseArt();
     }
     if (ChibiTraffic.busy.value == this) {
       ChibiTraffic.busy.value = null;
@@ -1399,33 +1588,97 @@ class _StagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final show = current();
     if (show == null) return;
-    for (final actor in show.actors) {
-      _actor(canvas, show, actor);
+    if (!_pair(canvas, show)) {
+      for (final actor in show.actors) {
+        _actor(canvas, show, actor);
+      }
     }
     _paintFx(canvas, show.fx);
+  }
+
+  bool _pair(Canvas canvas, _Show show) {
+    final clock = show.pairClock;
+    if (clock == null || show.pair.isEmpty) return false;
+    final hands = show.pair[ChibiPairMotion.holdHands];
+    final hug = show.pair[ChibiPairMotion.hugFront];
+    final holding = clock < .32 && hands != null;
+    final frames = holding ? hands : hug;
+    if (frames == null) return false;
+    final age = holding || hands == null ? clock : clock - .32;
+    final index = (age * 7).floor().clamp(0, frames.length - 1);
+    final image = frames[index];
+    final a = show.actors.first, b = show.actors.last;
+    final x = (a.x + b.x) / 2;
+    final bottom =
+        show.edgeY + (a.sink + b.sink - a.jump - b.jump) / 2 - a.height * .014;
+    final width = a.size * 1.5;
+    final rect = Rect.fromLTWH(-width / 2, bottom - a.height, width, a.height);
+    final mirror = a.x < b.x ? a.chibi.longHair : b.chibi.longHair;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(x - width, rect.top, x + width, show.edgeY));
+    for (final hidden in show.hidden) {
+      canvas.clipRect(hidden, clipOp: ui.ClipOp.difference);
+    }
+    canvas.translate(x, 0);
+    if (mirror) canvas.scale(-1, 1);
+    _drawPose(canvas, (
+      image: image,
+      bounds: rect,
+      source: Rect.fromLTWH(
+        0,
+        0,
+        image.width.toDouble(),
+        image.height.toDouble(),
+      ),
+    ), 1);
+    canvas.restore();
+    return true;
   }
 
   void _actor(Canvas canvas, _Show show, _Actor actor) {
     final drawing = actor.drawing;
     final gait = actor.gait;
     final frame = gait.walkFrame;
-    final art = actor.art[drawing];
+    final gesture = actor.gesture;
+    final gestures = actor.motionArt[gesture];
+    final settle = gait.settleProgress;
+    final braking =
+        actor.running &&
+        settle != null &&
+        actor.motionArt.containsKey(ChibiMotion.brake);
+    final profileFrames =
+        actor.motionArt[braking
+            ? ChibiMotion.brake
+            : actor.running
+            ? ChibiMotion.run
+            : ChibiMotion.walk];
+    final art = gestures == null
+        ? actor.art[drawing]
+        : gestures[actor.stretchFrame ??
+              (actor.clock * 3).floor() % gestures.length];
     if (art == null) return;
     final profile =
-        frame != null &&
-            drawing.$1 == ChibiPose.none &&
-            actor.profile.isNotEmpty
-        ? actor.profile[frame]
+        frame != null && drawing.$1 == ChibiPose.none && profileFrames != null
+        ? profileFrames[braking ? (settle < .55 ? 0 : 1) : frame]
         : null;
-    final blend = profile == null ? 0.0 : gait.walkBlend;
+    final blend = profile == null
+        ? 0.0
+        : braking
+        ? 1.0
+        : gait.walkBlend;
     final width = actor.size, height = actor.height;
     final left = actor.x - width / 2;
-    final top = show.edgeY + actor.sink - height;
+    final isPeeking = gestures != null && gesture == ChibiMotion.peek;
+    final top =
+        show.edgeY +
+        actor.paintSink -
+        height -
+        (isPeeking ? actor.peekOffset : 0);
     canvas.save();
     if (actor.behind) {
       final band = Rect.fromLTRB(
         left - width,
-        top - height,
+        isPeeking ? show.edgeY - height + actor.peekOffset : top - height,
         left + 2 * width,
         show.edgeY,
       );

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/ui/chibi_moments.dart' show highFiveGait, pingWalk;
+import 'package:miyori/ui/chibi_poses.dart';
 import 'package:miyori/ui/chibi_stage.dart';
 import 'package:miyori/ui/chibi_walk.dart';
 import 'package:miyori/ui/keobong.dart';
@@ -129,7 +130,11 @@ void main() {
       '04-ping',
       _row([
         for (final t in [.05, .15, .25, .32, .37, .6, .81, .9, .97])
-          ChibiFigure(heart, gait: pingWalk(t).$2),
+          ChibiFigure(
+            heart,
+            gait: pingWalk(t).$2,
+            travelMotion: t < .4 ? ChibiMotion.carry : null,
+          ),
       ]),
       size: const Size(800, 190),
     );

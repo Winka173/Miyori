@@ -2,6 +2,92 @@ import 'package:flutter/services.dart';
 
 import 'chibi_anchors.dart';
 
+/// Frames use the wardrobe's 600 × 850 canvas. Standing and traveling art
+/// register to row 830 (An) or 831 (Minh). Sit aligns at the seat, and peek
+/// aligns at the fingers with the clothes outside the crop.
+enum ChibiMotion {
+  walk(ChibiPoses.walk),
+  sit(['sit-1', 'sit-2']),
+  wave(['wave-1', 'wave-2']),
+  peek(['peek-1', 'peek-2']),
+  nap(['nap']),
+  carry(['carry-1', 'carry-2']),
+  run(['run-1', 'run-2', 'run-3', 'run-4', 'run-5', 'run-6']),
+  jogHeart(['jog-heart-1', 'jog-heart-2', 'jog-heart-3', 'jog-heart-4']),
+  skipHop(['skip-hop-1', 'skip-hop-2', 'skip-hop-3', 'skip-hop-4']),
+  jumpLand(['jump-land-1', 'jump-land-2', 'jump-land-3', 'jump-land-4']),
+  brake(['brake-1', 'brake-2']),
+  backWalk(['back-walk-1', 'back-walk-2', 'back-walk-3', 'back-walk-4']),
+  frontWalk(['front-walk-1', 'front-walk-2', 'front-walk-3', 'front-walk-4']),
+  turn(['turn-1', 'turn-2', 'turn-3', 'turn-4']),
+  stretchYawn([
+    'stretch-yawn-1',
+    'stretch-yawn-2',
+    'stretch-yawn-3',
+    'stretch-yawn-4',
+  ]),
+  heartHands(['heart-hands-1', 'heart-hands-2']),
+  blowKiss(['blow-kiss-1', 'blow-kiss-2', 'blow-kiss-3']),
+  tabPeekLeft(['tab-peek-left-1', 'tab-peek-left-2', 'tab-peek-left-3']),
+  tabPeekRight(['tab-peek-right-1', 'tab-peek-right-2', 'tab-peek-right-3']);
+
+  const ChibiMotion(this.frames);
+  final List<String> frames;
+
+  bool get tabPeek => this == tabPeekLeft || this == tabPeekRight;
+
+  int step(int profileFrame) => frames.length == 2
+      ? profileFrame % 3 ~/ 2
+      : profileFrame * frames.length ~/ ChibiPoses.walk.length;
+}
+
+/// Mochi's two finite animations, registered at the pet canvas floor (392).
+enum MochiMotion {
+  walk(6, 105),
+  eat(4, 180);
+
+  const MochiMotion(this.frames, this.milliseconds);
+  final int frames;
+  final int milliseconds;
+
+  String path(int frame) =>
+      'assets/illustrations/keobong/pet/pet-$name-$frame.webp';
+
+  bool availableIn(Set<String> assets) =>
+      List.generate(frames, path).every(assets.contains);
+}
+
+/// An and Minh share a 900 × 850 canvas and floor at row 842, with each
+/// character's skin and outfit masks on that same canvas.
+enum ChibiPairMotion {
+  holdHands('hold-hands', 2),
+  hugFront('hug-front', 3);
+
+  const ChibiPairMotion(this.pose, this.frames);
+  final String pose;
+  final int frames;
+
+  static const layers = [
+    '',
+    '-an-skin',
+    '-minh-skin',
+    '-an-outfit',
+    '-minh-outfit',
+  ];
+
+  String path(String outfit, int frame, [String suffix = '']) =>
+      'assets/illustrations/keobong/duo/duo-$outfit-$pose-${frame + 1}$suffix.webp';
+
+  bool availableIn(Set<String> assets, String outfit) {
+    for (var i = 0; i < frames; i++) {
+      if (!layers.every((suffix) => assets.contains(path(outfit, i, suffix)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
 /// Drawn motion sprites, with the same three WebP layers as standing art.
 abstract final class ChibiPoses {
   static const outfits = {'default', 'tee', 'couple', 'hoodie'};
@@ -37,11 +123,18 @@ abstract final class ChibiPoses {
 
   /// Use a drawn cycle only when all frames have their layers and anchors.
   static bool hasWalk(Set<String> assets, String character, String outfit) =>
-      walk.every((pose) {
-        final path = sprite(character, outfit, pose);
-        return chibiAnchors.containsKey('$character-$outfit-$pose') &&
-            assets.contains('$path.webp') &&
-            assets.contains('$path-skin.webp') &&
-            assets.contains('$path-outfit.webp');
-      });
+      hasMotion(assets, character, outfit, ChibiMotion.walk);
+
+  static bool hasMotion(
+    Set<String> assets,
+    String character,
+    String outfit,
+    ChibiMotion motion,
+  ) => motion.frames.every((pose) {
+    final path = sprite(character, outfit, pose);
+    return chibiAnchors.containsKey('$character-$outfit-$pose') &&
+        assets.contains('$path.webp') &&
+        assets.contains('$path-skin.webp') &&
+        assets.contains('$path-outfit.webp');
+  });
 }

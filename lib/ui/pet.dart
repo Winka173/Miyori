@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/pet.dart';
+import 'chibi_poses.dart';
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart' show flyHearts;
@@ -10,9 +11,15 @@ import 'strings.dart';
 
 /// Mochi, drawn facing left. Tap to stroke it: it purrs and hearts rise.
 class PetMochi extends StatefulWidget {
-  const PetMochi({super.key, required this.pose, this.size = 64});
+  const PetMochi({
+    super.key,
+    required this.pose,
+    this.size = 64,
+    this.walkOnIdle = false,
+  });
   final PetPose pose;
   final double size;
+  final bool walkOnIdle;
 
   static String frame(PetPose pose, int i) =>
       'assets/illustrations/keobong/pet/pet-${pose.name}-$i.webp';
@@ -25,12 +32,41 @@ class _PetMochiState extends State<PetMochi> {
   Timer? _beat, _purr;
   int _frame = 0;
   bool _purring = false;
+  MochiMotion? _motion;
+  Set<MochiMotion> _available = {};
+  Object? _assetBundle;
+  int _idleBeats = 0;
 
   PetPose get _pose => _purring ? PetPose.purr : widget.pose;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final bundle = DefaultAssetBundle.of(context);
+    if (_assetBundle != bundle) {
+      _assetBundle = bundle;
+      _available = {};
+      if (KeoBong.loops) {
+        unawaited(
+          ChibiPoses.assets(bundle)
+              .then((assets) {
+                if (!mounted || _assetBundle != bundle) return;
+                _available = {
+                  for (final motion in MochiMotion.values)
+                    if (motion.availableIn(assets)) motion,
+                };
+                for (final motion in _available) {
+                  for (var i = 0; i < motion.frames; i++) {
+                    unawaited(
+                      precacheImage(AssetImage(motion.path(i)), context),
+                    );
+                  }
+                }
+              })
+              .onError((_, _) {}),
+        );
+      }
+    }
     for (final pose in PetPose.values) {
       for (var i = 0; i < 2; i++) {
         unawaited(
@@ -47,16 +83,46 @@ class _PetMochiState extends State<PetMochi> {
   @override
   void didUpdateWidget(PetMochi old) {
     super.didUpdateWidget(old);
-    if (old.pose != widget.pose) _restart();
+    if (old.pose != widget.pose || old.walkOnIdle != widget.walkOnIdle) {
+      _restart();
+      if (old.pose == PetPose.hungry && widget.pose == PetPose.sit) {
+        _play(MochiMotion.eat);
+      }
+    }
   }
 
   void _restart() {
     _beat?.cancel();
     _beat = null;
     _frame = 0;
+    _idleBeats = 0;
+    _motion = null;
     if (!KeoBong.loops || KeoBong.still(context)) return;
     _beat = Timer.periodic(petBeat(_pose), (_) {
-      if (mounted) setState(() => _frame = 1 - _frame);
+      if (!mounted) return;
+      setState(() {
+        _frame = 1 - _frame;
+        if (widget.walkOnIdle && _pose == PetPose.sit && ++_idleBeats >= 5) {
+          _idleBeats = 0;
+          _play(MochiMotion.walk);
+        }
+      });
+    });
+  }
+
+  void _play(MochiMotion motion) {
+    if (_purring || !_available.contains(motion) || KeoBong.still(context)) {
+      return;
+    }
+    _beat?.cancel();
+    _motion = motion;
+    _frame = 0;
+    _beat = Timer.periodic(Duration(milliseconds: motion.milliseconds), (_) {
+      if (!mounted) return;
+      setState(() {
+        _frame++;
+        if (_frame == 2 * motion.frames) _restart();
+      });
     });
   }
 
@@ -99,6 +165,28 @@ class _PetMochiState extends State<PetMochi> {
       PetPose.hungry => 'Mochi is hungry',
       PetPose.purr => 'Mochi is purring',
     });
+    final motion = _motion;
+    final frame = motion == null
+        ? PetMochi.frame(_pose, _frame)
+        : motion.path(_frame % motion.frames);
+    Widget art = Image.asset(
+      frame,
+      gaplessPlayback: true,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => motion == null
+          ? const SizedBox.shrink()
+          : Image.asset(PetMochi.frame(_pose, 0), excludeFromSemantics: true),
+    );
+    if (motion == MochiMotion.walk) {
+      final steps = MochiMotion.walk.frames;
+      final turn = _frame >= steps;
+      final distance = turn ? 2 * steps - _frame : _frame;
+      art = Transform.translate(
+        offset: Offset(-widget.size * .28 * distance / steps, 0),
+        child: Transform.flip(flipX: turn, child: art),
+      );
+    }
     return Semantics(
       button: true,
       label: state,
@@ -106,16 +194,7 @@ class _PetMochiState extends State<PetMochi> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _stroke,
-        child: SizedBox.square(
-          dimension: widget.size,
-          child: Image.asset(
-            PetMochi.frame(_pose, _frame),
-            gaplessPlayback: true,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-        ),
+        child: SizedBox.square(dimension: widget.size, child: art),
       ),
     );
   }

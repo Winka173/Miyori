@@ -13,6 +13,12 @@ class MiyoriStrings {
   bool get vi => language == 'vi';
   String label(String english) =>
       vi ? miyoriViLabels[english] ?? english : english;
+  String clearField(String field) =>
+      vi ? 'Xóa ${field.toLowerCase()}' : 'Clear ${field.toLowerCase()}';
+  String attachment(int index) =>
+      vi ? 'Tệp đính kèm $index' : 'Attachment $index';
+  String removeAttachment(int index) =>
+      vi ? 'Gỡ tệp đính kèm $index' : 'Remove attachment $index';
   String printFrame(int number) => vi ? 'Khung $number' : 'Frame $number';
   String frameRotation(int number, int degrees) => vi
       ? 'Khung $number xoay · $degrees°'

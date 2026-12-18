@@ -169,10 +169,36 @@ void main() {
       );
       expect(ChibiPoses.hasWalk(assets, 'an', 'default'), isFalse);
       expect(ChibiPoses.hasWalk(assets, 'minh', 'aodai'), isFalse);
+
+      final carry = ChibiPoses.sprite('an', 'default', 'carry-2');
+      expect(
+        ChibiPoses.hasMotion(assets, 'an', 'default', ChibiMotion.carry),
+        isTrue,
+      );
+      assets.remove('$carry-outfit.webp');
+      expect(
+        ChibiPoses.hasMotion(assets, 'an', 'default', ChibiMotion.carry),
+        isFalse,
+      );
     },
   );
 
   group('ChibiStride', () {
+    test('depth travel keeps its direction through settling', () {
+      final stride = ChibiStride(size: 40)..walkTo(const Offset(0, -6));
+      stride.advance(.02);
+      expect(stride.gait.depth, -1);
+      expect(stride.gait.depthFrame, isNotNull);
+      expect(stride.gait.walkFrame, isNull);
+      stride.advance(.5);
+      expect(stride.phase, StridePhase.settling);
+      expect(stride.gait.depth, -1);
+      stride.advance(.5);
+      stride.walkTo(const Offset(0, 6));
+      stride.advance(.02);
+      expect(stride.gait.depth, 1);
+    });
+
     test('turns on the spot before it walks', () {
       final s = ChibiStride(size: 40)..walkTo(const Offset(200, 0));
       expect(s.phase, StridePhase.turning);
@@ -345,6 +371,34 @@ void main() {
         final second = (await dressed.toByteData())!.buffer.asUint8List();
         expect(second, isNot(equals(first)));
       });
+    });
+
+    testWidgets('uses the painted carry layers for sideways delivery', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: ChibiFigure(
+                Chibi.of(null, full: true, size: 60, pose: ChibiPose.heart),
+                gait: ChibiGait.walking(distance: 1, heading: -1, size: 60),
+                travelMotion: ChibiMotion.carry,
+              ),
+            ),
+          ),
+        );
+        await ChibiPoses.assets(rootBundle);
+      });
+      await tester.pumpAndSettle();
+      final paths = tester.widgetList<Image>(find.byType(Image)).map((image) {
+        final provider = image.image as ResizeImage;
+        return (provider.imageProvider as AssetImage).assetName;
+      });
+      expect(
+        paths,
+        contains('${ChibiPoses.sprite('an', 'default', 'carry-1')}.webp'),
+      );
     });
 
     testWidgets(

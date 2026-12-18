@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'chibi_poses.dart';
 import 'keobong.dart';
+import 'wardrobe.dart' show WearSlot;
 
 /// How a chibi carries its body on one frame: which way it faces, how high
 /// it is in its step, how squashed, how far it leans and how its legs
@@ -20,6 +21,10 @@ class ChibiGait {
     this.lift = 0,
     this.walkFrame,
     this.walkBlend = 0,
+    this.depth = 0,
+    this.depthFrame,
+    this.turning = false,
+    this.settleProgress,
   });
 
   /// Facing: -1 three-quarters left, 0 the camera, 1 three-quarters right.
@@ -47,6 +52,12 @@ class ChibiGait {
   final int? walkFrame;
   final double walkBlend;
 
+  /// A depth step toward the foreground (1) or away from it (-1).
+  final double depth;
+  final int? depthFrame;
+  final bool turning;
+  final double? settleProgress;
+
   static const still = ChibiGait();
 
   /// One contact-to-contact step every [stride] pixels: the body is highest
@@ -57,6 +68,7 @@ class ChibiGait {
     required double size,
     double ease = 1,
     double yaw = double.nan,
+    double depth = 0,
   }) {
     final steps = distance / stride(size);
     final contact = cos(pi * steps).abs(); // 1 passing, 0 at contact
@@ -73,6 +85,10 @@ class ChibiGait {
           ? (steps * 3).floor() % ChibiPoses.walk.length
           : null,
       walkBlend: min(1, ease * 2),
+      depth: depth,
+      depthFrame: heading == 0 && depth != 0
+          ? (steps * 3).floor() % ChibiPoses.walk.length
+          : null,
     );
   }
 
@@ -85,6 +101,7 @@ class ChibiGait {
       yaw: from + (to - from) * eased,
       squash: 1 - .06 * sin(pi * min(1.0, p * 1.6)),
       bob: p > .5 ? sin(pi * (p - .5) * 2) * 1.5 : 0,
+      turning: from != to,
     );
   }
 
@@ -107,6 +124,10 @@ class ChibiGait {
     lift: lift,
     walkFrame: walkFrame,
     walkBlend: walkBlend,
+    depth: depth,
+    depthFrame: depthFrame,
+    turning: turning,
+    settleProgress: settleProgress,
   );
 }
 
@@ -153,6 +174,7 @@ class ChibiStride {
   /// Time spent walking this leg (steps ease in over the first quarter
   /// second) and distance walked (drives the step cycle).
   double _walked = 0, _distance = 0;
+  double _depth = 0, _pace = 1;
 
   /// The direction of travel: -1 left, 1 right, 0 toward or away from the
   /// camera.
@@ -169,11 +191,13 @@ class ChibiStride {
 
   /// Walks to [target]: turns first when the chibi is not already facing
   /// that way. With [faceCamera] it turns back to the camera on arrival.
-  void walkTo(Offset target, {bool faceCamera = true}) {
+  void walkTo(Offset target, {bool faceCamera = true, double pace = 1}) {
     _target = target;
     _faceCamera = faceCamera;
+    _pace = pace;
     final dx = target.dx - _position.dx;
     _heading = dx.abs() < _deadZone ? 0 : dx.sign;
+    _depth = _heading == 0 ? (target.dy - _position.dy).sign : 0;
     final want = heading;
     if ((yaw - want).abs() > .01 && want != 0) {
       _startTurn(want);
@@ -232,7 +256,7 @@ class ChibiStride {
           return;
         }
         _walked += dt;
-        final step = ChibiGait.speed(size) * dt * (.35 + .65 * _ease);
+        final step = ChibiGait.speed(size) * _pace * dt * (.35 + .65 * _ease);
         final d = target - _position;
         final remaining = d.distance;
         if (remaining <= step) {
@@ -273,6 +297,7 @@ class ChibiStride {
     size: size,
     ease: _ease,
     yaw: yaw,
+    depth: _depth,
   );
 
   ChibiGait get _settlingGait {
@@ -286,6 +311,9 @@ class ChibiStride {
       squash: 1 + (_arrival.squash - 1) * weight - .07 * sin(pi * _settle),
       walkFrame: _arrival.walkFrame,
       walkBlend: _arrival.walkBlend * weight,
+      depth: _arrival.depth,
+      depthFrame: _arrival.depthFrame,
+      settleProgress: _settle,
     );
   }
 
@@ -301,9 +329,23 @@ class ChibiStride {
 /// Draws a full-body chibi turned, lifted, squashed and leaning about its
 /// feet. The two legs can swing separately for supported poses.
 class ChibiFigure extends StatelessWidget {
-  const ChibiFigure(this.chibi, {super.key, this.gait = ChibiGait.still});
+  const ChibiFigure(
+    this.chibi, {
+    super.key,
+    this.gait = ChibiGait.still,
+    this.travelMotion,
+    this.alternateTravelMotion,
+    this.gesture,
+    this.gestureFrame = 0,
+    this.gestureFallback,
+  });
   final Widget chibi;
   final ChibiGait gait;
+  final ChibiMotion? travelMotion;
+  final ChibiMotion? alternateTravelMotion;
+  final ChibiMotion? gesture;
+  final int gestureFrame;
+  final Widget? gestureFallback;
 
   /// The hip line of the painted sprites (share of the height): below the
   /// shorts or the skirt, above the knees.
@@ -338,26 +380,53 @@ class ChibiFigure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avatar = chibi;
-    final frame = gait.walkFrame;
-    if (avatar is! Chibi ||
-        !avatar.full ||
-        avatar.pose != ChibiPose.none ||
-        frame == null) {
-      return _transformed();
-    }
+    final frame = gait.walkFrame ?? gait.depthFrame;
+    if (avatar is! Chibi || !avatar.full) return _transformed();
+    final motion =
+        gesture ??
+        (gait.turning && avatar.pose == ChibiPose.none
+            ? ChibiMotion.turn
+            : null) ??
+        (frame == null
+            ? null
+            : travelMotion ??
+                  (avatar.pose != ChibiPose.none
+                      ? null
+                      : switch (gait.depth) {
+                          < 0 => ChibiMotion.backWalk,
+                          > 0 => ChibiMotion.frontWalk,
+                          _ => ChibiMotion.walk,
+                        }));
+    if (motion == null) return _transformed();
     final character = avatar.longHair ? 'minh' : 'an';
     final outfit = avatar.costume?.id ?? 'default';
     return FutureBuilder(
       future: ChibiPoses.assets(DefaultAssetBundle.of(context)),
       builder: (context, snapshot) {
         final assets = snapshot.data;
-        if (assets == null || !ChibiPoses.hasWalk(assets, character, outfit)) {
+        if (assets == null ||
+            !ChibiPoses.hasMotion(assets, character, outfit, motion)) {
           return _transformed();
+        }
+        final alternate = frame == null ? null : alternateTravelMotion;
+        var picked = alternate != null && ChibiPoses.hasMotion(assets, character, outfit, alternate)
+            ? alternate
+            : motion;
+        var index = gesture != null
+            ? gestureFrame.clamp(0, motion.frames.length - 1)
+            : gait.turning
+            ? (gait.yaw.abs() * 2).round().clamp(0, 2)
+            : picked.step(frame!);
+        if (motion == ChibiMotion.backWalk &&
+            gait.walkBlend < .6 &&
+            ChibiPoses.hasMotion(assets, character, outfit, ChibiMotion.turn)) {
+          picked = ChibiMotion.turn;
+          index = 3;
         }
         final sprite = ChibiPoses.sprite(
           character,
           outfit,
-          ChibiPoses.walk[frame],
+          picked.frames[index],
         );
         return Transform(
           alignment: Alignment.bottomCenter,
@@ -365,8 +434,9 @@ class ChibiFigure extends StatelessWidget {
             ..rotateZ(gait.lean)
             ..scaleByDouble(2 - gait.squash, gait.squash, 1, 1),
           child: Transform.flip(
-            flipX: gait.yaw < 0,
-            child: _WalkChibi(avatar, sprite),
+            flipX:
+                (gait.depth == 0 || picked == ChibiMotion.turn) && gait.yaw < 0,
+            child: _WalkChibi(avatar, sprite, rear: gait.depth < 0),
           ),
         );
       },
@@ -378,7 +448,7 @@ class ChibiFigure extends StatelessWidget {
     final height = chibi is Chibi && (chibi as Chibi).full
         ? size * 170 / 120
         : size;
-    Widget body = chibi;
+    Widget body = gestureFallback ?? chibi;
     if (gait.legSwing != 0 && swings(chibi)) {
       final hipY = height * hip;
       Widget part(Rect clip) => ClipRect(clipper: _Part(clip), child: chibi);
@@ -434,9 +504,13 @@ class ChibiFigure extends StatelessWidget {
 }
 
 class _WalkChibi extends Chibi {
-  _WalkChibi(Chibi chibi, this.sprite)
+  _WalkChibi(Chibi chibi, this.sprite, {required bool rear})
     : super(
-        config: chibi.config,
+        config: rear
+            ? (Map.of(chibi.config)
+                ..remove(WearSlot.face.key)
+                ..remove(WearSlot.neck.key))
+            : chibi.config,
         longHair: chibi.longHair,
         full: true,
         size: chibi.size,

@@ -532,7 +532,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       decoration: label.copyWith(
         suffixIcon: field.clearable && controller.text.isNotEmpty
             ? IconButton(
-                tooltip: 'Clear ${field.label.toLowerCase()}',
+                tooltip: MiyoriStrings.of(context).clearField(translated),
                 onPressed: busy
                     ? null
                     : () {
@@ -738,10 +738,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
         if (widget.media) ...[
           for (var index = 0; index < images.length; index++)
             ListTile(
-              title: Text('Attachment ${index + 1}'),
+              title: Text(MiyoriStrings.of(context).attachment(index + 1)),
               leading: attachmentIcon(images[index]),
               trailing: IconButton(
-                tooltip: 'Remove attachment ${index + 1}',
+                tooltip: MiyoriStrings.of(context).removeAttachment(index + 1),
                 onPressed: busy
                     ? null
                     : () {

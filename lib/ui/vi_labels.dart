@@ -2399,6 +2399,9 @@ const miyoriViLabels = <String, String>{
       'Hiện ở đầu Trang chủ. Để trống để dùng tên mặc định.',
   'Use up to 60 characters for the name.': 'Tên dài tối đa 60 ký tự.',
   'Your birthday and time zone are optional. Your partner can see them once your profile is shared.': 'Ngày sinh và múi giờ không bắt buộc. Người ấy sẽ thấy chúng khi hồ sơ của bạn được chia sẻ.',
+  'Edit profile': 'Chỉnh sửa hồ sơ',
+  'Display name': 'Tên hiển thị',
+  'Partner’s name': 'Tên người ấy',
   'Birthday (optional)': 'Ngày sinh (không bắt buộc)',
   'Your time zone (optional)': 'Múi giờ của bạn (không bắt buộc)',
   'Check the birthday and time zone. A birthday cannot be in the future.':

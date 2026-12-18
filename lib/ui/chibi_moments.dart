@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
+import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'design.dart';
 import 'haptics.dart';
@@ -140,6 +141,9 @@ class _Runner extends StatelessWidget {
             ? 1.0
             : (1 - (t - .78) / .05).clamp(0.0, 1.0);
         final presenting = t >= .40 && t < .78;
+        final (gesture, gestureFrame) = t < .55
+            ? (ChibiMotion.heartHands, ((t - .40) / .15 * 2).floor())
+            : (ChibiMotion.blowKiss, ((t - .55) / .23 * 3).floor());
         return Positioned(
           right: 12 - away,
           bottom: bottom,
@@ -175,9 +179,15 @@ class _Runner extends StatelessWidget {
                   ),
                   ExcludeSemantics(
                     child: RepaintBoundary(
-                      child: presenting
-                          ? LivelyChibi(chibi)
-                          : ChibiFigure(chibi, gait: gait),
+                      child: ChibiFigure(
+                        chibi,
+                        gait: gait,
+                        travelMotion: t < .4 ? ChibiMotion.carry : null,
+                        alternateTravelMotion: t < .22 ? ChibiMotion.jogHeart : null,
+                        gesture: presenting ? gesture : null,
+                        gestureFrame: presenting ? gestureFrame : 0,
+                        gestureFallback: presenting ? LivelyChibi(chibi) : null,
+                      ),
                     ),
                   ),
                 ],

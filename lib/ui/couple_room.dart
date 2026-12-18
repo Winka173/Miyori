@@ -335,6 +335,7 @@ class _CoupleRoomState extends State<CoupleRoom>
           child: PetMochi(
             size: 141 * k,
             pose: hour >= 22 || hour < 6 ? PetPose.sleep : PetPose.sit,
+            walkOnIdle: true,
           ),
         ),
         Positioned.fill(

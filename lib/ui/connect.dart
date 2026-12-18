@@ -115,7 +115,7 @@ class SettingsView extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit profile',
+                  tooltip: context.miyoriLabel('Edit profile'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => page(
                     context,
