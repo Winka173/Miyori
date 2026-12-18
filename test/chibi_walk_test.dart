@@ -1,11 +1,35 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:miyori/ui/chibi_anchors.dart';
 import 'package:miyori/ui/chibi_moments.dart' show highFiveGap, pingWalk;
+import 'package:miyori/ui/chibi_poses.dart';
 import 'package:miyori/ui/chibi_stage.dart';
 import 'package:miyori/ui/chibi_walk.dart';
 import 'package:miyori/ui/keobong.dart';
+
+class _MissingLayerBundle extends CachingAssetBundle {
+  _MissingLayerBundle(this.path);
+
+  final String path;
+  final loads = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    loads.add(key);
+    final bytes = await rootBundle.load(key);
+    if (key != 'AssetManifest.bin') return bytes;
+    const codec = StandardMessageCodec();
+    final manifest = Map<Object?, Object?>.of(
+      codec.decodeMessage(bytes) as Map<Object?, Object?>,
+    )..remove(path);
+    return codec.encodeMessage(manifest)!;
+  }
+}
 
 void _run(ChibiStride s, double seconds, [void Function()? each]) {
   for (var t = 0.0; t < seconds; t += 1 / 60) {
@@ -19,6 +43,8 @@ void _run(ChibiStride s, double seconds, [void Function()? each]) {
 Widget _page({
   GlobalKey<ChibiStageState>? stage,
   Widget? above,
+  VoidCallback? onPageBuild,
+  VoidCallback? onStageBuild,
   bool still = false,
   bool field = false,
 }) => MaterialApp(
@@ -26,45 +52,126 @@ Widget _page({
     data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
     child: Stack(
       children: [
-        Scaffold(
-          body: Column(
-            children: [
-              const SizedBox(height: 160),
-              SizedBox(height: 80, child: above),
-              const ChibiPerch(
-                child: SizedBox(
-                  height: 160,
-                  width: 400,
-                  child: ColoredBox(color: Color(0xffffe4ec)),
+        Builder(
+          builder: (context) {
+            onPageBuild?.call();
+            return Scaffold(
+              body: Column(
+                children: [
+                  const SizedBox(height: 160),
+                  SizedBox(height: 80, child: above),
+                  const ChibiPerch(
+                    child: SizedBox(
+                      height: 160,
+                      width: 400,
+                      child: ColoredBox(color: Color(0xffffe4ec)),
+                    ),
+                  ),
+                  if (field) const TextField(),
+                ],
+              ),
+              bottomNavigationBar: const SizedBox(
+                height: 96,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: ChibiPerch(
+                    kind: ChibiPerchKind.counter,
+                    child: SizedBox(
+                      height: 70,
+                      width: 400,
+                      child: ColoredBox(color: Colors.white),
+                    ),
+                  ),
                 ),
               ),
-              if (field) const TextField(),
-            ],
-          ),
-          bottomNavigationBar: const SizedBox(
-            height: 96,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: ChibiPerch(
-                kind: ChibiPerchKind.counter,
-                child: SizedBox(
-                  height: 70,
-                  width: 400,
-                  child: ColoredBox(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
+            );
+          },
         ),
         Positioned.fill(
-          child: ChibiStage(key: stage, visitor: null, host: const {}),
+          child: _CountedStage(key: stage, onBuild: onStageBuild),
         ),
       ],
     ),
   ),
 );
 
+class _CountedStage extends ChibiStage {
+  const _CountedStage({super.key, this.onBuild})
+    : super(
+        visitor: const {'clothes': 1, 'pattern': 'dots', 'wearHead': 'bunny'},
+        host: const {},
+      );
+
+  final VoidCallback? onBuild;
+
+  @override
+  ChibiStageState createState() => _CountedStageState();
+}
+
+class _CountedStageState extends ChibiStageState {
+  @override
+  Widget build(BuildContext context) {
+    (widget as _CountedStage).onBuild?.call();
+    return super.build(context);
+  }
+}
+
+Future<void> _play(
+  WidgetTester tester,
+  ChibiStageState stage,
+  ChibiMoment moment,
+) async {
+  await tester.runAsync(() async {
+    expect(stage.play(moment), isTrue);
+    expect(ChibiTraffic.busy.value, stage);
+    await stage.prepared;
+    expect(stage.playing, moment);
+  });
+}
+
 void main() {
+  test('profile frames follow distance and repeat after two steps', () {
+    final stride = ChibiGait.stride(40);
+    for (var i = 0; i < 12; i++) {
+      final gait = ChibiGait.walking(
+        distance: stride * (i + .5) / 3,
+        heading: -1,
+        size: 40,
+      );
+      expect(gait.walkFrame, i % 6);
+    }
+    expect(ChibiGait.turning(0, 1, 1).walkFrame, isNull);
+    expect(
+      ChibiGait.walking(distance: 3, heading: 0, size: 40).walkFrame,
+      isNull,
+    );
+  });
+
+  test(
+    'motion poses are bundled with their masks and wardrobe anchors',
+    () async {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final assets = manifest.listAssets().toSet();
+      for (final who in ['an', 'minh']) {
+        for (final outfit in ChibiPoses.outfits) {
+          for (final pose in ChibiPoses.poses) {
+            final sprite = ChibiPoses.sprite(who, outfit, pose);
+            for (final suffix in ['', '-skin', '-outfit']) {
+              expect(assets, contains('$sprite$suffix.webp'));
+            }
+            expect(chibiAnchors['$who-$outfit-$pose'], isNotNull);
+          }
+        }
+      }
+      expect(ChibiPoses.hasWalk(assets, 'an', 'default'), isTrue);
+      assets.remove(
+        '${ChibiPoses.sprite('an', 'default', 'walk-4')}-skin.webp',
+      );
+      expect(ChibiPoses.hasWalk(assets, 'an', 'default'), isFalse);
+      expect(ChibiPoses.hasWalk(assets, 'minh', 'aodai'), isFalse);
+    },
+  );
+
   group('ChibiStride', () {
     test('turns on the spot before it walks', () {
       final s = ChibiStride(size: 40)..walkTo(const Offset(200, 0));
@@ -126,6 +233,26 @@ void main() {
       expect(a.squash, lessThan(passing.squash));
       expect(a.lean, greaterThan(0));
     });
+
+    test('the last stride settles continuously at 120 Hz', () {
+      final s = ChibiStride(size: 40, yaw: 1)
+        ..walkTo(const Offset(60, 0), faceCamera: false);
+      var previous = s.gait;
+      while (s.phase == StridePhase.walking) {
+        previous = s.gait;
+        s.advance(1 / 120);
+      }
+      expect(s.phase, StridePhase.settling);
+      final arrival = s.gait;
+      expect(arrival.walkFrame, isNotNull);
+      expect(arrival.walkBlend, 1);
+      expect(arrival.legSwing, closeTo(previous.legSwing, .04));
+      s.advance(1 / 120);
+      expect(s.gait.walkFrame, arrival.walkFrame);
+      expect(s.gait.walkBlend, inExclusiveRange(0, 1));
+      expect(s.gait.legSwing.abs(), lessThan(arrival.legSwing.abs()));
+      expect(s.gait.legSwing.abs(), greaterThan(0));
+    });
   });
 
   group('ChibiFigure', () {
@@ -136,10 +263,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Center(
-              child: ChibiFigure(
-                chibi,
-                gait: ChibiGait.walking(distance: 8, heading: 1, size: 60),
-              ),
+              child: ChibiFigure(chibi, gait: const ChibiGait(legSwing: .2)),
             ),
           ),
         );
@@ -156,6 +280,93 @@ void main() {
         0,
       );
     });
+
+    testWidgets('mirrors the active profile frame in the walking widget', (
+      tester,
+    ) async {
+      final asset = ChibiPoses.sprite('an', 'default', 'walk-2');
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: ChibiFigure(
+                Chibi.of(const {'skin': 4, 'clothes': 7}, full: true, size: 60),
+                gait: ChibiGait.walking(distance: 11, heading: -1, size: 60),
+              ),
+            ),
+          ),
+        );
+        await ChibiPoses.assets(rootBundle);
+      });
+      await tester.pumpAndSettle();
+
+      final layers = tester.widgetList<Image>(find.byType(Image)).map((image) {
+        final provider = image.image as ResizeImage;
+        return (provider.imageProvider as AssetImage).assetName;
+      });
+      expect(
+        layers,
+        containsAll(['$asset.webp', '$asset-skin.webp', '$asset-outfit.webp']),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Transform && widget.transform.entry(0, 0) == -1,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('bakes a tinted profile at the requested decode size', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final path = ChibiPoses.sprite('an', 'default', 'walk-2');
+        Future<ui.Image> bake(Map<String, Object?> config) async {
+          final pose = await Chibi.of(
+            config,
+            full: true,
+            size: 40,
+          ).composePose(ImageConfiguration(bundle: rootBundle), 80, path: path);
+          addTearDown(pose.image.dispose);
+          return pose.image;
+        }
+
+        final plain = await bake({});
+        final dressed = await bake({
+          'skin': 4,
+          'clothes': 7,
+          'pattern': 'dots',
+          'wearHead': 'beanie',
+        });
+        expect(plain.width, 80);
+        expect(plain.height, 114);
+        expect(dressed.width, 80);
+        final first = (await plain.toByteData())!.buffer.asUint8List();
+        final second = (await dressed.toByteData())!.buffer.asUint8List();
+        expect(second, isNot(equals(first)));
+      });
+    });
+
+    testWidgets(
+      'falls back for the whole cycle when a later layer is missing',
+      (tester) async {
+        final stage = GlobalKey<ChibiStageState>();
+        final path = ChibiPoses.sprite('minh', 'default', 'walk-6');
+        final bundle = _MissingLayerBundle('$path-outfit.webp');
+        await tester.pumpWidget(
+          DefaultAssetBundle(
+            bundle: bundle,
+            child: _page(stage: stage),
+          ),
+        );
+        await _play(tester, stage.currentState!, ChibiMoment.barWalk);
+        expect(
+          bundle.loads,
+          contains('assets/illustrations/keobong/chibi-minh-stand.webp'),
+        );
+        expect(bundle.loads.where((name) => name.contains('-walk-')), isEmpty);
+      },
+    );
   });
 
   group('ChibiDirector', () {
@@ -222,12 +433,8 @@ void main() {
     ) async {
       final stage = GlobalKey<ChibiStageState>();
       await tester.pumpWidget(_page(stage: stage));
-      expect(stage.currentState!.play(ChibiMoment.meet), isTrue);
-      expect(ChibiTraffic.busy.value, isNotNull);
+      await _play(tester, stage.currentState!, ChibiMoment.meet);
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(ChibiFigure), findsNWidgets(2));
-      // Drawn behind the bar: clipped at its top edge.
-      expect(find.byType(ClipPath), findsNWidgets(2));
       for (var i = 0; i < 400 && stage.currentState!.playing != null; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -239,15 +446,69 @@ void main() {
     testWidgets('sits on a clear card edge and peeks over it', (tester) async {
       final stage = GlobalKey<ChibiStageState>();
       await tester.pumpWidget(_page(stage: stage));
-      expect(stage.currentState!.play(ChibiMoment.ledgeSit), isTrue);
+      await _play(tester, stage.currentState!, ChibiMoment.ledgeSit);
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      expect(find.byType(ChibiFigure), findsOneWidget);
+      expect(stage.currentState!.playing, ChibiMoment.ledgeSit);
       // Disposal mid-moment stops the ticker.
       await tester.pumpWidget(const SizedBox());
       expect(tester.binding.transientCallbackCount, 0);
       expect(ChibiTraffic.busy.value, isNull);
+    });
+
+    testWidgets('moment ticks paint without rebuilding the page or stage', (
+      tester,
+    ) async {
+      var pageBuilds = 0, stageBuilds = 0;
+      final stage = GlobalKey<ChibiStageState>();
+      await tester.pumpWidget(
+        _page(
+          stage: stage,
+          onPageBuild: () => pageBuilds++,
+          onStageBuild: () => stageBuilds++,
+        ),
+      );
+      await _play(tester, stage.currentState!, ChibiMoment.peek);
+      final pageBefore = pageBuilds, stageBefore = stageBuilds;
+      for (var i = 0; i < 32; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+        expect(pageBuilds, pageBefore);
+        expect(stageBuilds, stageBefore);
+        expect(tester.binding.transientCallbackCount, 1);
+      }
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.descendant(
+          of: find.byKey(stage),
+          matching: find.byType(RepaintBoundary),
+        ),
+      );
+      final edge = tester.getTopLeft(find.byType(ChibiPerch).first).dy.round();
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        try {
+          final data = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          final bytes = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+          var pixelsAbove = 0, pixelsBelow = 0;
+          for (var i = 3; i < bytes.length; i += 4) {
+            if (bytes[i] == 0) continue;
+            if (i ~/ (image.width * 4) < edge) {
+              pixelsAbove++;
+            } else {
+              pixelsBelow++;
+            }
+          }
+          expect(pixelsAbove, greaterThan(0));
+          expect(pixelsBelow, 0);
+        } finally {
+          image.dispose();
+        }
+      });
     });
 
     testWidgets('never perches where it would cover text or a button', (
@@ -272,7 +533,7 @@ void main() {
       expect(stage.currentState!.play(ChibiMoment.nap), isFalse);
       expect(stage.currentState!.play(ChibiMoment.peek), isFalse);
       // The tab bar lane is still free.
-      expect(stage.currentState!.play(ChibiMoment.barWalk), isTrue);
+      await _play(tester, stage.currentState!, ChibiMoment.barWalk);
     });
 
     testWidgets('plays nothing under Reduce Motion', (tester) async {
@@ -287,7 +548,7 @@ void main() {
     testWidgets('typing ends a moment and blocks the next', (tester) async {
       final stage = GlobalKey<ChibiStageState>();
       await tester.pumpWidget(_page(stage: stage, field: true));
-      expect(stage.currentState!.play(ChibiMoment.barWalk), isTrue);
+      await _play(tester, stage.currentState!, ChibiMoment.barWalk);
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byType(TextField));
       await tester.pump();

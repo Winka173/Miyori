@@ -18,6 +18,10 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -33,6 +37,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import android.util.Base64
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.FlutterSurfaceView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -51,6 +56,15 @@ class MainActivity : FlutterFragmentActivity() {
     private var shareGeneration = 0
     private var shareError = false
     private var initialViewLink: String? = null
+    private var refreshSurface: SurfaceHolder? = null
+    private var refreshRate = 0f
+    private val refreshRequest = Runnable { requestHighRefreshRate() }
+    private val refreshCallback = object : SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: SurfaceHolder) = hintFrameRate(holder)
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
+            hintFrameRate(holder)
+        override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW &&
@@ -60,6 +74,72 @@ class MainActivity : FlutterFragmentActivity() {
         super.onCreate(savedInstanceState)
         applyPrivacy(getSharedPreferences("miyori_privacy", Context.MODE_PRIVATE)
             .getBoolean("appLock", false))
+        scheduleRefreshRequest()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        scheduleRefreshRequest()
+    }
+
+    override fun onDestroy() {
+        window.decorView.removeCallbacks(refreshRequest)
+        refreshSurface?.removeCallback(refreshCallback)
+        refreshSurface = null
+        super.onDestroy()
+    }
+
+    private fun scheduleRefreshRequest() {
+        window.decorView.removeCallbacks(refreshRequest)
+        window.decorView.post(refreshRequest)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < 23 || isDestroyed) return
+        runCatching {
+            val screen = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay)
+                ?: return
+            val current = screen.mode
+            val best = screen.supportedModes.filter {
+                it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+            }.maxByOrNull { it.refreshRate } ?: return
+            val attrs = window.attributes
+            if (attrs.preferredDisplayModeId != best.modeId) {
+                attrs.preferredDisplayModeId = best.modeId
+                window.attributes = attrs
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                refreshRate = best.refreshRate
+                val holder = flutterSurface(window.decorView)?.holder
+                if (holder !== refreshSurface) {
+                    refreshSurface?.removeCallback(refreshCallback)
+                    refreshSurface = holder
+                    holder?.addCallback(refreshCallback)
+                }
+                holder?.let(::hintFrameRate)
+            }
+        }
+    }
+
+    private fun flutterSurface(view: View): FlutterSurfaceView? {
+        if (view is FlutterSurfaceView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                flutterSurface(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun hintFrameRate(holder: SurfaceHolder) {
+        if (Build.VERSION.SDK_INT < 30) return
+        runCatching {
+            val surface = holder.surface
+            if (surface.isValid) {
+                surface.setFrameRate(refreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
+        }
     }
 
     private fun applyPrivacy(enabled: Boolean) {
@@ -71,6 +151,13 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(engine)
         configureShare(engine)
         WallpaperChannel.register(this, engine.dartExecutor.binaryMessenger)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/display")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "requestHighRefreshRate") {
+                    scheduleRefreshRequest()
+                    result.success(null)
+                } else result.notImplemented()
+            }
         MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/links")
             .setMethodCallHandler { call, result ->
                 if (call.method == "takeLaunchLink") {

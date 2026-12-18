@@ -26,6 +26,10 @@ WORK.mkdir(parents=True, exist_ok=True)
 
 ASSETS = ROOT / 'assets/illustrations/keobong'
 DART = ROOT / 'lib/ui/chibi_anchors.dart'
+WALK = re.compile(r'chibi-(an|minh)-[a-z0-9]+-walk-[1-6]$')
+MOTION = re.compile(
+    r'chibi-(an|minh)-[a-z0-9]+-(walk-[1-6]|(sit|wave|peek|carry)-[12]|nap)$'
+)
 
 
 def face(name):
@@ -126,16 +130,54 @@ def tilt(ref, cur):
     return math.radians(best)
 
 
+def motion_anchor(name):
+    """Use the painted face for profile frames, where the front template fails."""
+    skin = np.asarray(Image.open(ASSETS / f'{name}-skin.webp').convert('RGBA'))[..., 3]
+    labels, count = ndimage.label(skin > 100)
+    sizes = np.bincount(labels.ravel(), minlength=count + 1)
+    ys, xs = np.where(labels == 1 + np.argmax(sizes[1:]))
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    base = Image.open(ASSETS / f'{name}.webp').convert('RGBA')
+    head = base.getchannel('A').crop((0, 0, base.width, y1 + 1))
+    left, top, right, _ = head.getbbox()
+    w = (right - left) * .7
+    x = (left + right + x0 + x1) / 4
+    return dict(x=x, y=(y0 + y1) / 2, w=w, h=y1 - y0, top=top, angle=0, chin=y1)
+
+
+def dart_entry(key, a):
+    vals = [a['x'], a['y'], a['w'], a['h'], a['top'], a['angle'], a['chin']]
+    return f"  '{key}': [{', '.join(f'{v:.1f}' if i != 5 else f'{v:.3f}' for i, v in enumerate(vals))}],"
+
+
 def main():
     names = sorted(
         p.stem for p in ASSETS.glob('chibi-*.webp')
         if not p.stem.endswith(('-skin', '-outfit'))
         and (ASSETS / f'{p.stem}-skin.webp').exists()
     )
+    if sys.argv[1:] in (['--walk-only'], ['--motion-only']):
+        pattern = WALK if sys.argv[1] == '--walk-only' else MOTION
+        header, _, current = DART.read_text(encoding='utf-8').partition('{\n')
+        entries = {
+            match[1]: match[0]
+            for match in re.finditer(r"^  '([^']+)': \[.*?\],$", current, re.M | re.S)
+            if not pattern.fullmatch('chibi-' + match[1])
+        }
+        motion = [name for name in names if pattern.fullmatch(name)]
+        for name in motion:
+            key = name.removeprefix('chibi-')
+            entries[key] = dart_entry(key, motion_anchor(name))
+        DART.write_text(header + '{\n' + '\n'.join(entries[key] for key in sorted(entries)) + '\n};\n', encoding='utf-8')
+        print(len(motion), 'motion anchors')
+        return
     out = {}
     refs = {}
     stands = {}
     for name in names:
+        if MOTION.fullmatch(name):
+            out[name.removeprefix('chibi-')] = motion_anchor(name)
+            continue
         root = re.sub(r'-[123]$', '', name)
         if '-bust-' not in name:
             # Full body: hands touch the face in some poses, so locate the
@@ -168,8 +210,7 @@ def main():
         'const chibiAnchors = <String, List<double>>{',
     ]
     for k, a in out.items():
-        vals = [a['x'], a['y'], a['w'], a['h'], a['top'], a['angle'], a['chin']]
-        lines.append(f"  '{k}': [{', '.join(f'{v:.1f}' if i != 5 else f'{v:.3f}' for i, v in enumerate(vals))}],")
+        lines.append(dart_entry(k, a))
     lines.append('};')
     DART.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(len(out), 'anchors')

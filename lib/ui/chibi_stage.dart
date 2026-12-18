@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
+import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'keobong.dart';
 
@@ -202,24 +205,93 @@ class ChibiProbe {
       for (var x = from; x < to; x += column)
         // Three samples a column: just above the edge, the middle and the
         // top of the band.
-        [
-          for (final y in [edge - 3, edge - height / 2, edge - height + 3])
-            Offset(x + 3, y),
-        ].any(blocked),
+        blocked(Offset(x + 3, edge - 3)) ||
+            blocked(Offset(x + 3, edge - height / 2)) ||
+            blocked(Offset(x + 3, edge - height + 3)),
     ];
+  }
+}
+
+typedef _PoseImage = ({ui.Image image, Rect bounds, Rect source});
+typedef _PoseKey = (AssetBundle?, String, String, double, int);
+
+/// Owns a bounded set of composed poses across moments. Actors hold their
+/// own image handles so eviction can happen while a moment is playing.
+class _PoseCache {
+  static const _budget = 6 * 1024 * 1024;
+  final _poses = <_PoseKey, _PoseImage>{};
+  int _bytes = 0;
+  int _generation = 0;
+
+  int _sizeOf(_PoseImage pose) => pose.image.width * pose.image.height * 4;
+
+  Future<_PoseImage> load(
+    Chibi chibi,
+    String path,
+    ImageConfiguration config,
+    int decode,
+  ) async {
+    final key = (
+      config.bundle,
+      path,
+      jsonEncode(chibi.config),
+      chibi.size,
+      decode,
+    );
+    final cached = _poses.remove(key);
+    if (cached != null) {
+      _poses[key] = cached;
+      return (
+        image: cached.image.clone(),
+        bounds: cached.bounds,
+        source: cached.source,
+      );
+    }
+    final generation = _generation;
+    final pose = await chibi.composePose(config, decode, path: path);
+    if (generation == _generation && _sizeOf(pose) <= _budget) {
+      _remove(key);
+      while (_bytes + _sizeOf(pose) > _budget) {
+        _remove(_poses.keys.first);
+      }
+      _poses[key] = (
+        image: pose.image.clone(),
+        bounds: pose.bounds,
+        source: pose.source,
+      );
+      _bytes += _sizeOf(pose);
+    }
+    return pose;
+  }
+
+  void _remove(_PoseKey key) {
+    final pose = _poses.remove(key);
+    if (pose == null) return;
+    _bytes -= _sizeOf(pose);
+    pose.image.dispose();
+  }
+
+  void clear() {
+    _generation++;
+    for (final pose in _poses.values) {
+      pose.image.dispose();
+    }
+    _poses.clear();
+    _bytes = 0;
   }
 }
 
 /// One chibi on the stage.
 class _Actor {
-  _Actor(this.avatar, {required this.partner, required this.size})
-    : stride = ChibiStride(size: size);
-  final Json? avatar;
-  final bool partner;
+  _Actor(Json? avatar, {required bool partner, required this.size})
+    : stride = ChibiStride(size: size),
+      chibi = Chibi.of(avatar, partner: partner, full: true, size: size);
+  final Chibi chibi;
   final double size;
   final ChibiStride stride;
   ChibiPose pose = ChibiPose.none;
-  ChibiMood mood = ChibiMood.smile;
+  final art = <(ChibiPose, int), _PoseImage>{};
+  List<_PoseImage> profile = [];
 
   /// Feet below the perch's top edge (positive is lower).
   double sink = 0;
@@ -227,7 +299,7 @@ class _Actor {
   /// Drawn only above the edge, as if behind the perch.
   bool behind = true;
   bool seated = false, asleep = false;
-  double jump = 0, opacity = 1, sway = 0, hold = 0, clock = 0;
+  double jump = 0, sway = 0, hold = 0, clock = 0;
 
   double get height => size * 170 / 120;
   double get x => stride.position.dx;
@@ -238,40 +310,95 @@ class _Actor {
       // drops to one side.
       return ChibiGait(
         yaw: stride.yaw,
-        lean: asleep ? -.09 : sin(clock * pi) * .05 + sway,
-        bob: jump,
+        lean: asleep ? -.09 : sin(clock * pi) * .05,
       );
     }
-    final g = stride.gait;
-    return ChibiGait(
-      yaw: g.yaw,
-      bob: g.bob + jump,
-      squash: g.squash,
-      lean: g.lean + sway,
-      legSwing: g.legSwing,
-      lift: g.lift,
-    );
+    return stride.gait;
   }
 
-  Widget figure() {
-    var chibi = Chibi.of(
-      avatar,
-      partner: partner,
-      full: true,
-      size: size,
-      pose: seated
-          ? ChibiPose.sit
-          : hold > .3
-          ? ChibiPose.cheer
-          : pose,
-      mood: mood,
-    );
+  (ChibiPose, int) get drawing {
     // Frame C of the sitting sprite has its eyes shut; awake, it blinks
     // every few seconds.
-    if (seated && (asleep || clock % 4 > 3.85)) {
-      chibi = chibi.copyWith(frame: 2);
+    if (seated) return (ChibiPose.sit, asleep || clock % 4 > 3.85 ? 2 : 0);
+    return (hold > .3 ? ChibiPose.cheer : pose, 0);
+  }
+
+  Future<void> prepare(
+    ChibiMoment moment,
+    _PoseCache cache,
+    ImageConfiguration config,
+    int decode,
+    Set<String> assets,
+    bool Function() cancelled,
+  ) async {
+    final drawings = [
+      (ChibiPose.none, 0),
+      if (moment == ChibiMoment.meet) (ChibiPose.hug, 0),
+      if (moment == ChibiMoment.greet) (ChibiPose.wave, 0),
+      if (moment == ChibiMoment.ledgeSit || moment == ChibiMoment.nap) ...[
+        (ChibiPose.cheer, 0),
+        (ChibiPose.sit, 0),
+        (ChibiPose.sit, 2),
+      ],
+    ];
+    final bySprite = <String, List<(ChibiPose, int)>>{};
+    for (final drawing in drawings) {
+      final path = chibi.copyWith(pose: drawing.$1, frame: drawing.$2).sprite;
+      (bySprite[path] ??= []).add(drawing);
     }
-    return ChibiFigure(chibi, gait: gait);
+    await Future.wait(
+      bySprite.entries.map((entry) async {
+        final (pose, frame) = entry.value.first;
+        final composed = await cache.load(
+          chibi.copyWith(pose: pose, frame: frame),
+          entry.key,
+          config,
+          decode,
+        );
+        if (cancelled()) {
+          composed.image.dispose();
+        } else {
+          for (final key in entry.value) {
+            art[key] = composed;
+          }
+        }
+      }),
+    );
+    final character = chibi.longHair ? 'minh' : 'an';
+    final outfit = chibi.costume?.id ?? 'default';
+    if (cancelled() ||
+        moment == ChibiMoment.peek ||
+        moment == ChibiMoment.nap ||
+        !ChibiPoses.hasWalk(assets, character, outfit)) {
+      return;
+    }
+    final frames = await Future.wait([
+      for (final pose in ChibiPoses.walk)
+        cache.load(
+          chibi,
+          ChibiPoses.sprite(character, outfit, pose),
+          config,
+          decode,
+        ),
+    ], cleanUp: (frame) => frame.image.dispose());
+    if (cancelled()) {
+      for (final frame in frames) {
+        frame.image.dispose();
+      }
+    } else {
+      profile = frames;
+    }
+  }
+
+  void releaseArt() {
+    for (final image in art.values.map((pose) => pose.image).toSet()) {
+      image.dispose();
+    }
+    art.clear();
+    for (final frame in profile) {
+      frame.image.dispose();
+    }
+    profile = [];
   }
 }
 
@@ -296,6 +423,8 @@ class _Show {
   final List<_Actor> actors;
   final fx = <_Fx>[];
   final beats = <_Beat Function()>[];
+  late final Future<void> prepared;
+  VoidCallback? onStarted;
   _Beat? current;
   double edgeY;
   double? lastEdge;
@@ -354,6 +483,11 @@ class ChibiStageState extends State<ChibiStage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker = createTicker(_tick);
   final _frame = ValueNotifier<int>(0);
+  final _poses = _PoseCache();
+  late final _painter = _StagePainter(
+    () => _ticker.isActive ? _show : null,
+    _frame,
+  );
   final _random = Random();
   late final ChibiDirector director = ChibiDirector(
     greetedDay: widget.greetedDay,
@@ -368,6 +502,9 @@ class ChibiStageState extends State<ChibiStage>
 
   /// The moment playing now, if any.
   ChibiMoment? get playing => _show?.moment;
+
+  /// Completes when the current moment's art is ready and its clock can run.
+  Future<void>? get prepared => _show?.prepared;
 
   bool get _autoplay => widget.autoplay ?? KeoBong.loops;
 
@@ -408,6 +545,9 @@ class ChibiStageState extends State<ChibiStage>
     }
   }
 
+  @override
+  void didHaveMemoryPressure() => _poses.clear();
+
   void _sync() {
     _keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     _viewId = View.of(context).viewId;
@@ -417,7 +557,7 @@ class ChibiStageState extends State<ChibiStage>
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _quiet = chibiQuiet(
       still: KeoBong.still(context),
-      enabled: widget.enabled,
+      enabled: widget.enabled && TickerMode.valuesOf(context).enabled,
       typing: chibiTyping(keyboard: _keyboard),
       resumed: resumed,
     );
@@ -473,8 +613,10 @@ class ChibiStageState extends State<ChibiStage>
       final duo = widget.host != null;
       if (play(duo ? ChibiMoment.meet : ChibiMoment.greet) ||
           (duo && play(ChibiMoment.greet))) {
-        director.greetedDay = day;
-        widget.onGreeted?.call(day);
+        _show!.onStarted = () {
+          director.greetedDay = day;
+          widget.onGreeted?.call(day);
+        };
       }
       return;
     }
@@ -492,11 +634,16 @@ class ChibiStageState extends State<ChibiStage>
     return box is RenderBox && box.hasSize ? box : null;
   }
 
-  /// Starts [moment] now if a perch can hold it; returns whether it did.
+  /// Queues [moment] if a perch can hold it; starts after the art is ready.
   /// Public for tests and review shots.
   bool play(ChibiMoment moment) {
     final box = _box;
-    if (box == null || _show != null || _quiet) return false;
+    if (box == null ||
+        _show != null ||
+        _quiet ||
+        ChibiTraffic.busy.value != null) {
+      return false;
+    }
     final width = box.size.width;
     final size = _sizeFor(width);
     final probe = ChibiProbe(box, _viewId, chibiArea: size * size * 170 / 120);
@@ -511,12 +658,50 @@ class ChibiStageState extends State<ChibiStage>
     };
     if (show == null) return false;
     _show = show;
-    director.played(moment, DateTime.now());
     ChibiTraffic.busy.value = this;
-    _last = Duration.zero;
-    if (!_ticker.isActive) unawaited(_ticker.start());
-    _frame.value++;
+    show.prepared = _prepare(
+      show,
+      createLocalImageConfiguration(context),
+      Chibi.decodeWidth(context, size),
+    );
     return true;
+  }
+
+  Future<void> _prepare(
+    _Show show,
+    ImageConfiguration config,
+    int decode,
+  ) async {
+    try {
+      final assets = await ChibiPoses.assets(config.bundle!)
+          .onError((_, _) => <String>{});
+      if (_show != show) return;
+      await Future.wait([
+        for (final actor in show.actors)
+          actor.prepare(
+            show.moment,
+            _poses,
+            config,
+            decode,
+            assets,
+            () => _show != show,
+          ),
+      ]);
+      if (_show != show) return;
+      final box = _box;
+      if (box == null || show.perch.rectIn(box) == null) {
+        _end();
+        return;
+      }
+      if (show.moment == ChibiMoment.nap) _painter.prepareSleepGlyph(decode);
+    } catch (_) {
+      if (_show == show) _end();
+      return;
+    }
+    director.played(show.moment, DateTime.now());
+    _last = Duration.zero;
+    unawaited(_ticker.start());
+    show.onStarted?.call();
   }
 
   Iterable<(ChibiPerchState, Rect)> _perches(
@@ -665,9 +850,7 @@ class ChibiStageState extends State<ChibiStage>
           ]),
           () => _call(() {
             for (final a in [me, them]) {
-              a
-                ..pose = ChibiPose.hug
-                ..mood = ChibiMood.happy;
+              a.pose = ChibiPose.hug;
             }
             show.fx.add(
               _Fx('heart', Offset(middle, edge - visible * .8), life: 1.6),
@@ -677,9 +860,7 @@ class ChibiStageState extends State<ChibiStage>
           () => _wait(1.6),
           () => _call(() {
             for (final a in [me, them]) {
-              a
-                ..pose = ChibiPose.none
-                ..mood = ChibiMood.smile;
+              a.pose = ChibiPose.none;
             }
           }),
           () => _together([
@@ -709,7 +890,6 @@ class ChibiStageState extends State<ChibiStage>
         show.beats.addAll([
           () => _walk(visitor, first),
           if (moment == ChibiMoment.greet) ...[
-            () => _call(() => visitor.mood = ChibiMood.happy),
             () => _hop(visitor, 5),
             () => _hop(visitor, 5),
             () => _call(() => visitor.pose = ChibiPose.wave),
@@ -768,11 +948,9 @@ class ChibiStageState extends State<ChibiStage>
           () => _call(() {
             heart.age = heart.life;
             show.fx.add(_Fx('pop', heart.at, life: .6));
-            visitor.mood = ChibiMood.happy;
           }),
           () => _turn(visitor, 0),
           () => _wait(.9),
-          () => _call(() => visitor.mood = ChibiMood.smile),
           () =>
               _walk(visitor, fromRight ? offLeft : offRight, faceCamera: false),
         ]);
@@ -839,7 +1017,6 @@ class ChibiStageState extends State<ChibiStage>
             () => _turn(visitor, .6),
             () => _wait(.55),
             () => _turn(visitor, 0),
-            () => _call(() => visitor.mood = ChibiMood.happy),
             () => _wait(.7),
             () => _sink(visitor, height, .3, Curves.easeInCubic),
           ]);
@@ -883,16 +1060,11 @@ class ChibiStageState extends State<ChibiStage>
               () => _wait(1.4),
               () => _call(() => visitor.asleep = true),
               () => _nap(show, visitor),
-              () => _call(() {
-                visitor
-                  ..asleep = false
-                  ..mood = ChibiMood.happy;
-              }),
+              () => _call(() => visitor.asleep = false),
               () => _hop(visitor, 8),
             ] else
               () => _wait(5 + _random.nextDouble() * 3),
             () => _call(stand),
-            () => _call(() => visitor.mood = ChibiMood.smile),
             () => _walk(visitor, rightEnd, faceCamera: false),
             () => _turn(visitor, 0),
             () => _call(() => visitor.behind = true),
@@ -992,12 +1164,10 @@ class ChibiStageState extends State<ChibiStage>
       _end();
       return;
     }
-    final dt = _last == Duration.zero
-        ? .016
-        : ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, .05);
+    final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, .05);
     _last = elapsed;
     final rect = show.perch.rectIn(box);
-    if (rect == null || chibiTyping(keyboard: _keyboard)) {
+    if (rect == null) {
       _end();
       return;
     }
@@ -1113,8 +1283,12 @@ class ChibiStageState extends State<ChibiStage>
 
   void _end() {
     if (_ticker.isActive) _ticker.stop();
-    if (_show == null) return;
+    final show = _show;
+    if (show == null) return;
     _show = null;
+    for (final actor in show.actors) {
+      actor.releaseArt();
+    }
     ChibiTraffic.hostOut.value = false;
     if (ChibiTraffic.busy.value == this) ChibiTraffic.busy.value = null;
     if (mounted) {
@@ -1132,11 +1306,20 @@ class ChibiStageState extends State<ChibiStage>
     FocusManager.instance.removeListener(_focusChanged);
     _next?.cancel();
     _ticker.dispose();
+    _poses.clear();
+    final show = _show;
+    _show = null;
+    if (show != null) {
+      for (final actor in show.actors) {
+        actor.releaseArt();
+      }
+    }
     if (ChibiTraffic.busy.value == this) {
       ChibiTraffic.busy.value = null;
       ChibiTraffic.hostOut.value = false;
     }
     _frame.dispose();
+    _painter.disposeArt();
     super.dispose();
   }
 
@@ -1144,81 +1327,179 @@ class ChibiStageState extends State<ChibiStage>
   Widget build(BuildContext context) => IgnorePointer(
     child: ExcludeSemantics(
       child: RepaintBoundary(
-        child: ValueListenableBuilder<int>(
-          valueListenable: _frame,
-          builder: (context, _, _) {
-            final show = _show;
-            if (show == null) return const SizedBox.expand();
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final actor in show.actors) _place(show, actor),
-                Positioned.fill(
-                  child: CustomPaint(painter: _FxPainter(show.fx)),
-                ),
-              ],
-            );
-          },
-        ),
+        child: SizedBox.expand(child: CustomPaint(painter: _painter)),
       ),
     ),
   );
+}
 
-  Widget _place(_Show show, _Actor actor) {
-    final size = actor.size, height = actor.height;
-    final left = actor.x - size / 2;
-    final top = show.edgeY + actor.sink - height;
-    Widget figure = actor.figure();
-    if (actor.behind) {
-      // Only what is above the edge, and not behind an obstacle.
-      final edge = show.edgeY - top;
-      figure = ClipPath(
-        clipper: _Behind(
-          edge: edge,
-          hidden: [for (final r in show.hidden) r.shift(Offset(-left, -top))],
+/// The ticker marks this boundary for paint without rebuilding or laying out
+/// the stage, its sprites, or the page beneath it.
+class _StagePainter extends CustomPainter {
+  _StagePainter(this.current, Listenable frame) : super(repaint: frame);
+  final _Show? Function() current;
+  final _spritePaint = Paint()..filterQuality = FilterQuality.medium;
+  final _turn = Matrix4.identity();
+  final _fxPaint = Paint();
+  final _outlinePaint = Paint()..style = PaintingStyle.stroke;
+  static final _heartPath = Path()
+    ..moveTo(0, .9)
+    ..cubicTo(-1.4, -.1, -.7, -1.1, 0, -.35)
+    ..cubicTo(.7, -1.1, 1.4, -.1, 0, .9)
+    ..close();
+  static final _rays = [
+    for (var i = 0; i < 6; i++) Offset.fromDirection(i * pi / 3),
+  ];
+  _PoseImage? _sleepGlyph;
+  int? _sleepDecode;
+
+  void prepareSleepGlyph(int decode) {
+    if (_sleepDecode == decode) return;
+    final text = TextPainter(
+      text: const TextSpan(
+        text: 'z',
+        style: TextStyle(
+          fontFamily: KeoBong.display,
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+          color: KeoBong.line,
         ),
-        child: figure,
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final ratio = max(1.0, decode / 40);
+    final width = (text.width * ratio).ceil();
+    final height = (text.height * ratio).ceil();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(ratio);
+    text.paint(canvas, Offset.zero);
+    text.dispose();
+    final picture = recorder.endRecording();
+    try {
+      final image = picture.toImageSync(width, height);
+      disposeArt();
+      _sleepGlyph = (
+        image: image,
+        bounds: Rect.fromLTWH(0, 0, width / ratio, height / ratio),
+        source: Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       );
+      _sleepDecode = decode;
+    } finally {
+      picture.dispose();
     }
-    return Positioned(
-      left: left,
-      top: top,
-      width: size,
-      height: height,
-      child: Opacity(opacity: actor.opacity, child: figure),
-    );
-  }
-}
-
-/// Keeps the part of a chibi above the perch's edge, minus obstacles.
-class _Behind extends CustomClipper<Path> {
-  const _Behind({required this.edge, required this.hidden});
-  final double edge;
-  final List<Rect> hidden;
-  @override
-  Path getClip(Size size) {
-    var path = Path()
-      ..addRect(Rect.fromLTRB(-size.width, -size.height, size.width * 2, edge));
-    for (final rect in hidden) {
-      path = Path.combine(
-        PathOperation.difference,
-        path,
-        Path()..addRect(rect),
-      );
-    }
-    return path;
   }
 
-  @override
-  bool shouldReclip(_Behind old) => true;
-}
-
-class _FxPainter extends CustomPainter {
-  _FxPainter(this.fx);
-  final List<_Fx> fx;
+  void disposeArt() {
+    _sleepGlyph?.image.dispose();
+    _sleepGlyph = null;
+    _sleepDecode = null;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    final show = current();
+    if (show == null) return;
+    for (final actor in show.actors) {
+      _actor(canvas, show, actor);
+    }
+    _paintFx(canvas, show.fx);
+  }
+
+  void _actor(Canvas canvas, _Show show, _Actor actor) {
+    final drawing = actor.drawing;
+    final gait = actor.gait;
+    final frame = gait.walkFrame;
+    final art = actor.art[drawing];
+    if (art == null) return;
+    final profile =
+        frame != null &&
+            drawing.$1 == ChibiPose.none &&
+            actor.profile.isNotEmpty
+        ? actor.profile[frame]
+        : null;
+    final blend = profile == null ? 0.0 : gait.walkBlend;
+    final width = actor.size, height = actor.height;
+    final left = actor.x - width / 2;
+    final top = show.edgeY + actor.sink - height;
+    canvas.save();
+    if (actor.behind) {
+      final band = Rect.fromLTRB(
+        left - width,
+        top - height,
+        left + 2 * width,
+        show.edgeY,
+      );
+      if (band.isEmpty) {
+        canvas.restore();
+        return;
+      }
+      canvas.clipRect(band);
+      for (final rect in show.hidden) {
+        if (rect.overlaps(band)) {
+          canvas.clipRect(rect, clipOp: ui.ClipOp.difference);
+        }
+      }
+    }
+    canvas.translate(actor.x, top + height - gait.bob - actor.jump);
+    canvas.rotate(gait.lean + (actor.asleep ? 0 : actor.sway));
+    if (profile != null && blend > 0) {
+      canvas.save();
+      if (gait.yaw < 0) canvas.scale(-1, 1);
+      canvas.scale(2 - gait.squash, gait.squash);
+      canvas.translate(-width / 2, -height);
+      // Travel, lift, lean and squash interpolate on every vsync between
+      // drawings. Blend the small sprite into and out of the profile cycle.
+      _drawPose(canvas, profile, blend);
+      canvas.restore();
+    }
+    if (blend >= 1) {
+      canvas.restore();
+      return;
+    }
+    ChibiFigure.setTurn(_turn, gait.yaw, width);
+    canvas.transform(_turn.storage);
+    canvas.scale(2 - gait.squash, gait.squash);
+    canvas.translate(-width / 2, -height);
+
+    if (blend == 0 &&
+        gait.legSwing != 0 &&
+        actor.chibi.costume == null &&
+        const {ChibiPose.none, ChibiPose.wave}.contains(drawing.$1)) {
+      final hip = height * ChibiFigure.hip;
+      for (final leftLeg in const [true, false]) {
+        final angle = leftLeg ? gait.legSwing : -gait.legSwing;
+        final pivot = width * (leftLeg ? .42 : .58);
+        canvas.save();
+        canvas.translate(pivot, hip - (angle > 0 ? gait.lift * height : 0));
+        canvas.rotate(angle);
+        canvas.translate(-pivot, -hip);
+        canvas.clipRect(
+          Rect.fromLTRB(
+            leftLeg ? -width : width / 2,
+            hip - height * .015,
+            leftLeg ? width / 2 : width * 2,
+            height,
+          ),
+          doAntiAlias: false,
+        );
+        _drawPose(canvas, art, 1);
+        canvas.restore();
+      }
+      canvas.clipRect(
+        Rect.fromLTRB(-width, -height, width * 2, hip),
+        doAntiAlias: false,
+      );
+    }
+    _drawPose(canvas, art, 1 - blend);
+    canvas.restore();
+  }
+
+  void _drawPose(Canvas canvas, _PoseImage pose, double opacity) {
+    _spritePaint.color = const Color(0xffffffff).withValues(alpha: opacity);
+    canvas.drawImageRect(pose.image, pose.source, pose.bounds, _spritePaint);
+  }
+
+  void _paintFx(Canvas canvas, List<_Fx> fx) {
     for (final f in fx) {
       final t = (f.age / f.life).clamp(0.0, 1.0);
       final fade = f.life > 50 ? 1.0 : (1 - t);
@@ -1227,69 +1508,41 @@ class _FxPainter extends CustomPainter {
           final s = 9.0 * (f.life > 50 ? 1.0 : (.6 + .6 * min(1.0, t * 4)));
           _heart(canvas, f.at, s, KeoBong.heart.withValues(alpha: fade));
         case 'pop':
-          final paint = Paint()
+          _fxPaint
             ..color = KeoBong.sparkle.withValues(alpha: fade)
             ..strokeWidth = 2
             ..strokeCap = StrokeCap.round;
-          for (var i = 0; i < 6; i++) {
-            final a = i * pi / 3;
-            final r1 = 4 + 10 * t, r2 = 7 + 14 * t;
-            canvas.drawLine(
-              f.at + Offset(cos(a) * r1, sin(a) * r1),
-              f.at + Offset(cos(a) * r2, sin(a) * r2),
-              paint,
-            );
+          final r1 = 4 + 10 * t, r2 = 7 + 14 * t;
+          for (final ray in _rays) {
+            canvas.drawLine(f.at + ray * r1, f.at + ray * r2, _fxPaint);
           }
         case 'z':
-          final painter = TextPainter(
-            text: TextSpan(
-              text: 'z',
-              style: TextStyle(
-                fontFamily: KeoBong.display,
-                fontWeight: FontWeight.w800,
-                fontSize: 11 + 5 * t,
-                color: KeoBong.line.withValues(alpha: .75 * fade),
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          painter.paint(canvas, f.at.translate(4 * sin(t * pi * 2), 0));
-          painter.dispose();
+          final glyph = _sleepGlyph;
+          if (glyph == null) break;
+          final size = (11 + 5 * t) / 16;
+          canvas.save();
+          canvas.translate(f.at.dx + 4 * sin(t * pi * 2), f.at.dy);
+          canvas.scale(size);
+          _drawPose(canvas, glyph, .75 * fade);
+          canvas.restore();
       }
     }
   }
 
-  static void _heart(Canvas canvas, Offset c, double s, Color color) {
-    final path = Path()
-      ..moveTo(c.dx, c.dy + s * .9)
-      ..cubicTo(
-        c.dx - s * 1.4,
-        c.dy - s * .1,
-        c.dx - s * .7,
-        c.dy - s * 1.1,
-        c.dx,
-        c.dy - s * .35,
-      )
-      ..cubicTo(
-        c.dx + s * .7,
-        c.dy - s * 1.1,
-        c.dx + s * 1.4,
-        c.dy - s * .1,
-        c.dx,
-        c.dy + s * .9,
-      )
-      ..close();
+  void _heart(Canvas canvas, Offset c, double s, Color color) {
+    _fxPaint.color = color;
+    _outlinePaint
+      ..strokeWidth = 1.4 / s
+      ..color = KeoBong.line.withValues(alpha: color.a);
     canvas
-      ..drawPath(path, Paint()..color = color)
-      ..drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..color = KeoBong.line.withValues(alpha: color.a),
-      );
+      ..save()
+      ..translate(c.dx, c.dy)
+      ..scale(s)
+      ..drawPath(_heartPath, _fxPaint)
+      ..drawPath(_heartPath, _outlinePaint)
+      ..restore();
   }
 
   @override
-  bool shouldRepaint(_FxPainter old) => true;
+  bool shouldRepaint(_StagePainter old) => old != this;
 }

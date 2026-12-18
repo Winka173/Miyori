@@ -455,6 +455,8 @@ class _HighFiveState extends State<HighFive>
                       lean: -body.lean,
                       legSwing: -body.legSwing,
                       lift: body.lift,
+                      walkFrame: body.walkFrame,
+                      walkBlend: body.walkBlend,
                     )
                   : body;
               return ChibiFigure(drawn, gait: mirrored);

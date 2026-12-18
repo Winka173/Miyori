@@ -72,6 +72,7 @@ import 'core/cloud_memories.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) unawaited(_requestHighRefreshRate());
   trackTaps();
   // Keep a content-free trail of recent failures for "Copy diagnostic info".
   final previous = FlutterError.onError;
@@ -84,6 +85,17 @@ void main() {
     return false;
   };
   runApp(const Bootstrap());
+}
+
+Future<void> _requestHighRefreshRate() async {
+  try {
+    await const MethodChannel('miyori/display')
+        .invokeMethod<void>('requestHighRefreshRate');
+  } on PlatformException {
+    // Refresh rate is a best-effort display preference.
+  } on MissingPluginException {
+    // The native bridge is optional for this engine.
+  }
 }
 
 class Bootstrap extends StatefulWidget {

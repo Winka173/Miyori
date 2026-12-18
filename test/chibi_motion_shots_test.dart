@@ -12,7 +12,9 @@ import 'package:miyori/ui/chibi_stage.dart';
 import 'package:miyori/ui/chibi_walk.dart';
 import 'package:miyori/ui/keobong.dart';
 
-final _out = Directory('review-shots/chibi-motion');
+final _out = Directory(
+  Platform.environment['MIYORI_CHIBI_SHOTS_DIR'] ?? 'review-shots/chibi-motion',
+);
 
 Future<void> _shot(
   WidgetTester tester,
@@ -46,10 +48,14 @@ Future<void> _shot(
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: 1.5);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    _out.createSync(recursive: true);
-    File('${_out.path}/$name.png')
-        .writeAsBytesSync(bytes!.buffer.asUint8List());
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      _out.createSync(recursive: true);
+      File('${_out.path}/$name.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
+    } finally {
+      image.dispose();
+    }
   });
 }
 
@@ -157,7 +163,11 @@ void main() {
         void Function(int i)? at,
       }) async {
         before?.call();
-        expect(stage.currentState!.play(moment), isTrue, reason: '$moment');
+        await tester.runAsync(() async {
+          expect(stage.currentState!.play(moment), isTrue, reason: '$moment');
+          await stage.currentState!.prepared;
+          expect(stage.currentState!.playing, moment);
+        });
         var clock = 0;
         for (var i = 0; i < ms.length; i++) {
           while (clock < ms[i]) {

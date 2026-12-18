@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter_svg/flutter_svg.dart';
@@ -1165,17 +1166,18 @@ class Chibi extends StatelessWidget {
   /// 1-3 are the hand-drawn B, C and D frames (see [LivelyChibi]).
   final int frame;
 
-  Chibi copyWith({ChibiMood? mood, bool? blink, int? frame}) => Chibi(
-    key: key,
-    config: config,
-    longHair: longHair,
-    mood: mood ?? this.mood,
-    pose: pose,
-    full: full,
-    size: size,
-    blink: blink ?? this.blink,
-    frame: frame ?? this.frame,
-  );
+  Chibi copyWith({ChibiMood? mood, ChibiPose? pose, bool? blink, int? frame}) =>
+      Chibi(
+        key: key,
+        config: config,
+        longHair: longHair,
+        mood: mood ?? this.mood,
+        pose: pose ?? this.pose,
+        full: full,
+        size: size,
+        blink: blink ?? this.blink,
+        frame: frame ?? this.frame,
+      );
 
   /// Bust moods that have hand-drawn idle frames (`-1`…`-3`) and 12 fps
   /// action frames (`-4`…`-12`). Every full-body pose has both.
@@ -1264,15 +1266,216 @@ class Chibi extends StatelessWidget {
     return (config[key] as num?)?.toInt().clamp(0, length - 1);
   }
 
+  double get _height => full ? size * 170 / 120 : size;
+  double get _scale => size / (full ? 600 : 512);
+
+  Color? get _skinTint {
+    final skin = _choice('skin', skins.length);
+    return skin == null || skin == 2 ? null : skins[skin];
+  }
+
+  Color? get _outfitTint {
+    final outfit = costume == null ? _choice('clothes', outfits.length) : null;
+    return outfit == null || outfit == (longHair ? 4 : 3)
+        ? null
+        : outfits[outfit];
+  }
+
+  String get _pattern => costume == null ? patternOf(config) : 'none';
+  double _repeat(ChibiAnchor? anchor) => (anchor?.w ?? 190) * .26 * _scale;
+  List<Wear> get _worn => [
+    for (final slot in const [WearSlot.neck, WearSlot.face, WearSlot.head])
+      ?wearOf(config, slot),
+  ];
+
+  Rect get _shadowRect => Rect.fromLTWH(
+    size * .2,
+    _height * .995 - size * .075,
+    size * .6,
+    size * .075,
+  );
+  static final _shadow = RadialGradient(
+    colors: [
+      KeoBong.line.withValues(alpha: .16),
+      KeoBong.line.withValues(alpha: 0),
+    ],
+  );
+
+  /// Bakes one full-body pose once, at the stage's decode size. The returned
+  /// bounds are in logical sprite coordinates and include overflowing wear.
+  Future<({ui.Image image, Rect bounds, Rect source})> composePose(
+    ImageConfiguration configuration,
+    int decode, {
+    required String path,
+  }) async {
+    final skin = _skinTint, outfit = _outfitTint, pattern = _pattern;
+    final anchor = ChibiAnchor.of(path);
+    final worn = anchor == null ? const <Wear>[] : _worn;
+    final files = await Future.wait([
+      _poseLayer('$path.webp', decode, configuration),
+      if (skin != null)
+        _poseLayer('$path-skin.webp', decode, configuration)
+      else
+        Future<ui.Image?>.value(),
+      if (outfit != null || pattern != 'none')
+        _poseLayer('$path-outfit.webp', decode, configuration)
+      else
+        Future<ui.Image?>.value(),
+      for (final wear in worn)
+        _poseLayer(
+          wear.asset,
+          wearPlacement(wear, anchor!, _scale, decode).decode,
+          configuration,
+        ),
+    ]);
+    try {
+      final body = Offset.zero & Size(size, _height);
+      var bounds = body;
+      final placements = [
+        for (final wear in worn) wearPlacement(wear, anchor!, _scale, decode),
+      ];
+      for (final placement in placements) {
+        final rect = placement.rect;
+        final pivot = placement.pivot;
+        final rotation = Matrix4.translationValues(pivot.dx, pivot.dy, 0)
+          ..rotateZ(placement.angle)
+          ..translateByDouble(-pivot.dx, -pivot.dy, 0, 1);
+        bounds = bounds.expandToInclude(
+          MatrixUtils.transformRect(rotation, rect),
+        );
+      }
+      final ratio = decode / size;
+      final width = (bounds.width * ratio).ceil();
+      final height = (bounds.height * ratio).ceil();
+      bounds = Rect.fromLTWH(
+        bounds.left,
+        bounds.top,
+        width / ratio,
+        height / ratio,
+      );
+      final fallback = files.first == null
+          ? await vg.loadPicture(SvgStringLoader(svg), null)
+          : null;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)
+        ..scale(ratio)
+        ..translate(-bounds.left, -bounds.top);
+      void draw(
+        ui.Image? image,
+        Rect rect, {
+        Color? tint,
+        bool contain = true,
+      }) {
+        if (image == null) return;
+        final source = Size(image.width.toDouble(), image.height.toDouble());
+        final dest = contain
+            ? Alignment.bottomCenter.inscribe(
+                applyBoxFit(BoxFit.contain, source, rect.size).destination,
+                rect,
+              )
+            : rect;
+        canvas.drawImageRect(
+          image,
+          Offset.zero & source,
+          dest,
+          Paint()
+            ..filterQuality = FilterQuality.medium
+            ..colorFilter = tint == null
+                ? null
+                : ColorFilter.mode(tint, BlendMode.modulate),
+        );
+      }
+
+      if (fallback != null) {
+        canvas.save();
+        canvas.scale(size / fallback.size.width);
+        canvas.drawPicture(fallback.picture);
+        canvas.restore();
+      } else {
+        canvas.drawOval(
+          _shadowRect,
+          Paint()..shader = _shadow.createShader(_shadowRect),
+        );
+        draw(files[0], body);
+      }
+      draw(files[1], body, tint: skin);
+      if (outfit != null) draw(files[2], body, tint: outfit);
+      if (pattern != 'none' && files[2] != null) {
+        canvas.saveLayer(body, Paint());
+        draw(files[2], body);
+        canvas.drawRect(
+          body,
+          Paint()
+            ..shader = outfitShader(
+              pattern,
+              patternInkOf(config),
+              _repeat(anchor),
+            )
+            ..blendMode = BlendMode.modulate,
+        );
+        canvas.restore();
+      }
+      for (var i = 0; i < placements.length; i++) {
+        final placement = placements[i];
+        final pivot = placement.pivot;
+        canvas.save();
+        canvas.translate(pivot.dx, pivot.dy);
+        canvas.rotate(placement.angle);
+        canvas.translate(-pivot.dx, -pivot.dy);
+        draw(files[i + 3], placement.rect, contain: false);
+        canvas.restore();
+      }
+      final picture = recorder.endRecording();
+      try {
+        return (
+          image: await picture.toImage(width, height),
+          bounds: bounds,
+          source: Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+        );
+      } finally {
+        picture.dispose();
+        fallback?.picture.dispose();
+      }
+    } finally {
+      for (final image in files) {
+        image?.dispose();
+      }
+    }
+  }
+
+  static Future<ui.Image?> _poseLayer(
+    String file,
+    int decode,
+    ImageConfiguration configuration,
+  ) async {
+    final stream = ResizeImage(
+      AssetImage(file),
+      width: decode,
+    ).resolve(configuration);
+    final ready = Completer<ui.Image?>();
+    final listener = ImageStreamListener(
+      (info, _) {
+        if (ready.isCompleted) {
+          info.dispose();
+        } else {
+          ready.complete(info.image);
+        }
+      },
+      onError: (_, _) {
+        if (!ready.isCompleted) ready.complete(null);
+      },
+    );
+    stream.addListener(listener);
+    try {
+      return await ready.future;
+    } finally {
+      stream.removeListener(listener);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final height = full ? size * 170 / 120 : size;
-    final vector = SvgPicture.string(
-      svg,
-      width: size,
-      height: height,
-      allowDrawingOutsideViewBox: true,
-    );
+    final height = _height;
     final path = sprite;
     final decode = decodeWidth(context, size);
     Widget layer(String file, [Color? tint]) => Image.asset(
@@ -1288,46 +1491,36 @@ class Chibi extends StatelessWidget {
       // Keeps the previous frame on screen while a blink frame decodes.
       gaplessPlayback: true,
       excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => tint == null ? vector : const SizedBox(),
+      errorBuilder: (_, _, _) => tint == null
+          ? SvgPicture.string(
+              svg,
+              width: size,
+              height: height,
+              allowDrawingOutsideViewBox: true,
+            )
+          : const SizedBox(),
     );
-    final skin = _choice('skin', skins.length);
-    final outfit = costume == null ? _choice('clothes', outfits.length) : null;
-    final pattern = costume == null ? patternOf(config) : 'none';
-    // Sprite canvas: 600×850 full body, 512×512 bust; both fill the box.
-    final scale = size / (full ? 600 : 512);
+    final skin = _skinTint, outfit = _outfitTint, pattern = _pattern;
     final anchor = ChibiAnchor.of(path);
-    final worn = [
-      for (final slot in [WearSlot.neck, WearSlot.face, WearSlot.head])
-        ?wearOf(config, slot),
-    ];
+    final worn = _worn;
     Widget art = Stack(
       clipBehavior: Clip.none,
       children: [
         if (full)
-          Positioned(
-            left: size * .2,
-            right: size * .2,
-            bottom: height * .005,
-            height: size * .075,
+          Positioned.fromRect(
+            rect: _shadowRect,
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 shape: const OvalBorder(),
-                gradient: RadialGradient(
-                  colors: [
-                    KeoBong.line.withValues(alpha: .16),
-                    KeoBong.line.withValues(alpha: 0),
-                  ],
-                ),
+                gradient: _shadow,
               ),
             ),
           ),
         Positioned.fill(child: layer('')),
         // The paint is drawn in skin 2 and the default outfit, so only
         // other choices need a tint pass.
-        if (skin != null && skin != 2)
-          Positioned.fill(child: layer('-skin', skins[skin])),
-        if (outfit != null && outfit != (longHair ? 4 : 3))
-          Positioned.fill(child: layer('-outfit', outfits[outfit])),
+        if (skin != null) Positioned.fill(child: layer('-skin', skin)),
+        if (outfit != null) Positioned.fill(child: layer('-outfit', outfit)),
         if (pattern != 'none')
           Positioned.fill(
             child: OutfitPattern(
@@ -1335,14 +1528,14 @@ class Chibi extends StatelessWidget {
               pattern: pattern,
               ink: patternInkOf(config),
               // One repeat is about a quarter of the face wide.
-              tile: (anchor?.w ?? 190) * .26 * scale,
+              tile: _repeat(anchor),
               width: size,
               height: height,
               decode: decode,
             ),
           ),
         if (anchor != null)
-          for (final wear in worn) placeWear(wear, anchor, scale, decode),
+          for (final wear in worn) placeWear(wear, anchor, _scale, decode),
       ],
     );
     // A bust is cut at the shoulders: scarves and leis must not hang below

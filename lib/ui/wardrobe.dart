@@ -1051,6 +1051,17 @@ ui.Image patternTile(String pattern, Color ink) {
   }();
 }
 
+Shader outfitShader(String pattern, Color ink, double tile) {
+  final scale = tile / _tile;
+  return ImageShader(
+    patternTile(pattern, ink),
+    TileMode.repeated,
+    TileMode.repeated,
+    Matrix4.diagonal3Values(scale, scale, 1).storage,
+    filterQuality: FilterQuality.medium,
+  );
+}
+
 void paintPatternTile(Canvas c, String pattern, Color ink) {
   const t = _tile;
   final p = Paint()
@@ -1201,17 +1212,10 @@ class OutfitPattern extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = patternTile(pattern, ink);
-    final scale = tile / _tile;
+    final shader = outfitShader(pattern, ink, tile);
     return ShaderMask(
       blendMode: BlendMode.modulate,
-      shaderCallback: (rect) => ImageShader(
-        image,
-        TileMode.repeated,
-        TileMode.repeated,
-        Matrix4.diagonal3Values(scale, scale, 1).storage,
-        filterQuality: FilterQuality.medium,
-      ),
+      shaderCallback: (_) => shader,
       child: Image.asset(
         mask,
         width: width,
@@ -1248,8 +1252,13 @@ class ChibiAnchor {
   }
 }
 
-/// [wear] positioned on a sprite drawn at [scale] screen px per sprite px.
-Widget placeWear(Wear wear, ChibiAnchor a, double scale, int decode) {
+/// Position of an accessory on a sprite drawn at [scale] screen px per sprite px.
+({Rect rect, Offset pivot, double angle, int decode}) wearPlacement(
+  Wear wear,
+  ChibiAnchor a,
+  double scale,
+  int decode,
+) {
   final w = wear.k * a.w;
   final h = w / wear.aspect;
   final y =
@@ -1262,18 +1271,26 @@ Widget placeWear(Wear wear, ChibiAnchor a, double scale, int decode) {
   final left = a.x - w / 2, top = y - wear.ay * h;
   // Head and face items tilt with the head; neck items stay with the body.
   final angle = wear.slot == WearSlot.neck ? 0.0 : a.angle;
-  return Positioned(
-    left: left * scale,
-    top: top * scale,
-    width: w * scale,
-    height: h * scale,
+  return (
+    rect: Rect.fromLTWH(left * scale, top * scale, w * scale, h * scale),
+    pivot: Offset(a.x, a.y) * scale,
+    angle: angle,
+    decode: (decode * wear.k * a.w / 600).ceil().clamp(32, 512),
+  );
+}
+
+/// [wear] positioned on a sprite drawn at [scale] screen px per sprite px.
+Widget placeWear(Wear wear, ChibiAnchor a, double scale, int decode) {
+  final placement = wearPlacement(wear, a, scale, decode);
+  return Positioned.fromRect(
+    rect: placement.rect,
     child: Transform.rotate(
-      angle: angle,
-      origin: Offset(a.x - (left + w / 2), a.y - (top + h / 2)) * scale,
+      angle: placement.angle,
+      origin: placement.pivot - placement.rect.center,
       child: Image.asset(
         wear.asset,
         fit: BoxFit.fill,
-        cacheWidth: (decode * wear.k * a.w / 600).ceil().clamp(32, 512),
+        cacheWidth: placement.decode,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,
         excludeFromSemantics: true,
