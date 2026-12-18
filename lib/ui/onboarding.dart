@@ -280,7 +280,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     }
     final still = KeoBong.still(context);
     final strings = MiyoriStrings.of(context);
-    final page = switch (step) {
+    final currentStep = step;
+    final page = switch (currentStep) {
       _Step.hero => _hero(context),
       _Step.name => _nameStep(context),
       _Step.look => _lookStep(context),
@@ -339,6 +340,16 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   child: KeyedSubtree(key: ValueKey(step), child: page),
                 ),
               ),
+              if (currentStep == _Step.name ||
+                  currentStep == _Step.look ||
+                  currentStep == _Step.partner)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _cta(
+                    context.miyoriLabel('Continue'),
+                    busy ? null : () => _next(currentStep),
+                  ),
+                ),
             ],
           ),
         ),
@@ -629,7 +640,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
           maxLength: 50,
         ),
       ),
-      _cta(context.miyoriLabel('Continue'), () => _next(_Step.name)),
     ]);
   }
 
@@ -733,7 +743,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
               }
             }),
           ),
-          _cta(context.miyoriLabel('Continue'), () => _next(_Step.look)),
         ], controller: _lookScroll),
         _miniLook(context),
       ],
@@ -957,7 +966,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
           ],
         ),
       ),
-      _cta(context.miyoriLabel('Continue'), () => _next(_Step.partner)),
     ]);
   }
 

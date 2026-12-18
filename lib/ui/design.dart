@@ -983,6 +983,7 @@ class Empty extends StatelessWidget {
     this.action,
     this.localize = false,
     this.art,
+    this.artHeight = 150,
   });
   final String title, message;
   final IconData icon;
@@ -992,6 +993,7 @@ class Empty extends StatelessWidget {
   /// A painted vignette (`keobong/illus/<art>.webp`: journal, nopartner,
   /// offline, error) shown instead of the user's chibi and [icon].
   final String? art;
+  final double artHeight;
   @override
   Widget build(BuildContext context) {
     final world = context
@@ -1062,7 +1064,7 @@ class Empty extends StatelessWidget {
               ExcludeSemantics(
                 child: Image.asset(
                   'assets/illustrations/keobong/illus/$art.webp',
-                  height: 150,
+                  height: artHeight,
                   cacheHeight: 450,
                   errorBuilder: (_, _, _) => chibi,
                 ),

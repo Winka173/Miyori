@@ -1003,7 +1003,7 @@ class DashboardSettings extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: const LocalizedText('A chibi drops by'),
           subtitle: const LocalizedText(
-            'Now and then your partner’s chibi walks across the app. Pick it up and throw it.',
+            'Now and then your partner’s chibi walks across the app.',
           ),
           value: world.preferences[roamerSetting] != false,
           onChanged: (value) => world.setting(roamerSetting, value),

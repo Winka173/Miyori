@@ -725,6 +725,14 @@ class _ShellState extends State<Shell>
   Widget build(BuildContext context) => Scaffold(
     body: Stack(
       children: [
+        // Keep the visit behind tab content and above the Journal action dock.
+        Positioned.fill(
+          bottom: 80,
+          child: RoamingChibi(
+            avatar: partnerAvatar(WorldScope.of(context)),
+            enabled: WorldScope.of(context).preferences[roamerSetting] != false,
+          ),
+        ),
         Positioned.fill(
           child: FadeTransition(
             opacity: _tabCurve,
@@ -750,13 +758,6 @@ class _ShellState extends State<Shell>
                 ],
               ),
             ),
-          ),
-        ),
-        // Now and then the partner's chibi drops by (Customize home).
-        Positioned.fill(
-          child: RoamingChibi(
-            avatar: partnerAvatar(WorldScope.of(context)),
-            enabled: WorldScope.of(context).preferences[roamerSetting] != false,
           ),
         ),
       ],

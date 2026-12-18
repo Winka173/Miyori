@@ -592,39 +592,6 @@ class _CoupleJournalState extends State<CoupleJournal> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Panel(
-                      tone: CandyTone.butter,
-                      stitched: true,
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.menu_book_outlined,
-                            color: colors.primary,
-                            size: 33,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                LocalizedText(
-                                  'Write it down together',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium,
-                                ),
-                                Text(
-                                  context.miyoriLabel(
-                                    'Keep a thought, a photo or a feeling for later.',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: Content.blockSpacing),
                     TextField(
                       controller: _searchField,
                       textInputAction: TextInputAction.search,
@@ -634,32 +601,35 @@ class _CoupleJournalState extends State<CoupleJournal> {
                       ),
                       onChanged: (text) => setState(() => search = text),
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final option in [
-                          'Timeline',
-                          'Calendar',
-                          'Media grid',
-                          'Archive',
-                          'Trash',
-                        ])
-                          ChoiceChip(
-                            label: LocalizedText(option),
-                            selected: view == option,
-                            onSelected: (_) => setState(() {
-                              view = option;
-                              selectedDay = null;
-                            }),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        DropdownButton<String>(
+                          value: view,
+                          items: [
+                            for (final option in const [
+                              'Timeline',
+                              'Calendar',
+                              'Media grid',
+                              'Archive',
+                              'Trash',
+                            ])
+                              DropdownMenuItem(
+                                value: option,
+                                child: LocalizedText(option),
+                              ),
+                          ],
+                          onChanged: (option) {
+                            if (option == null) return;
+                            setState(() {
+                              view = option;
+                              selectedDay = null;
+                            });
+                          },
+                        ),
                         ActionChip(
                           avatar: const Icon(Icons.tune, size: 18),
                           label: Text(
@@ -720,6 +690,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                   Icons.book_outlined,
                   localize: true,
                   art: 'journal',
+                  artHeight: 84,
                 ),
               )
             else if (view == 'Media grid')

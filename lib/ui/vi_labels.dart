@@ -3525,7 +3525,8 @@ const miyoriViLabels = <String, String>{
   'pokes your cheek': 'chọc má bạn',
   'tickles you': 'cù lét bạn',
   'A chibi drops by': 'Chibi ghé chơi',
-  'Now and then your partner’s chibi walks across the app. Pick it up and throw it.': 'Thỉnh thoảng chibi của người ấy đi dạo qua app. Nhấc lên và ném thử xem.',
+  'Now and then your partner’s chibi walks across the app.':
+      'Thỉnh thoảng chibi của người ấy đi dạo qua app.',
   'Weather where your partner is': 'Thời tiết chỗ người ấy',
   'Rain, snow or sun over their chibi. Uses the rough location they share for distance (about 10 km) and asks Open-Meteo once an hour.': 'Mưa, tuyết hay nắng trên chibi của người ấy. Dùng vị trí ước lượng người ấy chia sẻ cho khoảng cách (khoảng 10 km) và hỏi Open-Meteo mỗi giờ một lần.',
   'Big hug': 'Ôm chặt',

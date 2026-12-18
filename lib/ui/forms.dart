@@ -129,12 +129,18 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   String? error;
   World? _world;
   Timer? _draftTimer;
+  Future<bool>? _draftWrite;
   late final String _owner;
   late String _id = widget.existing?.id ?? widget.id ?? uuid.v4();
   bool _draftReady = false,
       _dirtyDraft = false,
       _saved = false,
       _restored = false;
+
+  bool get _keepDraftOnBack =>
+      widget.kind == 'journal' &&
+      widget.initial['entryType'] == 'diary' &&
+      widget.existing == null;
 
   String? get _draftKey {
     const kinds = {
@@ -221,10 +227,12 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     _draftTimer = Timer(const Duration(milliseconds: 300), _persistDraft);
   }
 
-  void _persistDraft() {
+  Future<bool> _persistDraft() async {
     final key = _draftKey;
     final world = _world;
-    if (key == null || world == null || !_dirtyDraft || _saved) return;
+    if (key == null || world == null || !_dirtyDraft || _saved) {
+      return await _draftWrite ?? true;
+    }
     _draftTimer?.cancel();
     final values = <String, dynamic>{
       for (final field in widget.fields)
@@ -233,20 +241,43 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
             : data[field.key],
     };
     _dirtyDraft = false;
-    unawaited(
-      world
-          .writeDraft(key, _owner, {
-            'id': _id,
-            'base': widget.existing?.operation,
-            'fields': values,
-            'media': [...images],
-            'personal': personal,
-            'release': release?.toIso8601String(),
-          })
-          .catchError((Object _) {
+    return _draftWrite = world
+        .writeDraft(key, _owner, {
+          'id': _id,
+          'base': widget.existing?.operation,
+          'fields': values,
+          'media': [...images],
+          'personal': personal,
+          'release': release?.toIso8601String(),
+        })
+        .then(
+          (_) => true,
+          onError: (Object _) {
             _dirtyDraft = true;
-          }),
-    );
+            return false;
+          },
+        );
+  }
+
+  Future<void> _leaveWithDraft() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      // Save before closing so immediately reopening Write sees this draft.
+      do {
+        if (!await _persistDraft()) {
+          if (mounted) {
+            note(context, 'Could not save. Your changes are still here.');
+          }
+          return;
+        }
+      } while (mounted && _dirtyDraft);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
@@ -548,6 +579,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
         ? const Content(children: [SkeletonList(avatar: false)])
         : Form(
             key: _form,
+            canPop: !_keepDraftOnBack,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && _keepDraftOnBack) unawaited(_leaveWithDraft());
+            },
             child: Content(
               children: [
                 if (widget.description case final description?)
