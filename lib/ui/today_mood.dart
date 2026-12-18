@@ -529,6 +529,7 @@ class _MoodStage extends StatelessWidget {
             child: HopIn(
               token: entrance,
               from: left ? -70 : 70,
+              turn: true,
               child: PoseSwap(
                 token: pose,
                 child: Transform.flip(

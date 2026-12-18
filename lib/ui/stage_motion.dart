@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'chibi_walk.dart' show ChibiFigure;
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart' show AmbientPulse;
@@ -105,16 +106,20 @@ class _DustPainter extends CustomPainter {
 }
 
 /// Comes in from [from] (pixels, sideways) in three hops with a tilt and a
-/// puff of dust at each landing, every time [token] changes.
+/// puff of dust at each landing, every time [token] changes. With [turn] it
+/// hops facing the way it travels and turns back to the camera as it lands
+/// ([ChibiFigure.turn]), instead of hopping sideways like a crab.
 class HopIn extends StatefulWidget {
   const HopIn({
     super.key,
     required this.token,
     required this.child,
     this.from = 70,
+    this.turn = false,
   });
   final Object? token;
   final double from;
+  final bool turn;
   final Widget child;
   @override
   State<HopIn> createState() => _HopInState();
@@ -163,6 +168,11 @@ class _HopInState extends State<HopIn> with SingleTickerProviderStateMixin {
       final tilt = sin(2 * pi * phase) * .07 * (1 - t);
       // A squash on each landing.
       final land = phase < .12 ? 1 - .1 * sin(pi * phase / .12) : 1.0;
+      // Faces where it is going, then turns to the camera for the last hop.
+      final travel = widget.turn ? -widget.from.sign : 0.0;
+      final yaw = t < .72
+          ? travel
+          : travel * (1 - Curves.easeInOutCubic.transform((t - .72) / .28));
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -171,6 +181,7 @@ class _HopInState extends State<HopIn> with SingleTickerProviderStateMixin {
             child: Transform(
               alignment: Alignment.bottomCenter,
               transform: Matrix4.rotationZ(tilt)
+                ..multiply(ChibiFigure.turn(yaw, 100))
                 ..multiply(Matrix4.diagonal3Values(2 - land, land, 1)),
               child: child,
             ),

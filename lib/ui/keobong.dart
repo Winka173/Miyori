@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show normalizeAvatar;
 import '../core/domain.dart';
+import 'chibi_walk.dart';
 import 'haptics.dart';
 import 'motion.dart';
 import 'wardrobe.dart';
@@ -2233,37 +2234,40 @@ class FloatingNavBar extends StatelessWidget {
               right: 0,
               bottom: 0,
               height: barHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: dark ? scheme.outlineVariant : Colors.white,
-                    width: 2,
-                  ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: dark
-                        ? [
-                            Color.lerp(scheme.surface, Colors.white, .08)!,
-                            Color.lerp(scheme.surface, Colors.white, .04)!,
-                          ]
-                        : const [Colors.white, Color(0xfffff4f7)],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: .08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+              // The chibi stage walks visitors behind the bar's top edge.
+              child: ChibiPerch(
+                kind: ChibiPerchKind.counter,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: dark ? scheme.outlineVariant : Colors.white,
+                      width: 2,
                     ),
-                    BoxShadow(
-                      color: (dark ? Colors.black : scheme.primary).withValues(
-                        alpha: dark ? .4 : .2,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: dark
+                          ? [
+                              Color.lerp(scheme.surface, Colors.white, .08)!,
+                              Color.lerp(scheme.surface, Colors.white, .04)!,
+                            ]
+                          : const [Colors.white, Color(0xfffff4f7)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: .08),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
                       ),
-                      blurRadius: 34,
-                      offset: const Offset(0, 14),
-                    ),
-                  ],
+                      BoxShadow(
+                        color: (dark ? Colors.black : scheme.primary)
+                            .withValues(alpha: dark ? .4 : .2),
+                        blurRadius: 34,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2292,10 +2296,30 @@ class FloatingNavBar extends StatelessWidget {
                           tween: Tween(end: selected.toDouble()),
                           duration: Duration(milliseconds: still ? 0 : 520),
                           curve: Curves.easeInOutCubic,
-                          child: rider,
+                          // The visitors on the chibi stage walk around it.
+                          child: ChibiPerch(
+                            kind: ChibiPerchKind.obstacle,
+                            // Hidden while it is off meeting the visitor.
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: ChibiTraffic.hostOut,
+                              child: rider,
+                              builder: (context, out, child) => AnimatedOpacity(
+                                opacity: out ? 0 : 1,
+                                duration: const Duration(milliseconds: 120),
+                                child: child,
+                              ),
+                            ),
+                          ),
                           builder: (context, at, child) {
-                            // One hop per tab crossed.
+                            // One hop per tab crossed, turned toward where
+                            // it is going: it looks round as it sets off
+                            // and back at you as it lands.
                             final hop = sin(pi * (at - at.floorToDouble()));
+                            final left = selected - at;
+                            // Eased so the first frame does not snap round.
+                            final turnTo = still
+                                ? 0.0
+                                : left.sign * min(1.0, left.abs() * 4);
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -2308,7 +2332,16 @@ class FloatingNavBar extends StatelessWidget {
                                       slot * (at + .5) +
                                       (at > items.length - 1.5 ? -54 : 20),
                                   top: rise - 24 - hop * 18,
-                                  child: child!,
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween(end: turnTo),
+                                    duration: const Duration(milliseconds: 140),
+                                    child: child,
+                                    builder: (context, yaw, child) => Transform(
+                                      alignment: Alignment.bottomCenter,
+                                      transform: ChibiFigure.turn(yaw, 34),
+                                      child: child,
+                                    ),
+                                  ),
                                 ),
                               ],
                             );

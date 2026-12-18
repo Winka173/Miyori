@@ -7,13 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
+import 'chibi_walk.dart';
 import 'design.dart';
 import 'haptics.dart';
 import 'love_gestures.dart' show PulsingHeart, playHeartbeat;
 import 'strings.dart';
 
-/// When your partner's love ping reaches the open app, their chibi runs in
-/// from the edge of the screen holding a heart, then runs off again.
+/// When your partner's love ping reaches the open app, their chibi walks in
+/// from the edge of the screen carrying a heart, turns to you to give it,
+/// then turns round and walks off ([ChibiGait]: it faces where it goes,
+/// never slides).
 /// Shown once per ping, only for pings from the last two minutes.
 class PingArrival extends StatefulWidget {
   const PingArrival({super.key, required this.child});
@@ -26,7 +29,7 @@ class _PingArrivalState extends State<PingArrival>
     with SingleTickerProviderStateMixin {
   late final _run = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3200),
+    duration: const Duration(milliseconds: 4200),
   )..addStatusListener(_done);
   final _seen = <String>{};
   bool _showing = false;
@@ -68,8 +71,39 @@ class _PingArrivalState extends State<PingArrival>
   Widget build(BuildContext context) => Stack(
     children: [
       widget.child,
-      if (_showing) _Runner(_run, onTap: () => _run.value = .9),
+      if (_showing)
+        _Runner(
+          _run,
+          onTap: () {
+            if (_run.value < .78) _run.forward(from: .78);
+          },
+        ),
     ],
+  );
+}
+
+/// Where the walk is at [t]: how far off the right edge (0 = in place),
+/// the distance walked so far and the body.
+(double, ChibiGait) pingWalk(double t) {
+  const off = _Runner._size + 60;
+  double walk(double p) =>
+      p < .85 ? p / .85 * .92 : .92 + (p - .85) / .15 * .08;
+  if (t < .30) {
+    final p = walk(t / .30);
+    return (
+      off * (1 - p),
+      ChibiGait.walking(distance: off * p, heading: -1, size: _Runner._size),
+    );
+  }
+  if (t < .34) return (0, ChibiGait.settling(-1, (t - .30) / .04));
+  if (t < .40) return (0, ChibiGait.turning(-1, 0, (t - .34) / .06));
+  if (t < .78) return (0, ChibiGait.still);
+  if (t < .84) return (0, ChibiGait.turning(0, 1, (t - .78) / .06));
+  final p = ((t - .84) / .16).clamp(0.0, 1.0);
+  final eased = p * p * (1.6 - .6 * p);
+  return (
+    off * eased,
+    ChibiGait.walking(distance: off * eased, heading: 1, size: _Runner._size),
   );
 }
 
@@ -84,20 +118,31 @@ class _Runner extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom + 110;
+    final chibi = Chibi.of(
+      partnerAvatar(world),
+      partner: true,
+      mood: ChibiMood.happy,
+      pose: ChibiPose.heart,
+      full: true,
+      size: _size,
+    );
     return AnimatedBuilder(
       animation: run,
       builder: (context, _) {
         final t = run.value;
-        // In with a bounce, wave the heart, out the way they came.
-        final x = t < .18
-            ? 1 - Curves.easeOutBack.transform(t / .18)
-            : t < .86
+        final (away, gait) = pingWalk(t);
+        // The name shows while the heart is being given.
+        final bubble = t < .36
             ? 0.0
-            : Curves.easeInCubic.transform((t - .86) / .14);
-        final hop = t < .18 ? sin(t / .18 * pi * 3).abs() * 10 : 0.0;
+            : t < .42
+            ? (t - .36) / .06
+            : t < .78
+            ? 1.0
+            : (1 - (t - .78) / .05).clamp(0.0, 1.0);
+        final presenting = t >= .40 && t < .78;
         return Positioned(
-          right: 12 - x * (_size + 40),
-          bottom: bottom + hop,
+          right: 12 - away,
+          bottom: bottom,
           child: Semantics(
             liveRegion: true,
             label: '${world.partnerName} · ${context.miyoriLabel('Love Ping')}',
@@ -107,7 +152,7 @@ class _Runner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Opacity(
-                    opacity: (1 - x).clamp(0.0, 1.0),
+                    opacity: bubble,
                     child: Container(
                       margin: const EdgeInsets.only(top: 18, right: 4),
                       padding: const EdgeInsets.symmetric(
@@ -129,15 +174,10 @@ class _Runner extends StatelessWidget {
                     ),
                   ),
                   ExcludeSemantics(
-                    child: LivelyChibi(
-                      Chibi.of(
-                        partnerAvatar(world),
-                        partner: true,
-                        mood: ChibiMood.happy,
-                        pose: ChibiPose.heart,
-                        full: true,
-                        size: _size,
-                      ),
+                    child: RepaintBoundary(
+                      child: presenting
+                          ? LivelyChibi(chibi)
+                          : ChibiFigure(chibi, gait: gait),
                     ),
                   ),
                 ],
@@ -304,8 +344,37 @@ class _BalloonRefreshState extends State<BalloonRefresh>
   }
 }
 
-/// The two chibis run at each other and high-five, sparkles burst where
-/// their hands meet, then they bounce back with a heart between them.
+/// The two chibis turn to each other, walk up and high-five, sparkles
+/// burst where their hands meet, then they jump back with a heart between
+/// them and turn to you.
+/// Gap from the centre to each chibi: far, touching, then resting.
+/// Still while they turn, walking in, then a jump back (sideways only
+/// while in the air).
+double highFiveGap(double t) {
+  if (t < .12) return 70;
+  if (t < .40) return 70 * (1 - (t - .12) / .28);
+  if (t < .58) return 22 * Curves.easeOut.transform((t - .40) / .18);
+  return 22;
+}
+
+/// The left chibi's body at [t]; the right one is its mirror.
+ChibiGait highFiveGait(double t, double size) {
+  if (t < .12) return ChibiGait.turning(0, 1, t / .12);
+  if (t < .40) {
+    return ChibiGait.walking(
+      distance: 70 * (t - .12) / .28,
+      heading: 1,
+      size: size,
+    );
+  }
+  if (t < .58) {
+    return ChibiGait(yaw: 1, bob: sin(pi * (t - .40) / .18) * size * .16);
+  }
+  if (t < .66) return ChibiGait.settling(1, (t - .58) / .08);
+  if (t < .78) return ChibiGait.turning(1, 0, (t - .66) / .12);
+  return ChibiGait.still;
+}
+
 class HighFive extends StatefulWidget {
   const HighFive({super.key, this.size = 64});
   final double size;
@@ -317,12 +386,12 @@ class _HighFiveState extends State<HighFive>
     with SingleTickerProviderStateMixin {
   late final _go = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1300),
+    duration: const Duration(milliseconds: 1500),
   )..addListener(_tick);
   int _clap = 0;
 
   void _tick() {
-    if (_clap == 0 && _go.value >= .36) {
+    if (_clap == 0 && _go.value >= .40) {
       setState(() => _clap = 1);
       MiyoriFeedback.medium(context);
       unawaited(MiyoriFeedback.sound(MiyoriSound.pop, context));
@@ -343,14 +412,6 @@ class _HighFiveState extends State<HighFive>
     super.dispose();
   }
 
-  /// Gap from the centre to each chibi: far, touching, then resting.
-  double _gap(double t) {
-    if (t < .36) {
-      return 70 - 70 * Curves.easeInCubic.transform(t / .36);
-    }
-    return 22 * Curves.elasticOut.transform(((t - .36) / .64).clamp(0, 1));
-  }
-
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
@@ -367,8 +428,9 @@ class _HighFiveState extends State<HighFive>
           animation: _go,
           builder: (context, _) {
             final t = still || _go.isCompleted ? 1.0 : _go.value;
-            final gap = _gap(t);
-            final cheer = t >= .3 && t < .7;
+            final gap = highFiveGap(t);
+            final cheer = t >= .34 && t < .7;
+            final body = highFiveGait(t, size);
             Widget chibi(Json? avatar, {bool partner = false}) {
               final drawn = Chibi.of(
                 avatar,
@@ -379,12 +441,23 @@ class _HighFiveState extends State<HighFive>
                 size: size,
               );
               // Once the high five is over they keep moving on their own.
-              return t >= 1
-                  ? LivelyChibi(
-                      drawn,
-                      delay: Duration(milliseconds: partner ? 900 : 0),
+              if (t >= 1) {
+                return LivelyChibi(
+                  drawn,
+                  delay: Duration(milliseconds: partner ? 900 : 0),
+                );
+              }
+              final mirrored = partner
+                  ? ChibiGait(
+                      yaw: -body.yaw,
+                      bob: body.bob,
+                      squash: body.squash,
+                      lean: -body.lean,
+                      legSwing: -body.legSwing,
+                      lift: body.lift,
                     )
-                  : drawn;
+                  : body;
+              return ChibiFigure(drawn, gait: mirrored);
             }
 
             return Stack(

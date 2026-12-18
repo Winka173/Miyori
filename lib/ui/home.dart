@@ -22,6 +22,7 @@ import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
 import 'partner_sky.dart';
 import 'couple_room.dart' show CoupleRoom;
+import 'chibi_walk.dart' show ChibiPerch;
 import 'roaming_chibi.dart' show roamerSetting;
 import '../core/pet.dart' show petSetting;
 import 'stage_motion.dart' show PoseSwap;
@@ -415,10 +416,10 @@ class Home extends StatelessWidget {
               ),
             for (final card in cards.where((e) => !hidden.contains(e)))
               ...switch (card) {
-                'Today’s mood' => [const TodayMoodCard()],
+                'Today’s mood' => [const ChibiPerch(child: TodayMoodCard())],
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
-                  const TodayTogether(),
+                  const ChibiPerch(child: TodayTogether()),
                 ],
                 'Upcoming' => [
                   Section(
@@ -429,9 +430,11 @@ class Home extends StatelessWidget {
                       child: const LocalizedText('Calendar'),
                     ),
                   ),
-                  _NextUp(
-                    event: upcoming.firstOrNull,
-                    milestone: nextMilestone,
+                  ChibiPerch(
+                    child: _NextUp(
+                      event: upcoming.firstOrNull,
+                      milestone: nextMilestone,
+                    ),
                   ),
                 ],
                 'Latest memories' => [
@@ -444,10 +447,11 @@ class Home extends StatelessWidget {
                         child: const LocalizedText('Scrapbook'),
                       ),
                     ),
+                  // Cards the chibi stage may perch on (chibi_stage.dart).
                   if (onThisDay(world, now).isNotEmpty)
-                    const OnThisDay()
+                    const ChibiPerch(child: OnThisDay())
                   else if (memories.isNotEmpty)
-                    _LatestMemory(memories.first),
+                    ChibiPerch(child: _LatestMemory(memories.first)),
                 ],
                 _ => <Widget>[],
               },

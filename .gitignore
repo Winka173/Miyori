@@ -69,3 +69,6 @@ docs/release-kit/
 android/key.properties
 *.jks
 *.keystore
+
+# Review frames rendered by test/chibi_motion_shots_test.dart
+/review-shots/

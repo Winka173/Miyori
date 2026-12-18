@@ -60,6 +60,7 @@ import 'ui/platform_settings.dart';
 import 'ui/post.dart';
 import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
+import 'ui/chibi_stage.dart';
 import 'ui/roaming_chibi.dart';
 import 'ui/together.dart';
 import 'ui/today_mood.dart';
@@ -722,7 +723,28 @@ class _ShellState extends State<Shell>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    // The chibi moments play over the whole shell, tab bar included
+    // (lib/ui/chibi_stage.dart); they never take a touch.
+    return Stack(
+      children: [
+        _scaffold(context),
+        Positioned.fill(
+          child: ChibiStage(
+            visitor: partnerAvatar(world),
+            host: myAvatar(world),
+            enabled: world.preferences[roamerSetting] != false,
+            greetedDay: world.preferences[chibiGreetSetting] as String?,
+            onGreeted: (day) =>
+                unawaited(world.setting(chibiGreetSetting, day)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scaffold(BuildContext context) => Scaffold(
     body: Stack(
       children: [
         // Keep the visit behind tab content and above the Journal action dock.
