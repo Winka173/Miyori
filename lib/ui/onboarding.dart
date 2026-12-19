@@ -1074,7 +1074,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             TextFormField(
               controller: partner,
               focusNode: _partnerFocus,
-              autofocus: partner.text.trim().isEmpty,
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => _changed(),
               decoration: InputDecoration(labelText: strings.partnerName),

@@ -160,6 +160,13 @@ void main() {
         tester.getTopLeft(helper).dy,
         greaterThan(tester.getBottomLeft(cta).dy),
       );
+      // The field no longer grabs focus by itself (the keyboard hid the date
+      // row on a tablet); a tap on it opens the keyboard.
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field, warnIfMissed: false);
+      await tester.pumpAndSettle();
       expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
 
       tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
