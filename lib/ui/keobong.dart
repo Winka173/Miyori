@@ -2213,7 +2213,7 @@ class _LivelyChibiState extends State<LivelyChibi>
       alignment: Alignment.bottomCenter,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutBack,
-      child: chibi,
+      child: still ? chibi : RepaintBoundary(child: chibi),
     );
     if (!still) {
       // Breathing every display frame (60/120 fps) over the 12 fps drawings:
@@ -2255,7 +2255,7 @@ class _LivelyChibiState extends State<LivelyChibi>
           return Transform(
             alignment: Alignment.bottomCenter,
             transform: Matrix4.rotationZ(sway)
-              ..multiply(Matrix4.diagonal3Values(1 - 2 * turn, 1, 1)),
+              ..scaleByDouble(1 - 2 * turn, 1, 1, 1),
             child: child,
           );
         },
@@ -2297,7 +2297,10 @@ class _LivelyChibiState extends State<LivelyChibi>
         ],
       );
     }
-    return GestureDetector(onTap: _tap, child: body);
+    return GestureDetector(
+      onTap: _tap,
+      child: still ? body : RepaintBoundary(child: body),
+    );
   }
 }
 

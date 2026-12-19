@@ -317,7 +317,8 @@ class Home extends StatelessWidget {
               MaterialLocalizations.of(context).formatFullDate(now),
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
-            const SizedBox(height: 4),
+            // Leave room for the chibis' hats and sleepy puffs above the stage.
+            const SizedBox(height: 48),
             // Double-tap the couple for a heart, hold to let hearts stream.
             HoldHearts(
               child: LoveTap(

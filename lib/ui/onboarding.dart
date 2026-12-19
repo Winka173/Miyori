@@ -487,6 +487,12 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
           const Icon(Icons.favorite_rounded, color: KeoBong.heart, size: 20),
         ],
       ),
+      const SizedBox(height: 12),
+      const CandyCard(
+        tone: CandyTone.sky,
+        padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: LanguagePicker(),
+      ),
       _Stage(
         height: 300,
         children: [
@@ -597,16 +603,9 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         child: CandyCard(
           tone: CandyTone.sky,
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const LanguagePicker(),
-              TextButton(
-                onPressed: () =>
-                    openLegal(context, privacyUrl, strings.privacy),
-                child: Text(strings.privacy),
-              ),
-            ],
+          child: TextButton(
+            onPressed: () => openLegal(context, privacyUrl, strings.privacy),
+            child: Text(strings.privacy),
           ),
         ),
       ),
