@@ -2093,6 +2093,7 @@ const miyoriViLabels = <String, String>{
   'Home cooking': 'Nấu ăn ở nhà',
   'Yoga': 'Yoga',
   'Keep every little moment': 'Giữ lại từng khoảnh khắc nhỏ',
+  'Scroll for more': 'Cuộn để xem thêm',
   'Write your story together': 'Cùng nhau viết câu chuyện',
   'Private, on your phone first': 'Riêng tư, lưu trên máy trước tiên',
   'Swim day': 'Đi bơi',
@@ -2185,6 +2186,7 @@ const miyoriViLabels = <String, String>{
       'Không mở được máy ảnh. Hãy thử lại hoặc dùng một ảnh có sẵn.',
   'Open settings': 'Mở Cài đặt',
   'Try again': 'Thử lại',
+  'The local space could not be opened.': 'Không thể mở không gian trên máy.',
   'Use a photo instead': 'Dùng ảnh có sẵn',
   'Open your device settings and allow camera access for Miyori.':
       'Hãy mở cài đặt thiết bị và cho phép Miyori dùng máy ảnh.',

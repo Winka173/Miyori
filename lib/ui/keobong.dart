@@ -2031,20 +2031,24 @@ class _LivelyChibiState extends State<LivelyChibi>
     } else if (_breath.isAnimating) {
       _breath.stop();
     }
-    // Decode every drawing before the first switch so playback never gaps.
-    if (_warm || !_animated || !KeoBong.loops) return;
+    if (_warm || !_animated || !KeoBong.loops || KeoBong.still(context)) return;
     _warm = true;
-    final width = Chibi.decodeWidth(context, widget.chibi.size);
-    final frames = _action != null ? Chibi.actionFrames : const [1, 2, 3];
-    for (final frame in frames) {
-      for (final file in _shown.files(frame: frame)) {
-        precacheImage(
-          ResizeImage.resizeIfNeeded(width, null, AssetImage(file)),
-          context,
-          onError: (_, _) {},
-        );
+    // Submit the visible frame before decoding the upcoming animation frames.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_animated || KeoBong.still(context)) return;
+      final width = Chibi.decodeWidth(context, widget.chibi.size);
+      final frames = _action != null ? Chibi.actionFrames : const [1, 2, 3];
+      for (final frame in frames) {
+        if (frame == _frame) continue;
+        for (final file in _shown.files(frame: frame)) {
+          precacheImage(
+            ResizeImage.resizeIfNeeded(width, null, AssetImage(file)),
+            context,
+            onError: (_, _) {},
+          );
+        }
       }
-    }
+    });
   }
 
   void _next() {

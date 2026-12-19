@@ -86,6 +86,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(Localizations.localeOf(tester.element(picker)), const Locale('vi'));
 
+    final cta = find.text('Tạo không gian của hai ta');
+    final ctaRect = tester.getRect(cta);
+    expect(cta.hitTestable(), findsOneWidget);
+    final scrollCue = find.byTooltip('Cuộn để xem thêm');
+    expect(scrollCue.hitTestable(), findsOneWidget);
+    await tester.tap(scrollCue);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels,
+      greaterThan(0),
+    );
     final story = find.byWidgetPredicate(
       (widget) =>
           widget is ListView && widget.scrollDirection == Axis.horizontal,
@@ -95,6 +109,7 @@ void main() {
       240,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(tester.getRect(cta), ctaRect);
     for (final (english, translated) in [
       ('Keep every little moment', 'Giữ lại từng khoảnh khắc nhỏ'),
       ('Write your story together', 'Cùng nhau viết câu chuyện'),
@@ -113,6 +128,64 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
+
+  for (final (size, ratio, scale, keyboard) in [
+    (const Size(2560, 1600), 2.0, 1.0, 660.0),
+    (const Size(360, 800), 1.0, 2.0, 320.0),
+  ]) {
+    testWidgets('Partner setup stays scrollable at $size and ${scale}x text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final world = await openWorld(tester);
+      await tester.runAsync(() async {
+        await world.writeDraft('draft/onboarding', world.me, {
+          'step': 3,
+          'name': 'Lan',
+          'look': <String, dynamic>{},
+        });
+        await tester.pumpWidget(Miyori(world: world, platform: false));
+        await world.vault.setting('draft/onboarding', <String, dynamic>{});
+      });
+      await tester.pumpAndSettle();
+      final field = find.byType(EditableText);
+      final helper = find.text('Enter your partner’s name.');
+      final cta = find.widgetWithText(CandyButton, 'Continue');
+      expect(tester.widget<CandyButton>(cta).onPressed, isNull);
+      expect(
+        tester.getTopLeft(helper).dy,
+        greaterThan(tester.getBottomLeft(cta).dy),
+      );
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      final pinned = tester.getRect(cta);
+      final option = find.text('days together so far');
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(option, 140, scrollable: scroll);
+      await tester.pumpAndSettle();
+      final viewport = tester.getRect(scroll);
+      expect(tester.getBottomLeft(option).dy, lessThan(viewport.bottom));
+      expect(viewport.bottom, lessThan(pinned.top));
+      expect(tester.getRect(cta), pinned);
+
+      await tester.tap(helper);
+      await tester.pumpAndSettle();
+      expect(field.hitTestable(), findsOneWidget);
+      await tester.enterText(field, 'Nam');
+      await tester.pumpAndSettle();
+      expect(tester.widget<CandyButton>(cta).onPressed, isNotNull);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Home visitor walks above the raised tabs at 2x text', (
     tester,

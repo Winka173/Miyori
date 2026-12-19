@@ -63,19 +63,14 @@ class _DuoSceneState extends State<DuoScene> {
   Timer? _timer;
   int _frame = 0;
 
+  int get _decodeWidth => Chibi.decodeWidth(context, widget.height * 900 / 850);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    for (var i = 0; i < 4; i++) {
-      unawaited(
-        precacheImage(
-          AssetImage(DuoScene.frame(widget.scene, i)),
-          context,
-        ).catchError((Object _) {}),
-      );
-    }
     final run = KeoBong.loops && !KeoBong.still(context);
     if (run && _timer == null) {
+      _warm();
       _timer = Timer.periodic(const Duration(milliseconds: 260), (_) {
         if (mounted) setState(() => _frame = (_frame + 1) % 4);
       });
@@ -86,10 +81,31 @@ class _DuoSceneState extends State<DuoScene> {
     }
   }
 
+  void _warm() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _timer == null) return;
+      for (var i = 0; i < 4; i++) {
+        if (i == _frame) continue;
+        unawaited(
+          precacheImage(
+            ResizeImage.resizeIfNeeded(
+              _decodeWidth,
+              null,
+              AssetImage(DuoScene.frame(widget.scene, i)),
+            ),
+            context,
+            onError: (_, _) {},
+          ),
+        );
+      }
+    });
+  }
+
   @override
   void didUpdateWidget(DuoScene old) {
     super.didUpdateWidget(old);
     if (old.scene != widget.scene) _frame = 0;
+    if (old.scene != widget.scene || old.height != widget.height) _warm();
   }
 
   @override
@@ -108,6 +124,7 @@ class _DuoSceneState extends State<DuoScene> {
         flipX: widget.flip,
         child: Image.asset(
           DuoScene.frame(widget.scene, _frame),
+          cacheWidth: _decodeWidth,
           gaplessPlayback: true,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => const SizedBox.shrink(),

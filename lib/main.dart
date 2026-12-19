@@ -108,14 +108,21 @@ class _BootstrapState extends State<Bootstrap> {
   World? world;
   CloudAccount? cloud;
   bool error = false;
+  bool _showProgress = false;
+  Timer? _progressTimer;
   SkySync? sky;
   @override
   void initState() {
     super.initState();
-    unawaited(start());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(start());
+    });
   }
 
   Future<void> start() async {
+    _progressTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _showProgress = true);
+    });
     try {
       const secure = FlutterSecureStorage();
       await secure.delete(key: 'miyori/supabase');
@@ -133,6 +140,7 @@ class _BootstrapState extends State<Bootstrap> {
       final model = World(vault);
       await model.initialize();
       if (!mounted) return;
+      _progressTimer?.cancel();
       setState(() => world = model);
       if (CloudAccount.configured) {
         await CloudMemoryHub.prepare();
@@ -140,6 +148,7 @@ class _BootstrapState extends State<Bootstrap> {
         unawaited(startCloud(model));
       }
     } catch (_) {
+      _progressTimer?.cancel();
       if (mounted) setState(() => error = true);
     }
   }
@@ -169,6 +178,7 @@ class _BootstrapState extends State<Bootstrap> {
 
   @override
   void dispose() {
+    _progressTimer?.cancel();
     cloud?.dispose();
     super.dispose();
   }
@@ -179,6 +189,9 @@ class _BootstrapState extends State<Bootstrap> {
     if (model != null) return Miyori(world: model, cloud: cloud);
     return MaterialApp(
       title: 'Miyori',
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en'), Locale('vi')],
       theme: miyoriTheme(Brightness.light),
       darkTheme: miyoriTheme(Brightness.dark),
       home: Scaffold(
@@ -196,17 +209,20 @@ class _BootstrapState extends State<Bootstrap> {
               ),
               const SizedBox(height: 16),
               if (error) ...[
-                const Text('The local space could not be opened.'),
+                const LocalizedText('The local space could not be opened.'),
                 TextButton(
                   onPressed: () {
-                    setState(() => error = false);
+                    setState(() {
+                      error = false;
+                      _showProgress = false;
+                    });
                     unawaited(start());
                   },
-                  child: const Text('Try again'),
+                  child: const LocalizedText('Try again'),
                 ),
-              ] else
+              ] else if (_showProgress)
                 const SizedBox.square(
-                  dimension: 28,
+                  dimension: 24,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
             ],

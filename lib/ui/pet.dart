@@ -39,6 +39,8 @@ class _PetMochiState extends State<PetMochi> {
 
   PetPose get _pose => _purring ? PetPose.purr : widget.pose;
 
+  int get _decodeWidth => Chibi.decodeWidth(context, widget.size);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -46,38 +48,42 @@ class _PetMochiState extends State<PetMochi> {
     if (_assetBundle != bundle) {
       _assetBundle = bundle;
       _available = {};
-      if (KeoBong.loops) {
-        unawaited(
-          ChibiPoses.assets(bundle)
-              .then((assets) {
-                if (!mounted || _assetBundle != bundle) return;
-                _available = {
-                  for (final motion in MochiMotion.values)
-                    if (motion.availableIn(assets)) motion,
-                };
-                for (final motion in _available) {
-                  for (var i = 0; i < motion.frames; i++) {
-                    unawaited(
-                      precacheImage(AssetImage(motion.path(i)), context),
-                    );
-                  }
-                }
-              })
-              .onError((_, _) {}),
-        );
-      }
     }
-    for (final pose in PetPose.values) {
-      for (var i = 0; i < 2; i++) {
-        unawaited(
-          precacheImage(
-            AssetImage(PetMochi.frame(pose, i)),
-            context,
-          ).catchError((Object _) {}),
-        );
-      }
+    if (KeoBong.loops && !KeoBong.still(context)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || _assetBundle != bundle || KeoBong.still(context)) {
+          return;
+        }
+        // The first frame uses only the current pose.
+        _precache(PetMochi.frame(_pose, 1));
+        if (_available.isNotEmpty) return;
+        final assets = await ChibiPoses.assets(bundle)
+            .onError((_, _) => const <String>{});
+        if (!mounted || _assetBundle != bundle || KeoBong.still(context)) {
+          return;
+        }
+        _available = {
+          for (final motion in MochiMotion.values)
+            if (motion.availableIn(assets)) motion,
+        };
+        for (final motion in _available) {
+          for (var i = 0; i < motion.frames; i++) {
+            _precache(motion.path(i));
+          }
+        }
+      });
     }
     _restart();
+  }
+
+  void _precache(String path) {
+    unawaited(
+      precacheImage(
+        ResizeImage.resizeIfNeeded(_decodeWidth, null, AssetImage(path)),
+        context,
+        onError: (_, _) {},
+      ),
+    );
   }
 
   @override
@@ -171,12 +177,17 @@ class _PetMochiState extends State<PetMochi> {
         : motion.path(_frame % motion.frames);
     Widget art = Image.asset(
       frame,
+      cacheWidth: _decodeWidth,
       gaplessPlayback: true,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => motion == null
           ? const SizedBox.shrink()
-          : Image.asset(PetMochi.frame(_pose, 0), excludeFromSemantics: true),
+          : Image.asset(
+              PetMochi.frame(_pose, 0),
+              cacheWidth: _decodeWidth,
+              excludeFromSemantics: true,
+            ),
     );
     if (motion == MochiMotion.walk) {
       final steps = MochiMotion.walk.frames;
