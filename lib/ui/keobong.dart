@@ -2425,44 +2425,43 @@ class FloatingNavBar extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: barHeight,
-              // The chibi stage walks visitors behind the bar's top edge.
+            Positioned.fill(
+              // The walking lane starts above the raised tabs.
               child: ChibiPerch(
                 kind: ChibiPerchKind.counter,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: dark ? scheme.outlineVariant : Colors.white,
-                      width: 2,
-                    ),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: dark
-                          ? [
-                              Color.lerp(scheme.surface, Colors.white, .08)!,
-                              Color.lerp(scheme.surface, Colors.white, .04)!,
-                            ]
-                          : const [Colors.white, Color(0xfffff4f7)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: scheme.primary.withValues(alpha: .08),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: rise),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: dark ? scheme.outlineVariant : Colors.white,
+                        width: 2,
                       ),
-                      BoxShadow(
-                        color: (dark ? Colors.black : scheme.primary)
-                            .withValues(alpha: dark ? .4 : .2),
-                        blurRadius: 34,
-                        offset: const Offset(0, 14),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: dark
+                            ? [
+                                Color.lerp(scheme.surface, Colors.white, .08)!,
+                                Color.lerp(scheme.surface, Colors.white, .04)!,
+                              ]
+                            : const [Colors.white, Color(0xfffff4f7)],
                       ),
-                    ],
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.primary.withValues(alpha: .08),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                        BoxShadow(
+                          color: (dark ? Colors.black : scheme.primary)
+                              .withValues(alpha: dark ? .4 : .2),
+                          blurRadius: 34,
+                          offset: const Offset(0, 14),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

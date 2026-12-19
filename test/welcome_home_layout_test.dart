@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/main.dart';
+import 'package:miyori/ui/chibi_stage.dart';
 import 'package:miyori/ui/connect.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/home.dart';
@@ -60,7 +64,112 @@ void main() {
     expect(tester.getRect(picker).bottom, lessThan(viewport.bottom));
     await tester.tap(picker);
     await tester.pumpAndSettle();
-    expect(find.text('Ti\u1ebfng Vi\u1ec7t').hitTestable(), findsWidgets);
+    final vietnamese = find.text('Tiếng Việt').hitTestable();
+    expect(vietnamese, findsWidgets);
+    await tester.runAsync(() async {
+      final changed = Completer<void>();
+      void listener() {
+        if (world.preferences['language'] == 'vi' && !changed.isCompleted) {
+          changed.complete();
+        }
+      }
+
+      world.addListener(listener);
+      try {
+        await tester.tap(vietnamese.last);
+        await tester.pumpAndSettle();
+        await changed.future.timeout(const Duration(seconds: 5));
+      } finally {
+        world.removeListener(listener);
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(Localizations.localeOf(tester.element(picker)), const Locale('vi'));
+
+    final story = find.byWidgetPredicate(
+      (widget) =>
+          widget is ListView && widget.scrollDirection == Axis.horizontal,
+    );
+    await tester.scrollUntilVisible(
+      story,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    for (final (english, translated) in [
+      ('Keep every little moment', 'Giữ lại từng khoảnh khắc nhỏ'),
+      ('Write your story together', 'Cùng nhau viết câu chuyện'),
+      ('Private, on your phone first', 'Riêng tư, lưu trên máy trước tiên'),
+    ]) {
+      final caption = find.text(translated);
+      final cards = find.descendant(
+        of: story,
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(caption, 170, scrollable: cards);
+      await tester.pumpAndSettle();
+      expect(caption.hitTestable(), findsOneWidget);
+      expect(find.text(english), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home visitor walks above the raised tabs at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final world = await openWorld(tester);
+    await tester.runAsync(() async {
+      await world.localSpace('Lan', 'Minh', DateTime(2024, 2, 14));
+      await world.setting('language', 'vi');
+    });
+
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await tester.pumpAndSettle();
+    final stageFinder = find.byType(ChibiStage);
+    final stage = tester.state<ChibiStageState>(stageFinder);
+    final played = await tester.runAsync(() async {
+      if (!stage.play(ChibiMoment.greet)) return false;
+      await stage.prepared;
+      return true;
+    });
+    expect(played, isTrue);
+    for (var i = 0; i < 65; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.descendant(of: stageFinder, matching: find.byType(RepaintBoundary)),
+    );
+    final navTop = boundary
+        .globalToLocal(tester.getTopLeft(find.byType(FloatingNavBar)))
+        .dy
+        .round();
+    await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      try {
+        final data = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        final pixels = data.buffer.asUint32List(
+          data.offsetInBytes,
+          image.width * image.height,
+        );
+        final top = pixels.indexWhere((pixel) => pixel != 0) ~/ image.width;
+        final bottom =
+            pixels.lastIndexWhere((pixel) => pixel != 0) ~/ image.width;
+        // The old counter lane showed only the top 35 pixels of this sprite.
+        expect(bottom - top + 1, greaterThan(35));
+        expect(bottom, lessThan(navTop));
+      } finally {
+        image.dispose();
+      }
+    });
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });

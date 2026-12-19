@@ -18,14 +18,14 @@ const chibiGreetSetting = 'chibiGreetDay';
 
 /// The little scenes the chibi stage plays (docs/CHIBI_MOTION_CONTRACT.md).
 enum ChibiMoment {
-  /// The partner's chibi walks in behind the tab bar on a new day.
+  /// The partner's chibi walks in above the tab bar on a new day.
   greet,
 
   /// The greeting with both chibis: they walk in from opposite edges, meet
   /// and hug.
   meet,
 
-  /// A stroll behind the tab bar, stopping to look around.
+  /// A stroll above the tab bar, stopping to look around.
   barWalk,
 
   /// Climbs onto a card's edge, walks along it and sits swinging its legs.
@@ -37,7 +37,7 @@ enum ChibiMoment {
   /// Naps on a card's corner while the app is untouched.
   nap,
 
-  /// Follows a floating heart behind the tab bar and catches it.
+  /// Follows a floating heart above the tab bar and catches it.
   heartChase,
 }
 
@@ -491,7 +491,6 @@ class _Show {
 
   /// Obstacles above the edge to draw the chibis behind (counter lanes).
   List<Rect> hidden = const [];
-  double visible = 0;
   bool ending = false;
   double probeClock = 0;
 
@@ -521,7 +520,7 @@ class _Show {
 }
 
 /// Plays the chibi moments over the whole shell
-/// (docs/CHIBI_MOTION_CONTRACT.md): the partner's chibi walks in behind the
+/// (docs/CHIBI_MOTION_CONTRACT.md): the partner's chibi walks in above the
 /// tab bar on a new day (with yours, to meet and hug), strolls, chases a
 /// heart, climbs onto a card to sit and swing its legs, peeks over a card
 /// or naps on its corner while the app is untouched. Never over text or a
@@ -930,7 +929,7 @@ class ChibiStageState extends State<ChibiStage>
     for (final (_, rect) in _perches(box, ChibiPerchKind.obstacle)) rect,
   ];
 
-  // ---- Moments behind the tab bar -------------------------------------
+  // ---- Moments above the tab bar --------------------------------------
 
   _Show? _counterShow(
     ChibiMoment moment,
@@ -944,14 +943,7 @@ class ChibiStageState extends State<ChibiStage>
     final width = box.size.width;
     final height = size * 170 / 120;
     final edge = rect.top;
-    // Only the head shows, like walking behind a counter: as much as the
-    // clear band above the bar allows, at most 62 % of the chibi.
-    final visible = [
-      for (final x in [.2, .5, .8])
-        probe.clearAbove(edge, width * x, 8, height * .62),
-    ].reduce(max);
-    if (visible < height * .3) return null;
-    final blocked = probe.lane(edge, 0, width, visible);
+    final blocked = probe.lane(edge, 0, width, height);
     final obstacles = _obstacles(box);
     const column = 6.0;
     bool freeAt(double x) {
@@ -979,12 +971,9 @@ class ChibiStageState extends State<ChibiStage>
       return null;
     }
 
-    final sink = height - visible;
     final hidden = _hidden(blocked, obstacles, edge, height);
     _Actor actor(Json? avatar, {required bool partner}) =>
-        _Actor(avatar, partner: partner, size: size)
-          ..sink = sink
-          ..behind = true;
+        _Actor(avatar, partner: partner, size: size)..behind = true;
     bool pathFree(double a, double b) {
       for (var x = min(a, b); x <= max(a, b); x += column) {
         if (!freeAt(x)) return false;
@@ -1010,14 +999,12 @@ class ChibiStageState extends State<ChibiStage>
     final leftFree = sideFree(false);
     final fromRight = rightFree == leftFree ? _random.nextBool() : rightFree;
     final offLeft = -size, offRight = width + size;
-    final show = _Show(moment, perch, [], edgeY: edge)
-      ..hidden = hidden
-      ..visible = visible;
+    final show = _Show(moment, perch, [], edgeY: edge)..hidden = hidden;
     switch (moment) {
       case ChibiMoment.meet:
         if (widget.host == null) return null;
-        // Your chibi is the mascot on the raised tab: it hops down behind
-        // the bar where it sits and walks over; with no mascot it walks in.
+        // Your chibi starts above its tab, or walks in from the side when
+        // the bar has no mascot.
         final mascot = obstacles.firstOrNull;
         final home = mascot?.center.dx;
         final themFromRight = home == null || home < width / 2;
@@ -1052,7 +1039,7 @@ class ChibiStageState extends State<ChibiStage>
         show.actors.addAll([me, them]);
         show.beats.addAll([
           () => _call(() => ChibiTraffic.hostOut.value = home != null),
-          if (pops) () => _tabEntrance(them, sink),
+          if (pops) () => _tabEntrance(them),
           () => _together([
             _walk(me, middle + meSide * size * .36, faceCamera: false),
             _walk(them, middle - meSide * size * .36, faceCamera: false),
@@ -1063,7 +1050,7 @@ class ChibiStageState extends State<ChibiStage>
               a.pose = ChibiPose.hug;
             }
             show.fx.add(
-              _Fx('heart', Offset(middle, edge - visible * .8), life: 1.6),
+              _Fx('heart', Offset(middle, edge - height * .8), life: 1.6),
             );
           }),
           () => _together([_hop(me, 5), _hop(them, 5)]),
@@ -1130,7 +1117,7 @@ class ChibiStageState extends State<ChibiStage>
           ..stride.place(Offset(fromRight ? offRight : offLeft, 0), yaw: dir);
         final heart = _Fx(
           'heart',
-          Offset(fromRight ? width + 10 : -10, edge - visible * .55),
+          Offset(fromRight ? width + 10 : -10, edge - height * .55),
           life: 99,
         );
         show
@@ -1151,7 +1138,7 @@ class ChibiStageState extends State<ChibiStage>
               }
               heart.at = Offset(
                 heart.at.dx,
-                edge - visible * .55 + sin(heart.age * 5) * 3,
+                edge - height * .55 + sin(heart.age * 5) * 3,
               );
               final gap = (heart.at.dx - (fromRight ? width : 0)) * dir;
               if (!started && gap > size * 1.2) {
@@ -1191,7 +1178,7 @@ class ChibiStageState extends State<ChibiStage>
     return show;
   }
 
-  /// Rects (stage coordinates) a chibi behind the bar is drawn behind.
+  /// Obstacles in stage coordinates along the walking lane.
   static List<Rect> _hidden(
     List<bool> blocked,
     List<Rect> obstacles,
@@ -1420,12 +1407,12 @@ class ChibiStageState extends State<ChibiStage>
     };
   }
 
-  _Beat _tabEntrance(_Actor actor, double sink) {
+  _Beat _tabEntrance(_Actor actor) {
     final peek = actor.stride.yaw < 0
         ? ChibiMotion.tabPeekLeft
         : ChibiMotion.tabPeekRight;
     final frames = actor.motionArt[peek];
-    if (frames == null) return _sink(actor, sink, .35, Curves.easeOutBack);
+    if (frames == null) return _sink(actor, 0, .35, Curves.easeOutBack);
     var elapsed = 0.0;
     actor.scriptedGesture = peek;
     actor.gestureFrame = 0;
@@ -1439,7 +1426,7 @@ class ChibiStageState extends State<ChibiStage>
       }
       actor.scriptedGesture = null;
       actor.sink = actor.height * .44;
-      rise = _sink(actor, sink, .22, Curves.easeOutCubic);
+      rise = _sink(actor, 0, .22, Curves.easeOutCubic);
       return false;
     };
   }
@@ -1591,7 +1578,7 @@ class ChibiStageState extends State<ChibiStage>
       final from = (xs.reduce(min) - first.size * 1.5).clamp(0.0, width);
       final to = (xs.reduce(max) + first.size * 1.5).clamp(0.0, width);
       final start = (from / 6).floor() * 6.0;
-      final near = probe.lane(show.edgeY, start, to, show.visible);
+      final near = probe.lane(show.edgeY, start, to, first.height);
       show.hidden = [
         for (var i = 0; i < near.length; i++)
           if (near[i])

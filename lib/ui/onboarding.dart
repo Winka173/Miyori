@@ -1334,42 +1334,64 @@ class _Story extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 196,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      itemCount: _pages.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 10),
-      itemBuilder: (context, i) {
-        final (art, caption, tone) = _pages[i];
-        return SizedBox(
-          width: 210,
-          child: CandyCard(
-            tone: tone,
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Image.asset(
-                      'assets/illustrations/keobong/illus/$art.webp',
-                      cacheWidth: 420,
-                      errorBuilder: (_, _, _) => const SizedBox(),
+  Widget build(BuildContext context) {
+    const cardWidth = 210.0;
+    const padding = EdgeInsets.fromLTRB(10, 8, 10, 10);
+    const border = 2.0;
+    const gap = 6.0;
+    final style = Theme.of(context).textTheme.titleSmall!
+        .copyWith(fontWeight: FontWeight.w800);
+    final captions = [
+      for (final (_, caption, _) in _pages) context.miyoriLabel(caption),
+    ];
+    // Leave room for the illustrations when translated captions wrap.
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    var captionHeight = 0.0;
+    for (final caption in captions) {
+      painter.text = TextSpan(text: caption, style: style);
+      painter.layout(maxWidth: cardWidth - padding.horizontal - 2 * border);
+      captionHeight = max(captionHeight, painter.height);
+    }
+    painter.dispose();
+
+    return SizedBox(
+      height: max(
+        196,
+        96 + captionHeight + gap + padding.vertical + 2 * border + KeoBong.edge,
+      ),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _pages.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final (art, _, tone) = _pages[i];
+          return SizedBox(
+            width: cardWidth,
+            child: CandyCard(
+              tone: tone,
+              padding: padding,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Image.asset(
+                        'assets/illustrations/keobong/illus/$art.webp',
+                        cacheWidth: 420,
+                        errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  context.miyoriLabel(caption),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleSmall!
-                      .copyWith(fontWeight: FontWeight.w800),
-                ),
-              ],
+                  const SizedBox(height: gap),
+                  Text(captions[i], textAlign: TextAlign.center, style: style),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 }
