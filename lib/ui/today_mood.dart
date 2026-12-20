@@ -408,10 +408,16 @@ class _MoodRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          context.miyoriLabel(moodLabel(mood)),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelMedium,
+                        // Shrinks to fit rather than breaking inside a word.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            context.miyoriLabel(moodLabel(mood)),
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
                         ),
                       ],
                     ),

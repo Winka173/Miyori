@@ -940,8 +940,9 @@ class _BackdropPainter extends CustomPainter {
       canvas.drawRect(
         area,
         Paint()
-          ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-              .createShader(rect),
+          ..shader = RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+          ).createShader(rect),
       );
     }
 
@@ -1656,12 +1657,16 @@ class Chibi extends StatelessWidget {
       '<circle cx="33" cy="76" r="1.2" fill="#fff"/><circle cx="83" cy="76" r="1.2" fill="#fff"/>',
     );
     b.write(switch (mood) {
-      ChibiMood.smile || ChibiMood.wink => '<path d="M55 78q5 5.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
-      ChibiMood.happy || ChibiMood.love => '<path d="M54 77.5q6 0 12 0q-1 7-6 7t-6-7z" fill="#C2405F" stroke="#3A2229" stroke-width="2" stroke-linejoin="round"/>',
-      ChibiMood.cry => '<path d="M55 82q5-4.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+      ChibiMood.smile || ChibiMood.wink =>
+        '<path d="M55 78q5 5.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+      ChibiMood.happy || ChibiMood.love =>
+        '<path d="M54 77.5q6 0 12 0q-1 7-6 7t-6-7z" fill="#C2405F" stroke="#3A2229" stroke-width="2" stroke-linejoin="round"/>',
+      ChibiMood.cry =>
+        '<path d="M55 82q5-4.5 10 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
       ChibiMood.sleep || ChibiMood.tired =>
         '<ellipse cx="60" cy="80" rx="2.6" ry="2" fill="#3A2229"/>',
-      ChibiMood.angry => '<path d="M54 82q6-5 12 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+      ChibiMood.angry =>
+        '<path d="M54 82q6-5 12 0" stroke="#3A2229" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
     });
     String arm(String d) =>
         '<path d="$d" stroke="$l" stroke-width="13" stroke-linecap="round"/><path d="$d" stroke="$shirt" stroke-width="8" stroke-linecap="round"/>';
@@ -2420,9 +2425,78 @@ class FloatingNavBar extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final still = KeoBong.still(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
+    // A landscape phone gets a slim flat bar so the page keeps its height.
+    final slim = MediaQuery.sizeOf(context).height < 480;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
-      child: _bar(context, scheme, dark, still, bottom),
+      child: slim
+          ? _slimBar(context, scheme, bottom)
+          : _bar(context, scheme, dark, still, bottom),
+    );
+  }
+
+  Widget _slimBar(BuildContext context, ColorScheme scheme, double bottom) {
+    final onColor = scheme.brightness == Brightness.dark
+        ? scheme.primary
+        : KeoBong.keyword;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, max(4, bottom)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: i == selected,
+                    button: true,
+                    child: InkResponse(
+                      onTap: () {
+                        MiyoriFeedback.selection(context);
+                        onSelected(i);
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            i == selected
+                                ? items[i].selectedIcon
+                                : items[i].icon,
+                            size: 22,
+                            color: i == selected
+                                ? onColor
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              items[i].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: i == selected
+                                    ? onColor
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

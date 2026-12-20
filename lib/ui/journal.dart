@@ -126,9 +126,9 @@ class _CheckinsState extends State<Checkins> {
         .firstOrNull;
     final partner = entries.where((e) => e.owner != world.me).firstOrNull;
     final prompt =
-        _checkinPrompts[civil(now)
-                .difference(DateTime.utc(2026, 12, 1))
-                .inDays %
+        _checkinPrompts[civil(
+              now,
+            ).difference(DateTime.utc(2026, 12, 1)).inDays %
             _checkinPrompts.length];
     void edit(String mood) => page(
       context,
@@ -599,9 +599,9 @@ class MonthGrid extends StatelessWidget {
                                 height: 48,
                                 decoration: BoxDecoration(
                                   color: dayKey(date) == selected
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .primaryContainer
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.primaryContainer
                                       : null,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -613,9 +613,9 @@ class MonthGrid extends StatelessWidget {
                                       Icon(
                                         Icons.circle,
                                         size: 6,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                       ),
                                   ],
                                 ),
@@ -693,14 +693,18 @@ class _MoodGrid extends StatelessWidget {
                           },
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          context.miyoriLabel(mood),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            height: 1.1,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            context.miyoriLabel(mood),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              height: 1.1,
+                            ),
                           ),
                         ),
                       ],
