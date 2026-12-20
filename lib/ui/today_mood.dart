@@ -367,36 +367,53 @@ class _MoodRow extends StatelessWidget {
     final still = KeoBong.still(context);
     return LayoutBuilder(
       builder: (context, box) {
-        final size = ((box.maxWidth - 7 * 6) / 8).clamp(30.0, 52.0);
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        const gap = 6.0;
+        final columns =
+            ((box.maxWidth + gap) /
+                    (MediaQuery.textScalerOf(context).scale(40) + gap))
+                .floor()
+                .clamp(2, 8);
+        final width = (box.maxWidth - (columns - 1) * gap) / columns;
+        final size = width.clamp(30.0, 52.0);
+        return Wrap(
+          spacing: gap,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
             for (final mood in todayMoods)
               Semantics(
                 button: true,
                 selected: picked == mood,
-                label: context.miyoriLabel(moodLabel(mood)),
-                excludeSemantics: true,
-                child: Tooltip(
-                  message: context.miyoriLabel(moodLabel(mood)),
-                  child: InkResponse(
-                    radius: size / 2 + 4,
-                    onTap: busy || picked == mood ? null : () => onPick(mood),
-                    child: AnimatedScale(
-                      scale: picked == mood ? 1.18 : 1,
-                      duration: still
-                          ? Duration.zero
-                          : const Duration(milliseconds: 320),
-                      curve: Curves.elasticOut,
-                      child: AnimatedOpacity(
-                        opacity: picked == null || picked == mood ? 1 : .55,
-                        duration: const Duration(milliseconds: 200),
-                        child: Image.asset(
-                          moodFaceOf(mood)!,
-                          width: size,
-                          height: size,
+                child: InkResponse(
+                  radius: size / 2 + 4,
+                  onTap: busy || picked == mood ? null : () => onPick(mood),
+                  child: SizedBox(
+                    width: width,
+                    child: Column(
+                      children: [
+                        AnimatedScale(
+                          scale: picked == mood ? 1.18 : 1,
+                          duration: still
+                              ? Duration.zero
+                              : const Duration(milliseconds: 320),
+                          curve: Curves.elasticOut,
+                          child: AnimatedOpacity(
+                            opacity: picked == null || picked == mood ? 1 : .55,
+                            duration: const Duration(milliseconds: 200),
+                            child: Image.asset(
+                              moodFaceOf(mood)!,
+                              width: size,
+                              height: size,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.miyoriLabel(moodLabel(mood)),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -1409,7 +1409,7 @@ class WorldDirectory extends StatelessWidget {
         ]),
         const Section('Keepsakes', localize: true),
         const FeatureGrid([
-          ('Photobooth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
+          ('Photo booth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
           ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
           ('Our room', Icons.weekend_rounded, CoupleRoom(), CandyTone.lavender),
           (
@@ -1455,7 +1455,7 @@ class WorldDirectory extends StatelessWidget {
             CoupleWallpapers(),
             CandyTone.sky,
           ),
-        ]),
+        ], largeTextColumns: 2),
       ],
     );
   }

@@ -588,6 +588,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     );
   }
 
+  bool get _pinDiaryActions =>
+      _isDiary && MediaQuery.textScalerOf(context).scale(16) <= 24;
+
   Widget _submitButton() => FilledButton(
     onPressed: busy ? null : _submit,
     child: busy
@@ -619,7 +622,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       ),
       body: !_draftReady
           ? const Content(children: [SkeletonList(avatar: false)])
-          : _isDiary
+          : _pinDiaryActions
           ? SafeArea(
               top: false,
               child: Column(
@@ -648,7 +651,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   Widget _editorForm() => Form(
     key: _form,
     child: Content(
-      bottomInset: _isDiary ? 20 : 96,
+      bottomInset: _pinDiaryActions ? 20 : 96,
       children: [
         if (widget.description case final description?)
           LocalizedText(description),
@@ -797,7 +800,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
             padding: EdgeInsets.symmetric(vertical: 8),
             child: LinearProgressIndicator(semanticsLabel: 'Preparing video'),
           ),
-        if (!_isDiary) ...[
+        if (!_pinDiaryActions) ...[
           if (error != null) _errorMessage(),
           const SizedBox(height: 12),
           _submitButton(),

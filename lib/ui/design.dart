@@ -740,12 +740,17 @@ typedef Feature = (String title, IconData icon, Widget screen, CandyTone tone);
 
 /// Three-column grid of candy tiles opening feature screens.
 class FeatureGrid extends StatelessWidget {
-  const FeatureGrid(this.features, {super.key});
+  const FeatureGrid(this.features, {super.key, this.largeTextColumns = 3});
   final List<Feature> features;
+  final int largeTextColumns;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final columns = box.maxWidth > 560 ? 4 : 3;
+      final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
+      final columns = box.maxWidth > 560
+          ? 4
+          : (largeText ? largeTextColumns : 3);
       Widget tile(Feature feature, int index) {
         final (title, icon, screen, tone) = feature;
         final c = CandyColors.of(context, tone: tone);

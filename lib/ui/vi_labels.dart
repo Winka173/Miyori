@@ -2233,6 +2233,7 @@ const miyoriViLabels = <String, String>{
   'Touch and hold the Miyori app icon to jump straight to a favourite place. You can also drag a shortcut onto your home screen.': 'Chạm và giữ biểu tượng Miyori để đi thẳng tới nơi bạn hay dùng. Bạn cũng có thể kéo lối tắt ra màn hình chính.',
   'Shortcuts appear after your space is set up. Some launchers show only the first few. If app lock is on, Miyori asks you to unlock before anything opens.': 'Lối tắt xuất hiện sau khi bạn tạo không gian. Một số trình khởi chạy chỉ hiện vài lối tắt đầu. Nếu bật khóa ứng dụng, Miyori sẽ yêu cầu mở khóa trước khi mở bất cứ thứ gì.',
   'Photobooth': 'Photobooth',
+  'Photo booth': 'Chụp ảnh',
   'New moments': 'Khoảnh khắc mới',
   'Choose which moments join your sky and tree.':
       'Chọn những khoảnh khắc sẽ vào bầu trời và cây của hai bạn.',

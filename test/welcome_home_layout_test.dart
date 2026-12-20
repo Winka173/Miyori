@@ -1,9 +1,16 @@
+import 'package:miyori/core/device.dart';
+import 'package:miyori/ui/forms.dart';
+import 'package:miyori/core/today_mood.dart';
+import 'package:miyori/ui/today_mood.dart';
+import 'package:miyori/ui/strings.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/model.dart';
@@ -37,6 +44,128 @@ void main() {
       return world;
     }))!;
   }
+
+  testWidgets('all eight moods have readable labels at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final world = await openWorld(tester);
+    await tester.runAsync(() async {
+      await world.localSpace('Lan', 'Minh', DateTime(2024, 2, 14));
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WorldScope(
+          world: world,
+          child: const Scaffold(
+            body: SingleChildScrollView(child: TodayMoodCard()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = find.byType(TodayMoodCard).first;
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    final context = tester.element(card);
+    for (final mood in todayMoods) {
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text(context.miyoriLabel(moodLabel(mood))),
+        ),
+        findsWidgets,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('diary privacy text and Save share the scroll view at 2x', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 600);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final world = await openWorld(tester);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorldScope(
+            world: world,
+            child: const EntryEditor(
+              id: 'layout-test',
+              title: 'Diary',
+              kind: 'journal',
+              initial: {'entryType': 'diary'},
+              visibility: true,
+              fields: [Field('title', 'Title')],
+            ),
+          ),
+        ),
+      );
+      await world.vault.setting(
+        'draft/journal/diary/layout-test',
+        <String, dynamic>{},
+      );
+    });
+    await tester.pumpAndSettle();
+    final privacy = find.text('Keep this entry in your personal collection.');
+    final save = find.widgetWithText(FilledButton, 'Save');
+    final scroll = find.byType(Scrollable).first;
+    expect(find.descendant(of: scroll, matching: privacy), findsOneWidget);
+    expect(find.descendant(of: scroll, matching: save), findsOneWidget);
+    await tester.ensureVisible(save);
+    expect(tester.getRect(privacy).bottom, lessThan(tester.getRect(save).top));
+    expect(privacy.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the photo booth tile wraps between words at 2x', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final world = await openWorld(tester);
+    await tester.runAsync(
+      () => world.localSpace('Lan', 'Minh', DateTime(2024, 2, 14)),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WorldScope(
+          world: world,
+          child: WorldDirectory(device: DeviceServices()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = find.text('Photo booth');
+    await tester.scrollUntilVisible(
+      label,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(label);
+    expect(
+      paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 5),
+      ),
+      hasLength(1),
+    );
+    expect(
+      paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 6, extentOffset: 11),
+      ),
+      hasLength(1),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Welcome shows a usable language picker at 2x text', (
     tester,
