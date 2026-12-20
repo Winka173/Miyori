@@ -1414,6 +1414,7 @@ const miyoriViLabels = <String, String>{
   'Restore from the same store account used for the purchase. Apple and Google purchases are handled separately.': 'Khôi phục bằng tài khoản cửa hàng đã mua Plus. Các giao dịch trên Apple và Google được quản lý riêng.',
   'A thought for today': 'Một điều muốn nói hôm nay',
   'Your answer': 'Câu trả lời của bạn',
+  'Write something first, or cancel.': 'Hãy viết gì đó trước, hoặc huỷ.',
   'Write my answer': 'Viết câu trả lời',
   'Write your answer first. Both answers open when you’ve both replied.': 'Hãy viết câu trả lời của bạn trước. Khi cả hai đã trả lời, hai câu trả lời sẽ cùng mở.',
   'You can open the imported answer after yours is saved.':

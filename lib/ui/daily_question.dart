@@ -41,7 +41,11 @@ class _DailyQuestionState extends State<DailyQuestion> {
 
   Future<void> _write(World world, String day, String title, int? id) async {
     final answer = await askText(context, 'A thought for today', 'Your answer');
-    if (answer == null || answer.isEmpty || !mounted) return;
+    if (answer == null || !mounted) return;
+    if (answer.isEmpty) {
+      note(context, 'Write something first, or cancel.');
+      return;
+    }
     await protect(context, () async {
       await world.save('daily_answer', {
         'title': title,
@@ -142,8 +146,9 @@ class _DailyQuestionState extends State<DailyQuestion> {
               TypeText(
                 question,
                 key: ValueKey(question),
-                style: Theme.of(context).textTheme.headlineMedium!
-                    .copyWith(color: paper),
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineMedium!.copyWith(color: paper),
               ),
             ],
           ),

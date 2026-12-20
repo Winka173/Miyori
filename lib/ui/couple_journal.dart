@@ -470,6 +470,79 @@ class _CoupleJournalState extends State<CoupleJournal> {
     ];
   }
 
+  /// The search field with the view, filter and active-filter chips: stacked
+  /// on a tall screen, in one row on a phone on its side so entries show.
+  List<Widget> _searchAndControls(BuildContext context, List<Entry> source) {
+    final field = TextField(
+      controller: _searchField,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        labelText: context.miyoriLabel('Search Journal'),
+      ),
+      onChanged: (text) => setState(() => search = text),
+    );
+    final controls = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        DropdownButton<String>(
+          value: view,
+          items: [
+            for (final option in const [
+              'Timeline',
+              'Calendar',
+              'Media grid',
+              'Archive',
+              'Trash',
+            ])
+              DropdownMenuItem(value: option, child: LocalizedText(option)),
+          ],
+          onChanged: (option) {
+            if (option == null) return;
+            setState(() {
+              view = option;
+              selectedDay = null;
+            });
+          },
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.tune, size: 18),
+          label: Text(
+            filter.isEmpty
+                ? context.miyoriLabel('Filters')
+                : '${context.miyoriLabel('Filters')} · ${filter.activeCount}',
+          ),
+          onPressed: () => _openFilters(source),
+        ),
+        ..._activeChips(context),
+      ],
+    );
+    if (MediaQuery.sizeOf(context).height < 500) {
+      return [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(flex: 3, child: field),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 8,
+                  children: [for (final c in (controls.children)) c],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ];
+    }
+    return [field, const SizedBox(height: 4), controls];
+  }
+
   @override
   Widget build(BuildContext context) =>
       withSealedSpace(context, (context, sealed) => _build(context, sealed));
@@ -579,7 +652,12 @@ class _CoupleJournalState extends State<CoupleJournal> {
         FloatingActionButton.extended(
           icon: const Icon(Icons.edit_outlined),
           label: const LocalizedText('Write'),
-          onPressed: () => createJournalEntry(context),
+          onPressed: () async {
+            FocusManager.instance.primaryFocus?.unfocus();
+            await createJournalEntry(context);
+            // The search field must not take the keyboard back.
+            if (mounted) FocusManager.instance.primaryFocus?.unfocus();
+          },
         ),
       ),
       body: FabDock.fade(
@@ -592,56 +670,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextField(
-                      controller: _searchField,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        labelText: context.miyoriLabel('Search Journal'),
-                      ),
-                      onChanged: (text) => setState(() => search = text),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        DropdownButton<String>(
-                          value: view,
-                          items: [
-                            for (final option in const [
-                              'Timeline',
-                              'Calendar',
-                              'Media grid',
-                              'Archive',
-                              'Trash',
-                            ])
-                              DropdownMenuItem(
-                                value: option,
-                                child: LocalizedText(option),
-                              ),
-                          ],
-                          onChanged: (option) {
-                            if (option == null) return;
-                            setState(() {
-                              view = option;
-                              selectedDay = null;
-                            });
-                          },
-                        ),
-                        ActionChip(
-                          avatar: const Icon(Icons.tune, size: 18),
-                          label: Text(
-                            filter.isEmpty
-                                ? context.miyoriLabel('Filters')
-                                : '${context.miyoriLabel('Filters')} · ${filter.activeCount}',
-                          ),
-                          onPressed: () => _openFilters(source),
-                        ),
-                        ..._activeChips(context),
-                      ],
-                    ),
+                    ..._searchAndControls(context, source),
                     if (showCalendar) ...[
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
