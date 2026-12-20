@@ -125,6 +125,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a phone on its side shows at least three Journal entries', (
+    tester,
+  ) async {
+    _size(tester, const Size(844, 390));
+    final world = await _openWorld(tester, setup: true);
+    await tester.runAsync(() async {
+      for (var i = 0; i < 6; i++) {
+        await world.save('journal', {
+          'entryType': 'diary',
+          'date': '2026-12-1${i + 1}',
+          'title': 'Entry $i',
+        });
+      }
+    });
+    await _openJournal(tester, world);
+    final visible = find.byType(ListTile).hitTestable();
+    expect(visible.evaluate().length, greaterThanOrEqualTo(3));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Write is clear of the decorative mascot and first entry', (
     tester,
   ) async {

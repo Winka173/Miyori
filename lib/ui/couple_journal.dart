@@ -616,6 +616,17 @@ class _CoupleJournalState extends State<CoupleJournal> {
       }
     }
 
+    final short = MediaQuery.sizeOf(context).height < 440;
+    final writeButton = FloatingActionButton.extended(
+      icon: const Icon(Icons.edit_outlined),
+      label: const LocalizedText('Write'),
+      onPressed: () async {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await createJournalEntry(context);
+        // The search field must not take the keyboard back.
+        if (mounted) FocusManager.instance.primaryFocus?.unfocus();
+      },
+    );
     return Scaffold(
       appBar: AppBar(
         title: const LocalizedText('Our Journal'),
@@ -658,21 +669,13 @@ class _CoupleJournalState extends State<CoupleJournal> {
           ),
         ],
       ),
-      bottomNavigationBar: FabDock(
-        FloatingActionButton.extended(
-          icon: const Icon(Icons.edit_outlined),
-          label: const LocalizedText('Write'),
-          onPressed: () async {
-            FocusManager.instance.primaryFocus?.unfocus();
-            await createJournalEntry(context);
-            // The search field must not take the keyboard back.
-            if (mounted) FocusManager.instance.primaryFocus?.unfocus();
-          },
-        ),
-      ),
-      body: FabDock.fade(
+      // A phone on its side floats the button over the list instead of
+      // reserving a dock row, so three or more entries fit.
+      floatingActionButton: short ? writeButton : null,
+      bottomNavigationBar: short ? null : FabDock(writeButton),
+      body: (short ? (Widget w) => w : FabDock.fade)(
         Content.slivers(
-          bottomInset: FabDock.contentInset,
+          bottomInset: short ? 72 : FabDock.contentInset,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.only(bottom: Content.blockSpacing),
@@ -768,22 +771,32 @@ class _CoupleJournalState extends State<CoupleJournal> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (index == 0 || entries[index - 1].date != item.date)
+                        if (!short &&
+                            (index == 0 ||
+                                entries[index - 1].date != item.date))
                           Padding(
-                            padding: const EdgeInsets.only(top: 10, bottom: 6),
+                            padding: short
+                                ? const EdgeInsets.only(top: 2, bottom: 2)
+                                : const EdgeInsets.only(top: 10, bottom: 6),
                             child: Text(
                               displayDate(context, item.date),
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: short
+                                  ? Theme.of(context).textTheme.labelLarge
+                                  : Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 9),
+                          padding: EdgeInsets.only(bottom: short ? 4 : 9),
                           child: _SwipeLove(
                             item: item,
                             trash: trash,
                             child: Panel(
                               padding: EdgeInsets.zero,
                               child: ListTile(
+                                dense: short,
+                                visualDensity: short
+                                    ? VisualDensity.compact
+                                    : null,
                                 leading: item.media.isEmpty
                                     ? Icon(
                                         journalIcon(kind),
@@ -801,7 +814,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                                       ),
                                 title: Text(item.title),
                                 subtitle: Text(
-                                  '${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                                  '${short ? '${displayDate(context, item.date)} · ' : ''}${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
                                 ),
                                 trailing: item.isPrivate
                                     ? Icon(

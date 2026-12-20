@@ -89,8 +89,9 @@ void main() {
 
 Future<void> _requestHighRefreshRate() async {
   try {
-    await const MethodChannel('miyori/display')
-        .invokeMethod<void>('requestHighRefreshRate');
+    await const MethodChannel(
+      'miyori/display',
+    ).invokeMethod<void>('requestHighRefreshRate');
   } on PlatformException {
     // Refresh rate is a best-effort display preference.
   } on MissingPluginException {
@@ -114,9 +115,11 @@ class _BootstrapState extends State<Bootstrap> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(start());
-    });
+    // Open the vault now, in parallel with the first frame (the engine's
+    // first frame alone takes several hundred milliseconds on a slow GPU),
+    // so the tabs exist as early as possible: a tap before then has nothing
+    // to land on.
+    unawaited(start());
   }
 
   Future<void> start() async {
@@ -125,7 +128,8 @@ class _BootstrapState extends State<Bootstrap> {
     });
     try {
       const secure = FlutterSecureStorage();
-      await secure.delete(key: 'miyori/supabase');
+      // Legacy key clean-up: off the start-up path.
+      unawaited(secure.delete(key: 'miyori/supabase').catchError((_) {}));
       var encoded = await secure.read(key: 'miyori/vault');
       if (encoded == null) {
         encoded = base64Encode(newKey());
@@ -321,8 +325,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     } catch (_) {}
     if (Platform.isAndroid) {
       try {
-        final uri = await const MethodChannel('miyori/links')
-            .invokeMethod<String>('takeLaunchLink');
+        final uri = await const MethodChannel(
+          'miyori/links',
+        ).invokeMethod<String>('takeLaunchLink');
         if (uri != null) openDestination(uri);
       } catch (_) {}
     }
@@ -381,8 +386,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     if (enabled == _nativeShield) return;
     _nativeShield = enabled;
     try {
-      await const MethodChannel('miyori/privacy')
-          .invokeMethod<void>('protect', enabled);
+      await const MethodChannel(
+        'miyori/privacy',
+      ).invokeMethod<void>('protect', enabled);
     } catch (_) {
       if (_nativeShield == enabled) _nativeShield = null;
     }
@@ -416,8 +422,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
       if (available) {
         final count = Platform.isIOS
             ? 4
-            : await const MethodChannel('miyori/launcher')
-                      .invokeMethod<int>('shortcutLimit') ??
+            : await const MethodChannel(
+                    'miyori/launcher',
+                  ).invokeMethod<int>('shortcutLimit') ??
                   0;
         final options = <ShortcutItem>[
           ShortcutItem(
@@ -680,8 +687,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                       return gate;
                     }
                     return MediaQuery(
-                      data: MediaQuery.of(context)
-                          .copyWith(disableAnimations: true),
+                      data: MediaQuery.of(
+                        context,
+                      ).copyWith(disableAnimations: true),
                       child: gate,
                     );
                   },
