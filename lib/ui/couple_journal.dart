@@ -487,25 +487,35 @@ class _CoupleJournalState extends State<CoupleJournal> {
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        DropdownButton<String>(
-          value: view,
-          items: [
-            for (final option in const [
-              'Timeline',
-              'Calendar',
-              'Media grid',
-              'Archive',
-              'Trash',
-            ])
-              DropdownMenuItem(value: option, child: LocalizedText(option)),
-          ],
-          onChanged: (option) {
-            if (option == null) return;
-            setState(() {
-              view = option;
-              selectedDay = null;
-            });
-          },
+        IntrinsicWidth(
+          child: DropdownButton<String>(
+            isExpanded: true,
+            value: view,
+            items: [
+              for (final option in const [
+                'Timeline',
+                'Calendar',
+                'Media grid',
+                'Archive',
+                'Trash',
+              ])
+                DropdownMenuItem(
+                  value: option,
+                  child: Text(
+                    context.miyoriLabel(option),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (option) {
+              if (option == null) return;
+              setState(() {
+                view = option;
+                selectedDay = null;
+              });
+            },
+          ),
         ),
         ActionChip(
           avatar: const Icon(Icons.tune, size: 18),

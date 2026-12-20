@@ -101,6 +101,30 @@ Future<void> _writeDiary(WidgetTester tester) async {
 void main() {
   sqfliteFfiInit();
 
+  testWidgets('a tab responds on the first shell frame and after rotation', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final world = await _openWorld(tester, setup: true);
+    await tester.runAsync(() => world.setting('effects', 'full'));
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+
+    Future<void> tapTab(String label, int index) async {
+      final bar = find.byType(FloatingNavBar);
+      final tab = find.descendant(of: bar, matching: find.text(label));
+      expect(tab.hitTestable(), findsOneWidget);
+      await tester.tap(tab);
+      await tester.pump();
+      expect(tester.widget<FloatingNavBar>(bar).selected, index);
+    }
+
+    await tapTab('Journal', 1);
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pump();
+    await tapTab('Together', 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Write is clear of the decorative mascot and first entry', (
     tester,
   ) async {
@@ -387,8 +411,8 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     final happy = find.descendant(
-      of: find.descendant(of: card, matching: find.byTooltip('Happy')),
-      matching: find.byType(InkResponse),
+      of: card,
+      matching: find.widgetWithText(InkResponse, 'Happy'),
     );
     await tester.scrollUntilVisible(
       happy,

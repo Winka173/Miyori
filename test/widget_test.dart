@@ -676,6 +676,20 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });
+    await tester.pump();
+    await tester.pump();
+    final nav = find.byType(FloatingNavBar);
+    Finder tab(String label) =>
+        find.descendant(of: nav, matching: find.text(label));
+    // The welcome celebration is still running over the new shell.
+    final journalTab = tab('Journal');
+    expect(journalTab.hitTestable(), findsOneWidget);
+    await tester.tap(journalTab);
+    await tester.pump();
+    expect(tester.widget<FloatingNavBar>(nav).selected, 1);
+    await tester.tap(tab('Home'));
+    await tester.pump();
+    expect(tester.widget<FloatingNavBar>(nav).selected, 0);
     await tester.pumpAndSettle();
     expect(world.profile?.title, 'Ari');
     expect(world.profile?.data['avatar'], isA<Map>());
@@ -723,9 +737,9 @@ void main() {
     await tester.tap(find.text('Us').last);
     await tester.pumpAndSettle();
     // Keepsakes sit under the couple's profile on Us.
-    await tester.ensureVisible(find.text('Photobooth').last);
+    await tester.ensureVisible(find.text('Photo booth').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Photobooth').last);
+    await tester.tap(find.text('Photo booth').last);
     await tester.pumpAndSettle();
     expect(find.text('Shoot on this device'), findsOneWidget);
     await tester.pageBack();
