@@ -125,6 +125,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   late bool personal = widget.personal ?? widget.existing?.isPrivate ?? false;
   late DateTime? release = widget.existing?.releaseAt;
   var busy = false;
+  bool _showErrors = false;
   var preparingVideo = false;
   String? error;
   World? _world;
@@ -255,6 +256,52 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   Future<void> _leaveWithDraft() async {
     if (busy) return;
     final changed = _dirtyDraft || _draftWrite != null;
+    if (changed) {
+      // Typed text is never dropped without a say: keep it as a draft,
+      // throw it away, or go on writing.
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const LocalizedText('Keep your diary draft?'),
+          content: const LocalizedText(
+            'You have text that is not saved as an entry yet.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, 'edit'),
+              child: const LocalizedText('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, 'discard'),
+              child: const LocalizedText('Discard draft'),
+            ),
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(dialog, 'keep'),
+              child: const LocalizedText('Save draft'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || choice == null || choice == 'edit') return;
+      if (choice == 'discard') {
+        _draftTimer?.cancel();
+        _dirtyDraft = false;
+        _saved = true;
+        final key = _draftKey;
+        final world = _world;
+        setState(() => busy = true);
+        try {
+          if (key != null && world != null) {
+            await world.writeDraft(key, _owner, null);
+          }
+        } finally {
+          if (mounted) setState(() => busy = false);
+        }
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+    }
     setState(() => busy = true);
     try {
       // Save before closing so immediately reopening Write sees this draft.
@@ -361,7 +408,8 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       }
       if (mounted && failures > 0) {
         setState(
-          () => error = 'Some files could not be added. Check their size and format, or add videos individually to optimize them.',
+          () => error =
+              'Some files could not be added. Check their size and format, or add videos individually to optimize them.',
         );
       }
     } catch (_) {
@@ -377,7 +425,12 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      // The message stays until the field is filled, even when the field
+      // scrolls away and back (or the keyboard closing rebuilds it).
+      if (!_showErrors) setState(() => _showErrors = true);
+      return;
+    }
     if (widget.mustSchedule && release == null) {
       setState(() => error = 'Choose when the capsule can open.');
       return;
@@ -554,12 +607,8 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       maxLength: field.date || field.number
           ? null
           : (field.lines > 1 ? 12000 : 170),
-      buildCounter: (
-        _, {
-        required currentLength,
-        required isFocused,
-        maxLength,
-      }) => null,
+      buildCounter:
+          (_, {required currentLength, required isFocused, maxLength}) => null,
       textCapitalization: field.number
           ? TextCapitalization.none
           : TextCapitalization.sentences,
@@ -650,6 +699,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
 
   Widget _editorForm() => Form(
     key: _form,
+    autovalidateMode: _showErrors
+        ? AutovalidateMode.always
+        : AutovalidateMode.disabled,
     child: Content(
       bottomInset: _pinDiaryActions ? 20 : 96,
       children: [

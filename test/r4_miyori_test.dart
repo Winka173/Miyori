@@ -296,6 +296,10 @@ void main() {
     await tester.ensureVisible(reflection);
     await tester.enterText(reflection, 'A few words worth keeping.');
     await tester.runAsync(tester.binding.handlePopRoute);
+    await tester.pumpAndSettle();
+    // Typed text asks first: keep as a draft, discard, or keep editing.
+    expect(find.text('Keep your diary draft?'), findsOneWidget);
+    await tester.tap(find.text('Save draft'));
     await tester.pump();
     expect(find.byType(EntryEditor), findsOneWidget);
 
@@ -310,6 +314,8 @@ void main() {
 
     await tester.enterText(_field('Title'), 'Keep this revision too');
     await tester.runAsync(() => tester.tap(find.byType(BackButton)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save draft'));
     await _waitFor(tester, find.text('Write').hitTestable());
     await _writeDiary(tester);
     expect(find.text('Keep this revision too'), findsOneWidget);
