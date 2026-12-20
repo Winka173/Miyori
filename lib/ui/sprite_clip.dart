@@ -345,7 +345,6 @@ class _SpriteClipPlayerState extends State<SpriteClipPlayer>
   List<ui.Image>? _frames;
   String? _shownClip;
   String? _shownView;
-  Duration _elapsed = Duration.zero;
   bool _done = false;
   bool _still = false;
 
@@ -399,7 +398,6 @@ class _SpriteClipPlayerState extends State<SpriteClipPlayer>
   }
 
   void _restart() {
-    _elapsed = Duration.zero;
     _done = false;
     _frame = 0;
     _ticker.stop();
