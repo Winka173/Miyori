@@ -5,6 +5,10 @@ crab instead of turning, and there are no surprising moments (walking in from th
 element)". Skills run: `design-taste-frontend` (app-screens run: inventory, one question, signature,
 §2.7 check) and `frontend-ui-engineering` (contract, states, accessibility, 320-1440).
 
+## MI-MOTION-2 playback
+
+Default An and Minh use a 24 fps painted profile walk, a turn with front-to-rear drawings, a jump, two weight shifts, a head tilt and a stop. A normal stride turns as far as profile and mirrors the drawings for left travel. The stop clip returns to front as part of its last drawing. In-place turns can show the rear and return through the same drawings. The frame clock follows elapsed ticker time. Wardrobe masks and anchors use the same canvas as standing art. The on-screen avatar warms its active clip through Flutter's image cache. The stage prepares the frames it needs for its next moment and releases its image handles afterwards. Reduce Motion retains the resting pose. Costumes use their existing art and bob fallback.
+
 ## 1. Inventory
 
 - **The art.** Every chibi is a painted, front-facing 600x850 webp (An short hair, Minh long hair) with

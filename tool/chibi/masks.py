@@ -56,16 +56,24 @@ def region(arr, who, kind):
     return m, rows
 
 
-def build(name):
+def build(name, *, source=None, quality=80, airborne=None):
     who = 'minh' if '-minh-' in name else 'an'
     bust = '-bust-' in name
-    im = Image.open(DIR / f'{name}.webp').convert('RGBA')
+    im = source if source is not None else Image.open(DIR / f'{name}.webp').convert('RGBA')
     arr = np.asarray(im).astype(np.float32)
     for kind in ['skin', 'outfit']:
         m, rows = region(arr, who, kind)
+        if kind == 'skin' and name in {f'chibi-{who}-turn-{i}' for i in (6, 7)}:
+            # Rear hair highlights can have the same colour as the face.
+            # The visible ear, neck and limbs are below this band.
+            m &= rows > .35
         if kind == 'outfit' and who == 'minh' and not bust:
             # Keep blush, the hair clip and the camera out of the dress.
-            m &= rows > .48
+            # In the airborne base drawings the sleeves rise above the
+            # standing cutoff. Keep those sleeves in the outfit mask.
+            raised = (name in {f'chibi-minh-jump-{i}' for i in range(4, 8)}
+                      if airborne is None else airborne)
+            m &= rows > (.40 if raised else .48)
             if '-camera' in name:
                 # The pink camera sits on the chest: drop the pink blob
                 # that the hands wrap around (the most central component).
@@ -119,7 +127,7 @@ def build(name):
         shade = np.clip(lum, 0, 1) * 255
         out = np.dstack([shade, shade, shade, weight * 255]).astype(np.uint8)
         Image.fromarray(out, 'RGBA').save(
-            DIR / f'{name}-{kind}.webp', 'WEBP', quality=80, method=6
+            DIR / f'{name}-{kind}.webp', 'WEBP', quality=quality, method=6
         )
         print(name, kind, int(m.sum()), 'px base', base.round())
 

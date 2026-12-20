@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/cloud_avatar.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
+import 'package:miyori/ui/chibi_frame_player.dart';
+import 'package:miyori/ui/chibi_poses.dart';
 import 'package:miyori/ui/chibi_moments.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/icon_motion.dart';
@@ -42,43 +44,27 @@ Widget _app(World world, Widget home) => WorldScope(
 );
 
 void main() {
-  testWidgets('a welcome chibi keeps its width through the idle turn', (
-    tester,
-  ) async {
+  testWidgets('tapping a welcome chibi plays the painted jump', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: LivelyChibi(Chibi(pose: ChibiPose.wave, full: true, size: 140)),
+        home: Center(
+          child: LivelyChibi(
+            Chibi(pose: ChibiPose.wave, full: true, size: 140),
+          ),
+        ),
       ),
     );
-    final builders = find.descendant(
-      of: find.byType(LivelyChibi),
-      matching: find.byType(AnimatedBuilder),
+    await tester.tap(find.byType(LivelyChibi));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    final frame = tester.widget<ChibiMotionFrame>(
+      find.byType(ChibiMotionFrame),
     );
-    final turn = tester
-        .widgetList<AnimatedBuilder>(builders)
-        .singleWhere(
-          (builder) =>
-              builder.animation is AnimationController &&
-              (builder.animation as AnimationController).duration ==
-                  const Duration(milliseconds: 360),
-        );
-    final controller = turn.animation as AnimationController;
-    for (final value in [0.0, .49, .5, .51, 1.0, .5, 0.0]) {
-      controller.value = value;
-      await tester.pump();
-      final transform = tester
-          .widget<Transform>(
-            find
-                .descendant(
-                  of: find.byWidget(turn),
-                  matching: find.byType(Transform),
-                )
-                .first,
-          )
-          .transform;
-      expect(transform.entry(0, 0).abs(), greaterThanOrEqualTo(.75));
-      expect(transform.entry(0, 0).isNegative, value >= .5);
-    }
+    expect(frame.motion, ChibiMotion.jump);
+    expect(frame.frame, 6);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChibiFramePlayer), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show normalizeAvatar;
 import '../core/domain.dart';
+import 'chibi_frame_player.dart';
+import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'haptics.dart';
 import 'motion.dart';
@@ -1205,8 +1207,8 @@ class Chibi extends StatelessWidget {
   }
 
   /// Every layer file (sprite, tint masks and accessories) of one frame.
-  List<String> files({int? frame}) {
-    final path = copyWith(frame: frame).sprite;
+  List<String> files({int? frame, String? path}) {
+    path ??= copyWith(frame: frame).sprite;
     final skin = _choice('skin', skins.length);
     return [
       '$path.webp',
@@ -1219,6 +1221,8 @@ class Chibi extends StatelessWidget {
   /// only display-sized bitmaps in the image cache.
   static int decodeWidth(BuildContext context, double size) =>
       (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(48, 600);
+
+  int frameDecodeWidth(BuildContext context) => decodeWidth(context, size);
 
   static const skins = [
     Color(0xfff7d7b5),
@@ -1477,7 +1481,7 @@ class Chibi extends StatelessWidget {
   Widget build(BuildContext context) {
     final height = _height;
     final path = sprite;
-    final decode = decodeWidth(context, size);
+    final decode = frameDecodeWidth(context);
     Widget layer(String file, [Color? tint]) => Image.asset(
       '$path$file.webp',
       width: size,
@@ -1866,15 +1870,9 @@ class _LivelyChibiState extends State<LivelyChibi>
   /// Idle acts every 7-14 s so a chibi never just stands there: a hop, a
   /// look the other way, a laugh, a sway, sparkles; z's while asleep and,
   /// once in a while, hearts.
-  late final _turn = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 360),
-  );
-  late final _sway = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  );
-  Timer? _act, _actEnd;
+  Timer? _act;
+  ChibiMotion? _motion;
+  int _motionRun = 0;
 
   /// Continuous breathing (≈2.8 s per breath) drawn every display frame, on
   /// top of the hand-drawn frames. An endless loop, so it only runs when
@@ -1913,6 +1911,17 @@ class _LivelyChibiState extends State<LivelyChibi>
 
   bool get _animated => _action != null || _loop != null;
 
+  void _playMotion(ChibiMotion motion) {
+    if (widget.chibi.costume != null) {
+      _jump.forward(from: 0);
+      return;
+    }
+    setState(() {
+      _motion = motion;
+      _motionRun++;
+    });
+  }
+
   void _scheduleAct(Duration after) {
     _act?.cancel();
     _act = Timer(after, () {
@@ -1935,14 +1944,9 @@ class _LivelyChibiState extends State<LivelyChibi>
     }
     final roll = _random.nextInt(100);
     if (roll < 22) {
-      _jump.forward(from: 0);
+      _playMotion(ChibiMotion.jump);
     } else if (roll < 42) {
-      // Look the other way for a moment, then back.
-      _turn.forward(from: 0);
-      _actEnd?.cancel();
-      _actEnd = Timer(Duration(milliseconds: 1100 + _random.nextInt(900)), () {
-        if (mounted) _turn.reverse();
-      });
+      _playMotion(ChibiMotion.paintedTurn);
     } else if (roll < 62) {
       setState(() => _happy = true);
       _mood?.cancel();
@@ -1950,7 +1954,7 @@ class _LivelyChibiState extends State<LivelyChibi>
         if (mounted) setState(() => _happy = false);
       });
     } else if (roll < 78) {
-      _sway.forward(from: 0);
+      _playMotion(ChibiMotion.headTilt);
     } else if (roll < 94) {
       _puffKind = _PuffKind.sparkle;
       _puff.forward(from: 0);
@@ -1976,6 +1980,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     _zzz?.cancel();
     _actionStep = -1;
     if (dozing) {
+      _motion = null;
       _breath.value = 0; // stops the endless breathing redraw
       _frame = 0;
       if (KeoBong.loops) {
@@ -1992,7 +1997,7 @@ class _LivelyChibiState extends State<LivelyChibi>
       return;
     }
     // Woken by a touch: a little hop, then back to life.
-    if (!KeoBong.still(context)) _jump.forward(from: 0);
+    if (!KeoBong.still(context)) _playMotion(ChibiMotion.jump);
     if (_breathes && !_breath.isAnimating) _breath.repeat();
     if (_animated && KeoBong.loops) {
       if (_action != null) _frame = Chibi.actionFrames.first;
@@ -2013,7 +2018,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     }
     if (widget.hop) {
       _mood = Timer(const Duration(milliseconds: 350), () {
-        if (mounted && !KeoBong.still(context)) _jump.forward(from: 0);
+        if (mounted && !KeoBong.still(context)) _playMotion(ChibiMotion.jump);
       });
     }
     if (_animated && KeoBong.loops && !_dozing) {
@@ -2026,6 +2031,7 @@ class _LivelyChibiState extends State<LivelyChibi>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (KeoBong.still(context)) _motion = null;
     if (_breathes) {
       if (!_breath.isAnimating) _breath.repeat();
     } else if (_breath.isAnimating) {
@@ -2131,6 +2137,10 @@ class _LivelyChibiState extends State<LivelyChibi>
   @override
   void didUpdateWidget(LivelyChibi old) {
     super.didUpdateWidget(old);
+    if (old.chibi.costume != widget.chibi.costume ||
+        old.chibi.longHair != widget.chibi.longHair) {
+      _motion = null;
+    }
     // A wardrobe change can swap action drawings for a costume's 4-frame
     // loop (or back): restart playback on frames this sprite really has.
     if (old.chibi.hasActions != widget.chibi.hasActions ||
@@ -2153,7 +2163,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     if (_dozing) ChibiDoze.poke();
     MiyoriFeedback.light(context);
     if (!KeoBong.still(context)) {
-      _jump.forward(from: 0);
+      _playMotion(ChibiMotion.jump);
       // Hearts only now and then; sparkles otherwise.
       _puffKind = _random.nextInt(4) == 0 ? _PuffKind.heart : _PuffKind.sparkle;
       _puff.forward(from: 0);
@@ -2174,11 +2184,8 @@ class _LivelyChibiState extends State<LivelyChibi>
     _step?.cancel();
     _zzz?.cancel();
     _act?.cancel();
-    _actEnd?.cancel();
     _jump.dispose();
     _puff.dispose();
-    _turn.dispose();
-    _sway.dispose();
     _breath.dispose();
     super.dispose();
   }
@@ -2208,17 +2215,7 @@ class _LivelyChibiState extends State<LivelyChibi>
             frame: still ? 0 : _frame,
           );
     final size = widget.chibi.size;
-    Widget body = AnimatedRotation(
-      turns: _happy && !still
-          ? .025
-          : dozing && !still
-          ? -.012
-          : 0,
-      alignment: Alignment.bottomCenter,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutBack,
-      child: still ? chibi : RepaintBoundary(child: chibi),
-    );
+    Widget body = chibi;
     if (!still) {
       // Breathing every display frame (60/120 fps) over the 12 fps drawings:
       // a soft rise and fall anchored at the feet (or the bust's base).
@@ -2234,68 +2231,40 @@ class _LivelyChibiState extends State<LivelyChibi>
           );
         },
       );
-      if (widget.lean != 0) {
+      if (widget.lean != 0 && chibi.costume == null) {
+        final lean = widget.lean < 0
+            ? ChibiMotion.leanLeft
+            : ChibiMotion.leanRight;
         body = AmbientPulse(
           every: const Duration(seconds: 7),
-          length: const Duration(milliseconds: 1600),
+          length: ChibiFrameClock.duration(lean.frameCount),
           jitter: 3000,
           delay: widget.delay + const Duration(seconds: 3),
           child: body,
-          builder: (context, t, child) => Transform.rotate(
-            alignment: Alignment.bottomCenter,
-            angle: widget.lean * .09 * sin(pi * t),
+          builder: (context, t, child) => t == 0 || dozing
+              ? child!
+              : ChibiMotionFrame(chibi, lean, (t * lean.frameCount).floor()),
+        );
+      }
+      if (_motion case final motion? when chibi.costume == null && !dozing) {
+        body = ChibiFramePlayer(
+          key: ValueKey(_motionRun),
+          chibi: chibi,
+          motion: motion,
+          fallback: body,
+          returnToStart: motion == ChibiMotion.paintedTurn,
+          onDone: () => setState(() => _motion = null),
+        );
+      } else if (chibi.costume != null) {
+        body = AnimatedBuilder(
+          animation: _jump,
+          child: body,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(0, -sin(pi * _jump.value) * size * .14),
             child: child,
           ),
         );
       }
-      body = AnimatedBuilder(
-        animation: _turn,
-        child: body,
-        builder: (context, child) {
-          final turn = Curves.easeInOut.transform(_turn.value);
-          // Switch sides at the turn's narrowest pose without flattening
-          // the sprite to a vertical line.
-          final facing = turn < .5 ? 1.0 : -1.0;
-          final width = .75 + .25 * (1 - 2 * turn).abs();
-          return Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.diagonal3Values(facing * width, 1, 1),
-            child: child,
-          );
-        },
-      );
-      body = AnimatedBuilder(
-        animation: _sway,
-        child: body,
-        builder: (context, child) => _sway.isAnimating
-            ? Transform.rotate(
-                alignment: Alignment.bottomCenter,
-                angle: .07 * sin(_sway.value * pi * 4) * (1 - _sway.value),
-                child: child,
-              )
-            : child!,
-      );
-      body = AnimatedBuilder(
-        animation: _jump,
-        child: body,
-        builder: (context, child) {
-          final t = _jump.value;
-          final up = sin(pi * t) * size * .14;
-          final squash = t < .15
-              ? 1 - .1 * sin(pi * t / .15)
-              : t > .85
-              ? 1 - .08 * sin(pi * (t - .85) / .15)
-              : 1.0;
-          return Transform.translate(
-            offset: Offset(0, -up),
-            child: Transform(
-              alignment: Alignment.bottomCenter,
-              transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
-              child: child,
-            ),
-          );
-        },
-      );
     }
     if (!still) {
       body = Stack(
@@ -2502,34 +2471,20 @@ class FloatingNavBar extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, box) {
                         final slot = box.maxWidth / items.length;
+                        final painted = rider is Chibi && rider.costume == null;
                         return TweenAnimationBuilder<double>(
                           tween: Tween(end: selected.toDouble()),
-                          duration: Duration(milliseconds: still ? 0 : 520),
+                          duration: still
+                              ? Duration.zero
+                              : ChibiFrameClock.duration(
+                                  ChibiMotion.jump.frameCount,
+                                ),
                           curve: Curves.easeInOutCubic,
-                          // The visitors on the chibi stage walk around it.
-                          child: ChibiPerch(
-                            kind: ChibiPerchKind.obstacle,
-                            // Hidden while it is off meeting the visitor.
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: ChibiTraffic.hostOut,
-                              child: rider,
-                              builder: (context, out, child) => AnimatedOpacity(
-                                opacity: out ? 0 : 1,
-                                duration: const Duration(milliseconds: 120),
-                                child: child,
-                              ),
-                            ),
-                          ),
                           builder: (context, at, child) {
-                            // One hop per tab crossed, turned toward where
-                            // it is going: it looks round as it sets off
-                            // and back at you as it lands.
-                            final hop = sin(pi * (at - at.floorToDouble()));
-                            final left = selected - at;
-                            // Eased so the first frame does not snap round.
-                            final turnTo = still
-                                ? 0.0
-                                : left.sign * min(1.0, left.abs() * 4);
+                            final moving = !still && at != selected.toDouble();
+                            final hop = moving && !painted
+                                ? sin(pi * (at - at.floorToDouble()))
+                                : 0.0;
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -2540,16 +2495,32 @@ class FloatingNavBar extends StatelessWidget {
                                   // inside the bar's rounded end.
                                   left:
                                       slot * (at + .5) +
-                                      (at > items.length - 1.5 ? -54 : 20),
+                                      20 -
+                                      74 *
+                                          (at - items.length + 2).clamp(
+                                            0.0,
+                                            1.0,
+                                          ),
                                   top: rise - 24 - hop * 18,
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween(end: turnTo),
-                                    duration: const Duration(milliseconds: 140),
-                                    child: child,
-                                    builder: (context, yaw, child) => Transform(
-                                      alignment: Alignment.bottomCenter,
-                                      transform: ChibiFigure.turn(yaw, 34),
-                                      child: child,
+                                  child: ChibiPerch(
+                                    kind: ChibiPerchKind.obstacle,
+                                    child: ValueListenableBuilder<bool>(
+                                      valueListenable: ChibiTraffic.hostOut,
+                                      child: moving && painted
+                                          ? ChibiFramePlayer(
+                                              key: ValueKey(selected),
+                                              chibi: rider,
+                                              motion: ChibiMotion.jump,
+                                            )
+                                          : rider,
+                                      builder: (context, out, child) =>
+                                          AnimatedOpacity(
+                                            opacity: out ? 0 : 1,
+                                            duration: const Duration(
+                                              milliseconds: 120,
+                                            ),
+                                            child: child,
+                                          ),
                                     ),
                                   ),
                                 ),

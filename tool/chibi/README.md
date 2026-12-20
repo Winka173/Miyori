@@ -30,6 +30,21 @@ The art rules are in [docs/art-direction-keobong.md](../../docs/art-direction-ke
 
 To ship a new costume, add it to `costumes` in `lib/ui/wardrobe.dart` once both An and Minh have their art.
 
+## Painted base motion at 16 fps
+
+1. Set `MIYORI_ART_WORK` and run `batch_motion.ps1`. It builds the 3x3 guides from the shipped stand frames and draws missing sheets through Codex. `-Only an-lean-right` limits the run to one sheet. `-Revision r2 -Notes '<pose correction>'` saves a separate candidate for review.
+2. Run `python -B tool/chibi/motion_frames.py`. It cuts the 3x3 cells, registers them on the standing baseline (with lift for the jump), and writes contact sheets and GIFs to `review/` in the work folder. The jump uses the first nine drawings of `jump` and the first drawing of `jump-end`.
+3. Inspect the previews. To substitute a drawing, save the replacement white-backed or transparent cell (same crop as a 3x3 cell) as `cell-motion-<character>-<pose>-<frame>.png` in the work folder and rerun the preview. To keep a revised whole sheet, preserve the original under a separate name and use the approved image as `sheet9-motion-<character>-<pose>.png`.
+4. Run `python -B tool/chibi/motion_frames.py --install`, then `python -B tool/chibi/anchors.py --base-motion-only`. The export writes quality-86 WebP sprites and the standard skin and outfit masks. Check `test/chibi_painted_motion_assets_test.dart` and `test/wardrobe_test.dart`.
+
+The frame period is 62.5 ms. GIFs round frame times to 10 ms increments. Only filenames without a costume segment belong to this pack.
+
+## Painted base motion at 24 fps
+
+Keep the 16 fps layer files in `mi-motion1-webp` under `MIYORI_ART_WORK`. The new `sheet24-<character>-<group>.png` sheets are drawn through Codex using those keyframes as pose and style references. The three groups are `walk-turn`, `jump-settle` and `leans`. The frame order and cell assignments are in `motion24.py`. To approve a revised cell, save it as `cell24-<character>-<motion>-<frame>.png` in the same work folder.
+
+Run `python -B tool/chibi/motion24.py` to preview or add `--install` to write the 600 × 850 sprites (quality 81) and masks (quality 72). Existing drawings are reused and the profile supporting soles are registered at the runtime travel speed. Then run `python -B tool/chibi/anchors.py --base-motion-only`. The contact sheets and 24 fps GIFs in `review2d` use the encoded frames when installed. The turn GIF plays forward and then back to front.
+
 ## Icons, stickers, gifts and the app icon
 
 These follow [docs/art-direction-keobong.md](../../docs/art-direction-keobong.md) §4.4–4.9 and need the masters `master-an-stand.png` and `sheet-acc-hats1.png` in the work folder.

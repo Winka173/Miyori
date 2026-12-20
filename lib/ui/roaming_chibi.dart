@@ -64,6 +64,7 @@ class _RoamingChibiState extends State<RoamingChibi>
   }
 
   void _sync() {
+    _stride.painted = Chibi.of(widget.avatar).costume == null;
     final run =
         widget.enabled &&
         KeoBong.loops &&
@@ -74,7 +75,7 @@ class _RoamingChibiState extends State<RoamingChibi>
       _ticker.start();
     } else if (!run && _ticker.isActive) {
       _ticker.stop();
-      if (!widget.enabled) _mode = _Mode.away;
+      if (!widget.enabled || KeoBong.still(context)) _mode = _Mode.away;
     }
   }
 

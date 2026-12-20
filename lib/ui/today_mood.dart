@@ -7,7 +7,9 @@ import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import '../core/model.dart' show World;
 import '../core/today_mood.dart';
+import 'chibi_frame_player.dart';
 import 'chibi_moments.dart' show Huff, MoodBubble;
+import 'chibi_poses.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import '../core/pet.dart';
@@ -528,6 +530,7 @@ class _MoodStage extends StatelessWidget {
       required String? mood,
       required int step,
       required Object? entrance,
+      int? leanFrame,
     }) {
       final face = moodFaceOf(mood);
       final chibi = Chibi.of(
@@ -546,15 +549,21 @@ class _MoodStage extends StatelessWidget {
             child: HopIn(
               token: entrance,
               from: left ? -70 : 70,
-              turn: true,
+              chibi: chibi,
               child: PoseSwap(
                 token: pose,
-                child: Transform.flip(
-                  // Poses are drawn facing left: the right chibi turns to
-                  // its partner, and a sulking left one keeps its back to it.
-                  flipX: !left,
-                  child: LivelyChibi(chibi, acts: !sulk),
-                ),
+                child: leanFrame != null && chibi.costume == null
+                    ? ChibiMotionFrame(
+                        chibi,
+                        left ? ChibiMotion.leanRight : ChibiMotion.leanLeft,
+                        leanFrame,
+                      )
+                    : Transform.flip(
+                        // Poses are drawn facing left: the right chibi turns to
+                        // its partner, and a sulking left one keeps its back to it.
+                        flipX: !left,
+                        child: LivelyChibi(chibi, acts: !sulk),
+                      ),
               ),
             ),
           ),
@@ -627,14 +636,8 @@ class _MoodStage extends StatelessWidget {
                         curve: Curves.easeOutBack,
                         builder: (context, space, _) => Duet(
                           active: calm && !still,
-                          builder: (context, lean, heart) {
+                          builder: (context, leanFrame, lean, heart) {
                             final pull = space < 0 ? -space / 2 : 0.0;
-                            Widget leaning(Widget child, double sign) =>
-                                Transform.rotate(
-                                  alignment: Alignment.bottomCenter,
-                                  angle: sign * .1 * lean,
-                                  child: child,
-                                );
                             return Stack(
                               clipBehavior: Clip.none,
                               alignment: Alignment.topCenter,
@@ -645,45 +648,41 @@ class _MoodStage extends StatelessWidget {
                                   children: [
                                     Transform.translate(
                                       offset: Offset(pull, 0),
-                                      child: leaning(
-                                        actor(
-                                          avatar: me,
-                                          pose: myPose,
-                                          sulk: sulkMe,
-                                          left: true,
-                                          mood:
-                                              (mine?.low ?? false) &&
-                                                  mine!.settled
-                                              ? null
-                                              : myMood,
-                                          step: mine?.step ?? 0,
-                                          entrance: theirs?.pending ?? false
-                                              ? 'act/${theirs!.step}'
-                                              : null,
-                                        ),
-                                        1,
+                                      child: actor(
+                                        avatar: me,
+                                        pose: myPose,
+                                        sulk: sulkMe,
+                                        left: true,
+                                        mood:
+                                            (mine?.low ?? false) &&
+                                                mine!.settled
+                                            ? null
+                                            : myMood,
+                                        step: mine?.step ?? 0,
+                                        entrance: theirs?.pending ?? false
+                                            ? 'act/${theirs!.step}'
+                                            : null,
+                                        leanFrame: leanFrame,
                                       ),
                                     ),
                                     SizedBox(width: space > 0 ? space : 0),
                                     Transform.translate(
                                       offset: Offset(-pull, 0),
-                                      child: leaning(
-                                        actor(
-                                          avatar: partner,
-                                          pose: theirPose,
-                                          sulk: sulkThem,
-                                          left: false,
-                                          mood:
-                                              (theirs?.low ?? false) &&
-                                                  theirs!.settled
-                                              ? null
-                                              : theirs?.mood,
-                                          step: theirs?.step ?? 0,
-                                          entrance: mine?.pending ?? false
-                                              ? 'act/${mine!.step}'
-                                              : null,
-                                        ),
-                                        -1,
+                                      child: actor(
+                                        avatar: partner,
+                                        pose: theirPose,
+                                        sulk: sulkThem,
+                                        left: false,
+                                        mood:
+                                            (theirs?.low ?? false) &&
+                                                theirs!.settled
+                                            ? null
+                                            : theirs?.mood,
+                                        step: theirs?.step ?? 0,
+                                        entrance: mine?.pending ?? false
+                                            ? 'act/${mine!.step}'
+                                            : null,
+                                        leanFrame: leanFrame,
                                       ),
                                     ),
                                   ],

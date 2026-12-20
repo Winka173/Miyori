@@ -7,12 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
+import 'chibi_frame_player.dart';
 import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'design.dart';
 import 'haptics.dart';
 import 'love_gestures.dart' show PulsingHeart, playHeartbeat;
 import 'strings.dart';
+
+const _pingDuration = Duration(milliseconds: 4200);
+const _highFiveDuration = Duration(milliseconds: 1750);
 
 /// When your partner's love ping reaches the open app, their chibi walks in
 /// from the edge of the screen carrying a heart, turns to you to give it,
@@ -28,10 +32,8 @@ class PingArrival extends StatefulWidget {
 
 class _PingArrivalState extends State<PingArrival>
     with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 4200),
-  )..addStatusListener(_done);
+  late final _run = AnimationController(vsync: this, duration: _pingDuration)
+    ..addStatusListener(_done);
   final _seen = <String>{};
   bool _showing = false;
 
@@ -72,7 +74,7 @@ class _PingArrivalState extends State<PingArrival>
   Widget build(BuildContext context) => Stack(
     children: [
       widget.child,
-      if (_showing)
+      if (_showing && !KeoBong.still(context))
         _Runner(
           _run,
           onTap: () {
@@ -87,24 +89,43 @@ class _PingArrivalState extends State<PingArrival>
 /// the distance walked so far and the body.
 (double, ChibiGait) pingWalk(double t) {
   const off = _Runner._size + 60;
+  final seconds = _pingDuration.inMilliseconds / 1000;
   double walk(double p) =>
       p < .85 ? p / .85 * .92 : .92 + (p - .85) / .15 * .08;
   if (t < .30) {
     final p = walk(t / .30);
     return (
       off * (1 - p),
-      ChibiGait.walking(distance: off * p, heading: -1, size: _Runner._size),
+      ChibiGait.walking(
+        distance: off * p,
+        heading: -1,
+        size: _Runner._size,
+        elapsed: t * seconds,
+      ),
     );
   }
   if (t < .34) return (0, ChibiGait.settling(-1, (t - .30) / .04));
-  if (t < .40) return (0, ChibiGait.turning(-1, 0, (t - .34) / .06));
+  if (t < .40)
+    return (
+      0,
+      ChibiGait.turning(-1, 0, (t - .34) / .06, elapsed: (t - .34) * seconds),
+    );
   if (t < .78) return (0, ChibiGait.still);
-  if (t < .84) return (0, ChibiGait.turning(0, 1, (t - .78) / .06));
+  if (t < .84)
+    return (
+      0,
+      ChibiGait.turning(0, 1, (t - .78) / .06, elapsed: (t - .78) * seconds),
+    );
   final p = ((t - .84) / .16).clamp(0.0, 1.0);
   final eased = p * p * (1.6 - .6 * p);
   return (
     off * eased,
-    ChibiGait.walking(distance: off * eased, heading: 1, size: _Runner._size),
+    ChibiGait.walking(
+      distance: off * eased,
+      heading: 1,
+      size: _Runner._size,
+      elapsed: (t - .84) * seconds,
+    ),
   );
 }
 
@@ -183,7 +204,9 @@ class _Runner extends StatelessWidget {
                         chibi,
                         gait: gait,
                         travelMotion: t < .4 ? ChibiMotion.carry : null,
-                        alternateTravelMotion: t < .22 ? ChibiMotion.jogHeart : null,
+                        alternateTravelMotion: t < .22
+                            ? ChibiMotion.jogHeart
+                            : null,
                         gesture: presenting ? gesture : null,
                         gestureFrame: presenting ? gestureFrame : 0,
                         gestureFallback: presenting ? LivelyChibi(chibi) : null,
@@ -363,18 +386,20 @@ class _BalloonRefreshState extends State<BalloonRefresh>
 double highFiveGap(double t) {
   if (t < .12) return 70;
   if (t < .40) return 70 * (1 - (t - .12) / .28);
-  if (t < .58) return 22 * Curves.easeOut.transform((t - .40) / .18);
+  if (t < .73) return 22 * Curves.easeOut.transform((t - .40) / .33);
   return 22;
 }
 
 /// The left chibi's body at [t]; the right one is its mirror.
 ChibiGait highFiveGait(double t, double size) {
-  if (t < .12) return ChibiGait.turning(0, 1, t / .12);
+  final seconds = _highFiveDuration.inMilliseconds / 1000;
+  if (t < .12) return ChibiGait.turning(0, 1, t / .12, elapsed: t * seconds);
   if (t < .40) {
     return ChibiGait.walking(
       distance: 70 * (t - .12) / .28,
       heading: 1,
       size: size,
+      elapsed: (t - .12) * seconds,
     );
   }
   if (t < .58) {
@@ -394,10 +419,8 @@ class HighFive extends StatefulWidget {
 
 class _HighFiveState extends State<HighFive>
     with SingleTickerProviderStateMixin {
-  late final _go = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  )..addListener(_tick);
+  late final _go = AnimationController(vsync: this, duration: _highFiveDuration)
+    ..addListener(_tick);
   int _clap = 0;
 
   void _tick() {
@@ -457,18 +480,19 @@ class _HighFiveState extends State<HighFive>
                   delay: Duration(milliseconds: partner ? 900 : 0),
                 );
               }
-              final mirrored = partner
-                  ? ChibiGait(
-                      yaw: -body.yaw,
-                      bob: body.bob,
-                      squash: body.squash,
-                      lean: -body.lean,
-                      legSwing: -body.legSwing,
-                      lift: body.lift,
-                      walkFrame: body.walkFrame,
-                      walkBlend: body.walkBlend,
-                    )
-                  : body;
+              final jumpTime =
+                  (t - .40) * _highFiveDuration.inMilliseconds / 1000;
+              if (drawn.costume == null && jumpTime >= 0) {
+                final jump = ChibiMotion.jump;
+                return jumpTime < ChibiFrameClock.seconds(jump.frameCount)
+                    ? ChibiMotionFrame(
+                        drawn,
+                        jump,
+                        ChibiFrameClock.atSeconds(jumpTime, jump.frameCount),
+                      )
+                    : drawn;
+              }
+              final mirrored = partner ? body.copyWith(mirror: true) : body;
               return ChibiFigure(drawn, gait: mirrored);
             }
 

@@ -3,7 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'chibi_walk.dart' show ChibiFigure;
+import 'chibi_frame_player.dart';
+import 'chibi_poses.dart';
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart' show AmbientPulse;
@@ -105,31 +106,31 @@ class _DustPainter extends CustomPainter {
   bool shouldRepaint(_DustPainter old) => old.t != t;
 }
 
-/// Comes in from [from] (pixels, sideways) in three hops with a tilt and a
-/// puff of dust at each landing, every time [token] changes. With [turn] it
-/// hops facing the way it travels and turns back to the camera as it lands
-/// ([ChibiFigure.turn]), instead of hopping sideways like a crab.
+/// Comes in from [from] (pixels, sideways) with a painted jump each time
+/// [token] changes. A paired pose or costume keeps a short bob.
 class HopIn extends StatefulWidget {
   const HopIn({
     super.key,
     required this.token,
     required this.child,
     this.from = 70,
-    this.turn = false,
+    this.chibi,
   });
   final Object? token;
   final double from;
-  final bool turn;
+  final Chibi? chibi;
   final Widget child;
   @override
   State<HopIn> createState() => _HopInState();
 }
 
 class _HopInState extends State<HopIn> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1050),
-  );
+  late final _c = AnimationController(vsync: this, duration: _duration);
+
+  bool get _painted => widget.chibi != null && widget.chibi!.costume == null;
+  Duration get _duration => _painted
+      ? ChibiFrameClock.duration(ChibiMotion.jump.frameCount)
+      : const Duration(milliseconds: 1050);
 
   @override
   void initState() {
@@ -142,6 +143,7 @@ class _HopInState extends State<HopIn> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(HopIn old) {
     super.didUpdateWidget(old);
+    _c.duration = _duration;
     if (old.token != widget.token && !KeoBong.still(context)) {
       _c.forward(from: 0);
     }
@@ -158,33 +160,33 @@ class _HopInState extends State<HopIn> with SingleTickerProviderStateMixin {
     animation: _c,
     child: widget.child,
     builder: (context, child) {
-      if (!_c.isAnimating) return child!;
+      if (!_c.isAnimating || KeoBong.still(context)) return child!;
       final t = _c.value;
-      const hops = 3;
-      final phase = (t * hops) % 1;
-      final x = widget.from * (1 - Curves.easeOut.transform(t));
+      final phase = _painted ? t : (t * 3) % 1;
+      final x =
+          widget.from *
+          (1 -
+              Curves.easeOut.transform(
+                _painted ? ((t - .25) / .48).clamp(0.0, 1.0) : t,
+              ));
       final height = 16 * (1 - t * .4);
-      final y = -sin(pi * phase) * height;
-      final tilt = sin(2 * pi * phase) * .07 * (1 - t);
-      // A squash on each landing.
-      final land = phase < .12 ? 1 - .1 * sin(pi * phase / .12) : 1.0;
-      // Faces where it is going, then turns to the camera for the last hop.
-      final travel = widget.turn ? -widget.from.sign : 0.0;
-      final yaw = t < .72
-          ? travel
-          : travel * (1 - Curves.easeInOutCubic.transform((t - .72) / .28));
+      final y = _painted ? 0.0 : -sin(pi * phase) * height;
+      final jump = ChibiMotion.jump;
       return Stack(
         clipBehavior: Clip.none,
         children: [
           Transform.translate(
             offset: Offset(x, y),
-            child: Transform(
-              alignment: Alignment.bottomCenter,
-              transform: Matrix4.rotationZ(tilt)
-                ..multiply(ChibiFigure.turn(yaw, 100))
-                ..multiply(Matrix4.diagonal3Values(2 - land, land, 1)),
-              child: child,
-            ),
+            child: _painted
+                ? ChibiMotionFrame(
+                    widget.chibi!,
+                    jump,
+                    ChibiFrameClock.frameAt(
+                      _c.lastElapsedDuration ?? Duration.zero,
+                      jump.frameCount,
+                    ),
+                  )
+                : child,
           ),
           if (phase < .45)
             Positioned.fill(
@@ -549,21 +551,37 @@ class _GrabbableState extends State<Grabbable> with TickerProviderStateMixin {
 }
 
 /// Now and then the two lean in to each other and a spark (or a heart)
-/// jumps between them. [builder] gets the lean (0…1) for each side.
+/// jumps between them. [builder] gets the painted lean frame and heart phase.
 class Duet extends StatelessWidget {
   const Duet({super.key, required this.builder, this.active = true});
-  final Widget Function(BuildContext context, double lean, bool heart) builder;
+  final Widget Function(
+    BuildContext context,
+    int? frame,
+    double lean,
+    bool heart,
+  )
+  builder;
   final bool active;
   @override
   Widget build(BuildContext context) {
-    if (!active) return builder(context, 0, false);
+    if (!active) return builder(context, null, 0, false);
     return AmbientPulse(
       every: const Duration(seconds: 8),
       length: const Duration(milliseconds: 1500),
       jitter: 4000,
       delay: const Duration(seconds: 4),
-      builder: (context, t, _) =>
-          builder(context, sin(pi * t), t > .35 && t < .9),
+      builder: (context, t, _) {
+        final age = t * 1.5 - .375;
+        final count = ChibiMotion.leanLeft.frameCount;
+        return builder(
+          context,
+          age >= 0 && age < ChibiFrameClock.seconds(count)
+              ? ChibiFrameClock.atSeconds(age, count)
+              : null,
+          sin(pi * t),
+          t > .35 && t < .9,
+        );
+      },
     );
   }
 }

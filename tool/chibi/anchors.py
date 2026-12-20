@@ -27,6 +27,10 @@ WORK.mkdir(parents=True, exist_ok=True)
 ASSETS = ROOT / 'assets/illustrations/keobong'
 DART = ROOT / 'lib/ui/chibi_anchors.dart'
 WALK = re.compile(r'chibi-(an|minh)-[a-z0-9]+-walk-[1-6]$')
+BASE_MOTION = re.compile(
+    r'chibi-(an|minh)-(walk-side-(1[0-2]|[1-9])|turn-[1-7]|jump-(1[0-4]|[1-9])|'
+    r'(lean-left|lean-right|head-tilt)-[1-9]|settle-[1-6])$'
+)
 MOTION = re.compile(
     r'chibi-(an|minh)-[a-z0-9]+-'
     r'((walk|run)-[1-6]|(sit|sit-upward|sit-knees|wave|peek|carry|brake|heart-hands|hang)-[12]|nap|'
@@ -136,7 +140,9 @@ def tilt(ref, cur):
 def motion_anchor(name):
     """Use the painted face or rear silhouette for non-standing frames."""
     base = Image.open(ASSETS / f'{name}.webp').convert('RGBA')
-    if '-back-walk-' in name or name.endswith('-turn-4'):
+    if ('-back-walk-' in name
+            or (name.endswith('-turn-4') and not BASE_MOTION.fullmatch(name))
+            or (name.endswith(('-turn-6', '-turn-7')) and BASE_MOTION.fullmatch(name))):
         # The skin components are the hands and neck. Fit hats and hair
         # accessories to the upper silhouette of the head instead.
         alpha = base.getchannel('A')
@@ -151,7 +157,7 @@ def motion_anchor(name):
     ys, xs = np.where(labels == 1 + np.argmax(sizes[1:]))
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     alpha = base.getchannel('A')
-    if any(f'-{pose}-' in name for pose in ('stretch-yawn', 'jump-land', 'hang')):
+    if any(f'-{pose}-' in name for pose in ('stretch-yawn', 'jump-land', 'hang', 'jump')):
         # Raised hands may reach above the ears. Measure the hair in a
         # face-centred strip so they cannot shift or enlarge a hat.
         pad = round((x1 - x0) * .3)
@@ -168,6 +174,17 @@ def motion_anchor(name):
     return dict(x=x, y=(y0 + y1) / 2, w=w, h=y1 - y0, top=top, angle=0, chin=y1)
 
 
+def painted_motion_anchor(name, neutral_faces):
+    anchor = motion_anchor(name)
+    if any(f'-{pose}-' in name for pose in ('lean-left', 'lean-right', 'head-tilt')):
+        neutral = f'{name.rsplit("-", 1)[0]}-1'
+        if name != neutral:
+            if neutral not in neutral_faces:
+                neutral_faces[neutral] = face(neutral)[1]
+            anchor['angle'] = match(neutral, neutral_faces[neutral], name)['angle']
+    return anchor
+
+
 def dart_entry(key, a):
     vals = [a['x'], a['y'], a['w'], a['h'], a['top'], a['angle'], a['chin']]
     return f"  '{key}': [{', '.join(f'{v:.1f}' if i != 5 else f'{v:.3f}' for i, v in enumerate(vals))}],"
@@ -179,18 +196,24 @@ def main():
         if not p.stem.endswith(('-skin', '-outfit'))
         and (ASSETS / f'{p.stem}-skin.webp').exists()
     )
-    if sys.argv[1:] in (['--walk-only'], ['--motion-only']):
-        pattern = WALK if sys.argv[1] == '--walk-only' else MOTION
+    neutral_faces = {}
+    if sys.argv[1:] in (['--walk-only'], ['--motion-only'], ['--base-motion-only']):
+        mode = sys.argv[1]
+        def selected(name):
+            if mode == '--walk-only':
+                return WALK.fullmatch(name)
+            return BASE_MOTION.fullmatch(name) or (mode == '--motion-only' and MOTION.fullmatch(name))
+
         header, _, current = DART.read_text(encoding='utf-8').partition('{\n')
         entries = {
             match[1]: match[0]
             for match in re.finditer(r"^  '([^']+)': \[.*?\],$", current, re.M | re.S)
-            if not pattern.fullmatch('chibi-' + match[1])
+            if not selected('chibi-' + match[1])
         }
-        motion = [name for name in names if pattern.fullmatch(name)]
+        motion = [name for name in names if selected(name)]
         for name in motion:
             key = name.removeprefix('chibi-')
-            entries[key] = dart_entry(key, motion_anchor(name))
+            entries[key] = dart_entry(key, painted_motion_anchor(name, neutral_faces))
         DART.write_text(header + '{\n' + '\n'.join(entries[key] for key in sorted(entries)) + '\n};\n', encoding='utf-8')
         print(len(motion), 'motion anchors')
         return
@@ -198,8 +221,8 @@ def main():
     refs = {}
     stands = {}
     for name in names:
-        if MOTION.fullmatch(name):
-            out[name.removeprefix('chibi-')] = motion_anchor(name)
+        if MOTION.fullmatch(name) or BASE_MOTION.fullmatch(name):
+            out[name.removeprefix('chibi-')] = painted_motion_anchor(name, neutral_faces)
             continue
         root = re.sub(r'-[123]$', '', name)
         if '-bust-' not in name:

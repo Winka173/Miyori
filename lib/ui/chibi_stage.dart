@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
+import 'chibi_frame_player.dart';
 import 'chibi_poses.dart';
 import 'chibi_walk.dart';
 import 'keobong.dart';
@@ -391,18 +392,32 @@ class _Actor {
     final character = chibi.longHair ? 'minh' : 'an';
     final outfit = chibi.costume?.id ?? 'default';
     if (cancelled()) return;
+    final base = chibi.costume == null;
     final motions = [
-      if (moment != ChibiMoment.peek && moment != ChibiMoment.nap)
-        ChibiMotion.walk,
+      if (moment != ChibiMoment.peek && moment != ChibiMoment.nap) ...[
+        if (base) ...[
+          ChibiMotion.walkSide,
+          ChibiMotion.settle,
+        ] else
+          ChibiMotion.walk,
+      ],
+      if (base && moment != ChibiMoment.nap) ChibiMotion.paintedTurn,
+      if (base &&
+          const {
+            ChibiMoment.greet,
+            ChibiMoment.meet,
+            ChibiMoment.heartChase,
+          }.contains(moment))
+        ChibiMotion.jump,
       if (moment == ChibiMoment.greet) ...[
         ChibiMotion.wave,
-        ChibiMotion.skipHop,
+        if (!base) ChibiMotion.skipHop,
       ],
-      if (moment == ChibiMoment.barWalk) ChibiMotion.tiptoe,
+      if (!base && moment == ChibiMoment.barWalk) ChibiMotion.tiptoe,
       if (moment == ChibiMoment.heartChase) ...[
         ChibiMotion.run,
         ChibiMotion.brake,
-        ChibiMotion.jumpLand,
+        if (!base) ChibiMotion.jumpLand,
         ChibiMotion.catchHeart,
         ChibiMotion.trip,
       ],
@@ -426,10 +441,10 @@ class _Actor {
       if (cancelled()) return;
       if (!ChibiPoses.hasMotion(assets, character, outfit, motion)) continue;
       final frames = await Future.wait([
-        for (final pose in motion.frames)
+        for (var frame = 0; frame < motion.frameCount; frame++)
           cache.load(
             chibi,
-            ChibiPoses.sprite(character, outfit, pose),
+            motion.sprite(character, outfit, frame),
             config,
             decode,
           ),
@@ -442,6 +457,9 @@ class _Actor {
       }
       motionArt[motion] = frames;
     }
+    stride.painted =
+        motionArt.containsKey(ChibiMotion.paintedTurn) &&
+        motionArt.containsKey(ChibiMotion.settle);
   }
 
   void releaseArt() {
@@ -1387,6 +1405,13 @@ class ChibiStageState extends State<ChibiStage>
 
   /// A small hop on the spot: a crouch, up, and a landing squash.
   _Beat _hop(_Actor actor, double height) {
+    if (actor.motionArt.containsKey(ChibiMotion.jump)) {
+      return _gesture(
+        actor,
+        ChibiMotion.jump,
+        ChibiFrameClock.seconds(ChibiMotion.jump.frameCount),
+      );
+    }
     var t = 0.0;
     final frames = actor.motionArt[ChibiMotion.jumpLand];
     if (frames != null) {
@@ -1800,6 +1825,12 @@ class _StagePainter extends CustomPainter {
     final frame = gait.walkFrame;
     final gesture = actor.gesture;
     final gestures = actor.motionArt[gesture];
+    final painted = gesture == ChibiMotion.jump
+        ? (ChibiMotion.jump, actor.gestureFrame, false)
+        : gestures == null && !actor.running
+        ? gait.paintedPose
+        : null;
+    final paintedFrames = painted == null ? null : actor.motionArt[painted.$1];
     final settle = gait.settleProgress;
     final braking =
         actor.running &&
@@ -1855,6 +1886,14 @@ class _StagePainter extends CustomPainter {
           canvas.clipRect(rect, clipOp: ui.ClipOp.difference);
         }
       }
+    }
+    if (painted != null && paintedFrames != null) {
+      canvas.translate(actor.x, top);
+      if (painted.$3) canvas.scale(-1, 1);
+      canvas.translate(-width / 2, 0);
+      _drawPose(canvas, paintedFrames[painted.$2], 1);
+      canvas.restore();
+      return;
     }
     canvas.translate(actor.x, top + height - gait.bob - actor.jump);
     canvas.rotate(gait.lean + (actor.asleep ? 0 : actor.sway));

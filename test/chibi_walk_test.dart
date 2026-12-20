@@ -189,7 +189,9 @@ void main() {
     for (final who in ['an', 'minh']) {
       for (final outfit in ChibiPoses.coreOutfits) {
         for (final motion in ChibiMotion.values) {
-          if (motion.tabPeek && outfit != 'default') continue;
+          if ((motion.tabPeek || motion.isPaintedBase) && outfit != 'default') {
+            continue;
+          }
           expect(
             ChibiPoses.hasMotion(assets, who, outfit, motion),
             isTrue,
@@ -227,6 +229,22 @@ void main() {
   });
 
   group('ChibiStride', () {
+    test('base stride advances at 24 fps and settles straight to front', () {
+      final stride = ChibiStride(size: 40, yaw: -1)..painted = true;
+      stride.walkTo(const Offset(-40, 0));
+      expect(stride.gait.paintedPose, (ChibiMotion.walkSide, 0, true));
+      stride.advance(.126);
+      expect(stride.gait.paintedPose, (ChibiMotion.walkSide, 3, true));
+      expect(stride.position.dx, closeTo(-.126 * ChibiGait.speed(40), 1e-6));
+      stride.advance(.6);
+      expect(stride.gait.paintedPose, (ChibiMotion.settle, 0, true));
+      stride.advance(.24);
+      expect(stride.gait.paintedPose, (ChibiMotion.settle, 5, true));
+      stride.advance(.011);
+      expect(stride.phase, StridePhase.idle);
+      expect(stride.gait.paintedPose, isNull);
+      expect(stride.yaw, 0);
+    });
     test('depth travel keeps its direction through settling', () {
       final stride = ChibiStride(size: 40)..walkTo(const Offset(0, -6));
       stride.advance(.02);
@@ -353,7 +371,7 @@ void main() {
     testWidgets('mirrors the active profile frame in the walking widget', (
       tester,
     ) async {
-      final asset = ChibiPoses.sprite('an', 'default', 'walk-2');
+      final asset = ChibiMotion.walkSide.sprite('an', 'default', 2);
       await tester.runAsync(() async {
         await tester.pumpWidget(
           MaterialApp(
@@ -483,7 +501,7 @@ void main() {
       'falls back for the whole cycle when a later layer is missing',
       (tester) async {
         final stage = GlobalKey<ChibiStageState>();
-        final path = ChibiPoses.sprite('minh', 'default', 'walk-6');
+        final path = ChibiMotion.walkSide.sprite('minh', 'default', 11);
         final bundle = _MissingLayerBundle('$path-outfit.webp');
         await tester.pumpWidget(
           DefaultAssetBundle(

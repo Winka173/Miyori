@@ -374,14 +374,7 @@ class _CoupleRoomState extends State<CoupleRoom>
         ? w.stride.gait
         : ChibiGait.settling(w.stride.yaw, since < .2 ? since / .2 : 1);
     // The stride works in room units; the bob is drawn at the room's scale.
-    final gait = ChibiGait(
-      yaw: g.yaw,
-      bob: g.bob * k,
-      squash: g.squash,
-      lean: g.lean,
-      legSwing: g.legSwing,
-      lift: g.lift,
-    );
+    final gait = g.copyWith(bob: g.bob * k);
     final chibi = Chibi.of(
       avatar,
       partner: !me,
@@ -394,6 +387,9 @@ class _CoupleRoomState extends State<CoupleRoom>
           : ChibiPose.none,
       mood: waving ? ChibiMood.happy : ChibiMood.smile,
     );
+    w.stride.painted = chibi.costume == null;
+    // Match the room-space travel speed to the painted stance registration.
+    if (k > 0) w.stride.size = w.stride.painted ? width / k : 150;
     return Positioned(
       left: w.x * k - width / 2,
       top: w.y * k - height,

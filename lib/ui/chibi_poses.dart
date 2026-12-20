@@ -37,10 +37,37 @@ enum ChibiMotion {
   blowKiss(['blow-kiss-1', 'blow-kiss-2', 'blow-kiss-3']),
   catchHeart(['catch-heart-1', 'catch-heart-2', 'catch-heart-3']),
   tabPeekLeft(['tab-peek-left-1', 'tab-peek-left-2', 'tab-peek-left-3']),
-  tabPeekRight(['tab-peek-right-1', 'tab-peek-right-2', 'tab-peek-right-3']);
+  tabPeekRight(['tab-peek-right-1', 'tab-peek-right-2', 'tab-peek-right-3']),
+  walkSide.painted('walk-side', 12),
+  paintedTurn.painted('turn', 7),
+  jump.painted('jump', 14),
+  leanLeft.painted('lean-left', 9),
+  leanRight.painted('lean-right', 9),
+  headTilt.painted('head-tilt', 9),
+  settle.painted('settle', 6);
 
-  const ChibiMotion(this.frames);
-  final List<String> frames;
+  const ChibiMotion(this._frames) : _stem = null, _count = 0;
+  const ChibiMotion.painted(this._stem, this._count) : _frames = const [];
+  final List<String> _frames;
+  final String? _stem;
+  final int _count;
+
+  bool get isPaintedBase => _stem != null;
+  int get frameCount => isPaintedBase ? _count : _frames.length;
+  String frameName(int index) =>
+      isPaintedBase ? '$_stem-${index + 1}' : _frames[index];
+  List<String> get frames =>
+      isPaintedBase ? List.generate(frameCount, frameName) : _frames;
+
+  /// The first five turn drawings cover front to right profile.
+  static const profile = 4;
+
+  String sprite(String character, String outfit, int frame) {
+    final pose = frameName(frame);
+    return isPaintedBase
+        ? 'assets/illustrations/keobong/chibi-$character-$pose'
+        : ChibiPoses.sprite(character, outfit, pose);
+  }
 
   bool get tabPeek => this == tabPeekLeft || this == tabPeekRight;
   bool get dangling => this == sit || this == sitUpward;
@@ -202,11 +229,18 @@ abstract final class ChibiPoses {
     String character,
     String outfit,
     ChibiMotion motion,
-  ) => motion.frames.every((pose) {
-    final path = sprite(character, outfit, pose);
-    return chibiAnchors.containsKey('$character-$outfit-$pose') &&
-        assets.contains('$path.webp') &&
-        assets.contains('$path-skin.webp') &&
-        assets.contains('$path-outfit.webp');
-  });
+  ) {
+    if (motion.isPaintedBase && outfit != 'default') return false;
+    for (var i = 0; i < motion.frameCount; i++) {
+      final path = motion.sprite(character, outfit, i);
+      final key = path.split('/').last.substring('chibi-'.length);
+      if (!chibiAnchors.containsKey(key) ||
+          !assets.contains('$path.webp') ||
+          !assets.contains('$path-skin.webp') ||
+          !assets.contains('$path-outfit.webp')) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
