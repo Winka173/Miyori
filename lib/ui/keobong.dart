@@ -2249,20 +2249,31 @@ class _LivelyChibiState extends State<LivelyChibi>
         );
       }
       body = AnimatedBuilder(
-        animation: Listenable.merge([_turn, _sway]),
+        animation: _turn,
         child: body,
         builder: (context, child) {
           final turn = Curves.easeInOut.transform(_turn.value);
-          final sway = _sway.isAnimating
-              ? .07 * sin(_sway.value * pi * 4) * (1 - _sway.value)
-              : 0.0;
+          // Switch sides at the turn's narrowest pose without flattening
+          // the sprite to a vertical line.
+          final facing = turn < .5 ? 1.0 : -1.0;
+          final width = .75 + .25 * (1 - 2 * turn).abs();
           return Transform(
             alignment: Alignment.bottomCenter,
-            transform: Matrix4.rotationZ(sway)
-              ..scaleByDouble(1 - 2 * turn, 1, 1, 1),
+            transform: Matrix4.diagonal3Values(facing * width, 1, 1),
             child: child,
           );
         },
+      );
+      body = AnimatedBuilder(
+        animation: _sway,
+        child: body,
+        builder: (context, child) => _sway.isAnimating
+            ? Transform.rotate(
+                alignment: Alignment.bottomCenter,
+                angle: .07 * sin(_sway.value * pi * 4) * (1 - _sway.value),
+                child: child,
+              )
+            : child!,
       );
       body = AnimatedBuilder(
         animation: _jump,

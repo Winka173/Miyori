@@ -42,6 +42,46 @@ Widget _app(World world, Widget home) => WorldScope(
 );
 
 void main() {
+  testWidgets('a welcome chibi keeps its width through the idle turn', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: LivelyChibi(Chibi(pose: ChibiPose.wave, full: true, size: 140)),
+      ),
+    );
+    final builders = find.descendant(
+      of: find.byType(LivelyChibi),
+      matching: find.byType(AnimatedBuilder),
+    );
+    final turn = tester
+        .widgetList<AnimatedBuilder>(builders)
+        .singleWhere(
+          (builder) =>
+              builder.animation is AnimationController &&
+              (builder.animation as AnimationController).duration ==
+                  const Duration(milliseconds: 360),
+        );
+    final controller = turn.animation as AnimationController;
+    for (final value in [0.0, .49, .5, .51, 1.0, .5, 0.0]) {
+      controller.value = value;
+      await tester.pump();
+      final transform = tester
+          .widget<Transform>(
+            find
+                .descendant(
+                  of: find.byWidget(turn),
+                  matching: find.byType(Transform),
+                )
+                .first,
+          )
+          .transform;
+      expect(transform.entry(0, 0).abs(), greaterThanOrEqualTo(.75));
+      expect(transform.entry(0, 0).isNegative, value >= .5);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('a person without a shared avatar looks the same on both phones', () {
     // Binh's own phone draws "me", An's phone draws "partner": same name,
     // same look.
