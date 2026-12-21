@@ -311,6 +311,35 @@ void main() {
     );
   });
 
+  testWidgets('Back from a dirty love letter asks before closing', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final world = await _openWorld(tester, setup: true);
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FloatingNavBar),
+        matching: find.text('Together'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Love letters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write letter'));
+    await tester.pumpAndSettle();
+    await _waitFor(tester, _field('Subject'));
+    await tester.enterText(_field('Subject'), 'Dear Lan');
+    await tester.runAsync(tester.binding.handlePopRoute);
+    await tester.pumpAndSettle();
+    expect(find.text('Keep your letter draft?'), findsOneWidget);
+    expect(find.byType(EntryEditor), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryEditor), findsOneWidget);
+  });
+
   testWidgets('Back waits for a new diary draft and Write restores it', (
     tester,
   ) async {

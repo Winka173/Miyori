@@ -1900,7 +1900,7 @@ class _AvatarsState extends State<Avatars> {
               children: [
                 LivelyChibi(Chibi.of(config, full: true, size: 150)),
                 LivelyChibi(
-                  Chibi.of(config, size: 132),
+                  Chibi.of(other, partner: true, full: true, size: 150),
                   delay: const Duration(milliseconds: 900),
                 ),
               ],

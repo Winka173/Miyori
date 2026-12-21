@@ -148,17 +148,21 @@ Future<void> createJournalEntry(BuildContext context) async {
   final type = await showModalBottomSheet<JournalType>(
     context: context,
     useSafeArea: true,
+    isScrollControlled: true,
+    // Landscape: the list scrolls, so every type stays reachable.
     builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final type in journalWritableTypes)
-            ListTile(
-              leading: Icon(journalIcon(type)),
-              title: LocalizedText(type.label),
-              onTap: () => Navigator.pop(context, type),
-            ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final type in journalWritableTypes)
+              ListTile(
+                leading: Icon(journalIcon(type)),
+                title: LocalizedText(type.label),
+                onTap: () => Navigator.pop(context, type),
+              ),
+          ],
+        ),
       ),
     ),
   );

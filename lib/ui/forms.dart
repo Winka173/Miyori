@@ -141,6 +141,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   bool get _isDiary =>
       widget.kind == 'journal' && widget.initial['entryType'] == 'diary';
 
+  /// Forms that ask before closing with unsaved text: the diary and love
+  /// letters (the same Keep / Discard / Save prompt).
+  bool get _asksOnLeave => _isDiary || widget.kind == 'letter';
+
   String? get _draftKey {
     const kinds = {
       'memory',
@@ -262,7 +266,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       final choice = await showDialog<String>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const LocalizedText('Keep your diary draft?'),
+          title: LocalizedText(
+            _isDiary ? 'Keep your diary draft?' : 'Keep your letter draft?',
+          ),
           content: const LocalizedText(
             'You have text that is not saved as an entry yet.',
           ),
@@ -318,9 +324,11 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              const SnackBar(
-                margin: EdgeInsets.fromLTRB(16, 0, 16, 80),
-                content: LocalizedText('Diary draft saved.'),
+              SnackBar(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+                content: LocalizedText(
+                  _isDiary ? 'Diary draft saved.' : 'Letter draft saved.',
+                ),
               ),
             );
         }
@@ -660,13 +668,13 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !_isDiary,
+    canPop: !_asksOnLeave,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && _isDiary) unawaited(_leaveWithDraft());
+      if (!didPop && _asksOnLeave) unawaited(_leaveWithDraft());
     },
     child: Scaffold(
       appBar: AppBar(
-        leading: _isDiary ? BackButton(onPressed: _leaveWithDraft) : null,
+        leading: _asksOnLeave ? BackButton(onPressed: _leaveWithDraft) : null,
         title: Text(context.miyoriLabel(widget.title)),
       ),
       body: !_draftReady
