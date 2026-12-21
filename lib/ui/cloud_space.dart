@@ -808,8 +808,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
   }
 }
 
-/// While the invite is open: your chibi waits, your partner's is a soft
-/// ghost that breathes in and out, and a heart beats between you.
+/// The pending partner stays faint while the heart beats between you.
 class _WaitingForPartner extends StatefulWidget {
   const _WaitingForPartner();
   @override
@@ -880,7 +879,7 @@ class _WaitingForPartnerState extends State<_WaitingForPartner>
                     ),
                   ),
                   Opacity(
-                    opacity: .28 + .22 * sin(t * 2 * pi).abs(),
+                    opacity: .4,
                     child: Chibi.of(
                       partnerAvatar(world),
                       partner: true,

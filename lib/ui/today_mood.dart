@@ -64,7 +64,7 @@ ChibiPose _moodPose(String? mood) => switch (mood) {
   'sad' || 'lonely' || 'stressed' => ChibiPose.sad,
   'tired' => ChibiPose.tired,
   'happy' => ChibiPose.dance,
-  'excited' => ChibiPose.cheer,
+  'excited' => ChibiPose.wave,
   'loved' => ChibiPose.heart,
   'missing' => ChibiPose.sit,
   _ => ChibiPose.none,
@@ -399,7 +399,9 @@ class _MoodRow extends StatelessWidget {
                           curve: Curves.elasticOut,
                           child: AnimatedOpacity(
                             opacity: picked == null || picked == mood ? 1 : .55,
-                            duration: const Duration(milliseconds: 200),
+                            duration: still
+                                ? Duration.zero
+                                : const Duration(milliseconds: 200),
                             child: Image.asset(
                               moodFaceOf(mood)!,
                               width: size,
@@ -432,7 +434,7 @@ class _MoodRow extends StatelessWidget {
 }
 
 /// The two full chibis acting out today's moods: a sulk with a grey cloud,
-/// a sorry act walking in, a hug once forgiven.
+/// a peace offering, a hug once forgiven.
 class _MoodStage extends StatelessWidget {
   const _MoodStage({
     required this.me,
@@ -453,7 +455,6 @@ class _MoodStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final still = KeoBong.still(context);
     final upset = (mine?.upset ?? false) || (theirs?.upset ?? false);
     final forgiven = !upset && lastAnswered(mine, theirs)?.answer == 'forgive';
     // What each chibi does: an act it sent waits beside the upset one.
@@ -471,7 +472,7 @@ class _MoodStage extends StatelessWidget {
     final hugToken = forgiven
         ? 'hug/${lastAnswered(mine, theirs)?.answeredAt}'
         : null;
-    // Nothing going on between the two: they lean in now and then.
+    // A calm day can use a single painted scene of the two.
     final calm =
         !upset &&
         !forgiven &&
@@ -481,15 +482,6 @@ class _MoodStage extends StatelessWidget {
     final theirPose = poseFor(theirs, mine, theirs?.mood);
     final sulkMe = !forgiven && (mine?.angry ?? false) && mine!.upset;
     final sulkThem = !forgiven && (theirs?.angry ?? false) && theirs!.upset;
-    // An act or a hug brings the two close; a sulk keeps them apart.
-    final close =
-        forgiven || (mine?.pending ?? false) || (theirs?.pending ?? false);
-    // A hug overlaps the two open-armed chibis.
-    final gap = forgiven
-        ? -_size * .28
-        : close
-        ? 4.0
-        : (sulkMe || sulkThem ? 56.0 : 28.0);
     // One picture of the two together, when the drawn pair can stand for
     // them: the hug when they make up, today's scene on an easy day.
     final duoSide = duoFlip(me, partner);
@@ -514,10 +506,7 @@ class _MoodStage extends StatelessWidget {
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          PoseSwap(
-            token: scene,
-            child: DuoScene(scene, height: _size * 850 / 600, flip: duoSide!),
-          ),
+          DuoScene(scene, height: _size * 850 / 600, flip: duoSide!),
           if (left != null && !forgiven)
             Positioned(top: -10, left: -6, child: MoodBubble(left, size: 22)),
           if (right != null && !forgiven)
@@ -533,7 +522,6 @@ class _MoodStage extends StatelessWidget {
       required bool left,
       required String? mood,
       required int step,
-      required Object? entrance,
     }) {
       final face = moodFaceOf(mood);
       final chibi = Chibi.of(
@@ -546,23 +534,9 @@ class _MoodStage extends StatelessWidget {
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          // Facing each other; a sulk turns its back.
-          // Hold to pick it up; an act arrives in hops; a new pose puffs.
-          Grabbable(
-            child: HopIn(
-              token: entrance,
-              from: left ? -70 : 70,
-              turn: true,
-              child: PoseSwap(
-                token: pose,
-                child: Transform.flip(
-                  // Poses are drawn facing left: the right chibi turns to
-                  // its partner, and a sulking left one keeps its back to it.
-                  flipX: !left,
-                  child: LivelyChibi(chibi, acts: !sulk),
-                ),
-              ),
-            ),
+          Transform.flip(
+            flipX: !left,
+            child: LivelyChibi(chibi, acts: !sulk),
           ),
           // The placard's blank inside (tool/chibi/parts/sign-box.json, on
           // the 600x850 canvas).
@@ -583,13 +557,11 @@ class _MoodStage extends StatelessWidget {
               ),
             ),
           if (sulk) ...[
-            // It drizzles, and storms after a second "not yet".
+            // A larger cloud after another “not yet”.
             Positioned(
               top: -22 - 4.0 * step,
               left: _size * .18,
-              child: IgnorePointer(
-                child: RainCloud(size: 38 + 6.0 * step, storm: step >= 2),
-              ),
+              child: IgnorePointer(child: RainCloud(size: 38 + 6.0 * step)),
             ),
             Positioned(
               top: _size * .5,
@@ -618,101 +590,35 @@ class _MoodStage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 24),
-              // The gap eases open for a sulk and closes, past touching, for
-              // a hug; the hug hops together three times.
-              child: HopIn(
-                token: hugToken,
-                from: 0,
-                child: duo != null
-                    ? duoStage(duo)
-                    : TweenAnimationBuilder<double>(
-                        tween: Tween(end: gap),
-                        duration: still
-                            ? Duration.zero
-                            : const Duration(milliseconds: 700),
-                        curve: Curves.easeOutBack,
-                        builder: (context, space, _) => Duet(
-                          active: calm && !still,
-                          builder: (context, lean, heart) {
-                            final pull = space < 0 ? -space / 2 : 0.0;
-                            Widget leaning(Widget child, double sign) =>
-                                Transform.rotate(
-                                  alignment: Alignment.bottomCenter,
-                                  angle: sign * .1 * lean,
-                                  child: child,
-                                );
-                            return Stack(
-                              clipBehavior: Clip.none,
-                              alignment: Alignment.topCenter,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Transform.translate(
-                                      offset: Offset(pull, 0),
-                                      child: leaning(
-                                        actor(
-                                          avatar: me,
-                                          pose: myPose,
-                                          sulk: sulkMe,
-                                          left: true,
-                                          mood:
-                                              (mine?.low ?? false) &&
-                                                  mine!.settled
-                                              ? null
-                                              : myMood,
-                                          step: mine?.step ?? 0,
-                                          entrance: theirs?.pending ?? false
-                                              ? 'act/${theirs!.step}'
-                                              : null,
-                                        ),
-                                        1,
-                                      ),
-                                    ),
-                                    SizedBox(width: space > 0 ? space : 0),
-                                    Transform.translate(
-                                      offset: Offset(-pull, 0),
-                                      child: leaning(
-                                        actor(
-                                          avatar: partner,
-                                          pose: theirPose,
-                                          sulk: sulkThem,
-                                          left: false,
-                                          mood:
-                                              (theirs?.low ?? false) &&
-                                                  theirs!.settled
-                                              ? null
-                                              : theirs?.mood,
-                                          step: theirs?.step ?? 0,
-                                          entrance: mine?.pending ?? false
-                                              ? 'act/${mine!.step}'
-                                              : null,
-                                        ),
-                                        -1,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                // A little heart hops between the two.
-                                if (heart)
-                                  Positioned(
-                                    top: _size * .25 - 14 * lean,
-                                    child: Opacity(
-                                      opacity: lean.clamp(0, 1),
-                                      child: const Icon(
-                                        Icons.favorite_rounded,
-                                        size: 18,
-                                        color: Color(0xfff0607a),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
+              child: duo != null
+                  ? duoStage(duo)
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        actor(
+                          avatar: me,
+                          pose: myPose,
+                          sulk: sulkMe,
+                          left: true,
+                          mood: (mine?.low ?? false) && mine!.settled
+                              ? null
+                              : myMood,
+                          step: mine?.step ?? 0,
                         ),
-                      ),
-              ),
+                        const SizedBox(width: 12),
+                        actor(
+                          avatar: partner,
+                          pose: theirPose,
+                          sulk: sulkThem,
+                          left: false,
+                          mood: (theirs?.low ?? false) && theirs!.settled
+                              ? null
+                              : theirs?.mood,
+                          step: theirs?.step ?? 0,
+                        ),
+                      ],
+                    ),
             ),
             if (pet)
               Positioned(

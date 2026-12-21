@@ -11,15 +11,9 @@ import 'strings.dart';
 
 /// Mochi, drawn facing left. Tap to stroke it: it purrs and hearts rise.
 class PetMochi extends StatefulWidget {
-  const PetMochi({
-    super.key,
-    required this.pose,
-    this.size = 64,
-    this.walkOnIdle = false,
-  });
+  const PetMochi({super.key, required this.pose, this.size = 64});
   final PetPose pose;
   final double size;
-  final bool walkOnIdle;
 
   static String frame(PetPose pose, int i) =>
       'assets/illustrations/keobong/pet/pet-${pose.name}-$i.webp';
@@ -35,7 +29,6 @@ class _PetMochiState extends State<PetMochi> {
   MochiMotion? _motion;
   Set<MochiMotion> _available = {};
   Object? _assetBundle;
-  int _idleBeats = 0;
 
   PetPose get _pose => _purring ? PetPose.purr : widget.pose;
 
@@ -89,7 +82,7 @@ class _PetMochiState extends State<PetMochi> {
   @override
   void didUpdateWidget(PetMochi old) {
     super.didUpdateWidget(old);
-    if (old.pose != widget.pose || old.walkOnIdle != widget.walkOnIdle) {
+    if (old.pose != widget.pose) {
       _restart();
       if (old.pose == PetPose.hungry && widget.pose == PetPose.sit) {
         _play(MochiMotion.eat);
@@ -101,17 +94,12 @@ class _PetMochiState extends State<PetMochi> {
     _beat?.cancel();
     _beat = null;
     _frame = 0;
-    _idleBeats = 0;
     _motion = null;
     if (!KeoBong.loops || KeoBong.still(context)) return;
     _beat = Timer.periodic(petBeat(_pose), (_) {
       if (!mounted) return;
       setState(() {
         _frame = 1 - _frame;
-        if (widget.walkOnIdle && _pose == PetPose.sit && ++_idleBeats >= 5) {
-          _idleBeats = 0;
-          _play(MochiMotion.walk);
-        }
       });
     });
   }
@@ -175,7 +163,7 @@ class _PetMochiState extends State<PetMochi> {
     final frame = motion == null
         ? PetMochi.frame(_pose, _frame)
         : motion.path(_frame % motion.frames);
-    Widget art = Image.asset(
+    final art = Image.asset(
       frame,
       cacheWidth: _decodeWidth,
       gaplessPlayback: true,
@@ -189,15 +177,6 @@ class _PetMochiState extends State<PetMochi> {
               excludeFromSemantics: true,
             ),
     );
-    if (motion == MochiMotion.walk) {
-      final steps = MochiMotion.walk.frames;
-      final turn = _frame >= steps;
-      final distance = turn ? 2 * steps - _frame : _frame;
-      art = Transform.translate(
-        offset: Offset(-widget.size * .28 * distance / steps, 0),
-        child: Transform.flip(flipX: turn, child: art),
-      );
-    }
     return Semantics(
       button: true,
       label: state,

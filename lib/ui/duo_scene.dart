@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
@@ -44,9 +42,8 @@ bool? duoFlip(Json? left, Json? right) {
   return a;
 }
 
-/// Plays a duo scene's four drawings in a gentle loop; still when the
-/// system asks for less motion.
-class DuoScene extends StatefulWidget {
+/// Keep the original painted pair still.
+class DuoScene extends StatelessWidget {
   const DuoScene(this.scene, {super.key, this.height = 130, this.flip = false});
   final String scene;
   final double height;
@@ -56,75 +53,15 @@ class DuoScene extends StatefulWidget {
       'assets/illustrations/keobong/duo/duo-$scene${i == 0 ? '' : '-$i'}.webp';
 
   @override
-  State<DuoScene> createState() => _DuoSceneState();
-}
-
-class _DuoSceneState extends State<DuoScene> {
-  Timer? _timer;
-  int _frame = 0;
-
-  int get _decodeWidth => Chibi.decodeWidth(context, widget.height * 900 / 850);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final run = KeoBong.loops && !KeoBong.still(context);
-    if (run && _timer == null) {
-      _warm();
-      _timer = Timer.periodic(const Duration(milliseconds: 260), (_) {
-        if (mounted) setState(() => _frame = (_frame + 1) % 4);
-      });
-    } else if (!run) {
-      _timer?.cancel();
-      _timer = null;
-      _frame = 0;
-    }
-  }
-
-  void _warm() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _timer == null) return;
-      for (var i = 0; i < 4; i++) {
-        if (i == _frame) continue;
-        unawaited(
-          precacheImage(
-            ResizeImage.resizeIfNeeded(
-              _decodeWidth,
-              null,
-              AssetImage(DuoScene.frame(widget.scene, i)),
-            ),
-            context,
-            onError: (_, _) {},
-          ),
-        );
-      }
-    });
-  }
-
-  @override
-  void didUpdateWidget(DuoScene old) {
-    super.didUpdateWidget(old);
-    if (old.scene != widget.scene) _frame = 0;
-    if (old.scene != widget.scene || old.height != widget.height) _warm();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final height = widget.height;
     return SizedBox(
       width: height * 900 / 850,
       height: height,
       child: Transform.flip(
-        flipX: widget.flip,
+        flipX: flip,
         child: Image.asset(
-          DuoScene.frame(widget.scene, _frame),
-          cacheWidth: _decodeWidth,
+          frame(scene, 0),
+          cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
           gaplessPlayback: true,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => const SizedBox.shrink(),

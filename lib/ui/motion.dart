@@ -89,7 +89,7 @@ class _AmbientPulseState extends State<AmbientPulse>
     child: widget.child,
     builder: (context, child) => widget.builder(
       context,
-      _controller.isAnimating ? _controller.value : 0,
+      !_quiet(context) && _controller.isAnimating ? _controller.value : 0,
       child,
     ),
   );
@@ -1100,8 +1100,8 @@ class HeartRainPainter extends CustomPainter {
   bool shouldRepaint(HeartRainPainter old) => old.t != t;
 }
 
-/// Full-screen celebration: candy confetti rains down while the user's
-/// chibi pops up cheering with a [text] sticker. Pass [overlay] when
+/// A few sparkles appear behind the user's
+/// smiling portrait with a [text] sticker. Pass [overlay] when
 /// [context] sits above the overlay (e.g. a Navigator's own context).
 void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   MiyoriFeedback.medium(context);
@@ -1117,7 +1117,7 @@ void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   final label = text == null ? null : context.miyoriLabel(text);
   _overlay(
     context,
-    (done) => _Celebration(avatar: avatar, text: label, onDone: done),
+    (done) => ChibiCelebration(avatar: avatar, text: label, onDone: done),
     into: overlay,
   );
 }
@@ -1255,16 +1255,21 @@ class _ShutterPainter extends CustomPainter {
   bool shouldRepaint(covariant _ShutterPainter old) => old.t != t;
 }
 
-class _Celebration extends StatefulWidget {
-  const _Celebration({this.avatar, this.text, required this.onDone});
+class ChibiCelebration extends StatefulWidget {
+  const ChibiCelebration({
+    super.key,
+    this.avatar,
+    this.text,
+    required this.onDone,
+  });
   final Json? avatar;
   final String? text;
   final VoidCallback onDone;
   @override
-  State<_Celebration> createState() => _CelebrationState();
+  State<ChibiCelebration> createState() => _CelebrationState();
 }
 
-class _CelebrationState extends State<_Celebration>
+class _CelebrationState extends State<ChibiCelebration>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
@@ -1284,89 +1289,45 @@ class _CelebrationState extends State<_Celebration>
 
   @override
   Widget build(BuildContext context) {
-    final chibi = Chibi.of(
-      widget.avatar,
-      mood: ChibiMood.happy,
-      pose: ChibiPose.cheer,
-      full: true,
-      size: 104,
-    );
+    final chibi = Chibi.of(widget.avatar, mood: ChibiMood.happy, size: 104);
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
+        if (KeoBong.still(context)) return const SizedBox.shrink();
         final t = _controller.value;
-        final up = Curves.easeOutBack.transform(_span(t, 0, .22));
-        final down = Curves.easeInCubic.transform(_span(t, .82, 1));
-        final rise = up - down;
-        final hop = sin(_span(t, .25, .6) * pi * 2).abs() * 10;
-        return Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _ConfettiPainter(t))),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -170 + 200 * rise + hop,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.text != null)
-                    Transform.scale(
-                      scale: Curves.easeOutBack.transform(_span(t, .12, .3)),
-                      child: Sticker(widget.text!, angle: -.06),
-                    ),
+        final fade = min(_span(t, 0, .10), 1 - _span(t, .90, 1));
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.text != null) ...[
+                  Opacity(
+                    opacity: fade,
+                    child: Sticker(widget.text!, angle: -.06),
+                  ),
                   const SizedBox(height: 6),
-                  chibi,
                 ],
-              ),
+                ChibiArrival(
+                  progress: fade,
+                  child: CustomPaint(
+                    painter: BurstPainter(
+                      _span(t, 0, .4),
+                      count: 6,
+                      radius: 68,
+                    ),
+                    child: chibi,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
   }
-}
-
-class _ConfettiPainter extends CustomPainter {
-  _ConfettiPainter(this.t);
-  final double t;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final random = Random(17);
-    final paint = Paint();
-    final alpha = 1 - _span(t, .78, 1);
-    for (var i = 0; i < 34; i++) {
-      final x = random.nextDouble() * size.width;
-      final delay = random.nextDouble() * .35;
-      final fall = _span(t, delay, delay + .65);
-      if (fall == 0) continue;
-      final y = -20 + (size.height * .85) * Curves.easeIn.transform(fall);
-      final sway = sin(fall * pi * 3 + i) * 18;
-      final at = Offset(x + sway, y);
-      final color = BurstPainter._confetti[i % BurstPainter._confetti.length]
-          .withValues(alpha: alpha);
-      canvas.save();
-      canvas.translate(at.dx, at.dy);
-      canvas.rotate(fall * 8 + i);
-      switch (i % 3) {
-        case 0:
-          paintHeart(canvas, Offset.zero, 7, color);
-        case 1:
-          canvas.drawPath(sparklePath(Offset.zero, 7), paint..color = color);
-        default:
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset.zero, width: 11, height: 6),
-              const Radius.circular(2),
-            ),
-            paint..color = color,
-          );
-      }
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ConfettiPainter old) => old.t != t;
 }
 
 /// Page transition layered over the platform one: the new page lands with a

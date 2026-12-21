@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -6,204 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
-import 'cloud_space.dart' show CloudScope;
-import 'chibi_poses.dart';
-import 'chibi_walk.dart';
 import 'design.dart';
 import 'haptics.dart';
-import 'love_gestures.dart' show PulsingHeart, playHeartbeat;
 import 'strings.dart';
 
-/// When your partner's love ping reaches the open app, their chibi walks in
-/// from the edge of the screen carrying a heart, turns to you to give it,
-/// then turns round and walks off ([ChibiGait]: it faces where it goes,
-/// never slides).
-/// Shown once per ping, only for pings from the last two minutes.
-class PingArrival extends StatefulWidget {
-  const PingArrival({super.key, required this.child});
-  final Widget child;
-  @override
-  State<PingArrival> createState() => _PingArrivalState();
-}
-
-class _PingArrivalState extends State<PingArrival>
-    with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 4200),
-  )..addStatusListener(_done);
-  final _seen = <String>{};
-  bool _showing = false;
-
-  void _done(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted) {
-      setState(() => _showing = false);
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final alerts = CloudScope.maybeOf(context)?.alerts;
-    if (alerts == null || !alerts.paired) return;
-    final now = DateTime.now();
-    var fresh = false;
-    for (final notice in alerts.notices) {
-      if (notice.kind != 'love_ping' || !_seen.add(notice.id)) continue;
-      if (!notice.read &&
-          now.difference(notice.created.toLocal()).inSeconds.abs() < 120) {
-        fresh = true;
-      }
-    }
-    if (fresh && !_showing && !KeoBong.still(context)) {
-      _showing = true;
-      _run.forward(from: 0);
-      unawaited(playHeartbeat(beats: 2));
-    }
-  }
-
-  @override
-  void dispose() {
-    _run.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      widget.child,
-      if (_showing)
-        _Runner(
-          _run,
-          onTap: () {
-            if (_run.value < .78) _run.forward(from: .78);
-          },
-        ),
-    ],
-  );
-}
-
-/// Where the walk is at [t]: how far off the right edge (0 = in place),
-/// the distance walked so far and the body.
-(double, ChibiGait) pingWalk(double t) {
-  const off = _Runner._size + 60;
-  double walk(double p) =>
-      p < .85 ? p / .85 * .92 : .92 + (p - .85) / .15 * .08;
-  if (t < .30) {
-    final p = walk(t / .30);
-    return (
-      off * (1 - p),
-      ChibiGait.walking(distance: off * p, heading: -1, size: _Runner._size),
-    );
-  }
-  if (t < .34) return (0, ChibiGait.settling(-1, (t - .30) / .04));
-  if (t < .40) return (0, ChibiGait.turning(-1, 0, (t - .34) / .06));
-  if (t < .78) return (0, ChibiGait.still);
-  if (t < .84) return (0, ChibiGait.turning(0, 1, (t - .78) / .06));
-  final p = ((t - .84) / .16).clamp(0.0, 1.0);
-  final eased = p * p * (1.6 - .6 * p);
-  return (
-    off * eased,
-    ChibiGait.walking(distance: off * eased, heading: 1, size: _Runner._size),
-  );
-}
-
-class _Runner extends StatelessWidget {
-  const _Runner(this.run, {required this.onTap});
-  final Animation<double> run;
-  final VoidCallback onTap;
-
-  static const _size = 112.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final world = WorldScope.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom + 110;
-    final chibi = Chibi.of(
-      partnerAvatar(world),
-      partner: true,
-      mood: ChibiMood.happy,
-      pose: ChibiPose.heart,
-      full: true,
-      size: _size,
-    );
-    return AnimatedBuilder(
-      animation: run,
-      builder: (context, _) {
-        final t = run.value;
-        final (away, gait) = pingWalk(t);
-        // The name shows while the heart is being given.
-        final bubble = t < .36
-            ? 0.0
-            : t < .42
-            ? (t - .36) / .06
-            : t < .78
-            ? 1.0
-            : (1 - (t - .78) / .05).clamp(0.0, 1.0);
-        final presenting = t >= .40 && t < .78;
-        final (gesture, gestureFrame) = t < .55
-            ? (ChibiMotion.heartHands, ((t - .40) / .15 * 2).floor())
-            : (ChibiMotion.blowKiss, ((t - .55) / .23 * 3).floor());
-        return Positioned(
-          right: 12 - away,
-          bottom: bottom,
-          child: Semantics(
-            liveRegion: true,
-            label: '${world.partnerName} · ${context.miyoriLabel('Love Ping')}',
-            child: GestureDetector(
-              onTap: onTap,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Opacity(
-                    opacity: bubble,
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 18, right: 4),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: KeoBong.line, width: 2),
-                      ),
-                      child: Text(
-                        world.partnerName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-                  ExcludeSemantics(
-                    child: RepaintBoundary(
-                      child: ChibiFigure(
-                        chibi,
-                        gait: gait,
-                        travelMotion: t < .4 ? ChibiMotion.carry : null,
-                        alternateTravelMotion: t < .22 ? ChibiMotion.jogHeart : null,
-                        gesture: presenting ? gesture : null,
-                        gestureFrame: presenting ? gestureFrame : 0,
-                        gestureFallback: presenting ? LivelyChibi(chibi) : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Pull down to refresh, with your chibi hanging from a bunch of balloons:
-/// it comes down with the pull, and past the line it floats away while
-/// [onRefresh] runs. Works with clamping (Android) and bouncing (iOS)
-/// scroll physics.
+/// Pull down to refresh with the balloons as a progress indicator.
 class BalloonRefresh extends StatefulWidget {
   const BalloonRefresh({
     super.key,
@@ -216,21 +22,10 @@ class BalloonRefresh extends StatefulWidget {
   State<BalloonRefresh> createState() => _BalloonRefreshState();
 }
 
-class _BalloonRefreshState extends State<BalloonRefresh>
-    with TickerProviderStateMixin {
+class _BalloonRefreshState extends State<BalloonRefresh> {
   static const _line = 96.0;
-  static const _height = 112.0;
   double _pull = 0;
   bool _busy = false;
-  late final AnimationController _back = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-  )..addListener(() => setState(() => _pull = _from * (1 - _back.value)));
-  late final _fly = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-  double _from = 0;
 
   void _set(double pull) {
     final next = pull.clamp(0.0, _line * 1.6);
@@ -244,7 +39,6 @@ class _BalloonRefreshState extends State<BalloonRefresh>
     if (n is OverscrollNotification &&
         n.dragDetails != null &&
         n.overscroll < 0) {
-      _back.stop();
       _set(_pull - n.overscroll * .55);
     } else if (n is ScrollUpdateNotification) {
       if (n.metrics.pixels < 0 && n.dragDetails != null) {
@@ -262,17 +56,14 @@ class _BalloonRefreshState extends State<BalloonRefresh>
   Future<void> _release() async {
     if (_pull <= 0 || _busy) return;
     if (_pull < _line) {
-      _from = _pull;
-      _back.forward(from: 0);
+      _set(0);
       return;
     }
-    _busy = true;
+    setState(() => _busy = true);
     MiyoriFeedback.light(context);
-    if (!KeoBong.still(context)) _fly.forward(from: 0);
     try {
       await widget.onRefresh();
     } finally {
-      if (_fly.isAnimating) await _fly.forward().orCancel.catchError((_) {});
       if (mounted) {
         setState(() {
           _busy = false;
@@ -283,15 +74,8 @@ class _BalloonRefreshState extends State<BalloonRefresh>
   }
 
   @override
-  void dispose() {
-    _back.dispose();
-    _fly.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final avatar = myAvatar(WorldScope.of(context));
+    final still = KeoBong.still(context);
     return Stack(
       children: [
         NotificationListener<ScrollNotification>(
@@ -304,48 +88,18 @@ class _BalloonRefreshState extends State<BalloonRefresh>
             left: 0,
             right: 0,
             child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _fly,
-                builder: (context, _) {
-                  final f = Curves.easeInCubic.transform(_fly.value);
-                  final y = (_busy ? _line : _pull) - _height - f * 260;
-                  final ready = _pull >= _line || _busy;
-                  return Transform.translate(
-                    offset: Offset(sin(_fly.value * pi * 3) * 14, y),
-                    child: Semantics(
-                      liveRegion: _busy,
-                      label: _busy ? context.miyoriLabel('Syncing') : null,
-                      child: ExcludeSemantics(
-                        child: SizedBox(
-                          height: _height,
-                          child: Stack(
-                            alignment: Alignment.topCenter,
-                            children: [
-                              Image.asset(
-                                'assets/illustrations/keobong/stickers/sticker-balloons.webp',
-                                width: 70,
-                                height: 70,
-                              ),
-                              Positioned(
-                                top: 54,
-                                child: Transform.rotate(
-                                  angle: _busy ? .08 : 0,
-                                  child: Chibi.of(
-                                    avatar,
-                                    mood: ready
-                                        ? ChibiMood.happy
-                                        : ChibiMood.smile,
-                                    size: 56,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+              child: Semantics(
+                liveRegion: _busy,
+                label: _busy ? context.miyoriLabel('Syncing') : null,
+                child: Opacity(
+                  opacity: still || _busy ? 1 : (_pull / _line).clamp(0.0, 1.0),
+                  child: Image.asset(
+                    'assets/illustrations/keobong/stickers/sticker-balloons.webp',
+                    width: 70,
+                    height: 70,
+                    excludeFromSemantics: true,
+                  ),
+                ),
               ),
             ),
           ),
@@ -354,162 +108,30 @@ class _BalloonRefreshState extends State<BalloonRefresh>
   }
 }
 
-/// The two chibis turn to each other, walk up and high-five, sparkles
-/// burst where their hands meet, then they jump back with a heart between
-/// them and turn to you.
-/// Gap from the centre to each chibi: far, touching, then resting.
-/// Still while they turn, walking in, then a jump back (sideways only
-/// while in the air).
-double highFiveGap(double t) {
-  if (t < .12) return 70;
-  if (t < .40) return 70 * (1 - (t - .12) / .28);
-  if (t < .58) return 22 * Curves.easeOut.transform((t - .40) / .18);
-  return 22;
-}
-
-/// The left chibi's body at [t]; the right one is its mirror.
-ChibiGait highFiveGait(double t, double size) {
-  if (t < .12) return ChibiGait.turning(0, 1, t / .12);
-  if (t < .40) {
-    return ChibiGait.walking(
-      distance: 70 * (t - .12) / .28,
-      heading: 1,
-      size: size,
-    );
-  }
-  if (t < .58) {
-    return ChibiGait(yaw: 1, bob: sin(pi * (t - .40) / .18) * size * .16);
-  }
-  if (t < .66) return ChibiGait.settling(1, (t - .58) / .08);
-  if (t < .78) return ChibiGait.turning(1, 0, (t - .66) / .12);
-  return ChibiGait.still;
-}
-
-class HighFive extends StatefulWidget {
-  const HighFive({super.key, this.size = 64});
-  final double size;
-  @override
-  State<HighFive> createState() => _HighFiveState();
-}
-
-class _HighFiveState extends State<HighFive>
-    with SingleTickerProviderStateMixin {
-  late final _go = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  )..addListener(_tick);
-  int _clap = 0;
-
-  void _tick() {
-    if (_clap == 0 && _go.value >= .40) {
-      setState(() => _clap = 1);
-      MiyoriFeedback.medium(context);
-      unawaited(MiyoriFeedback.sound(MiyoriSound.pop, context));
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !KeoBong.still(context)) _go.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _go.dispose();
-    super.dispose();
-  }
-
+/// Both partners answered.
+class AnsweredTogether extends StatelessWidget {
+  const AnsweredTogether({super.key});
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
-    final still = KeoBong.still(context);
-    final size = widget.size;
-    return Burst(
-      trigger: still ? null : _clap,
-      playOnMount: still,
-      count: 14,
-      radius: 90,
-      child: SizedBox(
-        height: size + 8,
-        child: AnimatedBuilder(
-          animation: _go,
-          builder: (context, _) {
-            final t = still || _go.isCompleted ? 1.0 : _go.value;
-            final gap = highFiveGap(t);
-            final cheer = t >= .34 && t < .7;
-            final body = highFiveGait(t, size);
-            Widget chibi(Json? avatar, {bool partner = false}) {
-              final drawn = Chibi.of(
-                avatar,
-                partner: partner,
-                mood: ChibiMood.happy,
-                pose: cheer ? ChibiPose.cheer : ChibiPose.none,
-                full: true,
-                size: size,
-              );
-              // Once the high five is over they keep moving on their own.
-              if (t >= 1) {
-                return LivelyChibi(
-                  drawn,
-                  delay: Duration(milliseconds: partner ? 900 : 0),
-                );
-              }
-              final mirrored = partner
-                  ? ChibiGait(
-                      yaw: -body.yaw,
-                      bob: body.bob,
-                      squash: body.squash,
-                      lean: -body.lean,
-                      legSwing: -body.legSwing,
-                      lift: body.lift,
-                      walkFrame: body.walkFrame,
-                      walkBlend: body.walkBlend,
-                    )
-                  : body;
-              return ChibiFigure(drawn, gait: mirrored);
-            }
-
-            return Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.bottomCenter,
-              children: [
-                if (t > .45)
-                  Positioned(
-                    bottom: size * .45,
-                    child: Opacity(
-                      opacity: ((t - .45) / .2).clamp(0.0, 1.0),
-                      child: const PulsingHeart(size: 24),
-                    ),
-                  ),
-                Positioned(
-                  bottom: 0,
-                  right: null,
-                  child: Transform.translate(
-                    offset: Offset(-size / 2 - gap + size * .08, 0),
-                    child: chibi(myAvatar(world)),
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  child: Transform.translate(
-                    offset: Offset(size / 2 + gap - size * .08, 0),
-                    child: chibi(partnerAvatar(world), partner: true),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final partner in [false, true])
+          LivelyChibi(
+            Chibi.of(
+              partner ? partnerAvatar(world) : myAvatar(world),
+              partner: partner,
+              mood: ChibiMood.happy,
+              size: 64,
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// Today's question: who has answered. A chibi that answered cheers; one
-/// that has not yet stands and waits.
+/// Today's question shows a smile until each person answers.
 class AnswerPair extends StatelessWidget {
   const AnswerPair({super.key, required this.mine, required this.partner});
   final bool mine, partner;
@@ -520,29 +142,12 @@ class AnswerPair extends StatelessWidget {
         Expanded(
           child: Column(
             children: [
-              AnimatedSwitcher(
-                duration: KeoBong.still(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 350),
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.elasticOut,
-                  ),
-                  child: child,
-                ),
-                child: LivelyChibi(
-                  key: ValueKey(done),
-                  Chibi.of(
-                    avatar,
-                    partner: other,
-                    mood: done ? ChibiMood.happy : ChibiMood.smile,
-                    pose: done ? ChibiPose.cheer : ChibiPose.none,
-                    full: true,
-                    size: 76,
-                  ),
-                  hop: done,
-                  lean: other ? -1 : 1,
+              LivelyChibi(
+                Chibi.of(
+                  avatar,
+                  partner: other,
+                  mood: done ? ChibiMood.happy : ChibiMood.smile,
+                  size: 76,
                 ),
               ),
               const SizedBox(height: 4),

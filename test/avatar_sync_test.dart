@@ -264,6 +264,15 @@ void main() {
         expect(chibis, hasLength(2), reason: pose);
         expect(chibis.first.config['wearHead'], 'crown');
         expect(chibis.last.longHair, isTrue);
+        final pair = find.byType(Chibi);
+        expect(
+          tester.getCenter(pair.first).dy,
+          tester.getCenter(pair.last).dy,
+          reason: pose,
+        );
+        for (final box in tester.renderObjectList<RenderBox>(pair)) {
+          expect(box.getTransformTo(null).entry(0, 1), 0, reason: pose);
+        }
         if (pose == 'Winter') {
           expect(chibis.map((c) => c.costume?.id), everyElement('winter'));
         }

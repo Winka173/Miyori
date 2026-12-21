@@ -755,7 +755,7 @@ class FeatureGrid extends StatelessWidget {
         final (title, icon, screen, tone) = feature;
         final c = CandyColors.of(context, tone: tone);
         // Tiles pop in one after another; a tap pops the icon out of the
-        // tile, your chibi peeks over it and the page opens from the tile.
+        // tile, then the page opens from the tile.
         return StaggerIn(
           index: index % 12,
           child: _FeatureTile(
@@ -849,9 +849,7 @@ class FeatureGrid extends StatelessWidget {
   );
 }
 
-/// One [FeatureGrid] tile's tap: the icon pops out of the tile, your chibi
-/// peeks over its top edge, then (240 ms later) the page grows out of the
-/// tile with the icon flying into its title.
+/// The tile icon pops, then flies into the page title after 240 ms.
 class _FeatureTile extends StatefulWidget {
   const _FeatureTile({
     required this.icon,
@@ -865,19 +863,12 @@ class _FeatureTile extends StatefulWidget {
   State<_FeatureTile> createState() => _FeatureTileState();
 }
 
-class _FeatureTileState extends State<_FeatureTile>
-    with SingleTickerProviderStateMixin {
+class _FeatureTileState extends State<_FeatureTile> {
   final tag = Object();
   int trigger = 0;
   bool pressed = false;
   double tilt = 0;
   Timer? _opening;
-  late final _peek = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 560),
-  );
-
-  static const _peekSize = 46.0;
 
   void open() {
     if (_opening != null) return;
@@ -891,7 +882,6 @@ class _FeatureTileState extends State<_FeatureTile>
 
     if (KeoBong.still(context)) return go();
     setState(() => trigger++);
-    _peek.forward(from: 0);
     _opening = Timer(const Duration(milliseconds: 240), go);
   }
 
@@ -908,55 +898,16 @@ class _FeatureTileState extends State<_FeatureTile>
   @override
   void dispose() {
     _opening?.cancel();
-    _peek.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final avatar = myAvatar(WorldScope.of(context));
     return Listener(
       onPointerDown: (event) => _press(true, event.localPosition),
       onPointerUp: (_) => _press(false),
       onPointerCancel: (_) => _press(false),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Behind the tile, clipped at its top edge: the chibi rises out of
-          // the tile and sinks back.
-          Positioned(
-            right: 8,
-            top: -_peekSize,
-            width: _peekSize,
-            height: _peekSize,
-            child: AnimatedBuilder(
-              animation: _peek,
-              builder: (context, _) {
-                if (!_peek.isAnimating) return const SizedBox.shrink();
-                final t = _peek.value;
-                final up = t < .35
-                    ? Curves.easeOutBack.transform(t / .35)
-                    : t < .7
-                    ? 1.0
-                    : 1 - Curves.easeIn.transform((t - .7) / .3);
-                return ClipRect(
-                  child: Transform.translate(
-                    offset: Offset(0, _peekSize * (1 - up) + 6),
-                    child: ExcludeSemantics(
-                      child: Chibi.of(
-                        avatar,
-                        mood: ChibiMood.happy,
-                        size: _peekSize,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          widget.builder(this),
-        ],
-      ),
+      child: widget.builder(this),
     );
   }
 }
@@ -1041,7 +992,6 @@ class Empty extends StatelessWidget {
             pose: poses[seed % 3],
             size: vignette == null ? 84 : 72,
           ),
-          hop: true,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
@@ -1141,7 +1091,7 @@ class SceneImage extends StatelessWidget {
       // The heart (and its heart eyes) only where love is the point.
       SceneArtwork.ping => (ChibiPose.wave, ChibiPose.heart),
       SceneArtwork.distance => (ChibiPose.wave, ChibiPose.wave),
-      SceneArtwork.garden => (ChibiPose.wave, ChibiPose.cheer),
+      SceneArtwork.garden => (ChibiPose.wave, ChibiPose.heart),
       _ => (ChibiPose.none, ChibiPose.wave),
     };
     return ExcludeSemantics(
@@ -1149,6 +1099,13 @@ class SceneImage extends StatelessWidget {
         builder: (context, box) {
           final height = box.maxHeight.isFinite ? box.maxHeight : 170.0;
           final chibi = (height * .62).clamp(84.0, 150.0) * .72;
+          final me = Chibi.of(
+            world == null ? null : myAvatar(world),
+            mood: ChibiMood.happy,
+            pose: mePose,
+            full: true,
+            size: chibi,
+          );
           return Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.hardEdge,
@@ -1189,18 +1146,9 @@ class SceneImage extends StatelessWidget {
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          LivelyChibi(
-                            Chibi.of(
-                              (world == null ? null : myAvatar(world)),
-                              mood: ChibiMood.happy,
-                              pose: mePose,
-                              full: true,
-                              size: chibi,
-                            ),
-                            lean: 1,
-                          ),
+                          LivelyChibi(me),
                           // The camera sits at (60, 110) of the 120×170 art.
-                          if (mePose == ChibiPose.camera)
+                          if (mePose == ChibiPose.camera && me.costume == null)
                             Positioned(
                               left: chibi * .5 - chibi * .3,
                               top: chibi * 110 / 120 - chibi * .3,
@@ -1218,7 +1166,6 @@ class SceneImage extends StatelessWidget {
                           size: chibi,
                         ),
                         delay: const Duration(milliseconds: 1700),
-                        lean: -1,
                       ),
                     ],
                   ),

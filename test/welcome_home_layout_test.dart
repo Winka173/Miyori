@@ -6,17 +6,14 @@ import 'package:miyori/ui/strings.dart';
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/rendering.dart'
-    show RenderParagraph, RenderRepaintBoundary;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/main.dart';
-import 'package:miyori/ui/chibi_stage.dart';
 import 'package:miyori/ui/connect.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/home.dart';
@@ -323,9 +320,7 @@ void main() {
     });
   }
 
-  testWidgets('Home visitor walks above the raised tabs at 2x text', (
-    tester,
-  ) async {
+  testWidgets('Home mascot stays on its tab at 2x text', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(bottom: 24);
@@ -340,45 +335,14 @@ void main() {
 
     await tester.pumpWidget(Miyori(world: world, platform: false));
     await tester.pumpAndSettle();
-    final stageFinder = find.byType(ChibiStage);
-    final stage = tester.state<ChibiStageState>(stageFinder);
-    final played = await tester.runAsync(() async {
-      if (!stage.play(ChibiMoment.greet)) return false;
-      await stage.prepared;
-      return true;
-    });
-    expect(played, isTrue);
-    for (var i = 0; i < 65; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.descendant(of: stageFinder, matching: find.byType(RepaintBoundary)),
+    final mascot = find.descendant(
+      of: find.byType(FloatingNavBar),
+      matching: find.byType(Chibi),
     );
-    final navTop = boundary
-        .globalToLocal(tester.getTopLeft(find.byType(FloatingNavBar)))
-        .dy
-        .round();
-    await tester.runAsync(() async {
-      final image = await boundary.toImage();
-      try {
-        final data = (await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        ))!;
-        final pixels = data.buffer.asUint32List(
-          data.offsetInBytes,
-          image.width * image.height,
-        );
-        final top = pixels.indexWhere((pixel) => pixel != 0) ~/ image.width;
-        final bottom =
-            pixels.lastIndexWhere((pixel) => pixel != 0) ~/ image.width;
-        // The old counter lane showed only the top 35 pixels of this sprite.
-        expect(bottom - top + 1, greaterThan(35));
-        expect(bottom, lessThan(navTop));
-      } finally {
-        image.dispose();
-      }
-    });
+    expect(mascot, findsOneWidget);
+    final center = tester.getCenter(mascot);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getCenter(mascot), center);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });

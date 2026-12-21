@@ -126,9 +126,9 @@ class _CheckinsState extends State<Checkins> {
         .firstOrNull;
     final partner = entries.where((e) => e.owner != world.me).firstOrNull;
     final prompt =
-        _checkinPrompts[civil(
-              now,
-            ).difference(DateTime.utc(2026, 12, 1)).inDays %
+        _checkinPrompts[civil(now)
+                .difference(DateTime.utc(2026, 12, 1))
+                .inDays %
             _checkinPrompts.length];
     void edit(String mood) => page(
       context,
@@ -259,8 +259,6 @@ class _CheckinsState extends State<Checkins> {
                   mood: chibiMoodFor(picked ?? mine?.title ?? ''),
                   size: 104,
                 ),
-                key: ValueKey('chibi-${picked ?? mine?.title}'),
-                hop: true,
               ),
             ],
           ),
@@ -599,9 +597,9 @@ class MonthGrid extends StatelessWidget {
                                 height: 48,
                                 decoration: BoxDecoration(
                                   color: dayKey(date) == selected
-                                      ? Theme.of(
-                                          context,
-                                        ).colorScheme.primaryContainer
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .primaryContainer
                                       : null,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -613,9 +611,9 @@ class MonthGrid extends StatelessWidget {
                                       Icon(
                                         Icons.circle,
                                         size: 6,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                       ),
                                   ],
                                 ),

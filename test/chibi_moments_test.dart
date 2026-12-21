@@ -42,46 +42,6 @@ Widget _app(World world, Widget home) => WorldScope(
 );
 
 void main() {
-  testWidgets('a welcome chibi keeps its width through the idle turn', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: LivelyChibi(Chibi(pose: ChibiPose.wave, full: true, size: 140)),
-      ),
-    );
-    final builders = find.descendant(
-      of: find.byType(LivelyChibi),
-      matching: find.byType(AnimatedBuilder),
-    );
-    final turn = tester
-        .widgetList<AnimatedBuilder>(builders)
-        .singleWhere(
-          (builder) =>
-              builder.animation is AnimationController &&
-              (builder.animation as AnimationController).duration ==
-                  const Duration(milliseconds: 360),
-        );
-    final controller = turn.animation as AnimationController;
-    for (final value in [0.0, .49, .5, .51, 1.0, .5, 0.0]) {
-      controller.value = value;
-      await tester.pump();
-      final transform = tester
-          .widget<Transform>(
-            find
-                .descendant(
-                  of: find.byWidget(turn),
-                  matching: find.byType(Transform),
-                )
-                .first,
-          )
-          .transform;
-      expect(transform.entry(0, 0).abs(), greaterThanOrEqualTo(.75));
-      expect(transform.entry(0, 0).isNegative, value >= .5);
-    }
-    await tester.pumpWidget(const SizedBox());
-  });
-
   test('a person without a shared avatar looks the same on both phones', () {
     // Binh's own phone draws "me", An's phone draws "partner": same name,
     // same look.
@@ -134,7 +94,7 @@ void main() {
 
     await tester.tap(find.text('Love letters'));
     await tester.pump(const Duration(milliseconds: 100));
-    // Not open yet: the icon and the chibi play first.
+    // Not open yet: the icon plays first.
     expect(find.text('inside'), findsNothing);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
@@ -178,7 +138,7 @@ void main() {
     expect(refreshed, 1);
   });
 
-  testWidgets('answer pair says who answered and the high five settles', (
+  testWidgets('answer pair says who answered and the pair smiles', (
     tester,
   ) async {
     final world = await _world(tester);
@@ -187,7 +147,10 @@ void main() {
         world,
         const Scaffold(
           body: Column(
-            children: [AnswerPair(mine: false, partner: true), HighFive()],
+            children: [
+              AnswerPair(mine: false, partner: true),
+              AnsweredTogether(),
+            ],
           ),
         ),
       ),
@@ -195,6 +158,9 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Answered'), findsOneWidget);
     expect(find.text('Not yet'), findsOneWidget);
+    final faces = tester.widgetList<Chibi>(find.byType(Chibi));
+    expect(faces.map((c) => c.full), everyElement(isFalse));
+    expect(faces.where((c) => c.mood == ChibiMood.happy), hasLength(3));
     expect(find.text('An'), findsOneWidget);
     expect(find.text('Minh'), findsOneWidget);
   });

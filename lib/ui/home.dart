@@ -22,10 +22,7 @@ import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
 import 'partner_sky.dart';
 import 'couple_room.dart' show CoupleRoom;
-import 'chibi_walk.dart' show ChibiPerch;
-import 'roaming_chibi.dart' show roamerSetting;
 import '../core/pet.dart' show petSetting;
-import 'stage_motion.dart' show PoseSwap;
 import 'today_mood.dart';
 import 'love_gestures.dart';
 import 'today_card.dart';
@@ -417,10 +414,10 @@ class Home extends StatelessWidget {
               ),
             for (final card in cards.where((e) => !hidden.contains(e)))
               ...switch (card) {
-                'Today’s mood' => [const ChibiPerch(child: TodayMoodCard())],
+                'Today’s mood' => [const TodayMoodCard()],
                 'Daily ritual' => [
                   const Section('A moment for you', localize: true),
-                  const ChibiPerch(child: TodayTogether()),
+                  const TodayTogether(),
                 ],
                 'Upcoming' => [
                   Section(
@@ -431,11 +428,9 @@ class Home extends StatelessWidget {
                       child: const LocalizedText('Calendar'),
                     ),
                   ),
-                  ChibiPerch(
-                    child: _NextUp(
-                      event: upcoming.firstOrNull,
-                      milestone: nextMilestone,
-                    ),
+                  _NextUp(
+                    event: upcoming.firstOrNull,
+                    milestone: nextMilestone,
                   ),
                 ],
                 'Latest memories' => [
@@ -448,11 +443,10 @@ class Home extends StatelessWidget {
                         child: const LocalizedText('Scrapbook'),
                       ),
                     ),
-                  // Cards the chibi stage may perch on (chibi_stage.dart).
                   if (onThisDay(world, now).isNotEmpty)
-                    const ChibiPerch(child: OnThisDay())
+                    const OnThisDay()
                   else if (memories.isNotEmpty)
-                    ChibiPerch(child: _LatestMemory(memories.first)),
+                    _LatestMemory(memories.first),
                 ],
                 _ => <Widget>[],
               },
@@ -596,10 +590,10 @@ class _LoveHero extends StatelessWidget {
   final HugHold hold;
   final String partnerName;
 
-  /// Both of you have Miyori open right now: the chibis lean in and hug.
+  /// Presence is shown by the heart between the two portraits.
   final bool together;
 
-  /// One of you checked in "Angry": the two lean away from each other.
+  /// An angry check-in shows a cloud over the affected portrait.
   final _Sulk? sulk;
 
   /// Today's mood presets (lib/core/today_mood.dart): a face beside each
@@ -636,21 +630,6 @@ class _LoveHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final still = KeoBong.still(context);
-    return LayoutBuilder(
-      builder: (context, box) => _stack(context, scheme, still, box.maxWidth),
-    );
-  }
-
-  Widget _stack(
-    BuildContext context,
-    ColorScheme scheme,
-    bool still,
-    double width,
-  ) {
-    // Together, the two meet in the middle whatever the screen width.
-    final inward = width.isFinite
-        ? (width / 2 - _peek + 6).clamp(14.0, 400.0)
-        : 58.0;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -693,63 +672,45 @@ class _LoveHero extends StatelessWidget {
             ),
           ),
         ),
-        AnimatedPositioned(
-          duration: still ? Duration.zero : const Duration(milliseconds: 650),
-          curve: Curves.elasticOut,
-          left: together
-              ? inward
-              : sulk != null
-              ? 0
-              : 14,
+        Positioned(
+          left: 14,
           top: 0,
           child: Tooltip(
             message: context.miyoriLabel('Couple avatars'),
-            child: _Lean(
-              away: sulk != null,
+            child: _MoodDecor(
               left: true,
               cloud: sulk == _Sulk.me,
               mood: together ? null : moodFaceOf(meMood),
-              // A new mood (or a sulk) squashes into a puff and pops back.
               child: SelfTouch(
                 touch: touch,
                 hold: hold,
                 partnerName: partnerName,
-                child: PoseSwap(
-                  token: '$together/$sulk/$meMood',
-                  child: LivelyChibi(
-                    // Late at night the two of you doze off.
-                    // Sulking: eyes shut, "hmph", no idle tricks.
-                    Chibi.of(
-                      me,
-                      size: _peek,
-                      mood: together
-                          ? ChibiMood.happy
-                          : sulk == _Sulk.me
-                          ? ChibiMood.angry
-                          : _sleepy
-                          ? ChibiMood.sleep
-                          : chibiMoodOf(meMood) ?? ChibiMood.smile,
-                    ),
-                    acts: sulk != _Sulk.me,
-                    lean: 1,
-                    onTap: onAvatars,
+                builder: (reaction) => LivelyChibi(
+                  boop: reaction,
+                  // Late at night the two of you doze off.
+                  // Sulking: eyes shut, "hmph", no idle tricks.
+                  Chibi.of(
+                    me,
+                    size: _peek,
+                    mood: together
+                        ? ChibiMood.happy
+                        : sulk == _Sulk.me
+                        ? ChibiMood.angry
+                        : _sleepy
+                        ? ChibiMood.sleep
+                        : chibiMoodOf(meMood) ?? ChibiMood.smile,
                   ),
+                  acts: sulk != _Sulk.me,
+                  onTap: onAvatars,
                 ),
               ),
             ),
           ),
         ),
-        AnimatedPositioned(
-          duration: still ? Duration.zero : const Duration(milliseconds: 650),
-          curve: Curves.elasticOut,
-          right: together
-              ? inward
-              : sulk != null
-              ? 0
-              : 14,
+        Positioned(
+          right: 14,
           top: 0,
-          child: _Lean(
-            away: sulk != null,
+          child: _MoodDecor(
             left: false,
             cloud: sulk == _Sulk.partner,
             mood: together ? null : moodFaceOf(partnerMood),
@@ -760,25 +721,21 @@ class _LoveHero extends StatelessWidget {
                 PartnerTouch(
                   touch: touch,
                   hold: hold,
-                  child: PoseSwap(
-                    token: '$together/$sulk/$partnerMood',
-                    child: LivelyChibi(
-                      Chibi.of(
-                        partner,
-                        partner: true,
-                        mood: together
-                            ? ChibiMood.happy
-                            : sulk == _Sulk.partner
-                            ? ChibiMood.angry
-                            : partnerAsleep
-                            ? ChibiMood.sleep
-                            : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
-                        size: _peek,
-                      ),
-                      acts: sulk != _Sulk.partner,
-                      delay: const Duration(milliseconds: 1300),
-                      lean: -1,
+                  child: LivelyChibi(
+                    Chibi.of(
+                      partner,
+                      partner: true,
+                      mood: together
+                          ? ChibiMood.happy
+                          : sulk == _Sulk.partner
+                          ? ChibiMood.angry
+                          : partnerAsleep
+                          ? ChibiMood.sleep
+                          : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
+                      size: _peek,
                     ),
+                    acts: sulk != _Sulk.partner,
+                    delay: const Duration(milliseconds: 1300),
                   ),
                 ),
                 if (weather != null)
@@ -1003,15 +960,6 @@ class DashboardSettings extends StatelessWidget {
           ),
           value: world.preferences[petSetting] != false,
           onChanged: (value) => world.setting(petSetting, value),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const LocalizedText('A chibi drops by'),
-          subtitle: const LocalizedText(
-            'Now and then your partner’s chibi walks across the app.',
-          ),
-          value: world.preferences[roamerSetting] != false,
-          onChanged: (value) => world.setting(roamerSetting, value),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -1337,8 +1285,6 @@ class WorldDirectory extends StatelessWidget {
                       full: true,
                       size: 108,
                     ),
-                    lean: 1,
-                    hop: true,
                   ),
                   const SizedBox(width: 6),
                   LivelyChibi(
@@ -1350,7 +1296,6 @@ class WorldDirectory extends StatelessWidget {
                       size: 108,
                     ),
                     delay: const Duration(milliseconds: 1500),
-                    lean: -1,
                   ),
                 ],
               ),
@@ -1461,33 +1406,24 @@ class WorldDirectory extends StatelessWidget {
   }
 }
 
-/// Tilts a hero chibi away from the other one while they sulk, with a grey
-/// cloud over the one who is upset. Springs back when they make up.
-class _Lean extends StatelessWidget {
-  const _Lean({
-    required this.away,
+/// Mood decorations beside the stationary portrait.
+class _MoodDecor extends StatelessWidget {
+  const _MoodDecor({
     required this.left,
     required this.cloud,
     required this.child,
     this.mood,
   });
-  final bool away, left, cloud;
+  final bool left, cloud;
   final String? mood;
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    final still = KeoBong.still(context);
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
-        AnimatedRotation(
-          turns: away ? (left ? -.03 : .03) : 0,
-          alignment: Alignment.bottomCenter,
-          duration: still ? Duration.zero : const Duration(milliseconds: 600),
-          curve: Curves.elasticOut,
-          child: child,
-        ),
+        child,
         // The cloud sits low beside the head, clear of the date above; a
         // little huff puffs out of the cheek now and then.
         if (mood case final face?)

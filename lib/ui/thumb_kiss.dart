@@ -15,7 +15,7 @@ import 'strings.dart';
 
 /// Thumb kiss: both partners open this page and put a thumb on the pad. Each
 /// sees the other's thumb live; when the two meet, hearts burst and both
-/// phones beat. While both are here, the two chibis run together and hug.
+/// phones beat. While both are here, the pair hold hearts.
 class ThumbKissPage extends StatefulWidget {
   const ThumbKissPage({super.key});
   @override
@@ -270,7 +270,7 @@ class _HugStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final still = KeoBong.still(context);
-    final duration = still ? Duration.zero : const Duration(milliseconds: 700);
+    final duration = still ? Duration.zero : const Duration(milliseconds: 240);
     final curve = Curves.elasticOut;
     Widget chibi(Json? avatar, {required bool partner}) => Chibi.of(
       avatar,
@@ -290,26 +290,18 @@ class _HugStage extends StatelessWidget {
       height: 150,
       child: Stack(
         children: [
-          // Side by side, never overlapping: the gap between them closes
-          // when you are both here.
-          LayoutBuilder(
-            builder: (context, box) => Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                chibi(myAvatar(world), partner: false),
-                AnimatedContainer(
-                  duration: duration,
-                  curve: curve,
-                  width: together ? 0 : (box.maxWidth * .3).clamp(40.0, 260.0),
-                ),
-                AnimatedOpacity(
-                  duration: duration,
-                  opacity: together ? 1 : .35,
-                  child: chibi(partnerAvatar(world), partner: true),
-                ),
-              ],
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              chibi(myAvatar(world), partner: false),
+              const SizedBox(width: 8),
+              AnimatedOpacity(
+                duration: duration,
+                opacity: together ? 1 : .35,
+                child: chibi(partnerAvatar(world), partner: true),
+              ),
+            ],
           ),
           Align(
             alignment: const Alignment(0, -.85),

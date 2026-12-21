@@ -1,5 +1,3 @@
-import 'dart:math' show cos, max, pi, sin;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart';
@@ -36,7 +34,6 @@ class WardrobeEditor extends StatelessWidget {
     final pattern = patternOf(config);
     final ink = (config['patternInk'] as num?)?.toInt() ?? 0;
     final who = longHair ? 'minh' : 'an';
-    // Every pick ticks (the try-on motion lives in [TryOn]).
     void change(String key, Object? value) {
       MiyoriFeedback.selection(context);
       onChange(key, value);
@@ -417,88 +414,4 @@ class _PatternSample extends CustomPainter {
   @override
   bool shouldRepaint(_PatternSample old) =>
       old.base != base || old.pattern != pattern || old.ink != ink;
-}
-
-/// Wardrobe try-on for a preview chibi: when [config] changes, the chibi
-/// does a half twirl (scaleX 1 to 0 to 1, 260 ms) with a sparkle burst; a
-/// new accessory instead makes it drop from 12 px above and squash
-/// (easeOutBack, 300 ms). Reduce Motion: the look just swaps.
-class TryOn extends StatefulWidget {
-  const TryOn({super.key, required this.config, required this.child});
-  final Json config;
-  final Widget child;
-  @override
-  State<TryOn> createState() => _TryOnState();
-}
-
-class _TryOnState extends State<TryOn> with SingleTickerProviderStateMixin {
-  static final _wearKeys = {for (final slot in WearSlot.values) slot.key};
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-  );
-  late Map<String, Object?> _last;
-  bool _drop = false;
-  int _burst = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _last = Map.of(widget.config);
-  }
-
-  @override
-  void didUpdateWidget(TryOn old) {
-    super.didUpdateWidget(old);
-    // The editor may change the same map in place, so compare with a copy.
-    final next = Map<String, Object?>.of(widget.config);
-    final changed = {
-      ..._last.keys,
-      ...next.keys,
-    }.where((key) => _last[key] != next[key]).toSet();
-    _last = next;
-    if (changed.isEmpty || KeoBong.still(context)) return;
-    _drop = changed.every(_wearKeys.contains);
-    if (!_drop) _burst++;
-    _controller.duration = Duration(milliseconds: _drop ? 300 : 260);
-    _controller.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Burst(
-    trigger: _burst == 0 ? null : _burst,
-    count: 10,
-    radius: 70,
-    child: AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        // Same tree at every t, so the chibi's own timers keep running.
-        final t = _controller.isAnimating ? _controller.value : 1.0;
-        var sx = 1.0, sy = 1.0, dy = 0.0;
-        if (_drop) {
-          dy = -12 * (1 - Curves.easeOutBack.transform(t));
-          final squash = t > .55 ? sin((t - .55) / .45 * pi) * .06 : 0.0;
-          sx = 1 + squash;
-          sy = 1 - squash;
-        } else {
-          sx = max(.04, cos(pi * t).abs());
-        }
-        return Transform.translate(
-          offset: Offset(0, dy),
-          child: Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.diagonal3Values(sx, sy, 1),
-            child: child,
-          ),
-        );
-      },
-    ),
-  );
 }

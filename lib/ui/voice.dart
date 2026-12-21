@@ -686,7 +686,7 @@ class VoiceNotePlayer extends StatefulWidget {
   final Duration duration;
   final List<int> waveform;
 
-  /// The look of whoever recorded it: their chibi lip-syncs while it plays.
+  /// The speaker smiles during playback.
   final Json? speaker;
 
   @override
@@ -700,17 +700,6 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   late Duration _total = widget.duration;
   bool _playing = false, _failed = false;
   double? _dragging;
-  final _loud = ValueNotifier<double>(0);
-
-  /// The waveform bar under [position], 0 to 1, for the lip-sync.
-  double _loudness(Duration position) {
-    final bars = widget.waveform;
-    if (bars.isEmpty) return .5;
-    final at = position.inMilliseconds / max(1, _total.inMilliseconds);
-    final index = (at * bars.length).floor().clamp(0, bars.length - 1);
-    return (bars[index] / 100).clamp(0.0, 1.0);
-  }
-
   @override
   void didUpdateWidget(VoiceNotePlayer old) {
     super.didUpdateWidget(old);
@@ -725,7 +714,6 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   @override
   void dispose() {
     unawaited(_release());
-    _loud.dispose();
     super.dispose();
   }
 
@@ -746,18 +734,15 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     _player = player;
     _subs.addAll([
       player.onPositionChanged.listen((value) {
-        _loud.value = _playing ? _loudness(value) : 0;
         if (mounted && _dragging == null) setState(() => _position = value);
       }),
       player.onDurationChanged.listen((value) {
         if (mounted && value > Duration.zero) setState(() => _total = value);
       }),
       player.onPlayerStateChanged.listen((state) {
-        if (state != PlayerState.playing) _loud.value = 0;
         if (mounted) setState(() => _playing = state == PlayerState.playing);
       }),
       player.onPlayerComplete.listen((_) {
-        _loud.value = 0;
         if (mounted) {
           setState(() {
             _playing = false;
@@ -819,30 +804,11 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
         if (speaker != null)
           Center(
             child: ExcludeSemantics(
-              child: ValueListenableBuilder<double>(
-                valueListenable: _loud,
-                // The hand-drawn chibi bobs with the voice: a soft stretch
-                // on loud bars, still when the OS asks for less motion.
-                builder: (context, loud, child) {
-                  final k = MediaQuery.disableAnimationsOf(context)
-                      ? 0.0
-                      : loud;
-                  return Transform(
-                    alignment: Alignment.bottomCenter,
-                    transform: Matrix4.diagonal3Values(
-                      1 - .03 * k,
-                      1 + .06 * k,
-                      1,
-                    ),
-                    child: child,
-                  );
-                },
-                child: LivelyChibi(
-                  Chibi.of(
-                    speaker,
-                    size: 120,
-                    mood: _playing ? ChibiMood.happy : ChibiMood.smile,
-                  ),
+              child: LivelyChibi(
+                Chibi.of(
+                  speaker,
+                  size: 120,
+                  mood: _playing ? ChibiMood.happy : ChibiMood.smile,
                 ),
               ),
             ),

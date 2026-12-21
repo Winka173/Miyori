@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/pairing_moment.dart';
-import 'package:miyori/ui/wardrobe_editor.dart';
 
 Widget _host(Widget child, {bool still = false}) => MaterialApp(
   home: MediaQuery(
@@ -43,16 +42,16 @@ void main() {
       );
       ChibiDoze.dozing.value = true;
       await tester.pump();
-      expect(tester.widget<Chibi>(find.byType(Chibi)).frame, 2);
+      expect(tester.widget<Chibi>(find.byType(Chibi)).blink, isTrue);
       ChibiDoze.dozing.value = false;
       await tester.pumpAndSettle();
-      expect(tester.widget<Chibi>(find.byType(Chibi)).frame, 0);
+      expect(tester.widget<Chibi>(find.byType(Chibi)).blink, isFalse);
       await tester.pumpWidget(const SizedBox());
     });
   });
 
   group('pairing moment', () {
-    testWidgets('chibis hop in, hug, then it ends by itself', (tester) async {
+    testWidgets('the stationary hug ends by itself', (tester) async {
       var done = 0;
       await tester.pumpWidget(
         _host(PairingMoment(me: null, partner: null, onDone: () => done++)),
@@ -61,8 +60,8 @@ void main() {
       final poses = tester
           .widgetList<Chibi>(find.byType(Chibi))
           .map((c) => c.pose);
-      expect(poses, everyElement(ChibiPose.wave));
-      expect(find.text('You two are connected'), findsNothing);
+      expect(poses, everyElement(ChibiPose.hug));
+      expect(find.text('You two are connected'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 700));
       expect(
@@ -103,48 +102,6 @@ void main() {
       );
       expect(find.text('You two are connected'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
-    });
-  });
-
-  group('wardrobe try-on', () {
-    const box = SizedBox(
-      key: Key('chibi'),
-      width: 80,
-      height: 110,
-      child: ColoredBox(color: Colors.pink),
-    );
-
-    double scaleX(WidgetTester tester) => tester
-        .widget<Transform>(
-          find.byWidgetPredicate(
-            (w) => w is Transform && w.child?.key == const Key('chibi'),
-          ),
-        )
-        .transform
-        .storage[0];
-
-    testWidgets('a new outfit twirls the chibi and settles', (tester) async {
-      await tester.pumpWidget(
-        _host(const TryOn(config: {'clothes': 1}, child: box)),
-      );
-      await tester.pumpWidget(
-        _host(const TryOn(config: {'clothes': 2}, child: box)),
-      );
-      await tester.pump(const Duration(milliseconds: 130));
-      expect(scaleX(tester), lessThan(.3));
-      await tester.pumpAndSettle();
-      expect(scaleX(tester), 1);
-    });
-
-    testWidgets('Reduce Motion just swaps the look', (tester) async {
-      await tester.pumpWidget(
-        _host(const TryOn(config: {'clothes': 1}, child: box), still: true),
-      );
-      await tester.pumpWidget(
-        _host(const TryOn(config: {'clothes': 2}, child: box), still: true),
-      );
-      await tester.pump(const Duration(milliseconds: 130));
-      expect(scaleX(tester), 1);
     });
   });
 }

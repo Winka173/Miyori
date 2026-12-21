@@ -14,7 +14,6 @@ import 'package:miyori/ui/couple_journal.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/forms.dart';
 import 'package:miyori/ui/pet.dart';
-import 'package:miyori/ui/roaming_chibi.dart';
 import 'package:miyori/ui/today_mood.dart';
 import 'package:miyori/ui/wardrobe_editor.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -145,9 +144,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Write is clear of the decorative mascot and first entry', (
-    tester,
-  ) async {
+  testWidgets('Write is clear of the first entry', (tester) async {
     _size(tester, const Size(360, 740));
     final world = await _openWorld(tester, setup: true);
     await tester.runAsync(
@@ -161,20 +158,7 @@ void main() {
 
     final fab = find.byType(FloatingActionButton).hitTestable();
     final firstEntry = find.widgetWithText(ListTile, 'First entry');
-    final roamer = find.byType(RoamingChibi);
-    expect(
-      tester.getRect(roamer).bottom,
-      lessThanOrEqualTo(tester.getRect(fab).top),
-    );
-    final decorative = find.descendant(
-      of: roamer,
-      matching: find.byType(IgnorePointer),
-    );
-    expect(tester.widget<IgnorePointer>(decorative).ignoring, isTrue);
-    expect(
-      find.descendant(of: roamer, matching: find.byType(ExcludeSemantics)),
-      findsOneWidget,
-    );
+    expect(fab, findsOneWidget);
     expect(firstEntry.hitTestable(), findsOneWidget);
     expect(
       tester.getRect(firstEntry).bottom,

@@ -37,7 +37,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   String connect = 'later';
   String? photo, _nameError;
   int _lookTick = 0;
-  bool busy = false, _forward = true, _ready = false, _dirty = false;
+  bool busy = false, _ready = false, _dirty = false;
   // Joining with a partner's code: no connect step, the cloud page opens
   // right after the space is made so the code can be entered there.
   bool _joining = false;
@@ -163,7 +163,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     if (busy) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _forward = next.index > step.index;
       step = next;
     });
     _changed(immediate: true);
@@ -316,12 +315,11 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                 child: AnimatedSwitcher(
                   duration: still
                       ? Duration.zero
-                      : const Duration(milliseconds: 460),
+                      : const Duration(milliseconds: 240),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
                     final incoming = child.key == ValueKey(step);
-                    final from = (incoming == _forward) ? .22 : -.22;
                     return IgnorePointer(
                       ignoring: !incoming,
                       child: ExcludeFocus(
@@ -330,13 +328,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                           excluding: !incoming,
                           child: FadeTransition(
                             opacity: animation,
-                            child: SlideTransition(
-                              position: Tween(
-                                begin: Offset(from, 0),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
-                            ),
+                            child: child,
                           ),
                         ),
                       ),
@@ -542,8 +534,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                 children: [
                   LivelyChibi(
                     Chibi(pose: ChibiPose.wave, full: true, size: pair),
-                    hop: true,
-                    lean: 1,
                   ),
                   const SizedBox(width: 6),
                   LivelyChibi(
@@ -553,8 +543,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                       full: true,
                       size: pair,
                     ),
-                    hop: true,
-                    lean: -1,
                     delay: const Duration(milliseconds: 450),
                   ),
                 ],
@@ -717,17 +705,8 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             right: 0,
             bottom: 14,
             child: Center(
-              child: TryOn(
-                config: look,
-                child: LivelyChibi(
-                  Chibi.of(
-                    _myLook,
-                    pose: ChibiPose.wave,
-                    full: true,
-                    size: 170,
-                  ),
-                  hop: true,
-                ),
+              child: LivelyChibi(
+                Chibi.of(_myLook, pose: ChibiPose.wave, full: true, size: 170),
               ),
             ),
           ),
@@ -926,12 +905,12 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
           final show = _lookScroll.hasClients && _lookScroll.offset > 300;
           return IgnorePointer(
             child: ExcludeSemantics(
-              child: AnimatedScale(
-                scale: show ? 1 : 0,
+              child: AnimatedOpacity(
+                opacity: show ? 1 : 0,
                 duration: still
                     ? Duration.zero
-                    : const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOut,
                 child: Container(
                   width: 92,
                   height: 92,
@@ -968,7 +947,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final still = KeoBong.still(context);
-    final motion = still ? Duration.zero : const Duration(milliseconds: 380);
+    final motion = still ? Duration.zero : const Duration(milliseconds: 240);
     final strings = MiyoriStrings.of(context);
     final scheme = Theme.of(context).colorScheme;
     final today = DateTime.now();
@@ -1006,7 +985,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                         full: true,
                         size: pair,
                       ),
-                      lean: 1,
                     ),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 92),
@@ -1036,7 +1014,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                           full: true,
                           size: pair,
                         ),
-                        lean: -1,
                         delay: const Duration(milliseconds: 700),
                       ),
                     ),

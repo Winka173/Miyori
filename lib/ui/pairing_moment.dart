@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show pi, sin;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -16,8 +15,7 @@ const pairingMomentSetting = 'pairingMoment';
 
 final Map<String, Future<void>> _moments = {};
 
-/// The pairing moment: both chibis hop in from opposite edges, meet in the
-/// middle and hug while hearts rain, with the chime and a medium haptic.
+/// The pair appear in a hug with a chime and a medium haptic.
 /// Plays once per couple space ([room]) on this device; the joiner's code
 /// path and the inviter's "paired" change share one run. Completes when it
 /// ends or is tapped away, so guest migration can follow.
@@ -110,8 +108,9 @@ class _PairingMomentState extends State<PairingMoment>
             final fadeIn = still ? 1.0 : _span(t, 0, .08);
             final fadeOut = still ? 0.0 : _span(t, .9, 1);
             final met = t >= _meet;
+            final progress = fadeIn * (1 - fadeOut);
             return Opacity(
-              opacity: fadeIn * (1 - fadeOut),
+              opacity: progress,
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -119,14 +118,6 @@ class _PairingMomentState extends State<PairingMoment>
                       color: KeoBong.cream.withValues(alpha: .86),
                     ),
                   ),
-                  if (!still)
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: HeartRainPainter(_span(t, _meet, .96)),
-                        ),
-                      ),
-                    ),
                   Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -138,8 +129,18 @@ class _PairingMomentState extends State<PairingMoment>
                             clipBehavior: Clip.none,
                             alignment: Alignment.bottomCenter,
                             children: [
-                              _actor(t, chibiSize, size.width, left: true),
-                              _actor(t, chibiSize, size.width, left: false),
+                              _actor(
+                                chibiSize,
+                                size.width,
+                                progress,
+                                left: true,
+                              ),
+                              _actor(
+                                chibiSize,
+                                size.width,
+                                progress,
+                                left: false,
+                              ),
                               if (!still)
                                 Positioned.fill(
                                   child: MakeUpBurst(token: met ? 1 : null),
@@ -148,21 +149,20 @@ class _PairingMomentState extends State<PairingMoment>
                           ),
                         ),
                         const SizedBox(height: 18),
-                        if (met || still)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: KineticText(
-                              text,
-                              effect: Kinetic.pop,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: KeoBong.display,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                color: KeoBong.keyword,
-                              ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: KineticText(
+                            text,
+                            effect: Kinetic.pop,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: KeoBong.display,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              color: KeoBong.keyword,
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -175,38 +175,25 @@ class _PairingMomentState extends State<PairingMoment>
     );
   }
 
-  /// One chibi: hops in from its edge (two bounces) waving, then hugs.
   Widget _actor(
-    double t,
     double chibiSize,
-    double width, {
+    double width,
+    double progress, {
     required bool left,
   }) {
-    final still = KeoBong.still(context);
-    final met = still || t >= _meet;
     final chibi = Chibi.of(
       left ? widget.me : widget.partner,
       partner: !left,
-      pose: met ? ChibiPose.hug : ChibiPose.wave,
+      pose: ChibiPose.hug,
       mood: ChibiMood.happy,
       full: true,
       size: chibiSize,
     );
-    final arrive = still
-        ? 1.0
-        : Curves.easeOutBack.transform(_span(t, .02, _meet));
-    final side = left ? -1 : 1;
-    final rest = side * chibiSize * .36;
-    final start = side * (width / 2 + chibiSize);
-    final x = start + (rest - start) * arrive;
-    final hop = still || met ? 0.0 : (sin(arrive * pi * 2).abs() * 22);
-    // A small squeeze when they meet.
-    final squeeze = still ? 0.0 : sin(pi * _span(t, _meet, _meet + .12)) * .05;
-    return Transform.translate(
-      offset: Offset(x, -hop),
-      child: Transform(
-        alignment: Alignment.bottomCenter,
-        transform: Matrix4.diagonal3Values(1 + squeeze, 1 - squeeze, 1),
+    return Positioned(
+      bottom: 0,
+      left: width / 2 - chibiSize * (left ? .86 : .14),
+      child: Transform.scale(
+        scale: .94 + .06 * Curves.easeOut.transform(progress),
         child: Transform.flip(flipX: !left, child: chibi),
       ),
     );

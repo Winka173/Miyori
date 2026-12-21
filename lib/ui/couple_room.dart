@@ -2,20 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/cloud_memories.dart' show memoryKind;
-import '../core/domain.dart';
 import '../core/model.dart' show World;
 import '../core/pet.dart';
 import '../core/storage.dart' show isVideo;
 import '../core/voice.dart' show isAudio;
-import 'chibi_walk.dart';
 import 'design.dart';
-import 'haptics.dart';
 import 'pet.dart';
 import 'strings.dart';
 
@@ -89,37 +85,15 @@ List<String> roomPool(World world) {
   return pool;
 }
 
-/// Our room: the couple's photos on the wall, their chibis wandering about,
-/// sitting on the sofa, and Mochi on the rug.
+/// The couple’s photos, their chibis and Mochi on the rug.
 class CoupleRoom extends StatefulWidget {
   const CoupleRoom({super.key});
   @override
   State<CoupleRoom> createState() => _CoupleRoomState();
 }
 
-class _Walker {
-  _Walker(double x, double y)
-    : stride = ChibiStride(position: Offset(x, y), size: 150);
-
-  /// Turns before it walks and steps on its way (room coordinates).
-  final ChibiStride stride;
-  double until = 0, waveUntil = 0, sitAt = -1;
-  String mode = 'idle'; // idle, walk, sit
-  int seat = -1;
-  double get x => stride.position.dx;
-  double get y => stride.position.dy;
-}
-
-class _CoupleRoomState extends State<CoupleRoom>
-    with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
-  // Each frame rebuilds only the walkers, not the room and its photos.
-  final _frame = ValueNotifier<int>(0);
-  final _random = Random();
-  final _walkers = [_Walker(380, 760), _Walker(820, 800)];
+class _CoupleRoomState extends State<CoupleRoom> {
   RoomLayout? _room;
-  Duration _last = Duration.zero;
-  double _clock = 0;
 
   @override
   void initState() {
@@ -129,90 +103,6 @@ class _CoupleRoomState extends State<CoupleRoom>
         if (mounted) setState(() => _room = room);
       }),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final run = KeoBong.loops && !KeoBong.still(context);
-    if (run && !_ticker.isActive) {
-      _last = Duration.zero;
-      unawaited(_ticker.start());
-    } else if (!run && _ticker.isActive) {
-      _ticker.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _frame.dispose();
-    super.dispose();
-  }
-
-  void _tick(Duration elapsed) {
-    final room = _room;
-    final dt = _last == Duration.zero
-        ? .016
-        : ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, .05);
-    _last = elapsed;
-    _clock += dt;
-    if (room == null) return;
-    for (final w in _walkers) {
-      switch (w.mode) {
-        case 'walk':
-          w.stride.advance(dt);
-          if (!w.stride.moving) {
-            if (w.seat >= 0) {
-              // Hops up onto the sofa.
-              w.stride.place(Offset(w.x, room.sofa.top + 70));
-              w
-                ..mode = 'sit'
-                ..sitAt = _clock
-                ..until = _clock + 6 + _random.nextDouble() * 6;
-            } else {
-              w
-                ..mode = 'idle'
-                ..until = _clock + 1.5 + _random.nextDouble() * 3;
-            }
-          }
-        case 'sit':
-          if (_clock > w.until) {
-            w.stride.place(Offset(w.x, room.floorTop + 30));
-            w
-              ..mode = 'idle'
-              ..seat = -1
-              ..sitAt = _clock
-              ..until = _clock + 1;
-          }
-        default:
-          if (_clock > w.until) _decide(w, room);
-      }
-    }
-    _frame.value++;
-  }
-
-  void _decide(_Walker w, RoomLayout room) {
-    final taken = {for (final o in _walkers) o.seat};
-    final seat = taken.contains(0) ? 1 : 0;
-    final Offset target;
-    if (_random.nextDouble() < .3 && !taken.contains(seat)) {
-      w.seat = seat;
-      target = Offset(
-        room.sofa.left + room.sofa.width * (seat == 0 ? .3 : .7),
-        room.floorTop + 30,
-      );
-    } else {
-      target = Offset(
-        140 + _random.nextDouble() * 920,
-        room.floorTop +
-            40 +
-            _random.nextDouble() * (room.floorBottom - room.floorTop - 50),
-      );
-    }
-    // Turns to face the way it goes first, walks, settles, turns back.
-    w.stride.walkTo(target);
-    w.mode = 'walk';
   }
 
   Future<void> _choose(int index, List<String> pool) async {
@@ -335,82 +225,26 @@ class _CoupleRoomState extends State<CoupleRoom>
           child: PetMochi(
             size: 141 * k,
             pose: hour >= 22 || hour < 6 ? PetPose.sleep : PetPose.sit,
-            walkOnIdle: true,
           ),
         ),
-        Positioned.fill(
-          child: ValueListenableBuilder<int>(
-            valueListenable: _frame,
-            builder: (context, _, _) {
-              final order = [0, 1]
-                ..sort((a, b) => _walkers[a].y.compareTo(_walkers[b].y));
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (final i in order)
-                    _walker(room, k, _walkers[i], avatars[i], i == 0),
-                ],
-              );
-            },
+        for (var i = 0; i < 2; i++)
+          Positioned(
+            left: (i == 0 ? 380 : 710) * k,
+            top: (room.floorTop + 130 - 270) * k,
+            child: Semantics(
+              button: true,
+              label: labels(i == 0 ? 'Your chibi' : 'Your partner’s chibi'),
+              child: LivelyChibi(
+                Chibi.of(
+                  avatars[i],
+                  partner: i == 1,
+                  full: true,
+                  size: 270 * k * 600 / 850,
+                ),
+              ),
+            ),
           ),
-        ),
       ],
-    );
-  }
-
-  Widget _walker(RoomLayout room, double k, _Walker w, Json? avatar, bool me) {
-    final depth = w.mode == 'sit'
-        ? 0.0
-        : ((w.y - room.floorTop) / (room.floorBottom - room.floorTop)).clamp(
-            0.0,
-            1.0,
-          );
-    final height = 300 * (.82 + .18 * depth) * k;
-    final width = height * 600 / 850;
-    final walking = w.mode == 'walk';
-    final waving = _clock < w.waveUntil;
-    final since = _clock - w.sitAt;
-    final g = walking
-        ? w.stride.gait
-        : ChibiGait.settling(w.stride.yaw, since < .2 ? since / .2 : 1);
-    // The stride works in room units; the bob is drawn at the room's scale.
-    final gait = ChibiGait(
-      yaw: g.yaw,
-      bob: g.bob * k,
-      squash: g.squash,
-      lean: g.lean,
-      legSwing: g.legSwing,
-      lift: g.lift,
-    );
-    final chibi = Chibi.of(
-      avatar,
-      partner: !me,
-      full: true,
-      size: width,
-      pose: waving
-          ? ChibiPose.wave
-          : w.mode == 'sit'
-          ? ChibiPose.sit
-          : ChibiPose.none,
-      mood: waving ? ChibiMood.happy : ChibiMood.smile,
-    );
-    return Positioned(
-      left: w.x * k - width / 2,
-      top: w.y * k - height,
-      child: Semantics(
-        button: true,
-        label: context.miyoriLabel(me ? 'Your chibi' : 'Your partner’s chibi'),
-        child: GestureDetector(
-          onTap: () {
-            MiyoriFeedback.light(context);
-            w.waveUntil = _clock + 1.6;
-            _frame.value++;
-          },
-          child: walking
-              ? ChibiFigure(chibi, gait: gait)
-              : ChibiFigure(LivelyChibi(chibi), gait: gait),
-        ),
-      ),
     );
   }
 }

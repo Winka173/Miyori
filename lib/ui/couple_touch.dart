@@ -8,8 +8,6 @@ import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'haptics.dart';
 import 'love_gestures.dart' show playHeartbeat;
-import 'motion.dart' show flyHearts;
-import 'stage_motion.dart' show PoseSwap;
 import 'strings.dart';
 
 /// Whether this person is holding the couple on Home right now; a hug
@@ -58,7 +56,6 @@ class _PartnerTouchState extends State<PartnerTouch> {
   Offset? _down;
   DateTime _at = DateTime.now();
   Timer? _holdTimer;
-  int _reaction = 0;
 
   @override
   void dispose() {
@@ -105,7 +102,6 @@ class _PartnerTouchState extends State<PartnerTouch> {
   }
 
   Future<void> _send(String kind) async {
-    setState(() => _reaction++);
     if (widget.touch?.boop(kind) ?? false) return;
     // Not here right now: the touch waits for them as a Love Ping.
     final love = CloudScope.maybeOf(context)?.love;
@@ -122,7 +118,7 @@ class _PartnerTouchState extends State<PartnerTouch> {
     onPointerDown: _pointerDown,
     onPointerUp: _pointerUp,
     onPointerCancel: _cancel,
-    child: PoseSwap(token: _reaction, child: widget.child),
+    child: widget.child,
   );
 }
 
@@ -131,12 +127,12 @@ class _PartnerTouchState extends State<PartnerTouch> {
 class SelfTouch extends StatefulWidget {
   const SelfTouch({
     super.key,
-    required this.child,
+    required this.builder,
     required this.touch,
     required this.hold,
     required this.partnerName,
   });
-  final Widget child;
+  final Widget Function(int reaction) builder;
   final CloudTouch? touch;
   final HugHold hold;
   final String partnerName;
@@ -170,14 +166,6 @@ class _SelfTouchState extends State<SelfTouch> {
   void _booped(String kind) {
     if (!mounted) return;
     MiyoriFeedback.light(context);
-    final box = context.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize) {
-      flyHearts(
-        context,
-        from: box.localToGlobal(box.size.center(Offset.zero)),
-        count: kind == 'pat' ? 5 : 3,
-      );
-    }
     setState(() {
       _reaction++;
       _said = switch (kind) {
@@ -219,13 +207,15 @@ class _SelfTouchState extends State<SelfTouch> {
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          PoseSwap(token: _reaction, child: widget.child),
+          widget.builder(_reaction),
           Positioned(
             top: -30,
             child: IgnorePointer(
               child: AnimatedOpacity(
                 opacity: said == null ? 0 : 1,
-                duration: const Duration(milliseconds: 200),
+                duration: KeoBong.still(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
                 child: said == null
                     ? const SizedBox.shrink()
                     : Container(

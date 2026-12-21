@@ -33,8 +33,6 @@ class _PoseStyle {
     this.partnerMood,
     this.pose = ChibiPose.none,
     this.gap = .78,
-    this.tilt = 0,
-    this.lift = 0,
     this.costume,
   });
   final bool full;
@@ -45,47 +43,20 @@ class _PoseStyle {
   /// Distance between the two centres, in chibi widths.
   final double gap;
 
-  /// Lean toward each other, in radians (left leans right, right leans left).
-  final double tilt;
-
-  /// Vertical offset of the right chibi, in chibi heights (dancing bounce).
-  final double lift;
-
   /// Costume both wear for this pose (only drawn costumes).
   final String? costume;
 }
 
 const _poseStyles = {
   'Side by side': _PoseStyle(),
-  'Hugging': _PoseStyle(
-    mood: ChibiMood.happy,
-    pose: ChibiPose.heart,
-    gap: .6,
-    tilt: .09,
-  ),
+  'Hugging': _PoseStyle(mood: ChibiMood.happy, pose: ChibiPose.heart, gap: .6),
   // Open arms, overlapping (the widget plays it when tapped).
-  'Big hug': _PoseStyle(
-    mood: ChibiMood.happy,
-    pose: ChibiPose.hug,
-    gap: .5,
-    tilt: .07,
-  ),
+  'Big hug': _PoseStyle(mood: ChibiMood.happy, pose: ChibiPose.hug, gap: .5),
   'Holding hands': _PoseStyle(mood: ChibiMood.happy, gap: .74),
-  'Kissing': _PoseStyle(full: false, mood: ChibiMood.love, gap: .6, tilt: .16),
+  'Kissing': _PoseStyle(full: false, mood: ChibiMood.love, gap: .6),
   'Sitting': _PoseStyle(gap: .76),
-  'Sleeping': _PoseStyle(
-    full: false,
-    mood: ChibiMood.sleep,
-    gap: .66,
-    tilt: .42,
-  ),
-  'Dancing': _PoseStyle(
-    mood: ChibiMood.happy,
-    pose: ChibiPose.cheer,
-    gap: .8,
-    tilt: -.1,
-    lift: -.04,
-  ),
+  'Sleeping': _PoseStyle(full: false, mood: ChibiMood.sleep, gap: .66),
+  'Dancing': _PoseStyle(mood: ChibiMood.happy, pose: ChibiPose.dance, gap: .8),
   'Winter': _PoseStyle(costume: 'winter'),
   'Anniversary': _PoseStyle(
     mood: ChibiMood.love,
@@ -95,13 +66,12 @@ const _poseStyles = {
   ),
 };
 
-/// One chibi placed in a portrait: [center] of its box, [tilt] and whether
+/// One chibi placed in a portrait: [center] of its box and whether
 /// it is mirrored to face its partner.
 class AvatarPlacement {
-  const AvatarPlacement(this.chibi, this.center, this.tilt, this.mirror);
+  const AvatarPlacement(this.chibi, this.center, this.mirror);
   final Chibi chibi;
   final Offset center;
-  final double tilt;
   final bool mirror;
 
   Size get box =>
@@ -120,7 +90,7 @@ class AvatarPlacement {
   final center = size.center(Offset.zero);
   if (other == null) {
     final chibi = Chibi.of(config, size: side * .92);
-    return (chibis: [AvatarPlacement(chibi, center, 0, false)], pose: pose);
+    return (chibis: [AvatarPlacement(chibi, center, false)], pose: pose);
   }
   final style = _poseStyles[pose] ?? _poseStyles['Side by side']!;
   Json dressed(Json value) =>
@@ -129,7 +99,6 @@ class AvatarPlacement {
   final width = style.full
       ? min(size.height * .88 * 120 / 170, size.width / (1 + style.gap) * .98)
       : min(size.height * .82, size.width / (1 + style.gap) * .98);
-  final height = style.full ? width * 170 / 120 : width;
   final offset = width * style.gap / 2;
   final baseline = center.dy + (style.full ? 0 : size.height * .04);
   final left = Chibi.of(
@@ -149,18 +118,8 @@ class AvatarPlacement {
   );
   return (
     chibis: [
-      AvatarPlacement(
-        left,
-        Offset(center.dx - offset, baseline),
-        style.tilt,
-        false,
-      ),
-      AvatarPlacement(
-        right,
-        Offset(center.dx + offset, baseline + style.lift * height),
-        -style.tilt,
-        true,
-      ),
+      AvatarPlacement(left, Offset(center.dx - offset, baseline), false),
+      AvatarPlacement(right, Offset(center.dx + offset, baseline), true),
     ],
     pose: pose,
   );
@@ -202,12 +161,9 @@ class AvatarArt extends StatelessWidget {
                 top: item.center.dy - item.box.height / 2,
                 width: item.box.width,
                 height: item.box.height,
-                child: Transform.rotate(
-                  angle: item.tilt,
-                  child: item.mirror
-                      ? Transform.flip(flipX: true, child: item.chibi)
-                      : item.chibi,
-                ),
+                child: item.mirror
+                    ? Transform.flip(flipX: true, child: item.chibi)
+                    : item.chibi,
               ),
             if (paired)
               Positioned.fill(
@@ -483,7 +439,6 @@ Future<ui.Image> renderAvatarImage(
     for (final (index, item) in scene.chibis.indexed) {
       canvas.save();
       canvas.translate(item.center.dx, item.center.dy);
-      canvas.rotate(item.tilt);
       if (item.mirror) canvas.scale(-1, 1);
       canvas.translate(-item.box.width / 2, -item.box.height / 2);
       layers[index].paint(canvas, item.box);

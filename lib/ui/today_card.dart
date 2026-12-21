@@ -331,11 +331,13 @@ class OnThisDay extends StatelessWidget {
 }
 
 /// Shown when both partners have done all of today's little things: the two
-/// chibis lean in under a heart, with a confetti burst the first time.
+/// chibis smile together.
 class _BothDone extends StatelessWidget {
   const _BothDone({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Padding(padding: EdgeInsets.only(top: 8), child: HighFive());
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 8),
+    child: AnsweredTogether(),
+  );
 }

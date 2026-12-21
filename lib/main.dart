@@ -6,7 +6,7 @@ import 'package:app_links/app_links.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/cloud_avatar.dart' show myAvatar, partnerAvatar;
+import 'core/cloud_avatar.dart' show myAvatar;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +25,6 @@ import 'core/premium.dart';
 import 'core/storage.dart';
 import 'ui/app_lock.dart';
 import 'ui/booth.dart';
-import 'ui/chibi_moments.dart';
 import 'ui/cloud_booth_page.dart';
 import 'ui/cloud_space.dart';
 import 'ui/wishlist.dart';
@@ -60,8 +59,6 @@ import 'ui/platform_settings.dart';
 import 'ui/post.dart';
 import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
-import 'ui/chibi_stage.dart';
-import 'ui/roaming_chibi.dart';
 import 'ui/together.dart';
 import 'ui/today_mood.dart';
 import 'ui/world_views.dart';
@@ -89,9 +86,8 @@ void main() {
 
 Future<void> _requestHighRefreshRate() async {
   try {
-    await const MethodChannel(
-      'miyori/display',
-    ).invokeMethod<void>('requestHighRefreshRate');
+    await const MethodChannel('miyori/display')
+        .invokeMethod<void>('requestHighRefreshRate');
   } on PlatformException {
     // Refresh rate is a best-effort display preference.
   } on MissingPluginException {
@@ -325,9 +321,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     } catch (_) {}
     if (Platform.isAndroid) {
       try {
-        final uri = await const MethodChannel(
-          'miyori/links',
-        ).invokeMethod<String>('takeLaunchLink');
+        final uri = await const MethodChannel('miyori/links')
+            .invokeMethod<String>('takeLaunchLink');
         if (uri != null) openDestination(uri);
       } catch (_) {}
     }
@@ -386,9 +381,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
     if (enabled == _nativeShield) return;
     _nativeShield = enabled;
     try {
-      await const MethodChannel(
-        'miyori/privacy',
-      ).invokeMethod<void>('protect', enabled);
+      await const MethodChannel('miyori/privacy')
+          .invokeMethod<void>('protect', enabled);
     } catch (_) {
       if (_nativeShield == enabled) _nativeShield = null;
     }
@@ -422,9 +416,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
       if (available) {
         final count = Platform.isIOS
             ? 4
-            : await const MethodChannel(
-                    'miyori/launcher',
-                  ).invokeMethod<int>('shortcutLimit') ??
+            : await const MethodChannel('miyori/launcher')
+                      .invokeMethod<int>('shortcutLimit') ??
                   0;
         final options = <ShortcutItem>[
           ShortcutItem(
@@ -679,7 +672,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                   builder: (context, child) {
                     final gate = PrivacyGate(
                       lock: lock,
-                      child: AvatarAutoShare(child: PingArrival(child: child!)),
+                      child: AvatarAutoShare(child: child!),
                     );
                     // Effects: Off runs the app as if the OS asked for
                     // reduced motion (every KeoBong.still check follows).
@@ -687,9 +680,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                       return gate;
                     }
                     return MediaQuery(
-                      data: MediaQuery.of(
-                        context,
-                      ).copyWith(disableAnimations: true),
+                      data: MediaQuery.of(context)
+                          .copyWith(disableAnimations: true),
                       child: gate,
                     );
                   },
@@ -759,38 +751,9 @@ class _ShellState extends State<Shell>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final world = WorldScope.of(context);
-    // The chibi moments play over the whole shell, tab bar included
-    // (lib/ui/chibi_stage.dart); they never take a touch.
-    return Stack(
-      children: [
-        _scaffold(context),
-        Positioned.fill(
-          child: ChibiStage(
-            visitor: partnerAvatar(world),
-            host: myAvatar(world),
-            enabled: world.preferences[roamerSetting] != false,
-            greetedDay: world.preferences[chibiGreetSetting] as String?,
-            onGreeted: (day) =>
-                unawaited(world.setting(chibiGreetSetting, day)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _scaffold(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     body: Stack(
       children: [
-        // Keep the visit behind tab content and above the Journal action dock.
-        Positioned.fill(
-          bottom: 80,
-          child: RoamingChibi(
-            avatar: partnerAvatar(WorldScope.of(context)),
-            enabled: WorldScope.of(context).preferences[roamerSetting] != false,
-          ),
-        ),
         Positioned.fill(
           child: FadeTransition(
             opacity: _tabCurve,
