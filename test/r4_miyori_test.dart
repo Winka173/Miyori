@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/cloud_avatar.dart';
@@ -12,6 +13,7 @@ import 'package:miyori/core/storage.dart';
 import 'package:miyori/main.dart';
 import 'package:miyori/ui/couple_journal.dart';
 import 'package:miyori/ui/design.dart';
+import 'package:miyori/ui/doodle.dart';
 import 'package:miyori/ui/forms.dart';
 import 'package:miyori/ui/pet.dart';
 import 'package:miyori/ui/today_mood.dart';
@@ -338,6 +340,75 @@ void main() {
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
     expect(find.byType(EntryEditor), findsOneWidget);
+  });
+
+  testWidgets('onboarding with a keyboard lands in the name field', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    final world = await _openWorld(tester);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(Miyori(world: world, platform: false));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create our space'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('What should we call you?'), findsOneWidget);
+    final editable = tester.widget<EditableText>(
+      find.descendant(
+        of: _field('Your name'),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editable.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('Back from a drawn Love Doodle asks before closing', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final world = await _openWorld(tester, setup: true);
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FloatingNavBar),
+        matching: find.text('Together'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Love Doodle'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Love Doodle'));
+    await tester.pump(const Duration(milliseconds: 600));
+    final canvas = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_DoodlePainter',
+    );
+    await _waitFor(tester, canvas);
+    await tester.drag(canvas, const Offset(80, 60));
+    await tester.pumpAndSettle();
+    await tester.runAsync(tester.binding.handlePopRoute);
+    await tester.pumpAndSettle();
+    expect(find.text('Keep your doodle draft?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DoodleEditor), findsOneWidget);
   });
 
   testWidgets('a kept letter draft is listed under Drafts', (tester) async {

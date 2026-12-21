@@ -670,14 +670,72 @@ class _DoodleEditorState extends State<DoodleEditor>
     ),
   );
 
+  Future<void> _leave() async {
+    if (busy) return;
+    if (!dirty || saved) {
+      Navigator.of(context).pop();
+      return;
+    }
+    // Strokes are never dropped without a say, like the diary and letters.
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const LocalizedText('Keep your doodle draft?'),
+        content: const LocalizedText(
+          'Your drawing is not saved as an entry yet.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, 'edit'),
+            child: const LocalizedText('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, 'discard'),
+            child: const LocalizedText('Discard draft'),
+          ),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(dialog, 'keep'),
+            child: const LocalizedText('Save draft'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null || choice == 'edit') return;
+    timer?.cancel();
+    if (choice == 'discard') {
+      dirty = false;
+      saved = true;
+      try {
+        await world?.writeDraft(draftKey, owner, null);
+      } catch (_) {
+        // The drawing is still dropped from the screen.
+      }
+    } else {
+      flush();
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final layer = selected == null || selected! >= layers.length
         ? null
         : layers[selected!];
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: _page(layer),
+    );
+  }
+
+  Widget _page(PrintLayer? layer) {
     return Frame(
       title: 'Love Doodle',
       localizeTitle: true,
+      leading: BackButton(onPressed: _leave),
       actions: [
         IconButton(
           tooltip: context.miyoriLabel('Share image'),

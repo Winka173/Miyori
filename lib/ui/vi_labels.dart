@@ -650,6 +650,9 @@ const miyoriViLabels = <String, String>{
   'Diary draft saved.': 'Đã lưu bản nháp nhật ký.',
   'Keep your diary draft?': 'Giữ bản nháp nhật ký?',
   'Keep your letter draft?': 'Giữ bản nháp thư?',
+  'Keep your doodle draft?': 'Giữ bản nháp hình vẽ?',
+  'Your drawing is not saved as an entry yet.':
+      'Hình vẽ chưa được lưu thành bài viết.',
   'Letter draft saved.': 'Đã lưu bản nháp thư.',
   'You have text that is not saved as an entry yet.':
       'Bạn có chữ chưa lưu thành bài viết.',

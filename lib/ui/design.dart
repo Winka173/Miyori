@@ -528,9 +528,11 @@ class Frame extends StatelessWidget {
     this.actions = const [],
     this.fab,
     this.localizeTitle = false,
+    this.leading,
   });
   final String title;
   final bool localizeTitle;
+  final Widget? leading;
   final List<Widget> children;
   final List<Widget> actions;
   final Widget? fab;
@@ -559,6 +561,7 @@ class Frame extends StatelessWidget {
           ),
         },
       ),
+      leading: leading,
       actions: actions,
     ),
     bottomNavigationBar: FabDock.of(fab),
@@ -1837,9 +1840,8 @@ class Keepsake extends StatelessWidget {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           image.dispose();
           final root = await getTemporaryDirectory();
-          final file = await File(
-            '${root.path}/miyori-${uuid.v4()}.png',
-          ).writeAsBytes(bytes!.buffer.asUint8List());
+          final file = await File('${root.path}/miyori-${uuid.v4()}.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
           if (context.mounted) await shareFile(context, file.path);
         }),
       ),

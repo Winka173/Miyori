@@ -47,6 +47,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   final _heroScroll = ScrollController();
   final _lookScroll = ScrollController();
   final _partnerFocus = FocusNode();
+  final _nameFocus = FocusNode();
 
   @override
   void initState() {
@@ -154,17 +155,34 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     name.dispose();
     partner.dispose();
     _partnerFocus.dispose();
+    _nameFocus.dispose();
     _heroScroll.dispose();
     _lookScroll.dispose();
     super.dispose();
   }
 
+  /// A keyboard user lands in the field of a step; a touch user is not met by
+  /// the on-screen keyboard covering the picture.
+  bool get _keyboardUser =>
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
   void _go(_Step next) {
     if (busy) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    final keyboard = _keyboardUser;
     setState(() {
       step = next;
     });
+    if (keyboard) {
+      final field = switch (next) {
+        _Step.name => _nameFocus,
+        _Step.partner => _partnerFocus,
+        _ => null,
+      };
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && step == next) field?.requestFocus();
+      });
+    }
     _changed(immediate: true);
   }
 
@@ -735,6 +753,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       CandyCard(
         child: TextFormField(
           controller: name,
+          focusNode: _nameFocus,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.next,
           onChanged: (_) {
