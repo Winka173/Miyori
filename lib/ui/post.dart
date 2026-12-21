@@ -165,6 +165,57 @@ class Letters extends StatefulWidget {
 
 class _LettersState extends State<Letters> with RefreshAtUnlock {
   var filter = 'Inbox';
+
+  /// The letter typed in Write letter and kept with "Save draft" on Back:
+  /// it is not an entry yet, so Drafts lists it from the editor's own copy.
+  Json? _pending;
+  bool _pendingLoaded = false;
+
+  Future<void> _loadPending(World world) async {
+    try {
+      final draft = await world.vault.setting(
+        'draft/letter/new',
+        <String, dynamic>{},
+      );
+      final fields = draft['fields'];
+      final hasText =
+          draft['id'] != null &&
+          fields is Map &&
+          fields.values.any(
+            (v) =>
+                v is String && v.trim().isNotEmpty && v != 'Open immediately',
+          );
+      if (mounted) {
+        setState(() {
+          _pending = hasText ? Json.from(draft) : null;
+          _pendingLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _pendingLoaded = true);
+    }
+  }
+
+  Future<void> _openEditor(
+    BuildContext context,
+    World world,
+    Widget view,
+  ) async {
+    final result = await page<Entry>(context, view);
+    if (!mounted) return;
+    await _loadPending(world);
+    if (result != null && context.mounted) {
+      heartRain(context);
+      await page(context, LetterDetail(result.id));
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pendingLoaded) unawaited(_loadPending(WorldScope.of(context)));
+  }
+
   @override
   Widget build(BuildContext context) =>
       withSealedSpace(context, (context, sealed) => _build(context, sealed));
@@ -228,13 +279,7 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
       fab: FloatingActionButton.extended(
         icon: const Icon(Icons.edit_outlined),
         label: const LocalizedText('Write letter'),
-        onPressed: () async {
-          final draft = await page<Entry>(context, writeLetter());
-          if (draft != null && context.mounted) {
-            heartRain(context);
-            await page(context, LetterDetail(draft.id));
-          }
-        },
+        onPressed: () => _openEditor(context, world, writeLetter()),
       ),
       children: [
         const Section(
@@ -260,7 +305,44 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
           ],
         ),
         if (waiting && filter == 'Inbox') const ReadyNoticeHint('letter'),
-        if (items.isEmpty)
+        if (filter == 'Drafts' && _pending != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Panel(
+              onTap: () => _openEditor(context, world, writeLetter()),
+              child: Row(
+                children: [
+                  const Icon(Icons.edit_note, size: 33),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          ((_pending!['fields'] as Map)['title'] as String?)
+                                      ?.trim()
+                                      .isNotEmpty ==
+                                  true
+                              ? ((_pending!['fields'] as Map)['title']
+                                    as String)
+                              : context.miyoriLabel('Letter draft'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Sticker(
+                            context.miyoriLabel('Draft'),
+                            angle: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (items.isEmpty && !(filter == 'Drafts' && _pending != null))
           const Empty(
             'The postbox is quiet',
             'Letters in this collection will appear here.',
@@ -360,7 +442,9 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
     final ok = await confirm(
       context,
       item.isPrivate ? 'Delete this draft?' : 'Delete this letter?',
-      item.isPrivate ? 'The draft will be removed from this device.' : 'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
+      item.isPrivate
+          ? 'The draft will be removed from this device.'
+          : 'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
       'Delete',
     );
     if (!ok || !mounted) return;
@@ -836,8 +920,9 @@ class _CapsulesState extends State<Capsules> with RefreshAtUnlock {
             children: [
               Text(
                 context.miyoriLabel('For someday'),
-                style: Theme.of(context).textTheme.headlineLarge!
-                    .copyWith(color: paper),
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineLarge!.copyWith(color: paper),
               ),
               Text(
                 context.miyoriLabel(
@@ -1351,8 +1436,9 @@ class _LovePingState extends State<LovePing> {
             children: [
               Text(
                 'A little signal',
-                style: Theme.of(context).textTheme.headlineLarge!
-                    .copyWith(color: paper),
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineLarge!.copyWith(color: paper),
               ),
               AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context)

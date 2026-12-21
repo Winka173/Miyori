@@ -2184,6 +2184,7 @@ const miyoriViLabels = <String, String>{
   'Reply with a letter': 'Trả lời bằng một lá thư',
   'Re:': 'Trả lời:',
   'Draft': 'Bản nháp',
+  'Letter draft': 'Thư nháp',
   'Scheduled': 'Đã hẹn giờ',
   'Ready to open': 'Đã có thể mở',
   'Opened': 'Đã mở',

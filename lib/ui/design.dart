@@ -981,33 +981,36 @@ class Empty extends StatelessWidget {
             cacheHeight: 288,
             errorBuilder: (_, _, _) => fallback,
           );
-    final chibi = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        LivelyChibi(
-          Chibi.of(
-            (world == null ? null : myAvatar(world)),
-            mood: moods[seed % 3],
-            pose: poses[seed % 3],
-            size: vignette == null ? 84 : 72,
+    final chibi = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          LivelyChibi(
+            Chibi.of(
+              (world == null ? null : myAvatar(world)),
+              mood: moods[seed % 3],
+              pose: poses[seed % 3],
+              size: vignette == null ? 84 : 72,
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
-          child: Wiggle(trigger: seed, child: prop),
-        ),
-        LivelyChibi(
-          Chibi.of(
-            world == null ? null : partnerAvatar(world),
-            partner: true,
-            mood: ChibiMood.happy,
-            pose: poses[(seed + 1) % 3],
-            size: vignette == null ? 84 : 72,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
+            child: Wiggle(trigger: seed, child: prop),
           ),
-          delay: const Duration(milliseconds: 900),
-        ),
-      ],
+          LivelyChibi(
+            Chibi.of(
+              world == null ? null : partnerAvatar(world),
+              partner: true,
+              mood: ChibiMood.happy,
+              pose: poses[(seed + 1) % 3],
+              size: vignette == null ? 84 : 72,
+            ),
+            delay: const Duration(milliseconds: 900),
+          ),
+        ],
+      ),
     );
     return Panel(
       stitched: true,
@@ -1834,8 +1837,9 @@ class Keepsake extends StatelessWidget {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           image.dispose();
           final root = await getTemporaryDirectory();
-          final file = await File('${root.path}/miyori-${uuid.v4()}.png')
-              .writeAsBytes(bytes!.buffer.asUint8List());
+          final file = await File(
+            '${root.path}/miyori-${uuid.v4()}.png',
+          ).writeAsBytes(bytes!.buffer.asUint8List());
           if (context.mounted) await shareFile(context, file.path);
         }),
       ),

@@ -340,6 +340,56 @@ void main() {
     expect(find.byType(EntryEditor), findsOneWidget);
   });
 
+  testWidgets('a kept letter draft is listed under Drafts', (tester) async {
+    _size(tester, const Size(390, 844));
+    final world = await _openWorld(tester, setup: true);
+    await tester.pumpWidget(Miyori(world: world, platform: false));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FloatingNavBar),
+        matching: find.text('Together'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Love letters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write letter'));
+    await tester.pumpAndSettle();
+    await _waitFor(tester, _field('Subject'));
+    await tester.enterText(_field('Subject'), 'Dear Lan');
+    await tester.runAsync(tester.binding.handlePopRoute);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save draft'));
+    await _waitFor(tester, find.text('Write letter').hitTestable());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Drafts'));
+    await tester.pumpAndSettle();
+    await _waitFor(tester, find.text('Dear Lan'));
+    expect(find.text('The postbox is quiet'), findsNothing);
+    await tester.tap(find.text('Dear Lan'));
+    await tester.pumpAndSettle();
+    await _waitFor(tester, _field('Subject'));
+    expect(find.text('Recovered your unsaved draft.'), findsOneWidget);
+  });
+
+  testWidgets('Back after only a diary title asks like a love letter', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final world = await _openWorld(tester, setup: true);
+    await _openJournal(tester, world);
+    await _writeDiary(tester);
+    await tester.enterText(_field('Title'), 'Just a title');
+    await tester.runAsync(tester.binding.handlePopRoute);
+    await tester.pumpAndSettle();
+    expect(find.text('Keep your diary draft?'), findsOneWidget);
+    expect(find.byType(EntryEditor), findsOneWidget);
+  });
+
   testWidgets('Back waits for a new diary draft and Write restores it', (
     tester,
   ) async {
