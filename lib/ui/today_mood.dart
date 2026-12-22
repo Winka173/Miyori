@@ -14,6 +14,7 @@ import '../core/pet.dart';
 import 'duo_scene.dart';
 import 'forms.dart' show confirm;
 import 'journal.dart' show moodFace;
+import 'label_columns.dart';
 import 'pet.dart';
 import 'stage_motion.dart';
 import 'strings.dart';
@@ -368,11 +369,15 @@ class _MoodRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 6.0;
-        final columns =
-            ((box.maxWidth + gap) /
-                    (MediaQuery.textScalerOf(context).scale(40) + gap))
-                .floor()
-                .clamp(2, 8);
+        final style = Theme.of(context).textTheme.labelMedium;
+        final columns = labelColumns(
+          context,
+          labels: todayMoods.map(moodLabel),
+          style: style,
+          width: box.maxWidth,
+          gap: gap,
+          options: const [8, 4, 3, 2, 1],
+        );
         final width = (box.maxWidth - (columns - 1) * gap) / columns;
         final size = width.clamp(30.0, 52.0);
         return Wrap(
@@ -410,16 +415,11 @@ class _MoodRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        // Shrinks to fit rather than breaking inside a word.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            context.miyoriLabel(moodLabel(mood)),
-                            maxLines: 1,
-                            softWrap: false,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
+                        Text(
+                          context.miyoriLabel(moodLabel(mood)),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: style,
                         ),
                       ],
                     ),

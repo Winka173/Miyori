@@ -11,6 +11,7 @@ import 'design.dart';
 import 'icon_motion.dart' show MoodMotion;
 import 'strings.dart';
 import 'forms.dart';
+import 'label_columns.dart';
 import 'memory_library.dart';
 import 'trash.dart';
 import 'couple_journal.dart' show journalFromSource;
@@ -650,7 +651,19 @@ class _MoodGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final columns = box.maxWidth > 560 ? 6 : 4;
+      const style = TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 12,
+        height: 1.1,
+      );
+      final columns = labelColumns(
+        context,
+        labels: moods,
+        style: style,
+        width: box.maxWidth,
+        gap: 8,
+        options: [if (box.maxWidth > 560) 6, 4, 3, 2, 1],
+      );
       final width = (box.maxWidth - 8 * (columns - 1)) / columns;
       return Wrap(
         spacing: 8,
@@ -697,19 +710,11 @@ class _MoodGrid extends StatelessWidget {
                           },
                         ),
                         const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            context.miyoriLabel(mood),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              height: 1.1,
-                            ),
-                          ),
+                        Text(
+                          context.miyoriLabel(mood),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: style,
                         ),
                       ],
                     ),
