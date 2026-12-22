@@ -7,6 +7,7 @@ import '../core/memories.dart';
 import '../core/model.dart' show World;
 import '../core/storage.dart';
 import 'booth.dart' show BoothSession;
+import 'field_dialog.dart';
 import 'love_gestures.dart';
 import 'cloud_photo_gallery.dart';
 import 'cloud_space.dart' show CloudScope;
@@ -250,7 +251,7 @@ class _MemoriesState extends State<Memories> {
               tooltip: context.miyoriLabel('Filter memories'),
               icon: Badge(
                 isLabelVisible: filterCount > 0,
-                label: Text('$filterCount'),
+                label: ExcludeSemantics(child: Text('$filterCount')),
                 child: const Icon(Icons.tune_outlined),
               ),
               onPressed: () async {
@@ -672,6 +673,7 @@ class _MemoryFiltersState extends State<_MemoryFilters> {
               onTap: () async {
                 final next = await showDateRangePicker(
                   context: context,
+                  builder: pickerRoom,
                   firstDate: DateTime(1900),
                   lastDate: DateTime(2200),
                   initialDateRange: range,

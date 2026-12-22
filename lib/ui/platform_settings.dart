@@ -9,6 +9,7 @@ import '../core/widget_presets.dart';
 import '../core/widget_snapshot.dart';
 import 'avatar_art.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'quick_actions_help.dart';
@@ -240,11 +241,12 @@ class WidgetPreviewCards extends StatelessWidget {
         : style.private
         ? redactedWidgetRow(surface, stored)
         : stored;
+    final on = world.preferences['widget'] == true;
     final calendar = row?['upcoming'] as List? ?? const [];
     final start = DateTime.tryParse(row?['start'] as String? ?? '');
     final count = row?['count'] as int? ?? 0;
     final headline = row == null
-        ? strings.label('Open Miyori')
+        ? strings.label(on ? 'Open Miyori' : 'Turn on widget data')
         : row['text'] as String? ??
               switch (surface) {
                 WidgetSurface.counter when start != null =>
@@ -374,9 +376,9 @@ class WidgetPreviewCards extends StatelessWidget {
             picture: picture,
           ),
         ],
-        if (row == null)
+        if (!on)
           const LocalizedText(
-            'Enable widget data in Settings to preview your saved information.',
+            'Turn on “Let widgets show local data” at the bottom of Widget Studio to preview your saved information.',
           ),
       ],
     );
@@ -1002,6 +1004,7 @@ class NotificationSettings extends StatelessWidget {
     Future<void> time(String key, int minutes) async {
       final result = await showTimePicker(
         context: context,
+        builder: pickerRoom,
         initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
       );
       if (result != null) {

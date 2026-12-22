@@ -10,6 +10,7 @@ import 'chibi_moments.dart' show ListEnd;
 import 'design.dart';
 import 'doodle.dart';
 import 'e2ee_settings.dart' show SealedSyncButton;
+import 'field_dialog.dart';
 import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
@@ -410,6 +411,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                     onPressed: () async {
                       final range = await showDateRangePicker(
                         context: sheet,
+                        builder: pickerRoom,
                         firstDate: DateTime(1900),
                         lastDate: DateTime(2200),
                         initialDateRange:

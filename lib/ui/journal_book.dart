@@ -14,6 +14,7 @@ import '../core/journal_export.dart';
 import '../core/model.dart';
 import '../core/storage.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'strings.dart';
 
@@ -113,6 +114,7 @@ class PeriodPicker extends StatelessWidget {
           onSelected: (_) async {
             final range = await showDateRangePicker(
               context: context,
+              builder: pickerRoom,
               firstDate: DateTime(1900),
               lastDate: DateTime(2200),
               initialDateRange: period.from != null && period.to != null

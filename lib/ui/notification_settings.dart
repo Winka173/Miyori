@@ -5,6 +5,7 @@ import '../core/cloud_alerts.dart';
 import '../core/notification_prefs.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 
 /// Notification categories, lock-screen previews and quiet hours. Guests keep
@@ -72,6 +73,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
   Future<int?> _time(String help, int initial) async {
     final picked = await showTimePicker(
       context: context,
+      builder: pickerRoom,
       helpText: context.miyoriLabel(help),
       initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
     );

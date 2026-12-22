@@ -377,6 +377,29 @@ class WorldScope extends InheritedNotifier<World> {
       context.dependOnInheritedWidgetOfExactType<WorldScope>()!.notifier!;
 }
 
+/// A page Android may take down with the whole screen while it is in use (a
+/// new wallpaper changes the system colours). It is opened by a restorable
+/// route, so it comes back; its State restores its own choices.
+abstract interface class KeptPage {
+  /// A top-level function, marked as an entry point, that returns [keptPageRoute] for this page.
+  RestorableRouteBuilder<void> get keptRoute;
+}
+
+/// The route of a [KeptPage]. [origin] is where it grows from, as sent by
+/// [page] and [pageFrom], or null.
+Route<void> keptPageRoute(Object? origin, Widget view) =>
+    origin is List && origin.length == 4
+    ? _growRoute<void>(
+        Rect.fromLTWH(
+          (origin[0] as num).toDouble(),
+          (origin[1] as num).toDouble(),
+          (origin[2] as num).toDouble(),
+          (origin[3] as num).toDouble(),
+        ),
+        view,
+      )
+    : MaterialPageRoute<void>(builder: (_) => view);
+
 Future<T?> page<T>(BuildContext context, Widget view) {
   // A page opened by a tap grows out of the spot that was tapped.
   final tap = _recentTap();
@@ -386,6 +409,10 @@ Future<T?> page<T>(BuildContext context, Widget view) {
       Rect.fromCenter(center: tap, width: 96, height: 96),
       view,
     );
+  }
+  if (view case final KeptPage kept) {
+    Navigator.of(context).restorablePush(kept.keptRoute);
+    return Future.value();
   }
   return Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => view));
 }
@@ -424,7 +451,7 @@ Future<T?> pageFrom<T>(
   (IconData, Object)? mark,
 }) {
   // The tile's icon flies into the page's title (see [Frame]).
-  if (mark != null) {
+  if (mark != null && view is! KeptPage) {
     view = FeatureMark(icon: mark.$1, tag: mark.$2, child: view);
   }
   final box = from.findRenderObject();
@@ -435,39 +462,46 @@ Future<T?> pageFrom<T>(
 }
 
 Future<T?> _grow<T>(BuildContext from, Rect origin, Widget view) {
-  return Navigator.of(from).push<T>(
-    PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 460),
-      reverseTransitionDuration: const Duration(milliseconds: 340),
-      // The theme's transition draws the backdrop for MaterialPageRoute;
-      // this route bypasses it, so it paints the backdrop itself.
-      pageBuilder: (_, _, _) => KeoBongBackdrop(child: view),
-      transitionsBuilder: (context, animation, _, child) {
-        final t = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return AnimatedBuilder(
-          animation: t,
-          child: child,
-          builder: (context, child) {
-            final screen = Offset.zero & MediaQuery.sizeOf(context);
-            final rect = Rect.lerp(origin, screen, t.value)!;
-            final radius = 22 * (1 - t.value);
-            return ClipPath(
-              clipper: _RevealClip(rect, radius),
-              child: Opacity(
-                opacity: (t.value * 2.2).clamp(0.0, 1.0),
-                child: child,
-              ),
-            );
-          },
+  if (view case final KeptPage kept) {
+    Navigator.of(from).restorablePush(
+      kept.keptRoute,
+      arguments: [origin.left, origin.top, origin.width, origin.height],
+    );
+    return Future.value();
+  }
+  return Navigator.of(from).push<T>(_growRoute<T>(origin, view));
+}
+
+Route<T> _growRoute<T>(Rect origin, Widget view) => PageRouteBuilder<T>(
+  transitionDuration: const Duration(milliseconds: 460),
+  reverseTransitionDuration: const Duration(milliseconds: 340),
+  // The theme's transition draws the backdrop for MaterialPageRoute;
+  // this route bypasses it, so it paints the backdrop itself.
+  pageBuilder: (_, _, _) => KeoBongBackdrop(child: view),
+  transitionsBuilder: (context, animation, _, child) {
+    final t = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return AnimatedBuilder(
+      animation: t,
+      child: child,
+      builder: (context, child) {
+        final screen = Offset.zero & MediaQuery.sizeOf(context);
+        final rect = Rect.lerp(origin, screen, t.value)!;
+        final radius = 22 * (1 - t.value);
+        return ClipPath(
+          clipper: _RevealClip(rect, radius),
+          child: Opacity(
+            opacity: (t.value * 2.2).clamp(0.0, 1.0),
+            child: child,
+          ),
         );
       },
-    ),
-  );
-}
+    );
+  },
+);
 
 class _RevealClip extends CustomClipper<Path> {
   const _RevealClip(this.rect, this.radius);

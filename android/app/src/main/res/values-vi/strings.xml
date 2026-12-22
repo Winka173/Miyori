@@ -10,6 +10,7 @@
     <string name="widget_checkin_done">Đã chia sẻ cảm xúc hôm nay</string>
     <string name="widget_checkin_pending">Hôm nay bạn thấy sao?</string>
     <string name="widget_open">Mở Miyori</string>
+    <string name="widget_turn_on">Bật dữ liệu widget</string>
     <string name="widget_heartbeat">♥ Gửi nhịp tim</string>
     <string name="widget_compose">Mở lời yêu thương</string>
     <string name="widget_no_event">Chưa có sự kiện sắp tới</string>

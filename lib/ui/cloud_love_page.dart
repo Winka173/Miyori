@@ -7,6 +7,7 @@ import '../core/calendar.dart';
 import '../core/cloud_account.dart';
 import '../core/cloud_love.dart';
 import '../core/cloud_presence.dart';
+import 'field_dialog.dart';
 import 'love_gestures.dart';
 import 'design.dart';
 import 'forms.dart';
@@ -113,6 +114,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
     final firstDay = DateTime(now.year, now.month, now.day);
     final day = await showDatePicker(
       context: context,
+      builder: pickerRoom,
       initialDate: firstDay,
       firstDate: firstDay,
       lastDate: DateTime(now.year, now.month, now.day + 30),
@@ -120,6 +122,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
     if (day == null || !mounted || love.coupleId != couple) return;
     final time = await showTimePicker(
       context: context,
+      builder: pickerRoom,
       initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
     );
     if (time == null || !mounted || love.coupleId != couple) return;

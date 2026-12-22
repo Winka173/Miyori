@@ -46,6 +46,9 @@ void main() {
     for (final (size, text, keyboard) in const [
       (Size(780, 360), 1.0, 200.0),
       (Size(780, 360), 2.0, 200.0),
+      // Gboard with its number row leaves this much (TUNG36-miyori-01).
+      (Size(780, 360), 1.0, 230.0),
+      (Size(780, 360), 2.0, 230.0),
       (Size(390, 780), 1.0, 300.0),
       (Size(360, 640), 2.0, 280.0),
     ]) {
@@ -91,6 +94,18 @@ void main() {
           await tester.pump();
           tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
           await tester.pumpAndSettle();
+          // Nothing typed or scrolled yet: the field is already in view.
+          final opened = tester.getRect(field);
+          final dialog = tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(Dialog),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(opened.top, greaterThanOrEqualTo(dialog.top + 8));
+          expect(opened.top + 16 * text + 4, lessThanOrEqualTo(dialog.bottom));
           final typed = entry.key.startsWith('code') ? '12345' : 'Biển xanh';
           await tester.enterText(field, typed);
           await tester.pumpAndSettle();

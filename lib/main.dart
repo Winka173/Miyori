@@ -620,7 +620,11 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.wallpapers => const CoupleWallpapers(),
         };
       }
-      nav.push(MaterialPageRoute<void>(builder: (_) => screen));
+      if (screen case final KeptPage kept) {
+        nav.restorablePush(kept.keptRoute);
+      } else {
+        nav.push(MaterialPageRoute<void>(builder: (_) => screen));
+      }
     }
 
     if (navigator.currentState == null) {

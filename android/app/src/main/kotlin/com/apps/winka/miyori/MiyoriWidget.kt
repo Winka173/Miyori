@@ -68,7 +68,9 @@ abstract class MiyoriWidget(
             val privateMode = settings.getBoolean("private/$id", false) || style?.optBoolean("private") == true
             val row = if (privateMode) filtered else published
             val events = if (section == "calendar" && row != null) calendarRows(row, today) else emptyList()
-            val value = if (row == null) display.getString(R.string.widget_open)
+            // Without a snapshot the person has not turned widget data on yet.
+            val value = if (row == null) display.getString(
+                if (snapshot.optInt("version") == 1) R.string.widget_open else R.string.widget_turn_on)
                 else render(display, snapshot, row, today, events)
             val route = (if (section == "calendar") events.firstOrNull() else row)
                 ?.optString("link")?.ifBlank { null } ?: home
@@ -107,7 +109,9 @@ abstract class MiyoriWidget(
                     }
                 }
             } else {
-                root.setTextViewText(R.id.widget_ping, display.getString(R.string.widget_open))
+                val open = display.getString(R.string.widget_open)
+                root.setTextViewText(R.id.widget_ping, open)
+                root.setViewVisibility(R.id.widget_ping, if (value == open) View.INVISIBLE else View.VISIBLE)
             }
             if (section == "avatar" && picture != null && !privateMode) {
                 // A tap on the couple makes them hug right on the widget.

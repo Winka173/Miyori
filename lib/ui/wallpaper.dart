@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -13,6 +14,7 @@ import '../core/model.dart';
 import '../core/wallpaper.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'photo_picker.dart';
 import 'strings.dart';
@@ -415,13 +417,27 @@ Future<List<ui.Image>> renderWallpapers(
   }
 }
 
-class CoupleWallpapers extends StatefulWidget {
+/// Found again by name when the screen comes back, so it has to be a top-level
+/// function that the compiler keeps.
+@pragma('vm:entry-point')
+Route<void> _wallpaperRoute(BuildContext context, Object? origin) =>
+    keptPageRoute(origin, const CoupleWallpapers());
+
+class CoupleWallpapers extends StatefulWidget implements KeptPage {
   const CoupleWallpapers({super.key});
+
+  @override
+  RestorableRouteBuilder<void> get keptRoute => _wallpaperRoute;
+
   @override
   State<CoupleWallpapers> createState() => _CoupleWallpapersState();
 }
 
-class _CoupleWallpapersState extends State<CoupleWallpapers> {
+const _wallpaperSet =
+    'Wallpaper set. Your launcher may take a moment to show it.';
+
+class _CoupleWallpapersState extends State<CoupleWallpapers>
+    with RestorationMixin {
   final _canvas = GlobalKey();
   WallpaperTemplate template = WallpaperTemplate.counter;
   MiyoriPalette palette = MiyoriPalette.rose;
@@ -434,6 +450,69 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
   bool clockGuide = true;
   bool busy = false;
   bool _restored = false;
+
+  // Setting a wallpaper can change the system colours; Android then rebuilds
+  // the whole screen and only what is kept here comes back.
+  final _kept = RestorableStringN(null);
+
+  /// When the wallpaper was handed to Android, so the page that comes back
+  /// can still say it was set.
+  DateTime? _setAt;
+
+  @override
+  String get restorationId => 'couple_wallpapers';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_kept, 'choices');
+    final saved = _kept.value;
+    if (saved == null) return;
+    final json = Json.from(jsonDecode(saved) as Map);
+    _restored = true;
+    template = WallpaperTemplate.parse(json['template']);
+    palette = MiyoriPalette.parse(json['palette']);
+    quote = json['quote'] as int;
+    customQuote = json['customQuote'] as String?;
+    final path = json['photo'] as String?;
+    photoPath = path != null && File(path).existsSync() ? path : null;
+    photoDate = json['photoDate'] as String?;
+    side = WallpaperSide.values.byName(json['side'] as String);
+    clockGuide = json['clock'] as bool;
+    target = commonWallpaperTargets
+        .where((item) => '${item.width}x${item.height}' == json['target'])
+        .firstOrNull;
+    final set = DateTime.tryParse(json['setAt'] as String? ?? '');
+    if (set != null && DateTime.now().difference(set).inSeconds < 30) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) note(context, _wallpaperSet);
+      });
+    }
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _keep();
+  }
+
+  void _keep() => _kept.value = jsonEncode({
+    'template': template.name,
+    'palette': palette.name,
+    'quote': quote,
+    'customQuote': customQuote,
+    'photo': photoPath,
+    'photoDate': photoDate,
+    'side': side.name,
+    'clock': clockGuide,
+    'target': target == null ? null : '${target!.width}x${target!.height}',
+    'setAt': _setAt?.toIso8601String(),
+  });
+
+  @override
+  void dispose() {
+    _kept.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -548,6 +627,9 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
         ? paths.last
         : paths.first;
     bool done;
+    _setAt = DateTime.now();
+    _keep();
+    ServicesBinding.instance.restorationManager.flushData();
     try {
       done =
           await _wallpaperChannel.invokeMethod<bool>('set', {
@@ -560,10 +642,11 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
     } on PlatformException {
       done = false;
     }
+    if (!done) _setAt = null;
     if (!mounted) return;
     note(
       context,
-      done ? 'Wallpaper set. Your launcher may take a moment to show it.' : 'This phone did not allow Miyori to set the wallpaper. Save it to your gallery, open it and choose Set as wallpaper.',
+      done ? _wallpaperSet : 'This phone did not allow Miyori to set the wallpaper. Save it to your gallery, open it and choose Set as wallpaper.',
     );
   });
 
@@ -636,6 +719,7 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
     final current = DateTime.tryParse(photoDate ?? '') ?? DateTime.now();
     final picked = await showDatePicker(
       context: context,
+      builder: pickerRoom,
       initialDate: current,
       firstDate: DateTime(1950),
       lastDate: DateTime(2100),

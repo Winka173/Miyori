@@ -4,6 +4,7 @@ import '../core/calendar.dart';
 import '../core/cloud_account.dart';
 import '../core/domain.dart' show civil;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'strings.dart';
 
@@ -51,6 +52,7 @@ class CloudCounterCard extends StatelessWidget {
                 final existing = parseCalendarDay(date);
                 final selected = await showDatePicker(
                   context: context,
+                  builder: pickerRoom,
                   firstDate: first,
                   lastDate: today,
                   initialDate:

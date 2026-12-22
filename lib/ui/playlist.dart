@@ -297,40 +297,45 @@ class _TrackTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.music_note_outlined, color: colors.primary),
-              title: Text(track.title),
-              subtitle: track.artist.isEmpty ? null : Text(track.artist),
-              trailing: PopupMenuButton<String>(
-                enabled: enabled,
-                tooltip: context.miyoriLabel('Track options'),
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: LocalizedText('Edit track'),
-                  ),
-                  if (canMoveUp)
+            // Its own node: next to a selectable note the title and the
+            // artist were never read out.
+            Semantics(
+              container: true,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.music_note_outlined, color: colors.primary),
+                title: Text(track.title),
+                subtitle: track.artist.isEmpty ? null : Text(track.artist),
+                trailing: PopupMenuButton<String>(
+                  enabled: enabled,
+                  tooltip: context.miyoriLabel('Track options'),
+                  itemBuilder: (_) => [
                     const PopupMenuItem(
-                      value: 'up',
-                      child: LocalizedText('Move up'),
+                      value: 'edit',
+                      child: LocalizedText('Edit track'),
                     ),
-                  if (canMoveDown)
+                    if (canMoveUp)
+                      const PopupMenuItem(
+                        value: 'up',
+                        child: LocalizedText('Move up'),
+                      ),
+                    if (canMoveDown)
+                      const PopupMenuItem(
+                        value: 'down',
+                        child: LocalizedText('Move down'),
+                      ),
                     const PopupMenuItem(
-                      value: 'down',
-                      child: LocalizedText('Move down'),
+                      value: 'remove',
+                      child: LocalizedText('Remove'),
                     ),
-                  const PopupMenuItem(
-                    value: 'remove',
-                    child: LocalizedText('Remove'),
-                  ),
-                ],
-                onSelected: (action) => switch (action) {
-                  'edit' => edit(),
-                  'up' => move(-1),
-                  'down' => move(1),
-                  _ => remove(),
-                },
+                  ],
+                  onSelected: (action) => switch (action) {
+                    'edit' => edit(),
+                    'up' => move(-1),
+                    'down' => move(1),
+                    _ => remove(),
+                  },
+                ),
               ),
             ),
             if (track.notes.isNotEmpty)

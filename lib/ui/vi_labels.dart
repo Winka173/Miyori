@@ -3906,8 +3906,8 @@ const miyoriViLabels = <String, String>{
   'No upcoming events': 'Chưa có sự kiện sắp tới',
   'Open Love Ping': 'Mở Lời yêu thương',
   'Next anniversary': 'Ngày kỷ niệm tới',
-  'Enable widget data in Settings to preview your saved information.':
-      'Bật dữ liệu widget trong Cài đặt để xem trước thông tin của bạn.',
+  'Turn on widget data': 'Bật dữ liệu widget',
+  'Turn on “Let widgets show local data” at the bottom of Widget Studio to preview your saved information.': 'Bật “Hiện dữ liệu đã lưu trên widget” ở cuối trang Xưởng widget để xem trước thông tin của bạn.',
   'Scheduled letters': 'Thư hẹn giờ',
   'Time Capsule': 'Hộp thời gian',
   'Apology': 'Xin lỗi',

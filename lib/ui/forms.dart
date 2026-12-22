@@ -45,6 +45,7 @@ Future<DateTime?> selectDate(
   final preferred = initial ?? now;
   return showDatePicker(
     context: context,
+    builder: pickerRoom,
     firstDate: first,
     lastDate: last,
     initialDate: preferred.isBefore(first)
@@ -831,6 +832,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
                     if (day == null || !mounted) return;
                     final time = await showTimePicker(
                       context: context,
+                      builder: pickerRoom,
                       initialTime: const TimeOfDay(hour: 9, minute: 0),
                     );
                     if (time == null || !mounted) return;

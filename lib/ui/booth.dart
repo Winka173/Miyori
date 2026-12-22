@@ -14,6 +14,7 @@ import 'camera_chibis.dart';
 import 'design.dart';
 import 'cloud_booth_page.dart';
 import 'cloud_space.dart' show CloudScope;
+import 'field_dialog.dart';
 import 'photo_picker.dart';
 import 'strings.dart';
 import 'forms.dart';
@@ -148,6 +149,7 @@ class _BoothState extends State<Booth> {
               if (day == null || !context.mounted) return;
               final time = await showTimePicker(
                 context: context,
+                builder: pickerRoom,
                 initialTime: TimeOfDay.fromDateTime(moment ?? now),
               );
               if (time != null && mounted) {

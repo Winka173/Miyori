@@ -10,6 +10,7 @@ import '../core/date_ideas.dart';
 import '../core/domain.dart';
 import '../core/event_reminders.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
@@ -696,6 +697,7 @@ Future<String?> _pickEventClock(BuildContext context, String current) async {
   final minutes = calendarClockMinutes(current) ?? 19 * 60;
   final chosen = await showTimePicker(
     context: context,
+    builder: pickerRoom,
     initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
   );
   return chosen == null
@@ -726,6 +728,8 @@ class _EventZoneSheet extends StatefulWidget {
 class _EventZoneSheetState extends State<_EventZoneSheet> {
   final zones = calendarZoneNames();
   String search = '';
+  // The field keeps its text and focus when it joins the list.
+  final _field = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -735,29 +739,40 @@ class _EventZoneSheetState extends State<_EventZoneSheet> {
           (zone) => zone.replaceAll('_', ' ').toLowerCase().contains(search),
         )
         .toList();
+    final media = MediaQuery.of(context);
+    // With the keyboard open on a phone held sideways only one field's height
+    // is left: the field then scrolls together with what it found.
+    final short =
+        media.size.height - media.viewInsets.bottom - media.viewPadding.top <
+        260;
+    final field = TextField(
+      key: _field,
+      decoration: InputDecoration(
+        labelText: context.miyoriLabel('Search time zones'),
+        prefixIcon: const Icon(Icons.search),
+      ),
+      onChanged: (value) => setState(
+        () => search = value.trim().replaceAll('_', ' ').toLowerCase(),
+      ),
+    );
+    final lead = short ? 1 : 0;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: FractionallySizedBox(
-        heightFactor: .85,
+        heightFactor: short ? 1 : .85,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          padding: EdgeInsets.fromLTRB(16, short ? 0 : 16, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                decoration: InputDecoration(
-                  labelText: context.miyoriLabel('Search time zones'),
-                  prefixIcon: const Icon(Icons.search),
-                ),
-                onChanged: (value) => setState(
-                  () =>
-                      search = value.trim().replaceAll('_', ' ').toLowerCase(),
-                ),
-              ),
+              if (!short) field,
               Expanded(
                 child: ListView.builder(
-                  itemCount: max(1, matches.length) + localOption,
-                  itemBuilder: (context, index) {
+                  padding: short ? const EdgeInsets.only(top: 12) : null,
+                  itemCount: max(1, matches.length) + localOption + lead,
+                  itemBuilder: (context, row) {
+                    if (row < lead) return field;
+                    final index = row - lead;
                     if (index == 0 && widget.allowDeviceTime) {
                       return ListTile(
                         title: const LocalizedText('Device local time'),

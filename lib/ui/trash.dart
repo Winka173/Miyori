@@ -78,7 +78,8 @@ class TrashButton extends StatelessWidget {
       tooltip: context.miyoriLabel('Trash'),
       icon: Badge(
         isLabelVisible: count > 0,
-        label: Text('$count'),
+        // A bare number would replace the button's name for screen readers.
+        label: ExcludeSemantics(child: Text('$count')),
         child: const Icon(Icons.delete_outline),
       ),
       onPressed: () => page(context, TrashView(kind: kind, title: title)),

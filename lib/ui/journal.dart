@@ -578,8 +578,15 @@ class MonthGrid extends StatelessWidget {
           ),
           Row(
             children: [
-              for (final text in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                Expanded(child: Center(child: Text(text))),
+              // Named in the app's language, Monday first like the grid.
+              for (var day = 1; day <= 7; day++)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      MaterialLocalizations.of(context).narrowWeekdays[day % 7],
+                    ),
+                  ),
+                ),
             ],
           ),
           for (var row = 0; row < cells.length; row += 7)
