@@ -1097,8 +1097,23 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
     }
   }
 
+  // The viewfinder is dark in either theme, so everything on it, the status
+  // bar included, takes the dark theme's inks.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: miyoriTheme(
+      Brightness.dark,
+      palette: MiyoriPalette.parse(
+        context
+            .dependOnInheritedWidgetOfExactType<WorldScope>()
+            ?.notifier
+            ?.preferences['palette'],
+      ),
+    ),
+    child: Builder(builder: _viewfinder),
+  );
+
+  Widget _viewfinder(BuildContext context) {
     final controller = camera;
     final front =
         controller?.description.lensDirection == CameraLensDirection.front;
