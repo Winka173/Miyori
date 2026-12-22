@@ -36,7 +36,7 @@ Future<int?> pickCloudBoothTemplate(BuildContext context) => showDialog<int>(
                 shadows: [Shadow(color: templates[index].paper, blurRadius: 6)],
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(templates[index].name)),
+              Expanded(child: LocalizedText(templates[index].name)),
             ],
           ),
         ),

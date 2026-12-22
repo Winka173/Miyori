@@ -1029,6 +1029,7 @@ class MilestoneDetail extends StatelessWidget {
     final reminderPrefs = ReminderPreferences(world.preferences);
     return Frame(
       title: item.title,
+      localizeTitle: false,
       actions: [
         IconButton(
           tooltip: context.miyoriLabel('Edit milestone'),

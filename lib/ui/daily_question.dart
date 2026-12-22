@@ -146,9 +146,8 @@ class _DailyQuestionState extends State<DailyQuestion> {
               TypeText(
                 question,
                 key: ValueKey(question),
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineMedium!.copyWith(color: paper),
+                style: Theme.of(context).textTheme.headlineMedium!
+                    .copyWith(color: paper),
               ),
             ],
           ),
@@ -218,15 +217,15 @@ class _DailyQuestionState extends State<DailyQuestion> {
             ),
           ),
         if (mine != null) ...[
-          Section(world.myName),
+          Section(world.myName, localize: false),
           Panel(child: Text(mine.body)),
         ],
         if (partnerHere != null) ...[
-          Section(world.partnerName),
+          Section(world.partnerName, localize: false),
           Panel(tone: CandyTone.lavender, child: Text(partnerHere)),
         ],
         if (other != null) ...[
-          Section(world.partnerName),
+          Section(world.partnerName, localize: false),
           FlipCard(
             flipped: mine != null && other.data['sealed'] != true,
             back: Panel(tone: CandyTone.lavender, child: Text(other.body)),
@@ -536,7 +535,10 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
           FilledButton(onPressed: _next, child: const LocalizedText('Start')),
         ],
         if (writing) ...[
-          Section(_step == 1 ? world.myName : world.partnerName),
+          Section(
+            _step == 1 ? world.myName : world.partnerName,
+            localize: false,
+          ),
           const LocalizedText('Write privately, then pass the phone.'),
           const SizedBox(height: 8),
           TextField(
@@ -576,9 +578,9 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
           ),
         ],
         if (_step == 5) ...[
-          Section(world.myName),
+          Section(world.myName, localize: false),
           Panel(child: Text(_mine)),
-          Section(world.partnerName),
+          Section(world.partnerName, localize: false),
           Panel(tone: CandyTone.lavender, child: Text(_partner)),
           const SizedBox(height: 16),
           FilledButton(

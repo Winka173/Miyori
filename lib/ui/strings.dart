@@ -87,6 +87,53 @@ class MiyoriStrings {
   String adventuresCompleted(int finished, int total) => vi
       ? 'Đã hoàn thành $finished/$total dự định'
       : '$finished of $total adventures completed';
+  String frameCount(int n) => vi ? '$n khung' : '$n frames';
+  String retakeFrame(int n) => vi ? 'Chụp lại khung $n' : 'Retake frame $n';
+  String replaceFrame(int n) => vi ? 'Đổi ảnh khung $n' : 'Replace frame $n';
+  String captureFrame(int n, int total) =>
+      vi ? 'Chụp khung $n/$total' : 'Capture frame $n of $total';
+  String shootAt(String time, String date) =>
+      vi ? 'Chụp lúc $time, $date' : 'Shoot at $time on $date';
+  String updatedBy(String name) =>
+      vi ? '$name đã cập nhật' : 'Updated by $name';
+  String celebrate(String title) => vi ? 'Ăn mừng: $title' : 'Celebrate $title';
+  String momentFrom(String date) =>
+      vi ? 'Khoảnh khắc $date' : 'A moment from $date';
+  String dayEntries(String date, int n) =>
+      vi ? '$date, $n mục' : '$date, $n ${n == 1 ? 'entry' : 'entries'}';
+  String favoritePing(String title) =>
+      vi ? 'Đánh dấu yêu thích: $title' : 'Favorite $title';
+  String contributions(int n) => vi
+      ? '$n phần đóng góp'
+      : '$n ${n == 1 ? 'contribution' : 'contributions'}';
+  String percent(String name, int value) =>
+      vi ? '$name $value phần trăm' : '$name $value percent';
+  String sharedMemories(int n) =>
+      vi ? '$n kỷ niệm chung' : '$n shared ${n == 1 ? 'memory' : 'memories'}';
+  String activeGoals(int n) => vi
+      ? '$n dự định đang thực hiện'
+      : '$n active ${n == 1 ? 'goal' : 'goals'}';
+  String sharedMoments(int n) => vi
+      ? '$n khoảnh khắc chung'
+      : '$n shared ${n == 1 ? 'moment' : 'moments'}';
+  String timeLeft(Duration left) {
+    String part(int n, String one, String word) =>
+        vi ? '$n $word' : '$n ${n == 1 ? one : '${one}s'}';
+    return left.inDays > 0
+        ? '${part(left.inDays, 'day', 'ngày')} ${vi ? '' : 'and '}'
+              '${part(left.inHours % 24, 'hour', 'giờ')}'
+        : '${part(left.inHours, 'hour', 'giờ')} ${vi ? '' : 'and '}'
+              '${part(left.inMinutes % 60, 'minute', 'phút')}';
+  }
+
+  /// [distance] is already in the unit shown; it is rounded to tens.
+  String distanceAbout(num distance, {required bool miles}) {
+    final unit = vi ? (miles ? 'dặm' : 'km') : (miles ? 'mi' : 'km');
+    if (distance < 10) return vi ? 'Chưa đến 10 $unit' : 'Within 10 $unit';
+    final rounded = (distance / 10).round() * 10;
+    return vi ? 'Khoảng $rounded $unit' : 'About $rounded $unit';
+  }
+
   String moveUp(String section) =>
       vi ? 'Đưa mục ${label(section)} lên trên' : 'Move $section up';
   String relationshipDate(String date, {required bool ourDay}) =>

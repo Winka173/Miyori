@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/cloud_avatar.dart' show defaultAvatar, onboardingAvatar;
+import '../core/cloud_avatar.dart' show onboardingAvatar;
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/premium.dart' show privacyUrl;
@@ -51,8 +51,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   final _nameFocus = FocusNode();
 
   /// The partner's name once typing pauses: their look comes from it.
-  String _partnerSeen = '';
-  Timer? _partnerTimer;
 
   @override
   void initState() {
@@ -79,7 +77,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       }
       name.text = draft['name'] as String? ?? '';
       partner.text = draft['partner'] as String? ?? '';
-      _partnerSeen = partner.text.trim();
       var saved = draft['step'] as int? ?? 0;
       // Drafts from the old two-page setup had names and date on page 1.
       if (saved == 1 && draft['look'] == null) {
@@ -160,7 +157,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     _flush();
     name.dispose();
     partner.dispose();
-    _partnerTimer?.cancel();
     _partnerFocus.dispose();
     _nameFocus.dispose();
     _heroScroll.dispose();
@@ -180,7 +176,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     final keyboard = _keyboardUser;
     setState(() {
       step = next;
-      _partnerSeen = partner.text.trim();
     });
     if (keyboard) {
       final field = switch (next) {
@@ -273,6 +268,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         partner.text.trim(),
         date,
         avatar: _myLook,
+        partnerLook: _partnerLook,
         photo: photo,
       );
       created = true;
@@ -552,10 +548,9 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     _partnerFocus.requestFocus();
   }
 
-  /// Once named, the partner looks like the figure Home and Us will show
-  /// (MINH33-miyori-10).
+  /// The partner's figure for the whole setup, name or no name; it is saved
+  /// with the space, so Home and Us show the same one (LAN34-miyori-03).
   Json get _partnerLook {
-    if (_partnerSeen.isNotEmpty) return defaultAvatar(_partnerSeen);
     final long = const {2, 3, 4}.contains((look['hair'] as num?)?.toInt());
     return {'hair': long ? 0 : 2, 'skin': 2, 'clothes': long ? 3 : 1};
   }
@@ -1152,18 +1147,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   controller: partner,
                   focusNode: _partnerFocus,
                   textCapitalization: TextCapitalization.words,
-                  onChanged: (_) {
-                    _changed();
-                    _partnerTimer?.cancel();
-                    _partnerTimer = Timer(
-                      const Duration(milliseconds: 500),
-                      () {
-                        if (mounted) {
-                          setState(() => _partnerSeen = partner.text.trim());
-                        }
-                      },
-                    );
-                  },
+                  onChanged: (_) => _changed(),
                   decoration: InputDecoration(labelText: strings.partnerName),
                   maxLength: 50,
                 ),

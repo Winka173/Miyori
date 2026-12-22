@@ -55,8 +55,7 @@ const miyoriViLabels = <String, String>{
       'Miyori sẽ gỡ bộ ảnh của bạn và xóa các lượt duyệt ảnh in.',
   'Retake my set': 'Chụp lại cả bộ',
   'Remove the shared print?': 'Gỡ ảnh in chung?',
-  'Both of you will lose access to this print in Photobooth. Saved copies remain available.':
-      'Cả hai sẽ không còn xem được ảnh in này trong Photobooth. Các bản đã lưu vẫn còn.',
+  'Both of you will lose access to this print in Photobooth. Saved copies remain available.': 'Cả hai sẽ không còn xem được ảnh in này trong Photobooth. Các bản đã lưu vẫn còn.',
   'Remove print': 'Gỡ ảnh in',
   'Cancel the shared shoot?': 'Hủy buổi chụp chung?',
   'Miyori will close this shoot for both of you and remove its uploaded photos.':
@@ -107,8 +106,7 @@ const miyoriViLabels = <String, String>{
   'Move checklist item': 'Đổi thứ tự việc',
   'Share note to cloud': 'Chia sẻ ghi chú qua đám mây',
   'Share this note?': 'Chia sẻ ghi chú này?',
-  'Your partner will be able to read and edit this note and its checklist.':
-      'Người ấy có thể đọc và chỉnh sửa ghi chú này cùng danh sách việc kèm theo.',
+  'Your partner will be able to read and edit this note and its checklist.': 'Người ấy có thể đọc và chỉnh sửa ghi chú này cùng danh sách việc kèm theo.',
   'Shorten the note title or text.': 'Hãy rút gọn tên hoặc nội dung ghi chú.',
   'Use up to 60 checklist items with 260 characters each.':
       'Danh sách có tối đa 60 việc, mỗi việc tối đa 260 ký tự.',
@@ -141,14 +139,11 @@ const miyoriViLabels = <String, String>{
   'Bought': 'Đã mua',
   'Given': 'Đã tặng',
   'Normal': 'Bình thường',
-  'You can share plans, gift ideas, notes, checklists and playlists.':
-      'Có thể chia sẻ kế hoạch, ý tưởng quà, ghi chú, danh sách việc và danh sách phát.',
+  'You can share plans, gift ideas, notes, checklists and playlists.': 'Có thể chia sẻ kế hoạch, ý tưởng quà, ghi chú, danh sách việc và danh sách phát.',
   'Share today’s mood?': 'Chia sẻ tâm trạng hôm nay?',
-  'Your partner will see this mood and the time you shared it. You can remove it later.':
-      'Người ấy sẽ thấy tâm trạng và thời điểm bạn chia sẻ. Bạn có thể gỡ bất cứ lúc nào.',
+  'Your partner will see this mood and the time you shared it. You can remove it later.': 'Người ấy sẽ thấy tâm trạng và thời điểm bạn chia sẻ. Bạn có thể gỡ bất cứ lúc nào.',
   'Moods we share': 'Tâm trạng hai đứa chia sẻ',
-  'Share a mood from your check-in. Keep your notes, photos and other details on this device.':
-      'Chia sẻ tâm trạng từ bản ghi hôm nay. Ghi chú, ảnh và các chi tiết khác vẫn lưu trên thiết bị này.',
+  'Share a mood from your check-in. Keep your notes, photos and other details on this device.': 'Chia sẻ tâm trạng từ bản ghi hôm nay. Ghi chú, ảnh và các chi tiết khác vẫn lưu trên thiết bị này.',
   'Share mood': 'Chia sẻ tâm trạng',
   'Remove shared mood': 'Gỡ tâm trạng đã chia sẻ',
   'Shared mood history': 'Các tâm trạng đã chia sẻ',
@@ -160,8 +155,7 @@ const miyoriViLabels = <String, String>{
   'Couple Expenses': 'Chi phí của hai ta',
   'Dates, trips and little treats': 'Những buổi hẹn, chuyến đi và món quà nhỏ',
   'No expenses yet': 'Chưa có khoản chi',
-  'Save what you spent on a date or trip and see totals by currency.':
-      'Ghi lại khoản chi cho buổi hẹn hay chuyến đi và xem tổng theo từng loại tiền.',
+  'Save what you spent on a date or trip and see totals by currency.': 'Ghi lại khoản chi cho buổi hẹn hay chuyến đi và xem tổng theo từng loại tiền.',
   'Log an expense': 'Ghi khoản chi',
   'Add an expense': 'Thêm khoản chi',
   'Edit expense': 'Sửa khoản chi',
@@ -180,15 +174,13 @@ const miyoriViLabels = <String, String>{
   'Gifts': 'Quà tặng',
   'Totals by currency': 'Tổng theo từng loại tiền',
   'All currencies': 'Tất cả loại tiền',
-  'Enter a positive amount using the selected currency’s decimal places.':
-      'Nhập số tiền lớn hơn 0 và dùng số chữ số thập phân phù hợp với loại tiền đã chọn.',
+  'Enter a positive amount using the selected currency’s decimal places.': 'Nhập số tiền lớn hơn 0 và dùng số chữ số thập phân phù hợp với loại tiền đã chọn.',
   'Check the date and shorten the expense details.':
       'Hãy kiểm tra ngày và rút ngắn thông tin khoản chi.',
   'Export CSV': 'Xuất CSV',
   'Expense CSV saved.': 'Đã lưu tệp CSV chi phí.',
   'Export shown expenses?': 'Xuất các khoản chi đang hiển thị?',
-  'The CSV contains the dates, amounts, names and notes shown in this view. Choose where to send or save it.':
-      'Tệp CSV gồm ngày, số tiền, tên và ghi chú đang hiển thị. Hãy chọn nơi gửi hoặc lưu tệp.',
+  'The CSV contains the dates, amounts, names and notes shown in this view. Choose where to send or save it.': 'Tệp CSV gồm ngày, số tiền, tên và ghi chú đang hiển thị. Hãy chọn nơi gửi hoặc lưu tệp.',
   'Share expense to cloud': 'Chia sẻ khoản chi lên đám mây',
   'Share this expense?': 'Chia sẻ khoản chi này?',
   'Your partner can see and edit its amount, payer and notes.':
@@ -227,12 +219,9 @@ const miyoriViLabels = <String, String>{
   'The playlist is full. Remove a track or shorten its notes.':
       'Danh sách phát đã đầy. Hãy xóa một bài hoặc rút ngắn ghi chú.',
   'Permanently delete your Miyori account?': 'Xóa vĩnh viễn tài khoản Miyori?',
-  'Deleting your Miyori account removes your cloud spaces, shared content, notifications and profile.':
-      'Thao tác này sẽ xóa không gian đám mây, nội dung đã chia sẻ, thông báo và hồ sơ Miyori.',
-  'Your cloud spaces and shared cloud content will be deleted. Your partner will lose access to those spaces.':
-      'Không gian và nội dung chia sẻ trên đám mây sẽ bị xóa. Người ấy sẽ mất quyền truy cập các không gian này.',
-  'Entries saved on this device and copies already exported can remain. Device data can be erased in Settings.':
-      'Nội dung lưu trên thiết bị và tệp đã xuất có thể vẫn còn. Có thể xóa dữ liệu thiết bị trong Cài đặt.',
+  'Deleting your Miyori account removes your cloud spaces, shared content, notifications and profile.': 'Thao tác này sẽ xóa không gian đám mây, nội dung đã chia sẻ, thông báo và hồ sơ Miyori.',
+  'Your cloud spaces and shared cloud content will be deleted. Your partner will lose access to those spaces.': 'Không gian và nội dung chia sẻ trên đám mây sẽ bị xóa. Người ấy sẽ mất quyền truy cập các không gian này.',
+  'Entries saved on this device and copies already exported can remain. Device data can be erased in Settings.': 'Nội dung lưu trên thiết bị và tệp đã xuất có thể vẫn còn. Có thể xóa dữ liệu thiết bị trong Cài đặt.',
   'Manage any active subscription in your app store.':
       'Quản lý gói đăng ký đang hoạt động trong cửa hàng ứng dụng.',
   'Check deletion status': 'Kiểm tra tình trạng xóa',
@@ -245,8 +234,7 @@ const miyoriViLabels = <String, String>{
       'Chưa gửi được mã qua email. Hãy đợi một chút rồi thử lại.',
   'The email code is incorrect or has expired.':
       'Mã email không đúng hoặc đã hết hạn.',
-  'The request could not be confirmed. Check its status or request a new email code.':
-      'Chưa xác nhận được yêu cầu. Hãy kiểm tra tình trạng xóa hoặc lấy mã email mới.',
+  'The request could not be confirmed. Check its status or request a new email code.': 'Chưa xác nhận được yêu cầu. Hãy kiểm tra tình trạng xóa hoặc lấy mã email mới.',
   'Authenticator verification failed. Try again.':
       'Chưa xác minh được mã từ ứng dụng xác thực. Hãy thử lại.',
   'No deletion request was found for this receipt.':
@@ -270,8 +258,7 @@ const miyoriViLabels = <String, String>{
   'Export cloud data': 'Xuất dữ liệu đám mây',
   'Save an encrypted ZIP of your authorized cloud data.':
       'Lưu dữ liệu đám mây mà bạn có quyền truy cập vào tệp ZIP được mã hóa.',
-  'The ZIP contains readable JSON and any shared photos you include. Use an archive app that supports AES-encrypted ZIP files. Back up entries stored on this device separately.':
-      'Tệp ZIP chứa dữ liệu JSON và ảnh chung nếu bạn chọn kèm theo. Hãy mở tệp bằng ứng dụng hỗ trợ ZIP mã hóa AES. Bạn có thể sao lưu riêng các mục lưu trên thiết bị này.',
+  'The ZIP contains readable JSON and any shared photos you include. Use an archive app that supports AES-encrypted ZIP files. Back up entries stored on this device separately.': 'Tệp ZIP chứa dữ liệu JSON và ảnh chung nếu bạn chọn kèm theo. Hãy mở tệp bằng ứng dụng hỗ trợ ZIP mã hóa AES. Bạn có thể sao lưu riêng các mục lưu trên thiết bị này.',
   'Include shared photos': 'Kèm ảnh chung',
   'Your cloud space changed. Start the export again.':
       'Không gian chung đã thay đổi. Hãy xuất lại dữ liệu.',
@@ -292,8 +279,7 @@ const miyoriViLabels = <String, String>{
   'Discard rejected change': 'Bỏ thay đổi bị từ chối',
   'Your partner updated your relationship date':
       'Người ấy đã cập nhật ngày hai bạn bắt đầu bên nhau',
-  'Choose the places with your partner’s agreement. Miyori uses these saved places for your calculation on this device.':
-      'Hãy thống nhất địa điểm với người ấy. Miyori dùng các địa điểm đã lưu để tính khoảng cách trên thiết bị này.',
+  'Choose the places with your partner’s agreement. Miyori uses these saved places for your calculation on this device.': 'Hãy thống nhất địa điểm với người ấy. Miyori dùng các địa điểm đã lưu để tính khoảng cách trên thiết bị này.',
   'Our cloud space': 'Không gian chung',
   'Two people, one space': 'Một góc dành cho hai người',
   'Together on two devices': 'Bên nhau trên hai thiết bị',
@@ -331,8 +317,7 @@ const miyoriViLabels = <String, String>{
   'Two-step verification': 'Xác minh hai bước',
   'Protect your cloud space with a code from an authenticator app.':
       'Bảo vệ không gian chung bằng mã từ ứng dụng xác thực.',
-  'Add a second authenticator on another device for recovery. Keep access to at least one authenticator.':
-      'Thêm ứng dụng xác thực trên thiết bị thứ hai để dự phòng. Hãy giữ quyền truy cập ít nhất một thiết bị.',
+  'Add a second authenticator on another device for recovery. Keep access to at least one authenticator.': 'Thêm ứng dụng xác thực trên thiết bị thứ hai để dự phòng. Hãy giữ quyền truy cập ít nhất một thiết bị.',
   'Authenticator': 'Thiết bị xác thực',
   'Remove this authenticator?': 'Gỡ thiết bị xác thực này?',
   'This device will no longer work for two-step verification.':
@@ -358,8 +343,7 @@ const miyoriViLabels = <String, String>{
   'Your partner updated a plan': 'Người ấy đã cập nhật một kế hoạch',
   'Partner notifications on this device':
       'Thông báo từ người ấy trên thiết bị này',
-  'Allow notifications in Android settings to enable partner updates.':
-      'Cho phép Miyori gửi thông báo trong cài đặt Android để nhận cập nhật từ người ấy.',
+  'Allow notifications in Android settings to enable partner updates.': 'Cho phép Miyori gửi thông báo trong cài đặt Android để nhận cập nhật từ người ấy.',
   'Partner notifications can arrive any time.':
       'Thiết bị có thể nhận thông báo từ người ấy bất cứ lúc nào.',
   'Partner notifications pause during quiet hours.':
@@ -428,8 +412,7 @@ const miyoriViLabels = <String, String>{
   'This ping could not be sent.': 'Chưa gửi được lời nhắn này.',
   'Your partner sent a Love Ping': 'Người ấy đã gửi một lời yêu thương',
   'Partner status': 'Trạng thái của hai đứa',
-  'Choose a status to share while Love Ping is open. Both of you can turn this on.':
-      'Chọn trạng thái để chia sẻ khi đang mở Lời yêu thương. Cả hai cần bật tính năng này.',
+  'Choose a status to share while Love Ping is open. Both of you can turn this on.': 'Chọn trạng thái để chia sẻ khi đang mở Lời yêu thương. Cả hai cần bật tính năng này.',
   'Your status': 'Trạng thái của bạn',
   'Choose a status': 'Chọn trạng thái',
   'Change status': 'Đổi trạng thái',
@@ -445,13 +428,10 @@ const miyoriViLabels = <String, String>{
   'Shared distance could not be refreshed.':
       'Chưa cập nhật được khoảng cách chung.',
   'Share your approximate place?': 'Chia sẻ vị trí gần đúng?',
-  'Miyori shares a coarse location and time zone for 24 hours. You can stop sharing at any time.':
-      'Miyori chia sẻ vị trí gần đúng và múi giờ trong 24 giờ. Bạn có thể dừng chia sẻ bất cứ lúc nào.',
+  'Miyori shares a coarse location and time zone for 24 hours. You can stop sharing at any time.': 'Miyori chia sẻ vị trí gần đúng và múi giờ trong 24 giờ. Bạn có thể dừng chia sẻ bất cứ lúc nào.',
   'Distance between you': 'Khoảng cách của hai đứa',
-  'Your place is shared. The distance appears when your partner shares theirs.':
-      'Đã chia sẻ vị trí của bạn. Khoảng cách sẽ hiện khi người ấy cũng chia sẻ.',
-  'Choose your place below, then both share to see the distance.':
-      'Chọn vị trí của bạn bên dưới. Khoảng cách sẽ hiện khi cả hai cùng chia sẻ.',
+  'Your place is shared. The distance appears when your partner shares theirs.': 'Đã chia sẻ vị trí của bạn. Khoảng cách sẽ hiện khi người ấy cũng chia sẻ.',
+  'Choose your place below, then both share to see the distance.': 'Chọn vị trí của bạn bên dưới. Khoảng cách sẽ hiện khi cả hai cùng chia sẻ.',
   'You last shared': 'Bạn chia sẻ lúc',
   'Share my place': 'Chia sẻ vị trí của tôi',
   'Share a new place': 'Chia sẻ vị trí mới',
@@ -462,8 +442,7 @@ const miyoriViLabels = <String, String>{
   'Partner’s time': 'Giờ của người ấy',
   'One of these places was shared more than six hours ago.':
       'Có vị trí đã được chia sẻ hơn sáu giờ trước.',
-  'Miyori saves your entries on this device. If you connect a partner account, you can choose to sync supported plans, share photos, answer a daily question, send a ping or share a temporary approximate location and status. Miyori uses camera, photo and location access when you choose those features. Manage your connection, local backups, reminders and device erasure in Settings.':
-      'Miyori lưu các mục trên thiết bị này. Sau khi kết nối với người ấy, bạn có thể đồng bộ các kế hoạch được hỗ trợ, chia sẻ ảnh, trả lời câu hỏi hằng ngày, gửi lời yêu thương hoặc chia sẻ tạm thời vị trí gần đúng và trạng thái. Miyori dùng quyền máy ảnh, ảnh và vị trí khi bạn chọn tính năng cần quyền đó. Bạn có thể quản lý kết nối, bản sao lưu, lời nhắc và xóa dữ liệu trên máy trong Cài đặt.',
+  'Miyori saves your entries on this device. If you connect a partner account, you can choose to sync supported plans, share photos, answer a daily question, send a ping or share a temporary approximate location and status. Miyori uses camera, photo and location access when you choose those features. Manage your connection, local backups, reminders and device erasure in Settings.': 'Miyori lưu các mục trên thiết bị này. Sau khi kết nối với người ấy, bạn có thể đồng bộ các kế hoạch được hỗ trợ, chia sẻ ảnh, trả lời câu hỏi hằng ngày, gửi lời yêu thương hoặc chia sẻ tạm thời vị trí gần đúng và trạng thái. Miyori dùng quyền máy ảnh, ảnh và vị trí khi bạn chọn tính năng cần quyền đó. Bạn có thể quản lý kết nối, bản sao lưu, lời nhắc và xóa dữ liệu trên máy trong Cài đặt.',
   'Answer together': 'Câu hỏi của hai đứa',
   'Shared question': 'Câu hỏi chung',
   'Sync shared questions': 'Đồng bộ câu hỏi chung',
@@ -476,8 +455,7 @@ const miyoriViLabels = <String, String>{
   'This question is unavailable.': 'Câu hỏi này hiện chưa mở được.',
   'Enter an answer up to 1,200 characters.':
       'Nhập câu trả lời tối đa 1.200 ký tự.',
-  'An answer was already sent from another device. This draft is still here.':
-      'Câu trả lời đã được gửi từ thiết bị khác. Bản nháp này vẫn lưu trên máy.',
+  'An answer was already sent from another device. This draft is still here.': 'Câu trả lời đã được gửi từ thiết bị khác. Bản nháp này vẫn lưu trên máy.',
   'This question is no longer accepting answers. Your draft is still here.':
       'Câu hỏi đã hết thời hạn trả lời. Bản nháp của bạn vẫn lưu trên máy.',
   'Answer paused. Try sending again.':
@@ -494,8 +472,7 @@ const miyoriViLabels = <String, String>{
       'Bản nháp trên thiết bị này sẽ bị xóa.',
   'Discard draft': 'Bỏ bản nháp',
   'Older answers': 'Xem câu trả lời cũ hơn',
-  'You can edit a draft. Sent answers open after both of you reply.':
-      'Bạn có thể sửa bản nháp. Câu trả lời đã gửi sẽ mở khi cả hai cùng trả lời.',
+  'You can edit a draft. Sent answers open after both of you reply.': 'Bạn có thể sửa bản nháp. Câu trả lời đã gửi sẽ mở khi cả hai cùng trả lời.',
   'Save draft': 'Lưu bản nháp',
   'Send answer': 'Gửi câu trả lời',
   'Your partner answered a question': 'Người ấy đã trả lời câu hỏi chung',
@@ -517,8 +494,7 @@ const miyoriViLabels = <String, String>{
       'Ảnh hai bạn chia sẻ sẽ hiện ở đây.',
   'Older photos': 'Xem ảnh cũ hơn',
   'Share this photo?': 'Chia sẻ ảnh này?',
-  'Your partner can save a copy. Photo location and camera metadata are removed before upload.':
-      'Người ấy có thể lưu một bản sao. Miyori sẽ bỏ thông tin vị trí và thông tin máy ảnh trước khi gửi.',
+  'Your partner can save a copy. Photo location and camera metadata are removed before upload.': 'Người ấy có thể lưu một bản sao. Miyori sẽ bỏ thông tin vị trí và thông tin máy ảnh trước khi gửi.',
   'Caption (optional)': 'Chú thích (không bắt buộc)',
   'Share photo': 'Chia sẻ ảnh',
   'Preparing upload…': 'Đang chuẩn bị gửi…',
@@ -532,8 +508,7 @@ const miyoriViLabels = <String, String>{
   'Open shared photo': 'Mở ảnh chung',
   'Remove shared photo': 'Xóa ảnh chung',
   'Remove this shared photo?': 'Xóa ảnh này khỏi thư viện chung?',
-  'It will disappear from the shared gallery. Saved copies stay on each device.':
-      'Ảnh sẽ biến mất khỏi thư viện chung. Các bản sao đã lưu vẫn còn trên từng thiết bị.',
+  'It will disappear from the shared gallery. Saved copies stay on each device.': 'Ảnh sẽ biến mất khỏi thư viện chung. Các bản sao đã lưu vẫn còn trên từng thiết bị.',
   'Remove photo': 'Xóa ảnh',
   'Shared photo': 'Ảnh chung',
   'Save photo copy': 'Lưu bản sao',
@@ -557,8 +532,7 @@ const miyoriViLabels = <String, String>{
   'Waiting to retry…': 'Đang chờ gửi lại…',
   'Synced with your partner': 'Đã đồng bộ với người ấy',
   'Share from this device': 'Chia sẻ từ thiết bị này',
-  'You can share text-only calendar events, goals and milestones. Other entries stay on this device.':
-      'Bạn có thể chia sẻ sự kiện, mục tiêu và cột mốc dạng văn bản. Các mục khác vẫn lưu trên thiết bị này.',
+  'You can share text-only calendar events, goals and milestones. Other entries stay on this device.': 'Bạn có thể chia sẻ sự kiện, mục tiêu và cột mốc dạng văn bản. Các mục khác vẫn lưu trên thiết bị này.',
   'On this device': 'Trên thiết bị này',
   'Share this plan?': 'Chia sẻ kế hoạch này?',
   'Your partner will be able to read and edit this plan on their devices.':
@@ -574,14 +548,12 @@ const miyoriViLabels = <String, String>{
   'Shared with your partner.': 'Đã chia sẻ với người ấy.',
   'Could not share it now. You can share it from Our cloud space.':
       'Chưa chia sẻ được lúc này. Bạn có thể chia sẻ trong Không gian chung.',
-  'Create a shared plan in Calendar, Goals or Milestones to share it here.':
-      'Tạo kế hoạch trong Lịch, Mục tiêu hoặc Cột mốc rồi quay lại đây để chia sẻ.',
+  'Create a shared plan in Calendar, Goals or Milestones to share it here.': 'Tạo kế hoạch trong Lịch, Mục tiêu hoặc Cột mốc rồi quay lại đây để chia sẻ.',
   'Last sync': 'Đồng bộ lần cuối',
   'Sync now': 'Đồng bộ ngay',
   'Sign out': 'Đăng xuất',
   'Leave this cloud space?': 'Rời không gian chung?',
-  'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain.':
-      'Cả hai tài khoản sẽ mất quyền truy cập. Bản sao đã lưu trên thiết bị khác có thể vẫn còn.',
+  'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain.': 'Cả hai tài khoản sẽ mất quyền truy cập. Bản sao đã lưu trên thiết bị khác có thể vẫn còn.',
   'Leave cloud space': 'Rời không gian chung',
   'Email address': 'Địa chỉ email',
   'Check your email for a 6-digit sign-in code.':
@@ -614,10 +586,8 @@ const miyoriViLabels = <String, String>{
       'Kế hoạch này đang được chia sẻ trong không gian chung.',
   'Save or import encrypted files': 'Lưu hoặc nhập tệp đã mã hóa',
   'Save encrypted file': 'Lưu tệp đã mã hóa',
-  'Keep an encrypted backup and its passphrase to recover entries stored on this device. Shared cloud plans are restored through your account.':
-      'Giữ bản sao mã hóa và mật khẩu để khôi phục các mục lưu trên máy. Kế hoạch đã đồng bộ sẽ được khôi phục qua tài khoản của bạn.',
-  'Save an encrypted package from this device. You can open a saved package here, including an archive downloaded from a previous provider.':
-      'Lưu gói dữ liệu đã mã hóa từ thiết bị này. Bạn cũng có thể mở gói đã lưu, kể cả bản tải về từ dịch vụ cũ.',
+  'Keep an encrypted backup and its passphrase to recover entries stored on this device. Shared cloud plans are restored through your account.': 'Giữ bản sao mã hóa và mật khẩu để khôi phục các mục lưu trên máy. Kế hoạch đã đồng bộ sẽ được khôi phục qua tài khoản của bạn.',
+  'Save an encrypted package from this device. You can open a saved package here, including an archive downloaded from a previous provider.': 'Lưu gói dữ liệu đã mã hóa từ thiết bị này. Bạn cũng có thể mở gói đã lưu, kể cả bản tải về từ dịch vụ cũ.',
   'Color theme': 'Bảng màu',
   'day together': 'ngày bên nhau',
   'Rose Letter': 'Thư hồng',
@@ -906,26 +876,21 @@ const miyoriViLabels = <String, String>{
   'All shared memories': 'Tất cả kỷ niệm chung',
   'Memories widget album': 'Album cho widget Kỷ niệm',
   'Rotate the highlighted memory daily': 'Luân phiên kỷ niệm theo ngày',
-  'Touch and hold your home screen, open the widget picker and select a Miyori widget. Widgets refresh when you save changes and when the system schedules an update.':
-      'Nhấn giữ màn hình chính, mở danh sách widget và chọn Miyori. Widget cập nhật khi bạn lưu thay đổi hoặc khi hệ thống làm mới màn hình chính.',
+  'Touch and hold your home screen, open the widget picker and select a Miyori widget. Widgets refresh when you save changes and when the system schedules an update.': 'Nhấn giữ màn hình chính, mở danh sách widget và chọn Miyori. Widget cập nhật khi bạn lưu thay đổi hoặc khi hệ thống làm mới màn hình chính.',
   'Turn this off to clear the snapshot on your home screen.':
       'Tắt để ẩn dữ liệu Miyori khỏi widget trên màn hình chính.',
   'App lock keeps names and titles off your widgets.':
       'Khóa ứng dụng đang ẩn tên và tiêu đề trên widget.',
-  'Home-screen widgets can display shared event, memory and goal titles. Lock-screen layouts stay generic.':
-      'Widget màn hình chính có thể hiện tiêu đề sự kiện, kỷ niệm và dự định chung. Màn hình khóa chỉ hiện thông tin chung.',
+  'Home-screen widgets can display shared event, memory and goal titles. Lock-screen layouts stay generic.': 'Widget màn hình chính có thể hiện tiêu đề sự kiện, kỷ niệm và dự định chung. Màn hình khóa chỉ hiện thông tin chung.',
   'App lock keeps pictures off your widgets.':
       'Khóa ứng dụng đang ẩn ảnh trên widget.',
-  'Your selected memory photo and couple artwork can appear on the home screen.':
-      'Widget màn hình chính có thể hiện ảnh kỷ niệm và avatar cặp đôi đã chọn.',
-  'The widget changes memories on the next system refresh, even when Miyori is closed.':
-      'Widget đổi kỷ niệm trong lần hệ thống làm mới tiếp theo, kể cả khi Miyori đã đóng.',
+  'Your selected memory photo and couple artwork can appear on the home screen.': 'Widget màn hình chính có thể hiện ảnh kỷ niệm và avatar cặp đôi đã chọn.',
+  'The widget changes memories on the next system refresh, even when Miyori is closed.': 'Widget đổi kỷ niệm trong lần hệ thống làm mới tiếp theo, kể cả khi Miyori đã đóng.',
   'Open the widget picker from your home screen to add this widget.':
       'Mở danh sách widget từ màn hình chính để thêm tiện ích này.',
   'App lock hides the unread indicator.':
       'Khóa ứng dụng đang ẩn dấu cập nhật chưa đọc.',
-  'The passphrase is incorrect or the file has changed.':
-      'Kiểm tra lại mật khẩu. Nếu mật khẩu đúng, hãy chọn lại bản sao gốc của tệp.',
+  'The passphrase is incorrect or the file has changed.': 'Kiểm tra lại mật khẩu. Nếu mật khẩu đúng, hãy chọn lại bản sao gốc của tệp.',
   'Unsupported Miyori package.':
       'Phiên bản này của Miyori chưa hỗ trợ gói dữ liệu đã chọn.',
   'The package is incomplete.':
@@ -1080,8 +1045,7 @@ const miyoriViLabels = <String, String>{
   'Remove shared profile': 'Gỡ hồ sơ đã chia sẻ',
   'Saved copies from past exports can remain with the recipient.':
       'Những bản người ấy đã lưu từ tệp xuất trước đó có thể vẫn còn.',
-  'Only selected details enter your shared profile. Allergies and boundaries can travel in an encrypted file.':
-      'Hồ sơ chia sẻ chỉ gồm các mục đã chọn. Có thể gửi thông tin dị ứng và ranh giới cá nhân bằng tệp mã hóa.',
+  'Only selected details enter your shared profile. Allergies and boundaries can travel in an encrypted file.': 'Hồ sơ chia sẻ chỉ gồm các mục đã chọn. Có thể gửi thông tin dị ứng và ranh giới cá nhân bằng tệp mã hóa.',
   'Saving these choices updates what your partner can see in the cloud.':
       'Lưu để cập nhật những mục người ấy có thể xem trên đám mây.',
   'Save shared selection': 'Lưu các mục đã chọn',
@@ -1159,8 +1123,7 @@ const miyoriViLabels = <String, String>{
   'Write a small offer or import a coupon from your partner.':
       'Tạo một phiếu để tặng hoặc nhập phiếu người ấy gửi.',
   'Make this coupon available?': 'Chuẩn bị phiếu để gửi?',
-  'You can then send it to your partner. Both of you can choose whether and when to use it.':
-      'Sau đó có thể gửi phiếu cho người ấy. Hai người cùng quyết định có dùng phiếu hay không và dùng khi nào.',
+  'You can then send it to your partner. Both of you can choose whether and when to use it.': 'Sau đó có thể gửi phiếu cho người ấy. Hai người cùng quyết định có dùng phiếu hay không và dùng khi nào.',
   'Make available': 'Chuẩn bị phiếu',
   'Request to use this coupon?': 'Gửi yêu cầu dùng phiếu này?',
   'Your partner can confirm or decline.':
@@ -1237,8 +1200,7 @@ const miyoriViLabels = <String, String>{
       'Chỉ người gửi mới có thể xóa thiệp đã gói.',
   'Only the original author can send this item.':
       'Chỉ người tạo mới có thể gửi mục này.',
-  'This coupon cannot change to the requested status.':
-      'Không thể đổi trạng thái phiếu. Hãy mở lại phiếu để xem trạng thái mới nhất.',
+  'This coupon cannot change to the requested status.': 'Không thể đổi trạng thái phiếu. Hãy mở lại phiếu để xem trạng thái mới nhất.',
   'Open the original coupon before importing its response.':
       'Hãy mở phiếu gốc trước khi nhập phản hồi.',
   'This coupon response no longer matches the saved coupon.':
@@ -1264,8 +1226,7 @@ const miyoriViLabels = <String, String>{
   'Check the date and shorten the title or notes.':
       'Hãy kiểm tra ngày và rút ngắn tiêu đề hoặc ghi chú.',
   'Show in Our Firsts widget': 'Hiện trên tiện ích Những lần đầu',
-  'Allow selected titles in Widget Studio to show this moment.':
-      'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện khoảnh khắc này.',
+  'Allow selected titles in Widget Studio to show this moment.': 'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện khoảnh khắc này.',
   'The moment you selected in Our Firsts':
       'Khoảnh khắc đã chọn trong Những lần đầu',
   'Open Our Firsts': 'Mở Những lần đầu',
@@ -1290,8 +1251,7 @@ const miyoriViLabels = <String, String>{
   'Every day': 'Mỗi ngày',
   'Our day': 'Ngày của hai ta',
   'Anniversary name': 'Tên ngày kỷ niệm',
-  'Changing the start date recalculates your time together and next anniversary. Encrypted backups include this date.':
-      'Đổi ngày bắt đầu sẽ tính lại thời gian bên nhau và ngày kỷ niệm tiếp theo. Ngày này được lưu trong bản sao lưu mã hóa.',
+  'Changing the start date recalculates your time together and next anniversary. Encrypted backups include this date.': 'Đổi ngày bắt đầu sẽ tính lại thời gian bên nhau và ngày kỷ niệm tiếp theo. Ngày này được lưu trong bản sao lưu mã hóa.',
   'Choose today or an earlier start date.':
       'Chọn hôm nay hoặc một ngày trước đó.',
   'This milestone is unavailable.': 'Không còn thấy cột mốc này.',
@@ -1371,8 +1331,7 @@ const miyoriViLabels = <String, String>{
   'Unused attachments cleared.': 'Đã xóa tệp đính kèm không dùng.',
   'Erase device data': 'Xóa dữ liệu trên thiết bị',
   'Erase your data?': 'Xóa dữ liệu của bạn?',
-  'This removes your space and saved entries on this device. Copies already exported remain wherever they were saved.':
-      'Thao tác này xóa không gian và các mục đã lưu trên thiết bị. Các bản đã xuất vẫn nằm ở nơi bạn lưu.',
+  'This removes your space and saved entries on this device. Copies already exported remain wherever they were saved.': 'Thao tác này xóa không gian và các mục đã lưu trên thiết bị. Các bản đã xuất vẫn nằm ở nơi bạn lưu.',
   'Erase data': 'Xóa dữ liệu',
   'Privacy': 'Quyền riêng tư',
   'Terms': 'Điều khoản',
@@ -1398,13 +1357,11 @@ const miyoriViLabels = <String, String>{
   'Remove their imported entries from this device.':
       'Xóa các mục đã nhập từ người ấy trên thiết bị này.',
   'Disconnect this partner?': 'Ngắt kết nối với người ấy?',
-  'Their imported entries will be removed and their older packages blocked on this device. Files you shared remain with the recipient.':
-      'Thiết bị này sẽ xóa các mục đã nhập từ người ấy và chặn các gói cũ của họ. Người nhận vẫn giữ tệp bạn từng chia sẻ.',
+  'Their imported entries will be removed and their older packages blocked on this device. Files you shared remain with the recipient.': 'Thiết bị này sẽ xóa các mục đã nhập từ người ấy và chặn các gói cũ của họ. Người nhận vẫn giữ tệp bạn từng chia sẻ.',
   'Disconnect': 'Ngắt kết nối',
   'How it works': 'Cách chuyển dữ liệu',
   'Encrypted backup': 'Bản sao lưu mã hóa',
-  'Use this backup to recover your own device or merge an older copy of the same space. It contains personal items. Choose a passphrase you can keep safe.':
-      'Dùng bản sao lưu này để khôi phục thiết bị hoặc hợp nhất bản cũ của cùng một không gian. Bản sao lưu có cả mục riêng tư. Hãy chọn mật khẩu mà bạn có thể cất giữ an toàn.',
+  'Use this backup to recover your own device or merge an older copy of the same space. It contains personal items. Choose a passphrase you can keep safe.': 'Dùng bản sao lưu này để khôi phục thiết bị hoặc hợp nhất bản cũ của cùng một không gian. Bản sao lưu có cả mục riêng tư. Hãy chọn mật khẩu mà bạn có thể cất giữ an toàn.',
   'Nothing to share yet': 'Chưa có mục để chia sẻ',
   'Add a shared memory, plan, check-in or another shared item.':
       'Thêm một kỷ niệm, kế hoạch, nhật ký tâm trạng hoặc mục chung khác.',
@@ -1417,8 +1374,7 @@ const miyoriViLabels = <String, String>{
   'Encrypted package saved to your chosen location.':
       'Đã lưu gói mã hóa vào vị trí bạn chọn.',
   'Open an older backup?': 'Mở bản sao lưu cũ?',
-  'Miyori can recover its previous readable ZIP format on a fresh installation. Open only a file you trust.':
-      'Miyori có thể khôi phục bản sao lưu ZIP đời trước trên một bản cài mới. Chỉ mở tệp từ nguồn bạn tin cậy.',
+  'Miyori can recover its previous readable ZIP format on a fresh installation. Open only a file you trust.': 'Miyori có thể khôi phục bản sao lưu ZIP đời trước trên một bản cài mới. Chỉ mở tệp từ nguồn bạn tin cậy.',
   'Review backup': 'Xem bản sao lưu',
   'Checking the package…': 'Đang kiểm tra gói dữ liệu…',
   'Restore this backup?': 'Khôi phục bản sao lưu này?',
@@ -1428,8 +1384,7 @@ const miyoriViLabels = <String, String>{
   'Importing to this device…': 'Đang nhập vào thiết bị này…',
   'Protect this package': 'Bảo vệ gói dữ liệu',
   'Unlock package': 'Mở khóa gói dữ liệu',
-  'Use at least 12 characters. Miyori cannot recover this passphrase.':
-      'Dùng ít nhất 12 ký tự. Hãy cất giữ mật khẩu vì Miyori không thể khôi phục.',
+  'Use at least 12 characters. Miyori cannot recover this passphrase.': 'Dùng ít nhất 12 ký tự. Hãy cất giữ mật khẩu vì Miyori không thể khôi phục.',
   'Passphrase': 'Mật khẩu gói dữ liệu',
   'Show passphrase': 'Hiện mật khẩu',
   'Hide passphrase': 'Ẩn mật khẩu',
@@ -1444,16 +1399,11 @@ const miyoriViLabels = <String, String>{
   'Capsules': 'Hộp thời gian',
   'Love Pings': 'Tín hiệu yêu thương',
   'Daily answers': 'Câu trả lời hằng ngày',
-  'Your world is stored on this device. Save an encrypted package in Files, Google Drive, iCloud Drive or another available provider. Open a shared package on the other device to apply its changes.':
-      'Dữ liệu của hai ta nằm trên thiết bị này. Lưu gói mã hóa vào Tệp, Google Drive hoặc dịch vụ lưu trữ có sẵn. Mở gói đã chia sẻ trên thiết bị kia để cập nhật dữ liệu.',
-  'A file provider can copy your package between devices. Miyori only applies changes when you import. Shared packages leave out private entries and location samples. Full backups can contain private or future-dated content. Keep the passphrase separate and only share it with the intended person.':
-      'Dịch vụ lưu trữ có thể chuyển gói giữa các thiết bị. Miyori áp dụng thay đổi khi bạn nhập gói. Gói chia sẻ bỏ qua mục riêng tư và dữ liệu vị trí. Bản sao lưu đầy đủ có thể chứa nội dung riêng tư hoặc hẹn mở sau. Hãy lưu mật khẩu riêng và chỉ gửi cho người nhận.',
-  'Miyori has no account recovery or remote notifications. Keep a backup and its passphrase before changing devices or removing the app.':
-      'Hãy giữ bản sao lưu và mật khẩu trước khi đổi thiết bị hoặc gỡ ứng dụng. Miyori lưu dữ liệu trên thiết bị, nên bạn cần bản sao lưu để khôi phục.',
-  'Your own saved records from the previous connection were kept. Former partner records and downloads that were never stored on this device are unavailable.':
-      'Các mục bạn từng lưu vẫn còn. Mục của người từng kết nối và tệp chưa từng lưu trên thiết bị này hiện không còn truy cập được.',
-  'Share the passphrase separately. An imported letter or capsule follows the clock on the receiving device, and anyone who can unlock the package can read its contents outside Miyori.':
-      'Gửi mật khẩu riêng. Thư và hộp thời gian mở theo đồng hồ trên thiết bị nhận. Ai mở được gói cũng có thể đọc nội dung bên ngoài Miyori.',
+  'Your world is stored on this device. Save an encrypted package in Files, Google Drive, iCloud Drive or another available provider. Open a shared package on the other device to apply its changes.': 'Dữ liệu của hai ta nằm trên thiết bị này. Lưu gói mã hóa vào Tệp, Google Drive hoặc dịch vụ lưu trữ có sẵn. Mở gói đã chia sẻ trên thiết bị kia để cập nhật dữ liệu.',
+  'A file provider can copy your package between devices. Miyori only applies changes when you import. Shared packages leave out private entries and location samples. Full backups can contain private or future-dated content. Keep the passphrase separate and only share it with the intended person.': 'Dịch vụ lưu trữ có thể chuyển gói giữa các thiết bị. Miyori áp dụng thay đổi khi bạn nhập gói. Gói chia sẻ bỏ qua mục riêng tư và dữ liệu vị trí. Bản sao lưu đầy đủ có thể chứa nội dung riêng tư hoặc hẹn mở sau. Hãy lưu mật khẩu riêng và chỉ gửi cho người nhận.',
+  'Miyori has no account recovery or remote notifications. Keep a backup and its passphrase before changing devices or removing the app.': 'Hãy giữ bản sao lưu và mật khẩu trước khi đổi thiết bị hoặc gỡ ứng dụng. Miyori lưu dữ liệu trên thiết bị, nên bạn cần bản sao lưu để khôi phục.',
+  'Your own saved records from the previous connection were kept. Former partner records and downloads that were never stored on this device are unavailable.': 'Các mục bạn từng lưu vẫn còn. Mục của người từng kết nối và tệp chưa từng lưu trên thiết bị này hiện không còn truy cập được.',
+  'Share the passphrase separately. An imported letter or capsule follows the clock on the receiving device, and anyone who can unlock the package can read its contents outside Miyori.': 'Gửi mật khẩu riêng. Thư và hộp thời gian mở theo đồng hồ trên thiết bị nhận. Ai mở được gói cũng có thể đọc nội dung bên ngoài Miyori.',
   'Make it yours': 'Thêm nét riêng cho hai ta',
   'Plus Lifetime': 'Plus trọn đời',
   'Plus is active': 'Đã bật Plus',
@@ -1464,28 +1414,22 @@ const miyoriViLabels = <String, String>{
       'Bản cài đặt này chưa hỗ trợ mua hàng.',
   'Restore purchases': 'Khôi phục giao dịch',
   'Refresh store': 'Tải lại cửa hàng',
-  'Your memories, calendar, check-ins, backup, and essential creative tools.':
-      'Kỷ niệm, lịch, nhật ký tâm trạng, sao lưu và các công cụ sáng tạo cơ bản.',
-  'Extra Photobooth designs, high-resolution prints, skies, trees and avatar details. One payment through your store account.':
-      'Thêm mẫu Photobooth, ảnh in độ phân giải cao, bầu trời, cây và phụ kiện avatar. Thanh toán một lần qua tài khoản cửa hàng.',
-  'Restore from the same store account used for the purchase. Apple and Google purchases are handled separately.':
-      'Khôi phục bằng tài khoản cửa hàng đã mua Plus. Các giao dịch trên Apple và Google được quản lý riêng.',
+  'Your memories, calendar, check-ins, backup, and essential creative tools.': 'Kỷ niệm, lịch, nhật ký tâm trạng, sao lưu và các công cụ sáng tạo cơ bản.',
+  'Extra Photobooth designs, high-resolution prints, skies, trees and avatar details. One payment through your store account.': 'Thêm mẫu Photobooth, ảnh in độ phân giải cao, bầu trời, cây và phụ kiện avatar. Thanh toán một lần qua tài khoản cửa hàng.',
+  'Restore from the same store account used for the purchase. Apple and Google purchases are handled separately.': 'Khôi phục bằng tài khoản cửa hàng đã mua Plus. Các giao dịch trên Apple và Google được quản lý riêng.',
   'A thought for today': 'Một điều muốn nói hôm nay',
   'Your answer': 'Câu trả lời của bạn',
   'Write something first, or cancel.': 'Hãy viết gì đó trước, hoặc huỷ.',
   'Write my answer': 'Viết câu trả lời',
-  'Write your answer first. Both answers open when you’ve both replied.':
-      'Hãy viết câu trả lời của bạn trước. Khi cả hai đã trả lời, hai câu trả lời sẽ cùng mở.',
+  'Write your answer first. Both answers open when you’ve both replied.': 'Hãy viết câu trả lời của bạn trước. Khi cả hai đã trả lời, hai câu trả lời sẽ cùng mở.',
   'You can open the imported answer after yours is saved.':
       'Lưu câu trả lời của bạn để mở câu trả lời đã nhập.',
-  'Saved here. Use Backup & transfer to exchange answers.':
-      'Đã lưu trên thiết bị này. Dùng Sao lưu và chuyển dữ liệu để trao đổi câu trả lời.',
+  'Saved here. Use Backup & transfer to exchange answers.': 'Đã lưu trên thiết bị này. Dùng Sao lưu và chuyển dữ liệu để trao đổi câu trả lời.',
   'Back to today': 'Về hôm nay',
   'Past questions': 'Câu hỏi đã qua',
   'Updates found in packages you imported on this device.':
       'Các cập nhật từ những gói đã nhập trên thiết bị này.',
-  'Your device schedules these reminders. Miyori sends no remote notification to your partner.':
-      'Thiết bị này lên lịch nhắc cho bạn. Người ấy có thể tự đặt lời nhắc trên thiết bị của họ.',
+  'Your device schedules these reminders. Miyori sends no remote notification to your partner.': 'Thiết bị này lên lịch nhắc cho bạn. Người ấy có thể tự đặt lời nhắc trên thiết bị của họ.',
   'Device permission granted': 'Đã cấp quyền thông báo',
   'Device permission needed': 'Cần quyền thông báo',
   'You can make changes in your phone’s notification settings.':
@@ -1565,8 +1509,7 @@ const miyoriViLabels = <String, String>{
       'Chưa kết nối lại được với cửa hàng. Hãy thử lại sau ít phút.',
   'The store could not open checkout.':
       'Cửa hàng chưa thể mở trang thanh toán.',
-  'Waiting for store confirmation. You can check Restore purchases.':
-      'Đang chờ cửa hàng xác nhận. Bạn có thể kiểm tra qua mục Khôi phục giao dịch.',
+  'Waiting for store confirmation. You can check Restore purchases.': 'Đang chờ cửa hàng xác nhận. Bạn có thể kiểm tra qua mục Khôi phục giao dịch.',
   'Checkout did not complete. You can try again or restore purchases.':
       'Thanh toán chưa hoàn tất. Bạn có thể thử lại hoặc khôi phục giao dịch.',
   'Payment is pending. Plus opens after store confirmation.':
@@ -1577,18 +1520,13 @@ const miyoriViLabels = <String, String>{
   'Miyori could not verify this purchase on the device.':
       'Miyori chưa xác minh được giao dịch này trên thiết bị.',
   'Miyori Plus is active.': 'Đã bật Miyori Plus.',
-  'Confirmation is still pending. Check Restore purchases.':
-      'Giao dịch vẫn đang chờ xác nhận. Hãy kiểm tra qua mục Khôi phục giao dịch.',
-  'The store could not confirm the purchase. Check Restore purchases.':
-      'Cửa hàng chưa xác nhận được giao dịch. Hãy kiểm tra qua mục Khôi phục giao dịch.',
-  'Miyori stores your data on this device. When you choose to export, the selected file can be saved with a provider or shared with a recipient. Miyori uses your camera, photos and approximate location only when you request those features. Manage reminders, widgets, exports and erasure in Settings.':
-      'Miyori lưu dữ liệu trên thiết bị này. Khi bạn xuất tệp, bạn có thể lưu vào dịch vụ lưu trữ hoặc gửi cho người nhận. Miyori dùng máy ảnh, ảnh và vị trí gần đúng khi bạn chọn tính năng cần đến quyền đó. Bạn có thể quản lý lời nhắc, tiện ích, bản xuất và xóa dữ liệu trong Cài đặt.',
-  'Plus Lifetime is a one-time purchase through the store on this device. Your store controls payment, refunds and restoration. Store access and prices appear when a product is available.':
-      'Bạn mua Plus trọn đời một lần qua cửa hàng trên thiết bị này. Cửa hàng xử lý thanh toán, hoàn tiền và khôi phục giao dịch. Khi sản phẩm có sẵn, Miyori sẽ hiển thị giá và nút mua.',
+  'Confirmation is still pending. Check Restore purchases.': 'Giao dịch vẫn đang chờ xác nhận. Hãy kiểm tra qua mục Khôi phục giao dịch.',
+  'The store could not confirm the purchase. Check Restore purchases.': 'Cửa hàng chưa xác nhận được giao dịch. Hãy kiểm tra qua mục Khôi phục giao dịch.',
+  'Miyori stores your data on this device. When you choose to export, the selected file can be saved with a provider or shared with a recipient. Miyori uses your camera, photos and approximate location only when you request those features. Manage reminders, widgets, exports and erasure in Settings.': 'Miyori lưu dữ liệu trên thiết bị này. Khi bạn xuất tệp, bạn có thể lưu vào dịch vụ lưu trữ hoặc gửi cho người nhận. Miyori dùng máy ảnh, ảnh và vị trí gần đúng khi bạn chọn tính năng cần đến quyền đó. Bạn có thể quản lý lời nhắc, tiện ích, bản xuất và xóa dữ liệu trong Cài đặt.',
+  'Plus Lifetime is a one-time purchase through the store on this device. Your store controls payment, refunds and restoration. Store access and prices appear when a product is available.': 'Bạn mua Plus trọn đời một lần qua cửa hàng trên thiết bị này. Cửa hàng xử lý thanh toán, hoàn tiền và khôi phục giao dịch. Khi sản phẩm có sẵn, Miyori sẽ hiển thị giá và nút mua.',
   'What small thing made you think of us today?':
       'Hôm nay có điều nhỏ nào làm bạn nghĩ đến hai ta?',
-  'If we could keep one sound from our time together, what would it be?':
-      'Nếu giữ lại một âm thanh từ những ngày bên nhau, bạn sẽ chọn âm thanh nào?',
+  'If we could keep one sound from our time together, what would it be?': 'Nếu giữ lại một âm thanh từ những ngày bên nhau, bạn sẽ chọn âm thanh nào?',
   'What is an ordinary moment with me that you never get tired of?':
       'Khoảnh khắc bình thường nào bên mình mà bạn chẳng bao giờ thấy chán?',
   'What place feels a little more like home when we are there together?':
@@ -1601,10 +1539,8 @@ const miyoriViLabels = <String, String>{
       'Gần đây nhất, khi nào bạn thấy mình thật sự hiểu bạn?',
   'What is something you would like to get better at together?':
       'Bạn muốn hai ta cùng giỏi hơn ở việc gì?',
-  'If we made a postcard from this week, what would be on the front?':
-      'Nếu làm một tấm bưu thiếp về tuần này, bạn sẽ đặt hình gì lên mặt trước?',
-  'What snack belongs in our emergency bag for long trips?':
-      'Món ăn vặt nào nhất định phải có trong túi đồ cho chuyến đi xa của hai ta?',
+  'If we made a postcard from this week, what would be on the front?': 'Nếu làm một tấm bưu thiếp về tuần này, bạn sẽ đặt hình gì lên mặt trước?',
+  'What snack belongs in our emergency bag for long trips?': 'Món ăn vặt nào nhất định phải có trong túi đồ cho chuyến đi xa của hai ta?',
   'What is a small favor from me that stayed with you?':
       'Việc nhỏ nào mình làm cho bạn mà bạn vẫn nhớ?',
   'What is one thing we can make more time for this month?':
@@ -1615,10 +1551,8 @@ const miyoriViLabels = <String, String>{
       'Có tấm ảnh nào bạn muốn hai ta chụp chung mà vẫn chưa chụp?',
   'What detail about our first few conversations do you remember?':
       'Bạn nhớ nhất chi tiết nào trong những lần đầu hai ta trò chuyện?',
-  'What is an easy way I could make your next busy day better?':
-      'Mình có thể làm điều gì thật đơn giản để ngày bận rộn tới của bạn nhẹ nhàng hơn?',
-  'If our future selves left us a note tonight, what would it say?':
-      'Nếu hai ta của tương lai để lại một mẩu giấy tối nay, trên đó sẽ viết gì?',
+  'What is an easy way I could make your next busy day better?': 'Mình có thể làm điều gì thật đơn giản để ngày bận rộn tới của bạn nhẹ nhàng hơn?',
+  'If our future selves left us a note tonight, what would it say?': 'Nếu hai ta của tương lai để lại một mẩu giấy tối nay, trên đó sẽ viết gì?',
   'Which of our inside jokes still makes you laugh at the wrong time?':
       'Câu đùa riêng nào của hai ta vẫn khiến bạn bật cười sai lúc?',
   'What is a place nearby you would like to see with me?':
@@ -1629,10 +1563,8 @@ const miyoriViLabels = <String, String>{
       'Có điều gì suýt bị bỏ qua mà bạn muốn hai ta ăn mừng?',
   'What would the two of us make for someone coming over for dinner?':
       'Nếu có khách đến ăn tối, hai ta sẽ cùng làm món gì?',
-  'What small part of your day would you like to share with me more often?':
-      'Bạn muốn kể cho mình nghe phần nhỏ nào trong ngày của bạn thường xuyên hơn?',
-  'Which moment from the last year would you put in a tiny frame?':
-      'Nếu có một khung ảnh bé xíu, bạn sẽ đặt khoảnh khắc nào của năm qua vào đó?',
+  'What small part of your day would you like to share with me more often?': 'Bạn muốn kể cho mình nghe phần nhỏ nào trong ngày của bạn thường xuyên hơn?',
+  'Which moment from the last year would you put in a tiny frame?': 'Nếu có một khung ảnh bé xíu, bạn sẽ đặt khoảnh khắc nào của năm qua vào đó?',
   'What is a question you would like us to ask each other again next year?':
       'Năm sau, bạn muốn hai ta hỏi lại nhau câu gì?',
   'What would be a lovely surprise on a day with no plans?':
@@ -1689,8 +1621,7 @@ const miyoriViLabels = <String, String>{
       'Album sẽ bị xóa. Các kỷ niệm vẫn nằm trong sổ kỷ niệm.',
   'Album name': 'Tên album',
   'About this album': 'Giới thiệu album',
-  'Shared albums show shared memories. Personal albums can also hold your private memories.':
-      'Album chung chỉ hiện kỷ niệm chung. Album cá nhân có thể lưu cả kỷ niệm riêng.',
+  'Shared albums show shared memories. Personal albums can also hold your private memories.': 'Album chung chỉ hiện kỷ niệm chung. Album cá nhân có thể lưu cả kỷ niệm riêng.',
   'This album is unavailable.': 'Không còn thấy album này.',
   'Manage memories': 'Quản lý kỷ niệm',
   'Choose cover': 'Chọn ảnh bìa',
@@ -1714,8 +1645,7 @@ const miyoriViLabels = <String, String>{
   'Previous memory': 'Kỷ niệm trước',
   'Next memory': 'Kỷ niệm sau',
   'Show in On this day': 'Hiện trong Ngày này năm xưa',
-  'You can restore it from Trash. Your partner’s copy changes when they import your deletion. Existing backups retain their copy.':
-      'Bạn có thể khôi phục từ thùng rác. Bản của người ấy thay đổi khi họ nhập gói chứa thao tác xóa. Các bản sao lưu trước đó vẫn giữ nội dung.',
+  'You can restore it from Trash. Your partner’s copy changes when they import your deletion. Existing backups retain their copy.': 'Bạn có thể khôi phục từ thùng rác. Bản của người ấy thay đổi khi họ nhập gói chứa thao tác xóa. Các bản sao lưu trước đó vẫn giữ nội dung.',
   'Previous attachment': 'Tệp đính kèm trước',
   'Next attachment': 'Tệp đính kèm sau',
   'Open full photo': 'Mở ảnh toàn màn hình',
@@ -1731,8 +1661,7 @@ const miyoriViLabels = <String, String>{
       'Video vượt quá 48 MB. Hãy thử nén video hoặc chọn đoạn ngắn hơn.',
   'Keep original': 'Giữ bản gốc',
   'Optimize video': 'Giảm dung lượng video',
-  'Some files could not be added. Check their size and format, or add videos individually to optimize them.':
-      'Một số tệp chưa được thêm. Kiểm tra kích thước và định dạng, hoặc thêm từng video để nén.',
+  'Some files could not be added. Check their size and format, or add videos individually to optimize them.': 'Một số tệp chưa được thêm. Kiểm tra kích thước và định dạng, hoặc thêm từng video để nén.',
   'Unable to attach that file. Check access and file size.':
       'Chưa đính kèm được tệp. Hãy kiểm tra quyền truy cập và kích thước tệp.',
   'Attachment unavailable on this device.':
@@ -1791,8 +1720,7 @@ const miyoriViLabels = <String, String>{
   'Choose a mood or write a reflection.': 'Chọn cảm xúc hoặc viết đôi dòng.',
   'Save a photo and a short caption. You can revisit it whenever you like.':
       'Lưu ảnh cùng vài dòng chú thích để xem lại bất cứ lúc nào.',
-  'Personal entries stay on this device unless you include them in a full backup.':
-      'Mục riêng tư nằm trên thiết bị này và được lưu khi bạn tạo bản sao lưu đầy đủ.',
+  'Personal entries stay on this device unless you include them in a full backup.': 'Mục riêng tư nằm trên thiết bị này và được lưu khi bạn tạo bản sao lưu đầy đủ.',
   'Open Memories': 'Mở Kỷ niệm',
   'Write': 'Viết',
   'Write it down together': 'Ghi lại chuyện của hai ta',
@@ -2110,16 +2038,14 @@ const miyoriViLabels = <String, String>{
   'This is the name your partner sees.': 'Người ấy sẽ thấy tên này.',
   'Surprise me': 'Ngẫu nhiên',
   'Make your chibi': 'Tạo chibi của bạn',
-  'Hair, skin tone, outfits from around the world and little accessories. You can change it any time.':
-      'Tóc, màu da, trang phục khắp thế giới và phụ kiện xinh xinh. Bạn đổi lúc nào cũng được.',
+  'Hair, skin tone, outfits from around the world and little accessories. You can change it any time.': 'Tóc, màu da, trang phục khắp thế giới và phụ kiện xinh xinh. Bạn đổi lúc nào cũng được.',
   'And your person?': 'Còn người ấy?',
   'They design their own chibi once you two are connected.':
       'Người ấy sẽ tự tạo chibi khi hai bạn kết nối.',
   'Choose how you two share. Your space stays private either way.':
       'Chọn cách hai bạn chia sẻ. Dù cách nào, không gian vẫn riêng tư.',
   'Invite with a code': 'Mời bằng mã',
-  'Sign in to Miyori cloud and send a one-time code. Plans and the moments you choose stay in sync.':
-      'Đăng nhập Miyori cloud rồi gửi mã dùng một lần. Kế hoạch và khoảnh khắc bạn chọn sẽ luôn đồng bộ.',
+  'Sign in to Miyori cloud and send a one-time code. Plans and the moments you choose stay in sync.': 'Đăng nhập Miyori cloud rồi gửi mã dùng một lần. Kế hoạch và khoảnh khắc bạn chọn sẽ luôn đồng bộ.',
   'Pair offline': 'Ghép đôi ngoại tuyến',
   'Swap an encrypted file when you are together. Nothing passes through a server.':
       'Trao nhau tệp đã mã hóa khi ở cạnh nhau. Không gì đi qua máy chủ.',
@@ -2203,18 +2129,12 @@ const miyoriViLabels = <String, String>{
   'Delete this letter?': 'Xóa lá thư này?',
   'The draft will be removed from this device.':
       'Bản nháp sẽ bị xóa khỏi thiết bị này.',
-  'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.':
-      'Lá thư sẽ bị xóa khỏi thiết bị này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên điện thoại kia, trừ khi máy đó nhập lệnh xóa này.',
-  'Drafts stay on this device. You can edit a draft until you seal it.':
-      'Bản nháp chỉ nằm trên thiết bị này. Có thể sửa bản nháp cho đến khi niêm phong.',
-  'Letters can’t be changed after they arrive. Archive or delete only affects this device.':
-      'Thư không thể thay đổi sau khi đến. Lưu trữ hoặc xóa chỉ áp dụng trên thiết bị này.',
-  'Sealed letters can’t be edited. Once a letter is shared in a transfer, it can’t be unsent.':
-      'Thư đã niêm phong không thể sửa. Khi đã chia sẻ qua gói chuyển dữ liệu, thư không thể thu hồi.',
-  'Sealing hides the capsule in Miyori until its opening time on this phone’s clock. It’s a promise to each other, not a tamper-proof lock.':
-      'Niêm phong sẽ ẩn hộp trong Miyori cho đến giờ mở theo đồng hồ của điện thoại này. Đây là lời hẹn với nhau, không phải ổ khóa chống can thiệp.',
-  'A capsule for me stays private on this device and isn’t included in transfers.':
-      'Hộp dành cho mình được giữ riêng tư trên thiết bị này và không nằm trong gói chuyển dữ liệu.',
+  'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.': 'Lá thư sẽ bị xóa khỏi thiết bị này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên điện thoại kia, trừ khi máy đó nhập lệnh xóa này.',
+  'Drafts stay on this device. You can edit a draft until you seal it.': 'Bản nháp chỉ nằm trên thiết bị này. Có thể sửa bản nháp cho đến khi niêm phong.',
+  'Letters can’t be changed after they arrive. Archive or delete only affects this device.': 'Thư không thể thay đổi sau khi đến. Lưu trữ hoặc xóa chỉ áp dụng trên thiết bị này.',
+  'Sealed letters can’t be edited. Once a letter is shared in a transfer, it can’t be unsent.': 'Thư đã niêm phong không thể sửa. Khi đã chia sẻ qua gói chuyển dữ liệu, thư không thể thu hồi.',
+  'Sealing hides the capsule in Miyori until its opening time on this phone’s clock. It’s a promise to each other, not a tamper-proof lock.': 'Niêm phong sẽ ẩn hộp trong Miyori cho đến giờ mở theo đồng hồ của điện thoại này. Đây là lời hẹn với nhau, không phải ổ khóa chống can thiệp.',
+  'A capsule for me stays private on this device and isn’t included in transfers.': 'Hộp dành cho mình được giữ riêng tư trên thiết bị này và không nằm trong gói chuyển dữ liệu.',
   'If you unpair, this capsule stays on this device.':
       'Nếu hủy ghép đôi, hộp này vẫn ở lại trên thiết bị này.',
   'For': 'Dành cho',
@@ -2227,8 +2147,7 @@ const miyoriViLabels = <String, String>{
   'Delete capsule': 'Xóa hộp',
   'Cancel this capsule?': 'Hủy hộp thời gian này?',
   'Delete this capsule?': 'Xóa hộp thời gian này?',
-  'The capsule and its contents will be deleted from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.':
-      'Hộp và nội dung bên trong sẽ bị xóa khỏi thiết bị này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên điện thoại kia, trừ khi máy đó nhập lệnh xóa này.',
+  'The capsule and its contents will be deleted from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.': 'Hộp và nội dung bên trong sẽ bị xóa khỏi thiết bị này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên điện thoại kia, trừ khi máy đó nhập lệnh xóa này.',
   'Responses': 'Lời hồi đáp',
   'Your response': 'Lời hồi đáp của bạn',
   'A few words back to the past': 'Vài lời gửi về quá khứ',
@@ -2268,10 +2187,8 @@ const miyoriViLabels = <String, String>{
   'Countdown': 'Đếm ngược',
   'Mirror preview on': 'Đang lật ảnh xem trước',
   'Mirror preview off': 'Không lật ảnh xem trước',
-  'Miyori needs the camera to take your booth photos. Allow camera access to continue, or use a photo instead.':
-      'Miyori cần dùng máy ảnh để chụp ảnh trong buồng chụp. Hãy cho phép truy cập máy ảnh để tiếp tục, hoặc dùng một ảnh có sẵn.',
-  'Camera access is turned off for Miyori. Turn it on in Settings, or use a photo instead.':
-      'Quyền truy cập máy ảnh của Miyori đang tắt. Hãy bật lại trong Cài đặt, hoặc dùng một ảnh có sẵn.',
+  'Miyori needs the camera to take your booth photos. Allow camera access to continue, or use a photo instead.': 'Miyori cần dùng máy ảnh để chụp ảnh trong buồng chụp. Hãy cho phép truy cập máy ảnh để tiếp tục, hoặc dùng một ảnh có sẵn.',
+  'Camera access is turned off for Miyori. Turn it on in Settings, or use a photo instead.': 'Quyền truy cập máy ảnh của Miyori đang tắt. Hãy bật lại trong Cài đặt, hoặc dùng một ảnh có sẵn.',
   'Camera access is restricted on this device. You can use a photo instead.':
       'Máy ảnh bị hạn chế trên thiết bị này. Bạn có thể dùng một ảnh có sẵn.',
   'No camera is available on this device. You can use a photo instead.':
@@ -2293,48 +2210,39 @@ const miyoriViLabels = <String, String>{
   'Save to gallery': 'Lưu vào thư viện ảnh',
   'Saved to your gallery in Pictures/Miyori.':
       'Đã lưu vào thư viện ảnh, trong Pictures/Miyori.',
-  'Draw on the print with your finger. Your strokes form a doodle layer you can move, resize and rotate later.':
-      'Vẽ lên ảnh in bằng ngón tay. Các nét vẽ tạo thành một lớp vẽ tay mà bạn có thể di chuyển, đổi cỡ và xoay sau.',
+  'Draw on the print with your finger. Your strokes form a doodle layer you can move, resize and rotate later.': 'Vẽ lên ảnh in bằng ngón tay. Các nét vẽ tạo thành một lớp vẽ tay mà bạn có thể di chuyển, đổi cỡ và xoay sau.',
   'Brush size': 'Cỡ nét',
   'Undo last stroke': 'Hoàn tác nét vừa vẽ',
   'Done drawing': 'Vẽ xong',
   'Draw more': 'Vẽ thêm',
   'Add text, a sticker, a date stamp or a doodle.':
       'Thêm chữ, nhãn dán, dấu ngày hoặc nét vẽ tay.',
-  'Happy anniversary! Anniversary Edition is free around your special day.':
-      'Chúc mừng ngày kỷ niệm! Mẫu Anniversary Edition được dùng miễn phí quanh ngày đặc biệt của hai bạn.',
+  'Happy anniversary! Anniversary Edition is free around your special day.': 'Chúc mừng ngày kỷ niệm! Mẫu Anniversary Edition được dùng miễn phí quanh ngày đặc biệt của hai bạn.',
   'Resend invite': 'Gửi lại lời mời',
   'Join our Miyori Photobooth shoot:':
       'Cùng tham gia buổi chụp Photobooth trên Miyori nhé:',
-  'Finish setting up your space. Miyori will open this link next.':
-      'Hãy hoàn tất việc tạo không gian. Miyori sẽ mở liên kết này ngay sau đó.',
+  'Finish setting up your space. Miyori will open this link next.': 'Hãy hoàn tất việc tạo không gian. Miyori sẽ mở liên kết này ngay sau đó.',
   'Yesterday': 'Hôm qua',
   'Add to an album?': 'Thêm vào album?',
   'Not now': 'Để sau',
-  'An invite is for one person only. A couple space holds just the two of you, and the code stops working once your partner joins.':
-      'Mỗi lời mời chỉ dành cho một người. Không gian đôi chỉ có hai bạn, và mã sẽ hết hiệu lực khi người ấy tham gia.',
-  'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain. Save a backup first to keep a copy of your space on this device.':
-      'Cả hai tài khoản sẽ mất quyền truy cập không gian đám mây này. Các bản sao đã lưu trên thiết bị khác có thể vẫn còn. Hãy sao lưu trước để giữ một bản không gian trên thiết bị này.',
+  'An invite is for one person only. A couple space holds just the two of you, and the code stops working once your partner joins.': 'Mỗi lời mời chỉ dành cho một người. Không gian đôi chỉ có hai bạn, và mã sẽ hết hiệu lực khi người ấy tham gia.',
+  'Both accounts will lose access to this cloud space. Copies already saved on other devices may remain. Save a backup first to keep a copy of your space on this device.': 'Cả hai tài khoản sẽ mất quyền truy cập không gian đám mây này. Các bản sao đã lưu trên thiết bị khác có thể vẫn còn. Hãy sao lưu trước để giữ một bản không gian trên thiết bị này.',
   'Back up first': 'Sao lưu trước',
   'Location services are off': 'Dịch vụ vị trí đang tắt',
   'Turn on location in your device settings, or choose a city manually.':
       'Hãy bật vị trí trong cài đặt thiết bị, hoặc tự chọn thành phố.',
   'Open location settings': 'Mở cài đặt vị trí',
   'Location permission is off': 'Quyền vị trí đang tắt',
-  'Allow location for Miyori in app settings, or choose a city manually.':
-      'Hãy cho phép Miyori dùng vị trí trong cài đặt ứng dụng, hoặc tự chọn thành phố.',
+  'Allow location for Miyori in app settings, or choose a city manually.': 'Hãy cho phép Miyori dùng vị trí trong cài đặt ứng dụng, hoặc tự chọn thành phố.',
   'Open app settings': 'Mở cài đặt ứng dụng',
   'Show distance on the Love Counter widget':
       'Hiện khoảng cách trên tiện ích Bộ đếm yêu thương',
-  'Only when widget details are on, app lock is off and both places were updated in the last 14 days.':
-      'Chỉ khi bật chi tiết tiện ích, tắt khóa ứng dụng và cả hai địa điểm được cập nhật trong 14 ngày qua.',
+  'Only when widget details are on, app lock is off and both places were updated in the last 14 days.': 'Chỉ khi bật chi tiết tiện ích, tắt khóa ứng dụng và cả hai địa điểm được cập nhật trong 14 ngày qua.',
   'Quick actions': 'Thao tác nhanh',
   'Shortcuts from the Miyori app icon': 'Lối tắt từ biểu tượng ứng dụng Miyori',
   'Shortcuts': 'Lối tắt',
-  'Touch and hold the Miyori app icon to jump straight to a favourite place. You can also drag a shortcut onto your home screen.':
-      'Chạm và giữ biểu tượng Miyori để đi thẳng tới nơi bạn hay dùng. Bạn cũng có thể kéo lối tắt ra màn hình chính.',
-  'Shortcuts appear after your space is set up. Some launchers show only the first few. If app lock is on, Miyori asks you to unlock before anything opens.':
-      'Lối tắt xuất hiện sau khi bạn tạo không gian. Một số trình khởi chạy chỉ hiện vài lối tắt đầu. Nếu bật khóa ứng dụng, Miyori sẽ yêu cầu mở khóa trước khi mở bất cứ thứ gì.',
+  'Touch and hold the Miyori app icon to jump straight to a favourite place. You can also drag a shortcut onto your home screen.': 'Chạm và giữ biểu tượng Miyori để đi thẳng tới nơi bạn hay dùng. Bạn cũng có thể kéo lối tắt ra màn hình chính.',
+  'Shortcuts appear after your space is set up. Some launchers show only the first few. If app lock is on, Miyori asks you to unlock before anything opens.': 'Lối tắt xuất hiện sau khi bạn tạo không gian. Một số trình khởi chạy chỉ hiện vài lối tắt đầu. Nếu bật khóa ứng dụng, Miyori sẽ yêu cầu mở khóa trước khi mở bất cứ thứ gì.',
   'Photobooth': 'Photobooth',
   'Photo booth': 'Chụp ảnh',
   'New moments': 'Khoảnh khắc mới',
@@ -2346,8 +2254,7 @@ const miyoriViLabels = <String, String>{
   'Dismissed moments': 'Khoảnh khắc đã bỏ qua',
   'Bring back': 'Đưa trở lại',
   'Add new moments': 'Thêm khoảnh khắc mới',
-  'Ask lets you choose each moment. Automatic adds them as they happen.':
-      'Hỏi trước để bạn chọn từng khoảnh khắc. Tự động sẽ thêm ngay khi chúng diễn ra.',
+  'Ask lets you choose each moment. Automatic adds them as they happen.': 'Hỏi trước để bạn chọn từng khoảnh khắc. Tự động sẽ thêm ngay khi chúng diễn ra.',
   'Ask': 'Hỏi trước',
   'Automatic': 'Tự động',
   'This moment is waiting in New moments.':
@@ -2381,15 +2288,12 @@ const miyoriViLabels = <String, String>{
   'Pink': 'Hồng',
   'How your tree grows': 'Cây của hai bạn lớn lên thế nào',
   'Stages': 'Các giai đoạn',
-  'Each shared memory, milestone, completed adventure and reached anniversary adds one moment.':
-      'Mỗi kỷ niệm chung, cột mốc, chuyến phiêu lưu đã hoàn thành và ngày kỷ niệm đã đến đều thêm một khoảnh khắc.',
+  'Each shared memory, milestone, completed adventure and reached anniversary adds one moment.': 'Mỗi kỷ niệm chung, cột mốc, chuyến phiêu lưu đã hoàn thành và ngày kỷ niệm đã đến đều thêm một khoảnh khắc.',
   'Private entries never count.': 'Mục riêng tư không bao giờ được tính.',
-  'A memory made from an adventure shares that adventure’s moment.':
-      'Kỷ niệm tạo từ một chuyến phiêu lưu dùng chung khoảnh khắc của chuyến đó.',
+  'A memory made from an adventure shares that adventure’s moment.': 'Kỷ niệm tạo từ một chuyến phiêu lưu dùng chung khoảnh khắc của chuyến đó.',
   'A moment stays counted even if you rename, reopen or delete it later.':
       'Khoảnh khắc vẫn được tính dù sau này bạn đổi tên, mở lại hay xóa nó.',
-  'In Ask mode, new moments wait in New moments until you add them.':
-      'Ở chế độ Hỏi trước, khoảnh khắc mới sẽ chờ trong mục Khoảnh khắc mới cho đến khi bạn thêm.',
+  'In Ask mode, new moments wait in New moments until you add them.': 'Ở chế độ Hỏi trước, khoảnh khắc mới sẽ chờ trong mục Khoảnh khắc mới cho đến khi bạn thêm.',
   'Seed': 'Hạt giống',
   'Young plant': 'Cây non',
   'Small tree': 'Cây nhỏ',
@@ -2451,10 +2355,8 @@ const miyoriViLabels = <String, String>{
       'Cả hai đã trả lời. Cùng mở nhé?',
   'Reveal both answers': 'Mở cả hai câu trả lời',
   'Save our answers': 'Lưu câu trả lời của hai ta',
-  'Take turns on this phone. Each answer is hidden once it is saved, and both open together at the end.':
-      'Lần lượt trả lời trên máy này. Mỗi câu trả lời sẽ được ẩn sau khi lưu, và cả hai cùng mở ở cuối.',
-  'Hidden answers are a courtesy, not a lock: anyone holding the unlocked phone could still look.':
-      'Ẩn câu trả lời chỉ là phép lịch sự, không phải khóa bảo mật: ai cầm máy đang mở khóa vẫn có thể xem.',
+  'Take turns on this phone. Each answer is hidden once it is saved, and both open together at the end.': 'Lần lượt trả lời trên máy này. Mỗi câu trả lời sẽ được ẩn sau khi lưu, và cả hai cùng mở ở cuối.',
+  'Hidden answers are a courtesy, not a lock: anyone holding the unlocked phone could still look.': 'Ẩn câu trả lời chỉ là phép lịch sự, không phải khóa bảo mật: ai cầm máy đang mở khóa vẫn có thể xem.',
   'Change undone.': 'Đã hoàn tác.',
   'This could not be undone. It may have changed since.':
       'Không thể hoàn tác. Mục này có thể đã thay đổi.',
@@ -2464,30 +2366,25 @@ const miyoriViLabels = <String, String>{
   'This cannot be undone. Existing backups keep their copy.':
       'Không thể hoàn tác. Các bản sao lưu đã có vẫn giữ bản của chúng.',
   'Untitled': 'Chưa đặt tên',
-  'Restore an item, or delete it forever. Deleting forever also removes it from your partner’s copy after they import your changes.':
-      'Khôi phục một mục hoặc xóa vĩnh viễn. Khi xóa vĩnh viễn, mục đó cũng biến mất khỏi bản của người ấy sau khi họ nhập thay đổi của bạn.',
+  'Restore an item, or delete it forever. Deleting forever also removes it from your partner’s copy after they import your changes.': 'Khôi phục một mục hoặc xóa vĩnh viễn. Khi xóa vĩnh viễn, mục đó cũng biến mất khỏi bản của người ấy sau khi họ nhập thay đổi của bạn.',
   'Trash is empty': 'Thùng rác trống',
   'Deleted items wait here until you restore them or delete them forever.':
       'Các mục đã xóa nằm ở đây cho đến khi bạn khôi phục hoặc xóa vĩnh viễn.',
-  'Bucket list trash': 'Thùng rác danh sách mơ ước',
+  'Bucket list trash': 'Thùng rác danh sách muốn làm',
   'Calendar trash': 'Thùng rác lịch',
   'Check-in trash': 'Thùng rác check-in',
   'Milestone trash': 'Thùng rác cột mốc',
   'Delete goal': 'Xóa mục tiêu',
   'Delete this goal?': 'Xóa mục tiêu này?',
-  'This moves the goal to Trash. You can restore it from the Bucket list.':
-      'Mục tiêu sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục từ Danh sách mơ ước.',
+  'This moves the goal to Trash. You can restore it from the Bucket list.': 'Mục tiêu sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục từ Danh sách muốn làm.',
   'Goal moved to trash.': 'Đã chuyển mục tiêu vào thùng rác.',
   'Status changed.': 'Đã đổi trạng thái.',
   'Adventure completed.': 'Đã hoàn thành chuyến phiêu lưu.',
-  'This moves all occurrences to Trash. You can restore the event from the Calendar.':
-      'Mọi lần lặp sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục sự kiện từ Lịch.',
+  'This moves all occurrences to Trash. You can restore the event from the Calendar.': 'Mọi lần lặp sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục sự kiện từ Lịch.',
   'Event moved to trash.': 'Đã chuyển sự kiện vào thùng rác.',
-  'This moves the check-in to Trash. You can restore it from Check-in.':
-      'Check-in sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục trong mục Check-in.',
+  'This moves the check-in to Trash. You can restore it from Check-in.': 'Check-in sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục trong mục Check-in.',
   'Check-in moved to trash.': 'Đã chuyển check-in vào thùng rác.',
-  'This moves the milestone to Trash. You can restore it from Our timeline.':
-      'Cột mốc sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục từ Dòng thời gian của hai ta.',
+  'This moves the milestone to Trash. You can restore it from Our timeline.': 'Cột mốc sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục từ Dòng thời gian của hai ta.',
   'Milestone moved to trash.': 'Đã chuyển cột mốc vào thùng rác.',
   'Dates': 'Hẹn hò',
   'Learning': 'Học hỏi',
@@ -2504,8 +2401,7 @@ const miyoriViLabels = <String, String>{
   '30 days before': 'Trước 30 ngày',
   'Choose reminder times from the list.':
       'Hãy chọn thời điểm nhắc trong danh sách.',
-  'Reminders are saved on this device only, so your partner sets their own. They follow your reminder settings and quiet hours.':
-      'Lời nhắc chỉ lưu trên thiết bị này, nên người ấy tự đặt lời nhắc riêng. Lời nhắc tuân theo cài đặt nhắc và giờ yên tĩnh của bạn.',
+  'Reminders are saved on this device only, so your partner sets their own. They follow your reminder settings and quiet hours.': 'Lời nhắc chỉ lưu trên thiết bị này, nên người ấy tự đặt lời nhắc riêng. Lời nhắc tuân theo cài đặt nhắc và giờ yên tĩnh của bạn.',
   'Linked goal or memory': 'Mục tiêu hoặc kỷ niệm liên kết',
   'Link a goal or memory': 'Liên kết mục tiêu hoặc kỷ niệm',
   'Add a goal or memory first.': 'Hãy thêm một mục tiêu hoặc kỷ niệm trước.',
@@ -2516,8 +2412,7 @@ const miyoriViLabels = <String, String>{
   'Shown at the top of Home. Leave empty for the default.':
       'Hiện ở đầu Trang chủ. Để trống để dùng tên mặc định.',
   'Use up to 60 characters for the name.': 'Tên dài tối đa 60 ký tự.',
-  'Your birthday and time zone are optional. Your partner can see them once your profile is shared.':
-      'Ngày sinh và múi giờ không bắt buộc. Người ấy sẽ thấy chúng khi hồ sơ của bạn được chia sẻ.',
+  'Your birthday and time zone are optional. Your partner can see them once your profile is shared.': 'Ngày sinh và múi giờ không bắt buộc. Người ấy sẽ thấy chúng khi hồ sơ của bạn được chia sẻ.',
   'Edit profile': 'Chỉnh sửa hồ sơ',
   'Display name': 'Tên hiển thị',
   'Partner’s name': 'Tên người ấy',
@@ -2525,21 +2420,18 @@ const miyoriViLabels = <String, String>{
   'Your time zone (optional)': 'Múi giờ của bạn (không bắt buộc)',
   'Check the birthday and time zone. A birthday cannot be in the future.':
       'Kiểm tra lại ngày sinh và múi giờ. Ngày sinh không thể ở tương lai.',
-  'Changing the start date recalculates your time together and next anniversary. Who can see it: you, and your partner once you share a transfer package with them or publish the counter in Cloud space. Encrypted backups include this date, and home-screen widgets you add can show it.':
-      'Đổi ngày bắt đầu sẽ tính lại thời gian bên nhau và ngày kỷ niệm tiếp theo. Ai có thể xem: bạn, và người ấy khi bạn gửi gói chuyển dữ liệu hoặc đăng bộ đếm lên Không gian đám mây. Bản sao lưu mã hóa có chứa ngày này, và tiện ích màn hình chính bạn thêm có thể hiển thị nó.',
+  'Changing the start date recalculates your time together and next anniversary. Who can see it: you, and your partner once you share a transfer package with them or publish the counter in Cloud space. Encrypted backups include this date, and home-screen widgets you add can show it.': 'Đổi ngày bắt đầu sẽ tính lại thời gian bên nhau và ngày kỷ niệm tiếp theo. Ai có thể xem: bạn, và người ấy khi bạn gửi gói chuyển dữ liệu hoặc đăng bộ đếm lên Không gian đám mây. Bản sao lưu mã hóa có chứa ngày này, và tiện ích màn hình chính bạn thêm có thể hiển thị nó.',
   'Haptics': 'Rung phản hồi',
   'Gentle vibrations when you tap.': 'Rung nhẹ khi bạn chạm.',
   'Sounds': 'Âm thanh',
   'Effects': 'Hiệu ứng',
-  'Heart rain, confetti and breathing chibis. Soft keeps them small, Off keeps the app still.':
-      'Mưa tim, pháo giấy và chibi nhún nhảy. Nhẹ nhàng giữ chúng nhỏ gọn, Tắt giữ ứng dụng đứng yên.',
+  'Heart rain, confetti and breathing chibis. Soft keeps them small, Off keeps the app still.': 'Mưa tim, pháo giấy và chibi nhún nhảy. Nhẹ nhàng giữ chúng nhỏ gọn, Tắt giữ ứng dụng đứng yên.',
   'Full': 'Đầy đủ',
   'Soft': 'Nhẹ nhàng',
   'The camera shutter and other sounds.':
       'Tiếng chụp ảnh và các âm thanh khác.',
   'Show check-in streak': 'Hiện chuỗi check-in',
-  'Counts days in a row with your check-in. Missing a day simply starts a new count.':
-      'Đếm số ngày liên tiếp bạn check-in. Lỡ một ngày thì chỉ bắt đầu đếm lại thôi.',
+  'Counts days in a row with your check-in. Missing a day simply starts a new count.': 'Đếm số ngày liên tiếp bạn check-in. Lỡ một ngày thì chỉ bắt đầu đếm lại thôi.',
   'Your next check-in starts a new streak.':
       'Lần check-in tới sẽ bắt đầu một chuỗi mới.',
   'Help': 'Trợ giúp',
@@ -2547,30 +2439,22 @@ const miyoriViLabels = <String, String>{
   'About Miyori': 'Về Miyori',
   'Version': 'Phiên bản',
   'Copy diagnostic info': 'Sao chép thông tin chẩn đoán',
-  'App version, device type, language and feature switches. No names, messages or photos.':
-      'Phiên bản ứng dụng, loại thiết bị, ngôn ngữ và trạng thái tính năng. Không có tên, tin nhắn hay ảnh.',
+  'App version, device type, language and feature switches. No names, messages or photos.': 'Phiên bản ứng dụng, loại thiết bị, ngôn ngữ và trạng thái tính năng. Không có tên, tin nhắn hay ảnh.',
   'Diagnostic info copied.': 'Đã sao chép thông tin chẩn đoán.',
   'Pairing': 'Ghép đôi',
-  'Without an account, you and your partner exchange encrypted .miyori files in Backup & transfer. With Our cloud space, one of you creates an invite code and the other enters it. A space pairs with one partner at a time.':
-      'Không cần tài khoản, hai bạn trao đổi tệp .miyori đã mã hóa trong Sao lưu & chuyển dữ liệu. Với Không gian đám mây, một người tạo mã mời và người kia nhập mã. Mỗi không gian chỉ ghép đôi với một người tại một thời điểm.',
+  'Without an account, you and your partner exchange encrypted .miyori files in Backup & transfer. With Our cloud space, one of you creates an invite code and the other enters it. A space pairs with one partner at a time.': 'Không cần tài khoản, hai bạn trao đổi tệp .miyori đã mã hóa trong Sao lưu & chuyển dữ liệu. Với Không gian đám mây, một người tạo mã mời và người kia nhập mã. Mỗi không gian chỉ ghép đôi với một người tại một thời điểm.',
   'Sync': 'Đồng bộ',
-  'Your space lives on this device first. Imports merge edits by their history, not by clock time, and edits that clash are shown for you to choose. Cloud space only syncs the items you choose to share there.':
-      'Không gian của bạn trước hết nằm trên thiết bị này. Khi nhập, các chỉnh sửa được hợp nhất theo lịch sử, không theo giờ đồng hồ, và chỉnh sửa xung đột sẽ hiện ra để bạn chọn. Không gian đám mây chỉ đồng bộ những mục bạn chọn chia sẻ.',
+  'Your space lives on this device first. Imports merge edits by their history, not by clock time, and edits that clash are shown for you to choose. Cloud space only syncs the items you choose to share there.': 'Không gian của bạn trước hết nằm trên thiết bị này. Khi nhập, các chỉnh sửa được hợp nhất theo lịch sử, không theo giờ đồng hồ, và chỉnh sửa xung đột sẽ hiện ra để bạn chọn. Không gian đám mây chỉ đồng bộ những mục bạn chọn chia sẻ.',
   'Permissions': 'Quyền truy cập',
-  'Miyori asks for photos, camera, notifications or location only when you use a feature that needs them. You can change these at any time in your device settings.':
-      'Miyori chỉ xin quyền ảnh, máy ảnh, thông báo hay vị trí khi bạn dùng tính năng cần đến. Bạn có thể đổi bất cứ lúc nào trong cài đặt thiết bị.',
+  'Miyori asks for photos, camera, notifications or location only when you use a feature that needs them. You can change these at any time in your device settings.': 'Miyori chỉ xin quyền ảnh, máy ảnh, thông báo hay vị trí khi bạn dùng tính năng cần đến. Bạn có thể đổi bất cứ lúc nào trong cài đặt thiết bị.',
   'Scheduled items and the device clock': 'Mục hẹn giờ và đồng hồ thiết bị',
-  'Reminders, sealed letters and time capsules on this device follow its clock and time zone. Reminders are saved on each device, so your partner sets their own. If the device clock is wrong, items can remind or open at the wrong time.':
-      'Lời nhắc, thư niêm phong và hộp thời gian trên thiết bị này theo đồng hồ và múi giờ của máy. Lời nhắc lưu riêng trên từng thiết bị, nên người ấy tự đặt lời nhắc của mình. Nếu đồng hồ máy sai, các mục có thể nhắc hoặc mở sai giờ.',
+  'Reminders, sealed letters and time capsules on this device follow its clock and time zone. Reminders are saved on each device, so your partner sets their own. If the device clock is wrong, items can remind or open at the wrong time.': 'Lời nhắc, thư niêm phong và hộp thời gian trên thiết bị này theo đồng hồ và múi giờ của máy. Lời nhắc lưu riêng trên từng thiết bị, nên người ấy tự đặt lời nhắc của mình. Nếu đồng hồ máy sai, các mục có thể nhắc hoặc mở sai giờ.',
   'Purchases': 'Mua hàng',
-  'Miyori Plus is a one-time Lifetime purchase through your app store. Use Restore purchases on a new device. Plus stays unlocked offline based on the last purchase this device verified.':
-      'Miyori Plus là gói Trọn đời mua một lần qua kho ứng dụng. Trên thiết bị mới, hãy dùng Khôi phục giao dịch. Plus vẫn mở khi ngoại tuyến dựa trên lần mua gần nhất mà thiết bị này đã xác minh.',
+  'Miyori Plus is a one-time Lifetime purchase through your app store. Use Restore purchases on a new device. Plus stays unlocked offline based on the last purchase this device verified.': 'Miyori Plus là gói Trọn đời mua một lần qua kho ứng dụng. Trên thiết bị mới, hãy dùng Khôi phục giao dịch. Plus vẫn mở khi ngoại tuyến dựa trên lần mua gần nhất mà thiết bị này đã xác minh.',
   'Export and deletion': 'Xuất và xóa dữ liệu',
-  'Backup & transfer saves encrypted copies that you control. Erase device data removes your space from this device. If you use Cloud space, you can delete your account from Our cloud space. Files you exported stay wherever you saved them.':
-      'Sao lưu & chuyển dữ liệu tạo bản sao mã hóa do bạn giữ. Xóa dữ liệu thiết bị sẽ gỡ không gian khỏi máy này. Nếu dùng Không gian đám mây, bạn có thể xóa tài khoản trong Không gian đám mây của hai ta. Các tệp đã xuất vẫn nằm ở nơi bạn đã lưu.',
+  'Backup & transfer saves encrypted copies that you control. Erase device data removes your space from this device. If you use Cloud space, you can delete your account from Our cloud space. Files you exported stay wherever you saved them.': 'Sao lưu & chuyển dữ liệu tạo bản sao mã hóa do bạn giữ. Xóa dữ liệu thiết bị sẽ gỡ không gian khỏi máy này. Nếu dùng Không gian đám mây, bạn có thể xóa tài khoản trong Không gian đám mây của hai ta. Các tệp đã xuất vẫn nằm ở nơi bạn đã lưu.',
   'Platform limits': 'Giới hạn nền tảng',
-  'Android is fully supported. On iPhone, widgets and sharing into Miyori are still being tested. Widgets hide details while app lock is on, and some devices delay reminders to save battery.':
-      'Android được hỗ trợ đầy đủ. Trên iPhone, tiện ích và chia sẻ vào Miyori vẫn đang được thử nghiệm. Tiện ích ẩn chi tiết khi bật khóa ứng dụng, và một số máy trì hoãn lời nhắc để tiết kiệm pin.',
+  'Android is fully supported. On iPhone, widgets and sharing into Miyori are still being tested. Widgets hide details while app lock is on, and some devices delay reminders to save battery.': 'Android được hỗ trợ đầy đủ. Trên iPhone, tiện ích và chia sẻ vào Miyori vẫn đang được thử nghiệm. Tiện ích ẩn chi tiết khi bật khóa ứng dụng, và một số máy trì hoãn lời nhắc để tiết kiệm pin.',
   'Home': 'Tổ ấm',
   'Join this session': 'Tham gia buổi chụp này',
   'Open print editor': 'Mở trình chỉnh ảnh in',
@@ -2594,10 +2478,8 @@ const miyoriViLabels = <String, String>{
   'Input level': 'Mức âm lượng đầu vào',
   'Microphone access is turned off for Miyori. Turn it on in Settings to record.':
       'Quyền dùng micro của Miyori đang tắt. Hãy bật trong Cài đặt để ghi âm.',
-  'Miyori needs the microphone to record your voice. Allow microphone access to continue.':
-      'Miyori cần micro để ghi âm giọng nói. Hãy cho phép dùng micro để tiếp tục.',
-  'Miyori uses the microphone only while you record. Your voice stays on this device unless you choose to share it.':
-      'Miyori chỉ dùng micro khi bạn đang ghi âm. Giọng nói của bạn chỉ nằm trên thiết bị này, trừ khi bạn chọn chia sẻ.',
+  'Miyori needs the microphone to record your voice. Allow microphone access to continue.': 'Miyori cần micro để ghi âm giọng nói. Hãy cho phép dùng micro để tiếp tục.',
+  'Miyori uses the microphone only while you record. Your voice stays on this device unless you choose to share it.': 'Miyori chỉ dùng micro khi bạn đang ghi âm. Giọng nói của bạn chỉ nằm trên thiết bị này, trừ khi bạn chọn chia sẻ.',
   'Name': 'Tên',
   'Name (optional)': 'Tên (không bắt buộc)',
   'Names can be up to 80 characters and captions up to 280.':
@@ -2605,8 +2487,7 @@ const miyoriViLabels = <String, String>{
   'New voice note': 'Lời nhắn thoại mới',
   'Open Settings to allow the microphone.':
       'Mở Cài đặt để cho phép dùng micro.',
-  'Record a short voice message for your partner. It stays on this device until you share it.':
-      'Ghi một lời nhắn thoại ngắn cho người ấy. Lời nhắn nằm trên thiết bị này cho đến khi bạn chia sẻ.',
+  'Record a short voice message for your partner. It stays on this device until you share it.': 'Ghi một lời nhắn thoại ngắn cho người ấy. Lời nhắn nằm trên thiết bị này cho đến khi bạn chia sẻ.',
   'Record a voice note': 'Ghi lời nhắn thoại',
   'Record again': 'Ghi lại',
   'Recording is not available on this device.':
@@ -2624,8 +2505,7 @@ const miyoriViLabels = <String, String>{
       'Bản ghi này không có trên thiết bị này.',
   'Title (optional)': 'Tiêu đề (không bắt buộc)',
   'Transcript note (optional)': 'Ghi chú lời nói (không bắt buộc)',
-  'Type what you said if you like. Miyori does not transcribe audio.':
-      'Bạn có thể gõ lại những gì đã nói. Miyori không tự chuyển giọng nói thành chữ.',
+  'Type what you said if you like. Miyori does not transcribe audio.': 'Bạn có thể gõ lại những gì đã nói. Miyori không tự chuyển giọng nói thành chữ.',
   'Voice notes you record appear here.':
       'Lời nhắn thoại bạn ghi sẽ hiện ở đây.',
   'Pause': 'Tạm dừng',
@@ -2694,15 +2574,13 @@ const miyoriViLabels = <String, String>{
   'A PDF keepsake made on this device. Nothing is uploaded.':
       'Một kỷ vật PDF được tạo ngay trên máy này. Không có gì được tải lên.',
   'Chapters': 'Chương',
-  'Only your own private entries can be added. Your partner’s private entries never are.':
-      'Chỉ thêm được các trang riêng tư của chính bạn. Trang riêng tư của người kia không bao giờ được thêm.',
+  'Only your own private entries can be added. Your partner’s private entries never are.': 'Chỉ thêm được các trang riêng tư của chính bạn. Trang riêng tư của người kia không bao giờ được thêm.',
   'Love Wrapped': 'Tổng kết yêu thương',
   'Year': 'Năm',
   'Earlier': 'Trước đó',
   'A quiet month so far': 'Một tháng còn yên ả',
   'A quiet year so far': 'Một năm còn yên ả',
-  'Save memories, check-ins or plans and your recap will grow here. Nothing is made up.':
-      'Hãy lưu kỷ niệm, check-in hay kế hoạch, bản tổng kết sẽ lớn dần ở đây. Không có gì là bịa ra cả.',
+  'Save memories, check-ins or plans and your recap will grow here. Nothing is made up.': 'Hãy lưu kỷ niệm, check-in hay kế hoạch, bản tổng kết sẽ lớn dần ở đây. Không có gì là bịa ra cả.',
   'Hide titles and places on the cards': 'Ẩn tiêu đề và địa điểm trên thẻ',
   'Use this before sharing an image. Only the numbers stay.':
       'Bật trước khi chia sẻ ảnh. Chỉ giữ lại các con số.',
@@ -2723,15 +2601,13 @@ const miyoriViLabels = <String, String>{
   'Here is to the next chapter.': 'Cùng chờ chương tiếp theo nhé.',
   'Could not export this card.': 'Không thể xuất thẻ này.',
   'Challenges and Journeys': 'Thử thách và Hành trình',
-  'Optional little activities to try together. Skip a day, pause or set one aside whenever you like. There are no points and nothing to lose.':
-      'Những hoạt động nhỏ không bắt buộc để cùng thử. Bỏ qua một ngày, tạm dừng hay gác lại lúc nào cũng được. Không có điểm số và chẳng mất gì cả.',
+  'Optional little activities to try together. Skip a day, pause or set one aside whenever you like. There are no points and nothing to lose.': 'Những hoạt động nhỏ không bắt buộc để cùng thử. Bỏ qua một ngày, tạm dừng hay gác lại lúc nào cũng được. Không có điểm số và chẳng mất gì cả.',
   'Challenges': 'Thử thách',
   'Guided Journeys': 'Hành trình có hướng dẫn',
   'Reflection prompts to take at your own pace.':
       'Những gợi ý suy ngẫm theo nhịp của riêng hai bạn.',
   'Finished and set aside': 'Đã xong và đã gác lại',
-  'These activities are for fun and connection. They are not professional advice or therapy.':
-      'Các hoạt động này để vui và gắn kết, không phải lời khuyên chuyên môn hay trị liệu.',
+  'These activities are for fun and connection. They are not professional advice or therapy.': 'Các hoạt động này để vui và gắn kết, không phải lời khuyên chuyên môn hay trị liệu.',
   'Finished': 'Đã hoàn thành',
   'Set aside': 'Gác lại',
   'Open Journal': 'Mở Nhật ký',
@@ -2751,8 +2627,7 @@ const miyoriViLabels = <String, String>{
   'Ticked steps are cleared. Your Journal and answers stay.':
       'Các bước đã đánh dấu sẽ được xóa. Nhật ký và câu trả lời vẫn được giữ.',
   'Set this one aside?': 'Gác thử thách này lại?',
-  'It moves to Finished and set aside. You can start it again later.':
-      'Thử thách sẽ chuyển sang mục Đã xong và đã gác lại. Bạn có thể bắt đầu lại sau.',
+  'It moves to Finished and set aside. You can start it again later.': 'Thử thách sẽ chuyển sang mục Đã xong và đã gác lại. Bạn có thể bắt đầu lại sau.',
   'Move to Trash?': 'Chuyển vào Thùng rác?',
   'You can restore it from Trash.': 'Bạn có thể khôi phục từ Thùng rác.',
   'Move to Trash': 'Chuyển vào Thùng rác',
@@ -2786,8 +2661,7 @@ const miyoriViLabels = <String, String>{
   'Add to journal': 'Thêm vào nhật ký',
   'New page': 'Trang mới',
   'Your first scrapbook page': 'Trang scrapbook đầu tiên',
-  'Arrange photos, stickers, washi tape and little notes on a page of your own.':
-      'Sắp xếp ảnh, nhãn dán, băng dính washi và những dòng ghi chú nhỏ trên trang của riêng mình.',
+  'Arrange photos, stickers, washi tape and little notes on a page of your own.': 'Sắp xếp ảnh, nhãn dán, băng dính washi và những dòng ghi chú nhỏ trên trang của riêng mình.',
   'Export': 'Xuất',
   'This page has the most layers it can hold.':
       'Trang này đã đạt số lớp tối đa.',
@@ -2818,8 +2692,7 @@ const miyoriViLabels = <String, String>{
   'Delete page': 'Xóa trang',
   'Scrapbook page': 'Trang scrapbook',
   'From Memories': 'Từ Kỷ niệm',
-  'Add photos, text, stickers or washi tape. Drag to move, pinch to resize and twist to rotate.':
-      'Thêm ảnh, chữ, nhãn dán hoặc băng dính washi. Kéo để di chuyển, chụm hai ngón để đổi cỡ và xoay hai ngón để xoay.',
+  'Add photos, text, stickers or washi tape. Drag to move, pinch to resize and twist to rotate.': 'Thêm ảnh, chữ, nhãn dán hoặc băng dính washi. Kéo để di chuyển, chụm hai ngón để đổi cỡ và xoay hai ngón để xoay.',
   'Layers': 'Các lớp',
   'Background': 'Nền',
   'Sky paper': 'Giấy xanh trời',
@@ -2834,8 +2707,7 @@ const miyoriViLabels = <String, String>{
   'Add a mark before sharing.': 'Hãy vẽ một nét trước khi chia sẻ.',
   'Draw': 'Vẽ',
   'Arrange': 'Sắp xếp',
-  'Tap a text or sticker to move it. Pinch to resize and twist to rotate.':
-      'Chạm vào chữ hoặc nhãn dán để di chuyển. Chụm hai ngón để đổi cỡ và xoay hai ngón để xoay.',
+  'Tap a text or sticker to move it. Pinch to resize and twist to rotate.': 'Chạm vào chữ hoặc nhãn dán để di chuyển. Chụm hai ngón để đổi cỡ và xoay hai ngón để xoay.',
   'Draw on a photo': 'Vẽ lên ảnh',
   'Couple Wallpapers': 'Hình nền đôi',
   'Day counter': 'Đếm ngày yêu',
@@ -2854,8 +2726,7 @@ const miyoriViLabels = <String, String>{
       'Thế giới nhỏ của tụi mình, từng ngày một.',
   'Still choosing you, every single day.': 'Mỗi ngày vẫn chọn người thương.',
   'Two hearts, one sky.': 'Hai trái tim, chung một bầu trời.',
-  'Make a wallpaper for your phone from your days together, your chibis or a photo. Everything is made on this phone.':
-      'Tạo hình nền từ số ngày bên nhau, chibi của hai bạn hoặc một tấm ảnh. Mọi thứ được tạo ngay trên điện thoại này.',
+  'Make a wallpaper for your phone from your days together, your chibis or a photo. Everything is made on this phone.': 'Tạo hình nền từ số ngày bên nhau, chibi của hai bạn hoặc một tấm ảnh. Mọi thứ được tạo ngay trên điện thoại này.',
   'Template': 'Mẫu',
   'Colours': 'Màu sắc',
   'Screen size': 'Kích thước màn hình',
@@ -2863,14 +2734,12 @@ const miyoriViLabels = <String, String>{
   'From this phone': 'Từ điện thoại này',
   'Your own words…': 'Lời của riêng bạn…',
   'Your own words': 'Lời của riêng bạn',
-  'A matching pair is one picture split in two. Set the left half on one phone and send the right half to your partner.':
-      'Cặp hình nền đôi là một bức ảnh chia làm hai. Đặt nửa trái trên một điện thoại và gửi nửa phải cho người ấy.',
+  'A matching pair is one picture split in two. Set the left half on one phone and send the right half to your partner.': 'Cặp hình nền đôi là một bức ảnh chia làm hai. Đặt nửa trái trên một điện thoại và gửi nửa phải cho người ấy.',
   'Left half': 'Nửa trái',
   'Right half': 'Nửa phải',
   'Preview': 'Xem trước',
   'Show the clock area': 'Hiện vùng đồng hồ',
-  'A guide for where the lock-screen clock usually sits. It is not saved in the image.':
-      'Khung gợi ý vị trí đồng hồ trên màn hình khóa. Khung này không được lưu vào ảnh.',
+  'A guide for where the lock-screen clock usually sits. It is not saved in the image.': 'Khung gợi ý vị trí đồng hồ trên màn hình khóa. Khung này không được lưu vào ảnh.',
   'Share both halves': 'Chia sẻ cả hai nửa',
   'Set as wallpaper': 'Đặt làm hình nền',
   'Set the left half as wallpaper': 'Đặt nửa trái làm hình nền',
@@ -2880,20 +2749,16 @@ const miyoriViLabels = <String, String>{
   'Home and lock screens': 'Màn hình chính và màn hình khóa',
   'Wallpaper set. Your launcher may take a moment to show it.':
       'Đã đặt hình nền. Màn hình chính có thể cần một chút để hiển thị.',
-  'This phone did not allow Miyori to set the wallpaper. Save it to your gallery, open it and choose Set as wallpaper.':
-      'Điện thoại này không cho Miyori đặt hình nền. Hãy lưu ảnh vào thư viện, mở ảnh rồi chọn Đặt làm hình nền.',
-  'You can also open the saved image in your gallery and choose Set as wallpaper. Some launchers crop or zoom wallpapers a little.':
-      'Bạn cũng có thể mở ảnh đã lưu trong thư viện và chọn Đặt làm hình nền. Một số trình khởi chạy sẽ cắt hoặc phóng to hình nền một chút.',
-  'To use it, save the image, open Photos, tap Share and choose Use as Wallpaper.':
-      'Để dùng ảnh, hãy lưu ảnh, mở Ảnh, chạm Chia sẻ rồi chọn Dùng làm hình nền.',
+  'This phone did not allow Miyori to set the wallpaper. Save it to your gallery, open it and choose Set as wallpaper.': 'Điện thoại này không cho Miyori đặt hình nền. Hãy lưu ảnh vào thư viện, mở ảnh rồi chọn Đặt làm hình nền.',
+  'You can also open the saved image in your gallery and choose Set as wallpaper. Some launchers crop or zoom wallpapers a little.': 'Bạn cũng có thể mở ảnh đã lưu trong thư viện và chọn Đặt làm hình nền. Một số trình khởi chạy sẽ cắt hoặc phóng to hình nền một chút.',
+  'To use it, save the image, open Photos, tap Share and choose Use as Wallpaper.': 'Để dùng ảnh, hãy lưu ảnh, mở Ảnh, chạm Chia sẻ rồi chọn Dùng làm hình nền.',
   'Choose a photo to make this wallpaper.':
       'Chọn một tấm ảnh để tạo hình nền này.',
   'No memory photos yet. Choose one from your phone.':
       'Chưa có ảnh kỷ niệm nào. Hãy chọn ảnh từ điện thoại.',
   'Use the original look': 'Dùng giao diện gốc',
   'Widget preview': 'Xem trước tiện ích',
-  'Templates and saved presets change colours, text size, stickers and art on the home screen.':
-      'Mẫu và thiết kế đã lưu thay đổi màu sắc, cỡ chữ, nhãn dán và hình nền của tiện ích trên màn hình chính.',
+  'Templates and saved presets change colours, text size, stickers and art on the home screen.': 'Mẫu và thiết kế đã lưu thay đổi màu sắc, cỡ chữ, nhãn dán và hình nền của tiện ích trên màn hình chính.',
   'No saved designs yet. Start from a template and save it.':
       'Chưa có thiết kế nào. Hãy bắt đầu từ một mẫu rồi lưu lại.',
   'Use this design': 'Dùng thiết kế này',
@@ -2987,16 +2852,14 @@ const miyoriViLabels = <String, String>{
   'Share this date idea?': 'Chia sẻ ý tưởng hẹn hò này?',
   'Your partner can see and edit it in the Date Planner.':
       'Người ấy có thể xem và chỉnh sửa ý tưởng này trong Lên kế hoạch hẹn hò.',
-  'It is also removed for your partner. Saved Calendar events and adventures stay in your space.':
-      'Ý tưởng cũng sẽ bị xóa ở máy người ấy. Sự kiện Lịch và hành trình đã lưu vẫn ở trong không gian của bạn.',
+  'It is also removed for your partner. Saved Calendar events and adventures stay in your space.': 'Ý tưởng cũng sẽ bị xóa ở máy người ấy. Sự kiện Lịch và hành trình đã lưu vẫn ở trong không gian của bạn.',
   'Shorten the title, notes or amount and try again.':
       'Hãy rút gọn tiêu đề, ghi chú hoặc số tiền rồi thử lại.',
   'Proud of you': 'Tự hào về bạn lắm',
   'Call me?': 'Gọi cho mình nhé?',
   'On my way': 'Mình đang tới đây',
   'Add a short note (optional)': 'Thêm lời nhắn ngắn (không bắt buộc)',
-  'Only your partner sees the note in Love Ping. Notifications stay generic.':
-      'Chỉ người ấy đọc được lời nhắn trong Love Ping. Thông báo vẫn chỉ hiện nội dung chung.',
+  'Only your partner sees the note in Love Ping. Notifications stay generic.': 'Chỉ người ấy đọc được lời nhắn trong Love Ping. Thông báo vẫn chỉ hiện nội dung chung.',
   'Keep your note to 80 characters.': 'Lời nhắn tối đa 80 ký tự.',
   'Move to our cloud space': 'Chuyển lên không gian đám mây',
   'Copy shared plans from this device':
@@ -3004,19 +2867,14 @@ const miyoriViLabels = <String, String>{
   'Restore from our space': 'Khôi phục từ không gian chung',
   'What the cloud can bring back': 'Những gì đám mây khôi phục được',
   'Bring your guest space to the cloud': 'Đưa không gian khách lên đám mây',
-  'Choose which shared plans to copy into your cloud space. Private entries stay on this device.':
-      'Chọn kế hoạch chung muốn sao chép lên không gian đám mây. Mục riêng tư vẫn ở trên thiết bị này.',
-  'Your shared cloud plans are on this device now. See what the cloud can and cannot restore.':
-      'Kế hoạch chung trên đám mây đã có trên thiết bị này. Xem những gì đám mây khôi phục được và không khôi phục được.',
+  'Choose which shared plans to copy into your cloud space. Private entries stay on this device.': 'Chọn kế hoạch chung muốn sao chép lên không gian đám mây. Mục riêng tư vẫn ở trên thiết bị này.',
+  'Your shared cloud plans are on this device now. See what the cloud can and cannot restore.': 'Kế hoạch chung trên đám mây đã có trên thiết bị này. Xem những gì đám mây khôi phục được và không khôi phục được.',
   'Review': 'Xem lại',
   'Open': 'Mở',
-  'Copy shared plans from this device into the cloud space you share with your partner. Nothing is copied until you choose. Everything stays on this device too.':
-      'Sao chép kế hoạch chung từ thiết bị này lên không gian đám mây của hai bạn. Chưa có gì được sao chép cho tới khi bạn chọn. Mọi thứ vẫn được giữ trên thiết bị này.',
-  'A previous copy was interrupted. Continue to finish it. Entries already copied are not sent again.':
-      'Lần sao chép trước bị gián đoạn. Hãy tiếp tục để hoàn tất. Những mục đã sao chép sẽ không bị gửi lại.',
+  'Copy shared plans from this device into the cloud space you share with your partner. Nothing is copied until you choose. Everything stays on this device too.': 'Sao chép kế hoạch chung từ thiết bị này lên không gian đám mây của hai bạn. Chưa có gì được sao chép cho tới khi bạn chọn. Mọi thứ vẫn được giữ trên thiết bị này.',
+  'A previous copy was interrupted. Continue to finish it. Entries already copied are not sent again.': 'Lần sao chép trước bị gián đoạn. Hãy tiếp tục để hoàn tất. Những mục đã sao chép sẽ không bị gửi lại.',
   'What can go to the cloud': 'Những gì có thể lên đám mây',
-  'Nothing on this device can be copied to the cloud space.':
-      'Không có mục nào trên thiết bị này sao chép được lên không gian đám mây.',
+  'Nothing on this device can be copied to the cloud space.': 'Không có mục nào trên thiết bị này sao chép được lên không gian đám mây.',
   'Ready': 'Sẵn sàng',
   'Already in the cloud': 'Đã có trên đám mây',
   'Stays on this device': 'Ở lại trên thiết bị này',
@@ -3024,12 +2882,10 @@ const miyoriViLabels = <String, String>{
   'Private entries': 'Mục riêng tư',
   'Journal, letters, capsules and other local-only entries':
       'Nhật ký, thư, hộp thời gian và các mục chỉ lưu trên thiết bị',
-  'Private entries never upload. Photos and attachments are not part of this copy. Keep an encrypted backup to move local-only content to another device.':
-      'Mục riêng tư không bao giờ được tải lên. Ảnh và tệp đính kèm không nằm trong lần sao chép này. Hãy giữ một bản sao lưu mã hóa để chuyển nội dung chỉ lưu trên thiết bị sang máy khác.',
+  'Private entries never upload. Photos and attachments are not part of this copy. Keep an encrypted backup to move local-only content to another device.': 'Mục riêng tư không bao giờ được tải lên. Ảnh và tệp đính kèm không nằm trong lần sao chép này. Hãy giữ một bản sao lưu mã hóa để chuyển nội dung chỉ lưu trên thiết bị sang máy khác.',
   'Cloud space room for new entries':
       'Số mục mới còn thêm được vào không gian đám mây',
-  'I agree to copy the chosen kinds to our cloud space, where my partner can see them.':
-      'Tôi đồng ý sao chép các loại đã chọn lên không gian đám mây, nơi người ấy có thể xem.',
+  'I agree to copy the chosen kinds to our cloud space, where my partner can see them.': 'Tôi đồng ý sao chép các loại đã chọn lên không gian đám mây, nơi người ấy có thể xem.',
   'Continue copying': 'Tiếp tục sao chép',
   'Start copying': 'Bắt đầu sao chép',
   'Copying to the cloud space…': 'Đang sao chép lên không gian đám mây…',
@@ -3067,32 +2923,24 @@ const miyoriViLabels = <String, String>{
   'Shared photos open from the cloud gallery when you view them.':
       'Ảnh chung sẽ được tải từ thư viện đám mây khi bạn mở xem.',
   'Encrypted items': 'Nội dung mã hóa',
-  'End-to-end encrypted items can be read on this device only after you enter your recovery secret or approve this device from another one.':
-      'Nội dung mã hóa đầu cuối chỉ đọc được trên thiết bị này sau khi bạn nhập mã khôi phục hoặc duyệt thiết bị này từ một thiết bị khác.',
+  'End-to-end encrypted items can be read on this device only after you enter your recovery secret or approve this device from another one.': 'Nội dung mã hóa đầu cuối chỉ đọc được trên thiết bị này sau khi bạn nhập mã khôi phục hoặc duyệt thiết bị này từ một thiết bị khác.',
   'Enter recovery secret': 'Nhập mã khôi phục',
   'Not in the cloud': 'Không có trên đám mây',
-  'Local-only content never left the device it was made on, so the cloud cannot restore it: private entries, journal entries, letters and capsules kept on the device, voice notes, original photos and attachments, and drafts.':
-      'Nội dung chỉ lưu trên thiết bị chưa từng rời khỏi máy đã tạo ra nó, nên đám mây không thể khôi phục: mục riêng tư, nhật ký, thư và hộp thời gian lưu trên máy, ghi âm, ảnh gốc, tệp đính kèm và bản nháp.',
+  'Local-only content never left the device it was made on, so the cloud cannot restore it: private entries, journal entries, letters and capsules kept on the device, voice notes, original photos and attachments, and drafts.': 'Nội dung chỉ lưu trên thiết bị chưa từng rời khỏi máy đã tạo ra nó, nên đám mây không thể khôi phục: mục riêng tư, nhật ký, thư và hộp thời gian lưu trên máy, ghi âm, ảnh gốc, tệp đính kèm và bản nháp.',
   'Only on this device': 'Chỉ có trên thiết bị này',
-  'To move them, save an encrypted .miyori backup on the old device and import it here.':
-      'Để chuyển chúng, hãy lưu bản sao lưu .miyori mã hóa trên thiết bị cũ rồi nhập vào đây.',
-  'Sign in and pair in Our cloud space to restore shared plans.':
-      'Hãy đăng nhập và ghép đôi trong Không gian đám mây để khôi phục kế hoạch chung.',
+  'To move them, save an encrypted .miyori backup on the old device and import it here.': 'Để chuyển chúng, hãy lưu bản sao lưu .miyori mã hóa trên thiết bị cũ rồi nhập vào đây.',
+  'Sign in and pair in Our cloud space to restore shared plans.': 'Hãy đăng nhập và ghép đôi trong Không gian đám mây để khôi phục kế hoạch chung.',
   'Date ideas': 'Ý tưởng hẹn hò',
   'Choose a plan': 'Chọn gói',
   'Plus Monthly': 'Plus theo tháng',
   'Get Monthly': 'Mua gói tháng',
-  'Every Plus extra and the largest cloud space, renewed each month through your store account. Cancel anytime in your store subscriptions.':
-      'Đủ mọi tiện ích Plus và dung lượng đám mây lớn nhất, gia hạn hằng tháng qua tài khoản cửa hàng. Có thể hủy bất cứ lúc nào trong mục gói đăng ký của cửa hàng.',
+  'Every Plus extra and the largest cloud space, renewed each month through your store account. Cancel anytime in your store subscriptions.': 'Đủ mọi tiện ích Plus và dung lượng đám mây lớn nhất, gia hạn hằng tháng qua tài khoản cửa hàng. Có thể hủy bất cứ lúc nào trong mục gói đăng ký của cửa hàng.',
   'Sign in to Miyori to use Plus Monthly.':
       'Đăng nhập Miyori để dùng Plus theo tháng.',
   'For the two of you': 'Dành cho hai bạn',
-  'When you are paired, your Plus is shared with your partner at no extra cost. The purchase stays with the person who bought it, and sharing ends if you unpair.':
-      'Khi đã ghép đôi, Plus được chia sẻ với người ấy mà không tốn thêm phí. Giao dịch vẫn thuộc về người đã mua, và việc chia sẻ kết thúc khi hủy ghép đôi.',
-  'Monthly and Lifetime unlock the same extras. They differ only in cloud storage for your couple space.':
-      'Gói tháng và gói trọn đời mở cùng các tiện ích. Hai gói chỉ khác nhau ở dung lượng đám mây cho không gian chung.',
-  'If Plus ends, nothing you saved is deleted. New cloud uploads pause above the free allowance, and you can still view, export and delete everything.':
-      'Khi Plus kết thúc, không dữ liệu nào bị xóa. Việc tải lên đám mây mới sẽ tạm dừng khi vượt mức miễn phí, và bạn vẫn có thể xem, xuất và xóa mọi thứ.',
+  'When you are paired, your Plus is shared with your partner at no extra cost. The purchase stays with the person who bought it, and sharing ends if you unpair.': 'Khi đã ghép đôi, Plus được chia sẻ với người ấy mà không tốn thêm phí. Giao dịch vẫn thuộc về người đã mua, và việc chia sẻ kết thúc khi hủy ghép đôi.',
+  'Monthly and Lifetime unlock the same extras. They differ only in cloud storage for your couple space.': 'Gói tháng và gói trọn đời mở cùng các tiện ích. Hai gói chỉ khác nhau ở dung lượng đám mây cho không gian chung.',
+  'If Plus ends, nothing you saved is deleted. New cloud uploads pause above the free allowance, and you can still view, export and delete everything.': 'Khi Plus kết thúc, không dữ liệu nào bị xóa. Việc tải lên đám mây mới sẽ tạm dừng khi vượt mức miễn phí, và bạn vẫn có thể xem, xuất và xóa mọi thứ.',
   'Manage subscription': 'Quản lý gói đăng ký',
   'Your plan': 'Gói của bạn',
   'Cloud storage': 'Dung lượng đám mây',
@@ -3111,15 +2959,12 @@ const miyoriViLabels = <String, String>{
       'Đã được cửa hàng xác minh trên thiết bị này.',
   'Your store is retrying the payment. Plus stays on during the grace period.':
       'Cửa hàng đang thử thanh toán lại. Plus vẫn bật trong thời gian ân hạn.',
-  'Your Monthly payment is on hold. Update your payment method in your store account to keep Plus.':
-      'Thanh toán gói tháng đang bị tạm giữ. Hãy cập nhật phương thức thanh toán trong tài khoản cửa hàng để giữ Plus.',
+  'Your Monthly payment is on hold. Update your payment method in your store account to keep Plus.': 'Thanh toán gói tháng đang bị tạm giữ. Hãy cập nhật phương thức thanh toán trong tài khoản cửa hàng để giữ Plus.',
   'Your Monthly subscription is paused.': 'Gói tháng của bạn đang tạm dừng.',
   'Your Monthly plan has ended. Everything you saved stays.':
       'Gói tháng đã kết thúc. Mọi thứ bạn đã lưu vẫn còn nguyên.',
-  'A purchase was refunded or revoked. Everything you saved stays.':
-      'Một giao dịch đã được hoàn tiền hoặc thu hồi. Mọi thứ bạn đã lưu vẫn còn nguyên.',
-  'Showing the last verified status. Connect to refresh.':
-      'Đang hiển thị trạng thái xác minh gần nhất. Hãy kết nối mạng để cập nhật.',
+  'A purchase was refunded or revoked. Everything you saved stays.': 'Một giao dịch đã được hoàn tiền hoặc thu hồi. Mọi thứ bạn đã lưu vẫn còn nguyên.',
+  'Showing the last verified status. Connect to refresh.': 'Đang hiển thị trạng thái xác minh gần nhất. Hãy kết nối mạng để cập nhật.',
   'Your purchase has been restored.': 'Đã khôi phục giao dịch của bạn.',
   'This subscription has ended. Your memories stay safe.':
       'Gói đăng ký này đã kết thúc. Kỷ niệm của bạn vẫn an toàn.',
@@ -3127,15 +2972,13 @@ const miyoriViLabels = <String, String>{
       'Giao dịch này được mua cho một tài khoản Miyori khác.',
   'This purchase is already linked to another Miyori account.':
       'Giao dịch này đã gắn với một tài khoản Miyori khác.',
-  'Miyori could not verify this purchase. Contact support if you were charged.':
-      'Miyori chưa xác minh được giao dịch này. Nếu đã bị trừ tiền, hãy liên hệ hỗ trợ.',
+  'Miyori could not verify this purchase. Contact support if you were charged.': 'Miyori chưa xác minh được giao dịch này. Nếu đã bị trừ tiền, hãy liên hệ hỗ trợ.',
   'Too many checks. Try again in a few minutes.':
       'Bạn đã kiểm tra quá nhiều lần. Hãy thử lại sau vài phút.',
   'Checking your store purchases…': 'Đang kiểm tra giao dịch trên cửa hàng…',
   'The store did not find a purchase for this account.':
       'Cửa hàng không tìm thấy giao dịch nào cho tài khoản này.',
-  'Plus Monthly renews each month and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.':
-      'Plus theo tháng được gia hạn hằng tháng, còn Plus trọn đời là giao dịch một lần, cả hai đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
+  'Plus Monthly renews each month and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.': 'Plus theo tháng được gia hạn hằng tháng, còn Plus trọn đời là giao dịch một lần, cả hai đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
   'The store did not find a Lifetime purchase.':
       'Cửa hàng không tìm thấy giao dịch Plus trọn đời.',
   'Your Lifetime access has been restored.':
@@ -3145,15 +2988,12 @@ const miyoriViLabels = <String, String>{
       'Chibi của người ấy hiện đúng diện mạo họ đã chia sẻ.',
   'Your partner’s chibi uses a default look until they share theirs.':
       'Chibi của người ấy dùng diện mạo mặc định cho đến khi họ chia sẻ.',
-  'Your avatar is shared in your cloud space. Saving updates it for your partner.':
-      'Avatar của bạn đang được chia sẻ trong không gian đám mây. Khi lưu, người ấy sẽ thấy bản mới.',
-  'Only your look is shared: hair, skin tone, outfit and accessories. Nothing else from your profile.':
-      'Chỉ chia sẻ diện mạo: tóc, màu da, trang phục và phụ kiện. Không gì khác từ hồ sơ của bạn.',
+  'Your avatar is shared in your cloud space. Saving updates it for your partner.': 'Avatar của bạn đang được chia sẻ trong không gian đám mây. Khi lưu, người ấy sẽ thấy bản mới.',
+  'Only your look is shared: hair, skin tone, outfit and accessories. Nothing else from your profile.': 'Chỉ chia sẻ diện mạo: tóc, màu da, trang phục và phụ kiện. Không gì khác từ hồ sơ của bạn.',
   'Share in cloud space': 'Chia sẻ trong không gian đám mây',
   'Avatar shared.': 'Đã chia sẻ avatar.',
   'Stop sharing your avatar?': 'Ngừng chia sẻ avatar?',
-  'Your partner will see the default look. Copies already sent in a package stay with them.':
-      'Người ấy sẽ thấy diện mạo mặc định. Các bản đã gửi trong gói vẫn còn ở máy họ.',
+  'Your partner will see the default look. Copies already sent in a package stay with them.': 'Người ấy sẽ thấy diện mạo mặc định. Các bản đã gửi trong gói vẫn còn ở máy họ.',
   'Stop sharing': 'Ngừng chia sẻ',
   'Send in a package': 'Gửi trong gói',
   'Portrait pose': 'Tư thế chân dung',
@@ -3163,12 +3003,9 @@ const miyoriViLabels = <String, String>{
   'Winter': 'Mùa đông',
   'Our sky is shared': 'Bầu trời của hai bạn đang được chia sẻ',
   'Share our sky': 'Chia sẻ bầu trời của hai bạn',
-  'Approved moments from shared cloud records sync with your partner, along with star colours, notes and constellation names.':
-      'Khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây được đồng bộ với người ấy, cùng với màu sao, ghi chú và tên chòm sao.',
-  'Your partner shares their sky. Join to sync approved moments from shared cloud records, star colours, notes and constellation names.':
-      'Người ấy đang chia sẻ bầu trời. Tham gia để đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao.',
-  'Sync approved moments from shared cloud records, star colours, notes and constellation names with your partner.':
-      'Đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao với người ấy.',
+  'Approved moments from shared cloud records sync with your partner, along with star colours, notes and constellation names.': 'Khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây được đồng bộ với người ấy, cùng với màu sao, ghi chú và tên chòm sao.',
+  'Your partner shares their sky. Join to sync approved moments from shared cloud records, star colours, notes and constellation names.': 'Người ấy đang chia sẻ bầu trời. Tham gia để đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao.',
+  'Sync approved moments from shared cloud records, star colours, notes and constellation names with your partner.': 'Đồng bộ khoảnh khắc đã duyệt từ dữ liệu chung trên đám mây, màu sao, ghi chú và tên chòm sao với người ấy.',
   'Stop syncing': 'Ngừng đồng bộ',
   'Only the owner can change this avatar.':
       'Chỉ chủ sở hữu mới đổi được avatar này.',
@@ -3178,17 +3015,13 @@ const miyoriViLabels = <String, String>{
   'Lock-screen previews': 'Xem trước trên màn hình khóa',
   'Generic': 'Chung chung',
   'Safe preview': 'Xem trước an toàn',
-  'Names the kind of update, such as a Love Ping. Never shows messages, answers, moods, places or private entries.':
-      'Chỉ cho biết loại cập nhật, ví dụ Love Ping. Không bao giờ hiện tin nhắn, câu trả lời, tâm trạng, địa điểm hay mục riêng tư.',
+  'Names the kind of update, such as a Love Ping. Never shows messages, answers, moods, places or private entries.': 'Chỉ cho biết loại cập nhật, ví dụ Love Ping. Không bao giờ hiện tin nhắn, câu trả lời, tâm trạng, địa điểm hay mục riêng tư.',
   'Shows only that your shared space has an update.':
       'Chỉ cho biết không gian chung có cập nhật.',
   'Pause notifications at night': 'Tạm dừng thông báo vào ban đêm',
-  'Uses this phone’s time zone. Notifications wait until quiet hours end. Security notices still arrive.':
-      'Theo múi giờ của điện thoại này. Thông báo sẽ chờ đến khi hết giờ yên tĩnh. Thông báo bảo mật vẫn được gửi.',
-  'Saved on this device. Sign in to use the same choices on every device.':
-      'Đã lưu trên thiết bị này. Đăng nhập để dùng cùng lựa chọn trên mọi thiết bị.',
-  'Synced with your account. Partner notifications follow these choices on every device.':
-      'Đã đồng bộ với tài khoản. Thông báo từ người ấy theo các lựa chọn này trên mọi thiết bị.',
+  'Uses this phone’s time zone. Notifications wait until quiet hours end. Security notices still arrive.': 'Theo múi giờ của điện thoại này. Thông báo sẽ chờ đến khi hết giờ yên tĩnh. Thông báo bảo mật vẫn được gửi.',
+  'Saved on this device. Sign in to use the same choices on every device.': 'Đã lưu trên thiết bị này. Đăng nhập để dùng cùng lựa chọn trên mọi thiết bị.',
+  'Synced with your account. Partner notifications follow these choices on every device.': 'Đã đồng bộ với tài khoản. Thông báo từ người ấy theo các lựa chọn này trên mọi thiết bị.',
   'Love & pings': 'Yêu thương & Love Ping',
   'Journal, memories & reactions': 'Nhật ký, kỷ niệm & cảm xúc',
   'Questions & check-ins': 'Câu hỏi & check-in',
@@ -3206,7 +3039,7 @@ const miyoriViLabels = <String, String>{
   'Invitations, progress and finished prints.':
       'Lời mời, tiến độ và ảnh đã hoàn tất.',
   'Calendar, bucket list, date ideas, notes and shared lists.':
-      'Lịch, danh sách mơ ước, ý tưởng hẹn hò, ghi chú và danh sách chung.',
+      'Lịch, danh sách muốn làm, ý tưởng hẹn hò, ghi chú và danh sách chung.',
   'Your relationship anniversary.': 'Ngày kỷ niệm của hai bạn.',
   'Check-in and On This Day reminders on this device.':
       'Lời nhắc check-in và Ngày này năm xưa trên thiết bị này.',
@@ -3234,22 +3067,18 @@ const miyoriViLabels = <String, String>{
       'Người ấy đã cập nhật một ghi chú chung',
   'Your partner updated the Date Jar': 'Người ấy đã cập nhật Hũ hẹn hò',
   'Your partner updated the bucket list':
-      'Người ấy đã cập nhật danh sách mơ ước',
+      'Người ấy đã cập nhật danh sách muốn làm',
   'Your partner updated the calendar': 'Người ấy đã cập nhật lịch',
   'Your partner updated your space': 'Người ấy đã cập nhật không gian chung',
-  'Your device schedules these reminders. Partner notifications from your cloud space follow Notification settings.':
-      'Thiết bị của bạn tự lên lịch các lời nhắc này. Thông báo từ người ấy qua không gian chung theo Cài đặt thông báo.',
+  'Your device schedules these reminders. Partner notifications from your cloud space follow Notification settings.': 'Thiết bị của bạn tự lên lịch các lời nhắc này. Thông báo từ người ấy qua không gian chung theo Cài đặt thông báo.',
   'In our cloud space': 'Trong không gian chung trên mây',
   'Private memories stay on this device.':
       'Kỷ niệm riêng tư chỉ ở trên thiết bị này.',
-  'Shared memories are protected by server access control, not end-to-end encryption.':
-      'Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
-  'Share this memory to your couple cloud space so your partner can see, react and comment.':
-      'Chia sẻ kỷ niệm này lên không gian chung để người ấy xem, thả cảm xúc và bình luận.',
+  'Shared memories are protected by server access control, not end-to-end encryption.': 'Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
+  'Share this memory to your couple cloud space so your partner can see, react and comment.': 'Chia sẻ kỷ niệm này lên không gian chung để người ấy xem, thả cảm xúc và bình luận.',
   'Share to cloud space': 'Chia sẻ lên không gian chung',
   'Share this memory?': 'Chia sẻ kỷ niệm này?',
-  'The caption, story, date, place, tags and attachments upload to your couple cloud space. Photos are resized and their location data is removed. Your partner can see it until one of you removes it or you unpair.':
-      'Tiêu đề, câu chuyện, ngày, địa điểm, thẻ và tệp đính kèm sẽ được tải lên không gian chung. Ảnh được thu nhỏ và xóa dữ liệu vị trí. Người ấy xem được cho đến khi một trong hai người gỡ nó hoặc hủy ghép đôi.',
+  'The caption, story, date, place, tags and attachments upload to your couple cloud space. Photos are resized and their location data is removed. Your partner can see it until one of you removes it or you unpair.': 'Tiêu đề, câu chuyện, ngày, địa điểm, thẻ và tệp đính kèm sẽ được tải lên không gian chung. Ảnh được thu nhỏ và xóa dữ liệu vị trí. Người ấy xem được cho đến khi một trong hai người gỡ nó hoặc hủy ghép đôi.',
   'Your couple cloud storage is full. New uploads are paused.':
       'Dung lượng chung của hai bạn đã đầy. Tạm dừng tải lên mới.',
   'Uploading attachments': 'Đang tải tệp đính kèm',
@@ -3285,18 +3114,14 @@ const miyoriViLabels = <String, String>{
   'Storage use could not be loaded.': 'Không tải được dung lượng.',
   'Monthly plan': 'Gói tháng',
   'Lifetime plan': 'Gói trọn đời',
-  'Your couple cloud storage is full. New uploads are paused. Everything already shared stays available and nothing is deleted. Remove shared media or change plan to upload again.':
-      'Dung lượng chung của hai bạn đã đầy. Tạm dừng tải lên mới. Mọi thứ đã chia sẻ vẫn xem được và không có gì bị xóa. Hãy gỡ bớt tệp chung hoặc đổi gói để tải lên tiếp.',
-  'Photos, voice notes, videos and their previews all count. Shared memories are protected by server access control, not end-to-end encryption.':
-      'Ảnh, ghi âm, video và ảnh xem trước đều được tính. Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
+  'Your couple cloud storage is full. New uploads are paused. Everything already shared stays available and nothing is deleted. Remove shared media or change plan to upload again.': 'Dung lượng chung của hai bạn đã đầy. Tạm dừng tải lên mới. Mọi thứ đã chia sẻ vẫn xem được và không có gì bị xóa. Hãy gỡ bớt tệp chung hoặc đổi gói để tải lên tiếp.',
+  'Photos, voice notes, videos and their previews all count. Shared memories are protected by server access control, not end-to-end encryption.': 'Ảnh, ghi âm, video và ảnh xem trước đều được tính. Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
   'Share album to cloud space': 'Chia sẻ album lên không gian chung',
   'Share this album?': 'Chia sẻ album này?',
-  'The album name, description and the list of its memories go to your couple cloud space. Share each memory to show it there. Shared memories are protected by server access control, not end-to-end encryption.':
-      'Tên album, mô tả và danh sách kỷ niệm sẽ được đưa lên không gian chung. Hãy chia sẻ từng kỷ niệm để chúng hiện ở đó. Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
+  'The album name, description and the list of its memories go to your couple cloud space. Share each memory to show it there. Shared memories are protected by server access control, not end-to-end encryption.': 'Tên album, mô tả và danh sách kỷ niệm sẽ được đưa lên không gian chung. Hãy chia sẻ từng kỷ niệm để chúng hiện ở đó. Kỷ niệm chung được bảo vệ bằng kiểm soát truy cập trên máy chủ, không phải mã hóa đầu cuối.',
   'Save as shared memory': 'Lưu thành kỷ niệm chung',
   'Open shared memory': 'Mở kỷ niệm chung',
-  'Saved to your shared Memories. It uses the shared print, so it takes no extra storage.':
-      'Đã lưu vào Kỷ niệm chung. Dùng lại ảnh in đã chia sẻ nên không tốn thêm dung lượng.',
+  'Saved to your shared Memories. It uses the shared print, so it takes no extra storage.': 'Đã lưu vào Kỷ niệm chung. Dùng lại ảnh in đã chia sẻ nên không tốn thêm dung lượng.',
   'Only photos, m4a voice recordings and mp4 videos can be shared.':
       'Chỉ chia sẻ được ảnh, ghi âm m4a và video mp4.',
   'This recording format is unsupported.':
@@ -3342,53 +3167,39 @@ const miyoriViLabels = <String, String>{
   'End-to-end encryption': 'Mã hóa đầu cuối',
   'What stays private, and what the server can see.':
       'Những gì được giữ riêng tư và những gì máy chủ có thể thấy.',
-  'Journal entries you sync, love letters, time capsules, capsule notes and their attachments are encrypted on your phone before upload. Only your approved devices and your partner’s can open them.':
-      'Nhật ký bạn đồng bộ, thư tình, hộp thời gian, lời góp vào hộp và tệp đính kèm đều được mã hóa ngay trên điện thoại trước khi tải lên. Chỉ các thiết bị đã duyệt của bạn và của người ấy mới mở được.',
-  'Not end-to-end encrypted: who wrote something, when it changed, its type, its size and its opening time. Other Miyori features use the cloud without end-to-end encryption.':
-      'Không được mã hóa đầu cuối: ai viết, thời điểm thay đổi, loại nội dung, kích thước và thời điểm mở. Các tính năng khác của Miyori dùng đám mây mà không mã hóa đầu cuối.',
-  'Scheduled letters and capsules open when the server’s clock reaches the opening time, even if a phone’s clock is changed. This is a server-enforced release, not cryptographic proof against a malicious server or sender.':
-      'Thư và hộp hẹn giờ sẽ mở khi đồng hồ máy chủ đến thời điểm mở, kể cả khi đồng hồ điện thoại bị chỉnh. Đây là cơ chế mở do máy chủ thực thi, không phải bảo đảm mật mã trước máy chủ hoặc người gửi có ý đồ xấu.',
-  'Removing a device stops access to new and changed entries. It can’t erase what that device already opened.':
-      'Gỡ một thiết bị sẽ chặn quyền xem nội dung mới và nội dung được sửa. Những gì thiết bị đó đã mở thì không thể xóa đi.',
-  'If you lose every approved device and your recovery secret, nobody can open your encrypted cloud entries again, including us. Your partner can share their entries with your new keys.':
-      'Nếu mất mọi thiết bị đã duyệt và cả mã khôi phục, không ai mở lại được nội dung mã hóa trên đám mây của bạn, kể cả chúng tôi. Người ấy vẫn có thể chia sẻ lại nội dung của họ với khóa mới của bạn.',
+  'Journal entries you sync, love letters, time capsules, capsule notes and their attachments are encrypted on your phone before upload. Only your approved devices and your partner’s can open them.': 'Nhật ký bạn đồng bộ, thư tình, hộp thời gian, lời góp vào hộp và tệp đính kèm đều được mã hóa ngay trên điện thoại trước khi tải lên. Chỉ các thiết bị đã duyệt của bạn và của người ấy mới mở được.',
+  'Not end-to-end encrypted: who wrote something, when it changed, its type, its size and its opening time. Other Miyori features use the cloud without end-to-end encryption.': 'Không được mã hóa đầu cuối: ai viết, thời điểm thay đổi, loại nội dung, kích thước và thời điểm mở. Các tính năng khác của Miyori dùng đám mây mà không mã hóa đầu cuối.',
+  'Scheduled letters and capsules open when the server’s clock reaches the opening time, even if a phone’s clock is changed. This is a server-enforced release, not cryptographic proof against a malicious server or sender.': 'Thư và hộp hẹn giờ sẽ mở khi đồng hồ máy chủ đến thời điểm mở, kể cả khi đồng hồ điện thoại bị chỉnh. Đây là cơ chế mở do máy chủ thực thi, không phải bảo đảm mật mã trước máy chủ hoặc người gửi có ý đồ xấu.',
+  'Removing a device stops access to new and changed entries. It can’t erase what that device already opened.': 'Gỡ một thiết bị sẽ chặn quyền xem nội dung mới và nội dung được sửa. Những gì thiết bị đó đã mở thì không thể xóa đi.',
+  'If you lose every approved device and your recovery secret, nobody can open your encrypted cloud entries again, including us. Your partner can share their entries with your new keys.': 'Nếu mất mọi thiết bị đã duyệt và cả mã khôi phục, không ai mở lại được nội dung mã hóa trên đám mây của bạn, kể cả chúng tôi. Người ấy vẫn có thể chia sẻ lại nội dung của họ với khóa mới của bạn.',
   'Pair first': 'Hãy ghép đôi trước',
-  'Encrypted sync is available once you and your partner share a cloud space.':
-      'Đồng bộ mã hóa sẽ dùng được khi bạn và người ấy có chung không gian đám mây.',
-  'Turn on encrypted sync to share letters, capsules and Journal entries through your cloud space. Your private keys stay on this phone.':
-      'Bật đồng bộ mã hóa để chia sẻ thư, hộp thời gian và nhật ký qua không gian đám mây. Khóa bí mật của bạn chỉ nằm trên điện thoại này.',
+  'Encrypted sync is available once you and your partner share a cloud space.': 'Đồng bộ mã hóa sẽ dùng được khi bạn và người ấy có chung không gian đám mây.',
+  'Turn on encrypted sync to share letters, capsules and Journal entries through your cloud space. Your private keys stay on this phone.': 'Bật đồng bộ mã hóa để chia sẻ thư, hộp thời gian và nhật ký qua không gian đám mây. Khóa bí mật của bạn chỉ nằm trên điện thoại này.',
   'Turn on encrypted sync': 'Bật đồng bộ mã hóa',
   'Restore with recovery secret': 'Khôi phục bằng mã khôi phục',
   'Recovery secret': 'Mã khôi phục',
   'This device can open your encrypted space.':
       'Thiết bị này đã mở được không gian mã hóa của bạn.',
   'Start over with new keys?': 'Bắt đầu lại với khóa mới?',
-  'Entries only your old keys could open stay unreadable. Your partner will see that your keys changed and can share their entries again. Your other devices must be approved again.':
-      'Những nội dung chỉ khóa cũ mở được sẽ không đọc được nữa. Người ấy sẽ thấy khóa của bạn đã đổi và có thể chia sẻ lại nội dung của họ. Các thiết bị khác của bạn cần được duyệt lại.',
+  'Entries only your old keys could open stay unreadable. Your partner will see that your keys changed and can share their entries again. Your other devices must be approved again.': 'Những nội dung chỉ khóa cũ mở được sẽ không đọc được nữa. Người ấy sẽ thấy khóa của bạn đã đổi và có thể chia sẻ lại nội dung của họ. Các thiết bị khác của bạn cần được duyệt lại.',
   'Start over': 'Bắt đầu lại',
-  'This device is waiting for approval. Open Encrypted space on a device where it is already on and approve this code:':
-      'Thiết bị này đang chờ duyệt. Hãy mở Không gian mã hóa trên một thiết bị đã bật và duyệt mã này:',
+  'This device is waiting for approval. Open Encrypted space on a device where it is already on and approve this code:': 'Thiết bị này đang chờ duyệt. Hãy mở Không gian mã hóa trên một thiết bị đã bật và duyệt mã này:',
   'I lost my devices and secret': 'Tôi đã mất thiết bị và mã khôi phục',
   'Safety number': 'Số an toàn',
-  'Your partner hasn’t turned on encrypted sync yet. Entries you sync now are shared with them once they do.':
-      'Người ấy chưa bật đồng bộ mã hóa. Những gì bạn đồng bộ bây giờ sẽ được chia sẻ khi người ấy bật.',
-  'Your partner’s keys changed. This happens after a new phone, a reset or a recovery. Compare the new safety number in person or on a call before trusting it. Until then, new entries are not shared with their devices.':
-      'Khóa của người ấy đã thay đổi. Điều này xảy ra khi đổi điện thoại, đặt lại hoặc khôi phục. Hãy so số an toàn mới khi gặp mặt hoặc qua cuộc gọi trước khi tin cậy. Trước đó, nội dung mới sẽ không được chia sẻ tới thiết bị của người ấy.',
+  'Your partner hasn’t turned on encrypted sync yet. Entries you sync now are shared with them once they do.': 'Người ấy chưa bật đồng bộ mã hóa. Những gì bạn đồng bộ bây giờ sẽ được chia sẻ khi người ấy bật.',
+  'Your partner’s keys changed. This happens after a new phone, a reset or a recovery. Compare the new safety number in person or on a call before trusting it. Until then, new entries are not shared with their devices.': 'Khóa của người ấy đã thay đổi. Điều này xảy ra khi đổi điện thoại, đặt lại hoặc khôi phục. Hãy so số an toàn mới khi gặp mặt hoặc qua cuộc gọi trước khi tin cậy. Trước đó, nội dung mới sẽ không được chia sẻ tới thiết bị của người ấy.',
   'You compared this number with your partner.':
       'Bạn đã so số này với người ấy.',
-  'Compare this number with the one on your partner’s phone. If they match, nobody is in between.':
-      'Hãy so số này với số trên điện thoại của người ấy. Nếu trùng khớp, không ai đứng giữa hai bạn.',
+  'Compare this number with the one on your partner’s phone. If they match, nobody is in between.': 'Hãy so số này với số trên điện thoại của người ấy. Nếu trùng khớp, không ai đứng giữa hai bạn.',
   'The numbers match': 'Các số trùng khớp',
   'Approve this device?': 'Duyệt thiết bị này?',
-  'Approve only if the new device shows exactly this code. It will be able to open your encrypted entries.':
-      'Chỉ duyệt nếu thiết bị mới hiện đúng mã này. Thiết bị đó sẽ mở được nội dung mã hóa của bạn.',
+  'Approve only if the new device shows exactly this code. It will be able to open your encrypted entries.': 'Chỉ duyệt nếu thiết bị mới hiện đúng mã này. Thiết bị đó sẽ mở được nội dung mã hóa của bạn.',
   'The codes match': 'Mã trùng khớp',
   'Approve': 'Duyệt',
   'Turn off encrypted sync here?': 'Tắt đồng bộ mã hóa trên thiết bị này?',
   'Remove this device?': 'Gỡ thiết bị này?',
   'Replace your keys?': 'Thay khóa của bạn?',
-  'You get new keys and a new recovery secret. Your other devices must be approved again, and your partner will see that your keys changed. Use this after removing a lost or stolen device.':
-      'Bạn sẽ có khóa mới và mã khôi phục mới. Các thiết bị khác cần được duyệt lại và người ấy sẽ thấy khóa của bạn đã đổi. Hãy dùng sau khi gỡ thiết bị bị mất hoặc bị đánh cắp.',
+  'You get new keys and a new recovery secret. Your other devices must be approved again, and your partner will see that your keys changed. Use this after removing a lost or stolen device.': 'Bạn sẽ có khóa mới và mã khôi phục mới. Các thiết bị khác cần được duyệt lại và người ấy sẽ thấy khóa của bạn đã đổi. Hãy dùng sau khi gỡ thiết bị bị mất hoặc bị đánh cắp.',
   'Replace keys': 'Thay khóa',
   'Your devices': 'Thiết bị của bạn',
   'Approved': 'Đã duyệt',
@@ -3398,8 +3209,7 @@ const miyoriViLabels = <String, String>{
   'Replace my keys': 'Thay khóa của tôi',
   'A recovery secret is set. Creating a new one replaces the old one.':
       'Đã có mã khôi phục. Tạo mã mới sẽ thay thế mã cũ.',
-  'No recovery secret yet. Without one, losing this phone means losing your encrypted entries.':
-      'Chưa có mã khôi phục. Nếu không có, mất điện thoại này đồng nghĩa với mất nội dung mã hóa.',
+  'No recovery secret yet. Without one, losing this phone means losing your encrypted entries.': 'Chưa có mã khôi phục. Nếu không có, mất điện thoại này đồng nghĩa với mất nội dung mã hóa.',
   'Create a new recovery secret': 'Tạo mã khôi phục mới',
   'Create recovery secret': 'Tạo mã khôi phục',
   'Create a recovery secret now?': 'Tạo mã khôi phục ngay?',
@@ -3407,8 +3217,7 @@ const miyoriViLabels = <String, String>{
       'Mã này giúp điện thoại mới mở được nội dung mã hóa nếu bạn mất máy này.',
   'Create': 'Tạo',
   'Your recovery secret': 'Mã khôi phục của bạn',
-  'Write it down or save it in a password manager. Miyori shows it only once and can’t show it again.':
-      'Hãy ghi lại hoặc lưu vào trình quản lý mật khẩu. Miyori chỉ hiện mã này một lần và không thể hiện lại.',
+  'Write it down or save it in a password manager. Miyori shows it only once and can’t show it again.': 'Hãy ghi lại hoặc lưu vào trình quản lý mật khẩu. Miyori chỉ hiện mã này một lần và không thể hiện lại.',
   'Copy': 'Sao chép',
   'Copied. Paste it somewhere safe.': 'Đã sao chép. Hãy dán vào nơi an toàn.',
   'Type the last group of five characters to confirm you saved it.':
@@ -3427,16 +3236,14 @@ const miyoriViLabels = <String, String>{
       'Đã mã hóa và xếp hàng gửi lên không gian của bạn.',
   'Synced encrypted to your space': 'Đã đồng bộ mã hóa lên không gian của bạn',
   'Remove the cloud copy?': 'Xóa bản trên đám mây?',
-  'Your partner’s app removes it on the next sync. Copies they already opened may remain on their devices.':
-      'Ứng dụng của người ấy sẽ xóa bản này ở lần đồng bộ tới. Bản người ấy đã mở có thể vẫn còn trên thiết bị của họ.',
+  'Your partner’s app removes it on the next sync. Copies they already opened may remain on their devices.': 'Ứng dụng của người ấy sẽ xóa bản này ở lần đồng bộ tới. Bản người ấy đã mở có thể vẫn còn trên thiết bị của họ.',
   'Remove from cloud': 'Xóa khỏi đám mây',
   'Waiting to sync encrypted': 'Đang chờ đồng bộ mã hóa',
   'Encrypted sync needs attention': 'Đồng bộ mã hóa cần bạn xem lại',
   'A sealed letter': 'Một lá thư niêm phong',
   'A sealed capsule': 'Một hộp thời gian niêm phong',
   'Can’t be opened on this device yet': 'Chưa mở được trên thiết bị này',
-  'This device has no key for it yet. It opens after your partner’s app shares it with this device, or after you approve this device or restore your recovery secret.':
-      'Thiết bị này chưa có khóa cho nội dung này. Nội dung sẽ mở được khi ứng dụng của người ấy chia sẻ tới thiết bị này, hoặc khi bạn duyệt thiết bị này hay khôi phục bằng mã khôi phục.',
+  'This device has no key for it yet. It opens after your partner’s app shares it with this device, or after you approve this device or restore your recovery secret.': 'Thiết bị này chưa có khóa cho nội dung này. Nội dung sẽ mở được khi ứng dụng của người ấy chia sẻ tới thiết bị này, hoặc khi bạn duyệt thiết bị này hay khôi phục bằng mã khôi phục.',
   'An attachment cannot be synced.': 'Không thể đồng bộ một tệp đính kèm.',
   'An attachment could not be uploaded.':
       'Không tải lên được một tệp đính kèm.',
@@ -3456,8 +3263,7 @@ const miyoriViLabels = <String, String>{
   'Sync the capsule first.': 'Hãy đồng bộ hộp thời gian trước.',
   'The stored recovery backup is damaged.':
       'Bản sao lưu khôi phục trên máy chủ bị hỏng.',
-  'This account has no recovery secret. Approve this device from another device instead.':
-      'Tài khoản này chưa có mã khôi phục. Hãy duyệt thiết bị này từ một thiết bị khác.',
+  'This account has no recovery secret. Approve this device from another device instead.': 'Tài khoản này chưa có mã khôi phục. Hãy duyệt thiết bị này từ một thiết bị khác.',
   'This device cannot be approved.': 'Không thể duyệt thiết bị này.',
   'This device is not approved yet.': 'Thiết bị này chưa được duyệt.',
   'This entry is too long to sync.': 'Nội dung này quá dài để đồng bộ.',
@@ -3474,19 +3280,16 @@ const miyoriViLabels = <String, String>{
       'Nội dung này đã được thay đổi trên thiết bị khác.',
   'This entry could not be synced.': 'Không đồng bộ được nội dung này.',
   'Plus subscription': 'Gói Plus định kỳ',
-  'Every Plus extra and the largest cloud space for both of you. Pay monthly, every 6 months or yearly through your store account. Cancel anytime in your store subscriptions.':
-      'Mọi tiện ích Plus và dung lượng đám mây lớn nhất cho cả hai bạn. Thanh toán theo tháng, 6 tháng hoặc theo năm qua tài khoản cửa hàng. Hủy bất cứ lúc nào trong mục gói đăng ký của cửa hàng.',
+  'Every Plus extra and the largest cloud space for both of you. Pay monthly, every 6 months or yearly through your store account. Cancel anytime in your store subscriptions.': 'Mọi tiện ích Plus và dung lượng đám mây lớn nhất cho cả hai bạn. Thanh toán theo tháng, 6 tháng hoặc theo năm qua tài khoản cửa hàng. Hủy bất cứ lúc nào trong mục gói đăng ký của cửa hàng.',
   'Sign in to Miyori to subscribe to Plus.':
       'Đăng nhập Miyori để đăng ký gói Plus.',
   '6 months': '6 tháng',
   'Plus subscription is active': 'Đã bật gói Plus định kỳ',
-  'Your subscription payment is on hold. Update your payment method in your store account to keep Plus.':
-      'Thanh toán gói định kỳ đang bị tạm giữ. Hãy cập nhật phương thức thanh toán trong tài khoản cửa hàng để giữ Plus.',
+  'Your subscription payment is on hold. Update your payment method in your store account to keep Plus.': 'Thanh toán gói định kỳ đang bị tạm giữ. Hãy cập nhật phương thức thanh toán trong tài khoản cửa hàng để giữ Plus.',
   'Your subscription is paused.': 'Gói định kỳ của bạn đang tạm dừng.',
   'Your subscription has ended. Everything you saved stays.':
       'Gói định kỳ đã kết thúc. Mọi thứ bạn đã lưu vẫn còn.',
-  'Plus subscriptions renew each month, every 6 months or each year, and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.':
-      'Gói Plus định kỳ tự gia hạn mỗi tháng, mỗi 6 tháng hoặc mỗi năm, còn Plus trọn đời là giao dịch một lần, tất cả đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
+  'Plus subscriptions renew each month, every 6 months or each year, and Plus Lifetime is a one-time purchase, both through your app store. With a Miyori account, the purchase is checked by our server and shared with your current partner. Your store controls payment, refunds, cancellation and restoration. Prices appear only when the store provides them.': 'Gói Plus định kỳ tự gia hạn mỗi tháng, mỗi 6 tháng hoặc mỗi năm, còn Plus trọn đời là giao dịch một lần, tất cả đều qua kho ứng dụng. Khi có tài khoản Miyori, máy chủ của Miyori kiểm tra giao dịch và chia sẻ với người ấy hiện tại. Cửa hàng xử lý thanh toán, hoàn tiền, hủy và khôi phục giao dịch. Giá chỉ hiển thị khi cửa hàng cung cấp.',
   'Plus is on for both of you!': 'Plus đã mở cho cả hai bạn!',
   'Everything in Plus, for both of you': 'Mọi thứ trong Plus, cho cả hai bạn',
   'Pick your plan': 'Chọn gói của hai bạn',
@@ -3530,8 +3333,7 @@ const miyoriViLabels = <String, String>{
   'Any plan, from Google Play or the App Store.':
       'Gói nào cũng được, qua Google Play hoặc App Store.',
   'Pair your accounts': 'Ghép đôi tài khoản',
-  'Your partner unlocks Plus automatically. No second purchase, even on a different phone.':
-      'Người ấy tự động có Plus. Không cần mua lần hai, kể cả khi dùng điện thoại khác hãng.',
+  'Your partner unlocks Plus automatically. No second purchase, even on a different phone.': 'Người ấy tự động có Plus. Không cần mua lần hai, kể cả khi dùng điện thoại khác hãng.',
   'Enjoy it together': 'Cùng nhau tận hưởng',
   'If you ever unpair, sharing ends. The purchase stays with the person who bought it.':
       'Nếu hủy ghép đôi, việc chia sẻ sẽ dừng. Gói vẫn thuộc về người đã mua.',
@@ -3540,23 +3342,17 @@ const miyoriViLabels = <String, String>{
   'Essential creative tools': 'Công cụ sáng tạo cơ bản',
   'Plus': 'Plus',
   'Does my partner need to pay too?': 'Người ấy có phải mua nữa không?',
-  'No. One purchase covers both of you while you are paired in Miyori.':
-      'Không. Một lần mua dùng được cho cả hai khi hai bạn còn ghép đôi trong Miyori.',
+  'No. One purchase covers both of you while you are paired in Miyori.': 'Không. Một lần mua dùng được cho cả hai khi hai bạn còn ghép đôi trong Miyori.',
   'We use different phones. Does it still work?':
       'Hai đứa dùng điện thoại khác nhau thì sao?',
-  'Yes. Plus follows your Miyori accounts, so an Android phone and an iPhone can share it.':
-      'Vẫn được. Plus đi theo tài khoản Miyori nên điện thoại Android và iPhone vẫn dùng chung được.',
+  'Yes. Plus follows your Miyori accounts, so an Android phone and an iPhone can share it.': 'Vẫn được. Plus đi theo tài khoản Miyori nên điện thoại Android và iPhone vẫn dùng chung được.',
   'What if we unpair?': 'Nếu hủy ghép đôi thì sao?',
-  'Sharing ends right away. The purchase stays with the person who bought it, and nothing you saved is deleted.':
-      'Việc chia sẻ dừng ngay. Gói vẫn thuộc về người đã mua và không có gì bạn đã lưu bị xóa.',
+  'Sharing ends right away. The purchase stays with the person who bought it, and nothing you saved is deleted.': 'Việc chia sẻ dừng ngay. Gói vẫn thuộc về người đã mua và không có gì bạn đã lưu bị xóa.',
   'Can I cancel a subscription?': 'Có hủy gói định kỳ được không?',
-  'Anytime, in your store subscriptions. Plus stays on until the end of the period you paid for.':
-      'Bất cứ lúc nào, trong mục gói đăng ký của cửa hàng. Plus vẫn mở đến hết kỳ bạn đã trả tiền.',
+  'Anytime, in your store subscriptions. Plus stays on until the end of the period you paid for.': 'Bất cứ lúc nào, trong mục gói đăng ký của cửa hàng. Plus vẫn mở đến hết kỳ bạn đã trả tiền.',
   'Which plan should we pick?': 'Nên chọn gói nào?',
-  'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.':
-      'Gói nào cũng mở cùng các tiện ích cho cả hai. Gói định kỳ có dung lượng đám mây lớn nhất, và gói năm rẻ nhất tính theo tháng.',
-  'Every plan unlocks the same extras and the same cloud space for both of you. Yearly costs the least per month, and Lifetime is a single payment.':
-      'Gói nào cũng mở cùng các tiện ích và cùng dung lượng đám mây cho cả hai. Gói năm rẻ nhất tính theo tháng, còn gói trọn đời chỉ trả một lần.',
+  'Every plan unlocks the same extras for both of you. Subscriptions include the largest cloud space, and Yearly costs the least per month.': 'Gói nào cũng mở cùng các tiện ích cho cả hai. Gói định kỳ có dung lượng đám mây lớn nhất, và gói năm rẻ nhất tính theo tháng.',
+  'Every plan unlocks the same extras and the same cloud space for both of you. Yearly costs the least per month, and Lifetime is a single payment.': 'Gói nào cũng mở cùng các tiện ích và cùng dung lượng đám mây cho cả hai. Gói năm rẻ nhất tính theo tháng, còn gói trọn đời chỉ trả một lần.',
   'Sign in with Apple again to confirm it is you.':
       'Đăng nhập lại bằng Apple để xác nhận đó là bạn.',
   'Sign in with Google again to confirm it is you.':
@@ -3576,13 +3372,11 @@ const miyoriViLabels = <String, String>{
   'Cover': 'Bìa sách',
   'Cover photo': 'Ảnh bìa',
   'No cover photo': 'Không có ảnh bìa',
-  'Photos from the memories and entries in this book can be the cover. None have photos yet.':
-      'Ảnh trong các kỷ niệm và bài viết của sách có thể làm ảnh bìa. Hiện chưa mục nào có ảnh.',
+  'Photos from the memories and entries in this book can be the cover. None have photos yet.': 'Ảnh trong các kỷ niệm và bài viết của sách có thể làm ảnh bìa. Hiện chưa mục nào có ảnh.',
   'The chosen cover photo is no longer in this book, so the cover has no photo.':
       'Ảnh bìa đã chọn không còn trong sách nên bìa sẽ không có ảnh.',
   'Page order': 'Thứ tự trang',
-  'Pages follow the order you arranged. New entries go at the end of their chapter.':
-      'Các trang theo thứ tự bạn đã sắp xếp. Mục mới sẽ nằm cuối chương của nó.',
+  'Pages follow the order you arranged. New entries go at the end of their chapter.': 'Các trang theo thứ tự bạn đã sắp xếp. Mục mới sẽ nằm cuối chương của nó.',
   'Pages follow their dates, oldest first.':
       'Các trang xếp theo ngày, cũ nhất trước.',
   'Arrange pages': 'Sắp xếp trang',
@@ -3629,20 +3423,17 @@ const miyoriViLabels = <String, String>{
   'Keep the saved recording': 'Giữ bản ghi đã lưu',
   'Saving…': 'Đang lưu…',
   'No notice when it opens': 'Sẽ không có thông báo khi đến giờ mở',
-  'Notifications for Miyori are off on this phone. To get a notice, allow them in your phone’s Settings › Apps › Miyori › Notifications.':
-      'Thông báo của Miyori đang tắt trên điện thoại này. Để nhận thông báo, hãy cho phép trong Cài đặt của điện thoại › Ứng dụng › Miyori › Thông báo.',
+  'Notifications for Miyori are off on this phone. To get a notice, allow them in your phone’s Settings › Apps › Miyori › Notifications.': 'Thông báo của Miyori đang tắt trên điện thoại này. Để nhận thông báo, hãy cho phép trong Cài đặt của điện thoại › Ứng dụng › Miyori › Thông báo.',
   'Local reminders are off. Turn them on in Settings › Reminders.':
       'Lời nhắc trên máy đang tắt. Bật trong Cài đặt › Lời nhắc.',
-  'Reminders for letters and capsules are off. Turn them on in Settings › Reminders.':
-      'Lời nhắc cho thư và hộp thời gian đang tắt. Bật trong Cài đặt › Lời nhắc.',
+  'Reminders for letters and capsules are off. Turn them on in Settings › Reminders.': 'Lời nhắc cho thư và hộp thời gian đang tắt. Bật trong Cài đặt › Lời nhắc.',
   'It will still show here as Ready to open.':
       'Mục này vẫn sẽ hiện ở đây là Đã có thể mở.',
   'Talking about your day? Keep a voice diary':
       'Kể chuyện trong ngày? Ghi nhật ký giọng nói',
   'Thumb kiss': 'Chạm ngón',
   'Thumb kiss needs your partner': 'Chạm ngón cần có người ấy',
-  'Connect with your partner in Our cloud, then open Thumb kiss on both phones.':
-      'Kết nối với người ấy trong Đám mây của hai ta, rồi cùng mở Chạm ngón trên hai điện thoại.',
+  'Connect with your partner in Our cloud, then open Thumb kiss on both phones.': 'Kết nối với người ấy trong Đám mây của hai ta, rồi cùng mở Chạm ngón trên hai điện thoại.',
   'Thumb kiss will reconnect when you are back online.':
       'Chạm ngón sẽ kết nối lại khi bạn có mạng.',
   'Connecting…': 'Đang kết nối…',
@@ -3655,8 +3446,7 @@ const miyoriViLabels = <String, String>{
   'Touch pad. Hold your thumb here; your partner sees where it is.':
       'Khung chạm. Giữ ngón tay ở đây; người ấy thấy ngón tay bạn ở đâu.',
   'Only the two of you share this pad.': 'Chỉ hai bạn dùng chung khung này.',
-  'While Thumb kiss is open, your partner can see that you are here and where your thumb is. Nothing is saved.':
-      'Khi Chạm ngón đang mở, người ấy thấy bạn đang ở đây và ngón tay bạn ở đâu. Không có gì được lưu lại.',
+  'While Thumb kiss is open, your partner can see that you are here and where your thumb is. Nothing is saved.': 'Khi Chạm ngón đang mở, người ấy thấy bạn đang ở đây và ngón tay bạn ở đâu. Không có gì được lưu lại.',
   "Couldn't connect. Check your internet.":
       'Không kết nối được. Kiểm tra mạng nhé.',
   'An invitation to Thumb kiss': 'Lời mời Chạm ngón',
@@ -3666,8 +3456,7 @@ const miyoriViLabels = <String, String>{
   'Your partner sent you a heartbeat': 'Người ấy gửi bạn một nhịp tim',
   'Your partner is waiting in Thumb kiss': 'Người ấy đang chờ bạn ở Chạm ngón',
   'You both showed up today': 'Hôm nay cả hai đều có mặt',
-  'Letters include only the ones you have opened. The PDF is not encrypted, so share it with care.':
-      'Sách chỉ gồm những lá thư bạn đã mở. Tệp PDF không được mã hóa, hãy chia sẻ cẩn thận.',
+  'Letters include only the ones you have opened. The PDF is not encrypted, so share it with care.': 'Sách chỉ gồm những lá thư bạn đã mở. Tệp PDF không được mã hóa, hãy chia sẻ cẩn thận.',
   "Show when we're both here": 'Cho biết khi cả hai cùng ở đây',
   'Our cat Mochi': 'Mèo Mochi của hai đứa',
   'Our room': 'Phòng của hai đứa',
@@ -3680,8 +3469,7 @@ const miyoriViLabels = <String, String>{
   'Newest photo': 'Ảnh mới nhất',
   'Photos you keep in Memories or the journal show up here.':
       'Ảnh bạn lưu trong Kỷ niệm hoặc nhật ký sẽ hiện ở đây.',
-  'Mochi sits with your chibis on Today’s mood. Sharing how you feel feeds it, and it worries when one of you is upset.':
-      'Mochi ngồi cạnh hai chibi ở Cảm xúc hôm nay. Chia sẻ cảm xúc là cho Mochi ăn, và Mochi lo lắng khi một trong hai đang giận.',
+  'Mochi sits with your chibis on Today’s mood. Sharing how you feel feeds it, and it worries when one of you is upset.': 'Mochi ngồi cạnh hai chibi ở Cảm xúc hôm nay. Chia sẻ cảm xúc là cho Mochi ăn, và Mochi lo lắng khi một trong hai đang giận.',
   'Mochi is hungry. Share how you feel to feed it.':
       'Mochi đói rồi. Chia sẻ cảm xúc hôm nay để cho Mochi ăn nhé.',
   'Mochi is content': 'Mochi đang vui vẻ',
@@ -3691,8 +3479,7 @@ const miyoriViLabels = <String, String>{
   'Mochi is hungry': 'Mochi đang đói',
   'Mochi is purring': 'Mochi đang rừ rừ',
   'Stroke Mochi': 'Vuốt ve Mochi',
-  'When you both turn this on, your chibis hug on Home while you both have Miyori open.':
-      'Khi cả hai cùng bật, chibi sẽ ôm nhau ở Trang chủ lúc hai bạn cùng mở Miyori.',
+  'When you both turn this on, your chibis hug on Home while you both have Miyori open.': 'Khi cả hai cùng bật, chibi sẽ ôm nhau ở Trang chủ lúc hai bạn cùng mở Miyori.',
   'You are both here right now': 'Hai bạn đang cùng ở đây',
   'Sending…': 'Đang gửi…',
   'Send to your partner': 'Gửi cho người ấy',
@@ -3711,13 +3498,11 @@ const miyoriViLabels = <String, String>{
   'A memory': 'Một kỷ niệm',
   'That’s everything for now': 'Tạm thời hết rồi',
   'Dress up for the day': 'Diện đồ theo ngày',
-  'A night cap after 11 pm, a party hat on your anniversary, santa at Christmas. Only when no hat is chosen.':
-      'Mũ ngủ sau 11 giờ đêm, mũ tiệc ngày kỷ niệm, mũ Noel dịp Giáng sinh. Chỉ khi chưa chọn mũ.',
+  'A night cap after 11 pm, a party hat on your anniversary, santa at Christmas. Only when no hat is chosen.': 'Mũ ngủ sau 11 giờ đêm, mũ tiệc ngày kỷ niệm, mũ Noel dịp Giáng sinh. Chỉ khi chưa chọn mũ.',
   'Today’s mood': 'Cảm xúc hôm nay',
   'How do you feel today?': 'Hôm nay bạn thấy sao?',
   'Your mood today': 'Cảm xúc của bạn hôm nay',
-  'Your partner sees your mood and its chibi on both phones. Change it any time today.':
-      'Người ấy sẽ thấy cảm xúc và chibi của bạn trên cả hai máy. Đổi lúc nào cũng được trong hôm nay.',
+  'Your partner sees your mood and its chibi on both phones. Change it any time today.': 'Người ấy sẽ thấy cảm xúc và chibi của bạn trên cả hai máy. Đổi lúc nào cũng được trong hôm nay.',
   'Make it up to them': 'Dỗ dành người ấy',
   'Cheer them up': 'An ủi người ấy',
   'Make it up': 'Dỗ dành',
@@ -3761,10 +3546,514 @@ const miyoriViLabels = <String, String>{
   'Now and then your partner’s chibi walks across the app.':
       'Thỉnh thoảng chibi của người ấy đi dạo qua app.',
   'Weather where your partner is': 'Thời tiết chỗ người ấy',
-  'Rain, snow or sun over their chibi. Uses the rough location they share for distance (about 10 km) and asks Open-Meteo once an hour.':
-      'Mưa, tuyết hay nắng trên chibi của người ấy. Dùng vị trí ước lượng người ấy chia sẻ cho khoảng cách (khoảng 10 km) và hỏi Open-Meteo mỗi giờ một lần.',
+  'Rain, snow or sun over their chibi. Uses the rough location they share for distance (about 10 km) and asks Open-Meteo once an hour.': 'Mưa, tuyết hay nắng trên chibi của người ấy. Dùng vị trí ước lượng người ấy chia sẻ cho khoảng cách (khoảng 10 km) và hỏi Open-Meteo mỗi giờ một lần.',
   'Big hug': 'Ôm chặt',
   'Add our chibis': 'Thêm chibi của hai đứa',
   'Remove our chibis': 'Bỏ chibi',
   'Change the chibis’ pose': 'Đổi dáng chibi',
+  'Select eligible entries to export.': 'Hãy chọn những mục có thể xuất.',
+  'An attachment exceeds the export limit.': 'Có tệp đính kèm quá lớn để xuất.',
+  'A selected attachment is missing.': 'Thiếu một tệp đính kèm đã chọn.',
+  'This package exceeds 512 MB. Export smaller selections of memories.':
+      'Gói dữ liệu này lớn hơn 512 MB. Hãy xuất ít kỷ niệm hơn mỗi lần.',
+  'Enter the passphrase.': 'Hãy nhập cụm mật khẩu.',
+  'The Miyori package contains invalid records.':
+      'Gói Miyori có dữ liệu không hợp lệ.',
+  'This file is larger than the import limit.': 'Tệp này quá lớn để nhập.',
+  'Invalid or oversized Miyori archive.':
+      'Tệp lưu trữ Miyori không hợp lệ hoặc quá lớn.',
+  'Miyori could not find the package manifest.':
+      'Miyori không tìm thấy phần mô tả của gói dữ liệu.',
+  'This Miyori backup version is unsupported.':
+      'Miyori chưa mở được phiên bản sao lưu này.',
+  'The intended device is invalid.': 'Thiết bị nhận không hợp lệ.',
+  'This package has an invalid source.':
+      'Gói dữ liệu này có nguồn gửi không hợp lệ.',
+  'This transfer contains data that cannot be shared.':
+      'Gói này có dữ liệu không được phép chia sẻ.',
+  'This package contains unreferenced attachments.':
+      'Gói này có tệp đính kèm không thuộc mục nào.',
+  'The package has a missing or oversized attachment.':
+      'Gói này thiếu tệp đính kèm hoặc có tệp quá lớn.',
+  'An attachment is incomplete.': 'Có tệp đính kèm chưa đầy đủ.',
+  'The archive contains an invalid Miyori record.':
+      'Tệp lưu trữ có một mục Miyori không hợp lệ.',
+  'Use a passphrase of at least 12 characters.':
+      'Cụm mật khẩu cần ít nhất 12 ký tự.',
+  'The passphrase is too long.': 'Cụm mật khẩu quá dài.',
+  'The package size is invalid or incomplete.':
+      'Gói dữ liệu chưa đầy đủ hoặc sai kích thước.',
+  'Use a local time such as 19:30, or leave the time blank for an all-day event.':
+      'Hãy nhập giờ như 19:30, hoặc để trống nếu sự kiện kéo dài cả ngày.',
+  'The event time zone is unavailable.': 'Không dùng được múi giờ của sự kiện.',
+  'Invalid cloud configuration.': 'Cấu hình đám mây không hợp lệ.',
+  'A verified email address is required.':
+      'Bạn cần một địa chỉ email đã xác minh.',
+  'Sign in to continue.': 'Hãy đăng nhập để tiếp tục.',
+  'Verify your sign-in first.': 'Hãy xác minh đăng nhập trước.',
+  'The local photo draft is missing.': 'Không tìm thấy ảnh nháp trên thiết bị.',
+  'Invalid coordinates.': 'Tọa độ không hợp lệ.',
+  'Cloud space returned an invalid cursor.':
+      'Đám mây trả về dữ liệu không hợp lệ. Hãy thử lại.',
+  'Unexpected upload location.': 'Nơi tải lên không hợp lệ. Hãy thử lại.',
+  'Unknown reservation status.': 'Chưa rõ trạng thái tải lên. Hãy thử lại.',
+  'Upload offset mismatch.': 'Quá trình tải lên bị lệch. Hãy thử lại.',
+  'The prepared preview is missing.':
+      'Không tìm thấy ảnh xem trước đã chuẩn bị.',
+  'No preview for this attachment.': 'Tệp đính kèm này không có ảnh xem trước.',
+  'This photo could not be opened.': 'Chưa mở được ảnh này.',
+  'This photo is waiting for a previous upload.':
+      'Ảnh này đang chờ lượt tải lên trước đó.',
+  'Review the entry in Cloud space before editing it.':
+      'Hãy xem lại mục này trong Đám mây trước khi sửa.',
+  'This entry stays on this device.': 'Mục này chỉ lưu trên thiết bị này.',
+  'Only text plans without linked records can be shared in Cloud space.':
+      'Chỉ chia sẻ được kế hoạch dạng văn bản, không kèm mục liên kết.',
+  'Sync this entry before making more changes.':
+      'Hãy đồng bộ mục này trước khi sửa tiếp.',
+  'Cloud space returned an unknown result.':
+      'Đám mây trả về kết quả lạ. Hãy thử lại.',
+  'Encrypted sync could not be refreshed.': 'Chưa làm mới được đồng bộ mã hóa.',
+  'The sender’s device key is not verified.':
+      'Khóa thiết bị của người gửi chưa được xác minh.',
+  'This record is damaged.': 'Mục này bị hỏng.',
+  'Sign in to Cloud space first.': 'Hãy đăng nhập Đám mây trước.',
+  'Our sky': 'Bầu trời của hai ta',
+  'Sky moment': 'Khoảnh khắc trên trời',
+  'Twilight': 'Chạng vạng',
+  'Aurora': 'Cực quang',
+  'Rose nebula': 'Tinh vân hồng',
+  'Deep ocean': 'Biển sâu',
+  'Silver Reel': 'Cuộn phim bạc',
+  'Seoul Studio': 'Studio Seoul',
+  'Sunday Polaroid': 'Polaroid Chủ nhật',
+  'Quiet Monochrome': 'Đen trắng dịu êm',
+  'Apricot Split': 'Nửa sắc mơ',
+  'Two of a Kind': 'Một cặp trời sinh',
+  'Rose Cutout': 'Cắt dán hoa hồng',
+  'Stay Close': 'Ở gần nhau',
+  'Small Hours': 'Đêm khuya',
+  'Winter Letter': 'Thư mùa đông',
+  'Orbit for Two': 'Quỹ đạo hai người',
+  'Summer Daze': 'Mơ màng mùa hè',
+  'Birthday Confetti': 'Pháo giấy sinh nhật',
+  'Anniversary Edition': 'Bản kỷ niệm ngày yêu',
+  'After Midnight': 'Sau nửa đêm',
+  'Garden Sprites': 'Tinh linh trong vườn',
+  'Candy Rose': 'Kẹo hồng',
+  'Candy Sky': 'Kẹo trời xanh',
+  'Candy Mint': 'Kẹo bạc hà',
+  'Candy Butter': 'Kẹo bơ',
+  'Candy Lavender': 'Kẹo oải hương',
+  'Seaside': 'Bờ biển',
+  'Monochrome': 'Đen trắng',
+  'Faded': 'Phai màu',
+  'Honey': 'Mật ong',
+  'Cool blue': 'Xanh mát',
+  'Choose 2, 4, 6, or 8 frames.': 'Hãy chọn 2, 4, 6 hoặc 8 khung.',
+  'Matching Pose': 'Tạo dáng giống nhau',
+  'Face center': 'Nhìn vào giữa',
+  'Tilt your head slightly in': 'Nghiêng đầu nhẹ vào nhau',
+  'Lift one hand': 'Đưa một tay lên',
+  'Match the expression': 'Làm vẻ mặt giống nhau',
+  'Heart Challenge': 'Thử thách trái tim',
+  'Raise one hand beside your face': 'Đưa một tay lên cạnh má',
+  'Curve your arm toward the middle': 'Cong tay vào giữa',
+  'Point your fingers inward': 'Hướng ngón tay vào trong',
+  'Make a tiny hand heart': 'Bắn tim nhỏ xíu',
+  'Long Distance Hug': 'Cái ôm từ xa',
+  'Reach toward the middle': 'Vươn tay vào giữa',
+  'Open your arms wide': 'Dang rộng vòng tay',
+  'Lean in and smile': 'Nghiêng lại gần và cười',
+  'Close your eyes and pretend they’re there':
+      'Nhắm mắt lại, cứ như người ấy đang ở đây',
+  'Mirror Pose': 'Tạo dáng như soi gương',
+  'Turn your shoulder inward': 'Xoay vai vào trong',
+  'Hold your hand up': 'Giơ tay lên',
+  'Look toward the middle': 'Nhìn về giữa',
+  'Copy the shape in reverse': 'Làm y hệt nhưng ngược chiều',
+  'Surprise Photobooth': 'Chụp ảnh bất ngờ',
+  'Pull a funny face': 'Làm mặt hề',
+  'Make a silent cheer': 'Reo hò không thành tiếng',
+  'Choose your own angle': 'Tự chọn góc của mình',
+  'Finish with a surprise': 'Kết thúc bằng một bất ngờ',
+  'Same Moment': 'Cùng một khoảnh khắc',
+  'Agree on a time together': 'Hẹn nhau một giờ',
+  'Show what is around you': 'Cho người ấy thấy quanh bạn có gì',
+  'Capture how today feels': 'Chụp lại cảm giác hôm nay',
+  'Take a portrait for each other': 'Chụp chân dung tặng nhau',
+  'Custom Pose': 'Dáng tự chọn',
+  'Follow your custom instruction': 'Làm theo hướng dẫn của bạn',
+  'Free Style': 'Tự do',
+  'Take the photo your way': 'Chụp theo cách của bạn',
+  'Show the light where you are': 'Chụp ánh sáng nơi bạn đang ở',
+  'Match your favorite color': 'Chụp thứ có màu bạn thích',
+  'Show something from your morning': 'Chụp một thứ trong buổi sáng của bạn',
+  'Recreate a photo from your first month':
+      'Chụp lại một tấm từ tháng đầu yêu nhau',
+  'Photograph your view of the sky': 'Chụp bầu trời bạn đang nhìn thấy',
+  'Try an exaggerated mirror pose': 'Thử một dáng soi gương thật lố',
+  'Make a postcard for your partner': 'Làm một tấm bưu thiếp cho người ấy',
+  'Hold up something that reminds you of them':
+      'Giơ lên một thứ làm bạn nhớ đến người ấy',
+  'Recreate a pose from the year you met.':
+      'Tạo lại một dáng từ năm hai ta gặp nhau.',
+  'Invalid identity key.': 'Khóa danh tính không hợp lệ.',
+  'Invalid device key.': 'Khóa thiết bị không hợp lệ.',
+  'Invalid recipient key.': 'Khóa người nhận không hợp lệ.',
+  'This key envelope is damaged.': 'Phong bì khóa bị hỏng.',
+  'This key envelope failed authentication.':
+      'Không xác thực được phong bì khóa.',
+  'Invalid content key.': 'Khóa nội dung không hợp lệ.',
+  'This record failed authentication.': 'Không xác thực được mục này.',
+  'Invalid file key.': 'Khóa tệp không hợp lệ.',
+  'This attachment is too large to sync.': 'Tệp đính kèm quá lớn để đồng bộ.',
+  'This attachment is damaged.': 'Tệp đính kèm bị hỏng.',
+  'This attachment failed authentication.': 'Không xác thực được tệp đính kèm.',
+  'Check the recovery secret and try again.':
+      'Hãy kiểm tra mã khôi phục rồi thử lại.',
+  'Invalid status.': 'Trạng thái không hợp lệ.',
+  'A shared memory was imported': 'Đã nhận một kỷ niệm chung',
+  'A shared goal was imported': 'Đã nhận một mục tiêu chung',
+  'A calendar event was imported': 'Đã nhận một sự kiện',
+  'A check-in was imported': 'Đã nhận một lượt check-in',
+  'A letter was imported': 'Đã nhận một lá thư',
+  'A time capsule was imported': 'Đã nhận một hộp thời gian',
+  'A Love Ping was imported': 'Đã nhận một lời yêu thương',
+  'A Photobooth session was imported': 'Đã nhận một buổi chụp ảnh',
+  'This book layout could not be saved.': 'Chưa lưu được bố cục sách này.',
+  'Only the author can change visibility.':
+      'Chỉ người viết mới đổi được ai xem được mục này.',
+  'Create your local space before importing shared items.':
+      'Hãy tạo không gian trên thiết bị trước khi nhập các mục được chia sẻ.',
+  'This backup belongs to another space or device owner. Import a shared package here, or restore this backup on a fresh installation.': 'Bản sao lưu này thuộc về không gian hoặc chủ thiết bị khác. Hãy nhập gói được chia sẻ ở đây, hoặc khôi phục bản này trên máy vừa cài Miyori.',
+  'This package belongs to a different partner or device.':
+      'Gói này dành cho người khác hoặc thiết bị khác.',
+  'This transfer includes personal content.': 'Gói này có nội dung riêng tư.',
+  'This backup has no relationship space.':
+      'Bản sao lưu này không có không gian của hai người.',
+  'An attachment conflicts with a local file. No entries were changed.':
+      'Có tệp đính kèm trùng với tệp trên thiết bị. Chưa có mục nào thay đổi.',
+  'Restore is unavailable right now. Try again from your store account.':
+      'Hiện chưa khôi phục được. Hãy thử lại từ tài khoản cửa hàng của bạn.',
+  'Virtual gift': 'Quà ảo',
+  'The image could not be made.': 'Chưa tạo được ảnh.',
+  'Item unavailable': 'Không mở được mục này',
+  'It may have been removed or stored on another device. You can open a shared package from Settings.': 'Mục này có thể đã bị xóa hoặc đang ở thiết bị khác. Bạn có thể mở gói được chia sẻ trong Cài đặt.',
+  'It may have been removed or stored on another device.':
+      'Mục này có thể đã bị xóa hoặc đang ở thiết bị khác.',
+  'Photobooth timeline': 'Ảnh Photobooth theo thời gian',
+  'Two frames of mind': 'Hai người, một khung hình',
+  'Shoot together or exchange frames across devices.':
+      'Chụp cùng nhau, hoặc gửi ảnh qua lại giữa hai máy.',
+  'Set up the booth': 'Chuẩn bị buổi chụp',
+  'Shooting mode': 'Kiểu chụp',
+  'Pose instruction': 'Hướng dẫn tạo dáng',
+  'Agree on a shoot time': 'Hẹn giờ chụp',
+  'Pose ideas': 'Gợi ý tạo dáng',
+  'Try one today, or plan a shoot for later.':
+      'Thử một dáng hôm nay, hoặc hẹn chụp sau.',
+  'Find a reference photo': 'Tìm ảnh mẫu',
+  'Your sessions': 'Các buổi chụp của bạn',
+  'The booth is ready': 'Sẵn sàng chụp rồi',
+  'Take the first frame whenever you’re ready.':
+      'Khi nào thích thì chụp tấm đầu tiên nhé.',
+  'Created': 'Đã tạo',
+  'Waiting for partner': 'Đang chờ người ấy',
+  'Partner joined': 'Người ấy đã tham gia',
+  'First partner shooting': 'Người thứ nhất đang chụp',
+  'First frames ready': 'Bộ ảnh đầu đã xong',
+  'Second partner shooting': 'Người thứ hai đang chụp',
+  'All frames ready': 'Đã đủ ảnh',
+  'Editing the print': 'Đang chỉnh ảnh in',
+  'Cancelled': 'Đã hủy',
+  'Photobooth session': 'Buổi chụp Photobooth',
+  'Shared by package': 'Chia sẻ bằng gói dữ liệu',
+  'Agreed time in your timezone': 'Giờ hẹn theo múi giờ của bạn',
+  'Start shooting': 'Bắt đầu chụp',
+  'Submit first set': 'Gửi bộ ảnh đầu',
+  'Shoot matching frames': 'Chụp bộ ảnh ghép đôi',
+  'Confirm frames': 'Xác nhận ảnh',
+  'Cancel this session?': 'Hủy buổi chụp này?',
+  'The submitted frames remain in the session history.':
+      'Ảnh đã gửi vẫn nằm trong lịch sử buổi chụp.',
+  'Switch camera': 'Đổi camera',
+  'Turn flash off': 'Tắt đèn flash',
+  'Turn flash on': 'Bật đèn flash',
+  'Flash is unavailable on this camera.': 'Camera này không có đèn flash.',
+  'Guides on': 'Bật đường căn',
+  'Guides off': 'Tắt đường căn',
+  'Overlay on': 'Bật ảnh mờ',
+  'Overlay off': 'Tắt ảnh mờ',
+  'Before and after': 'Trước và sau',
+  'Recreated': 'Chụp lại',
+  'Then and now': 'Ngày ấy và bây giờ',
+  'Line up with the original': 'Căn cho khớp ảnh gốc',
+  'Could not add the chibis.': 'Chưa thêm được chibi.',
+  'Challenge trash': 'Thùng rác thử thách',
+  'Two versions of one entry': 'Một mục có hai phiên bản',
+  'Share a keepsake': 'Chia sẻ kỷ vật',
+  'Choose when the capsule can open.': 'Hãy chọn lúc hộp thời gian được mở.',
+  'Enter a number.': 'Hãy nhập một số.',
+  'One year': 'Một năm',
+  'Five years': 'Năm năm',
+  'Choose a future time.': 'Hãy chọn một thời điểm trong tương lai.',
+  'Clear opening date': 'Xóa ngày mở',
+  'Preparing video': 'Đang chuẩn bị video',
+  'Love': 'Yêu',
+  'Smile': 'Cười',
+  'Remember': 'Nhớ',
+  'Add a note': 'Thêm lời nhắn',
+  'Your note': 'Lời nhắn của bạn',
+  'No imported updates': 'Chưa có cập nhật nào',
+  'Open a shared package to see its activity here.':
+      'Mở gói người ấy chia sẻ để xem cập nhật ở đây.',
+  'Finish setting up your space to review shared items.':
+      'Hãy tạo xong không gian của hai ta để xem các mục được chia sẻ.',
+  'How is your heart today?': 'Hôm nay lòng bạn thế nào?',
+  'Share as much as feels right.': 'Chia sẻ bao nhiêu tùy bạn.',
+  'A little room for today': 'Một góc nhỏ cho hôm nay',
+  'Check-ins show up here once you share them.':
+      'Các lượt check-in sẽ hiện ở đây khi bạn chia sẻ.',
+  'Delete this check-in?': 'Xóa check-in này?',
+  'Today’s thought': 'Suy nghĩ hôm nay',
+  'I’m here with you.': 'Có mình ở đây với bạn.',
+  'Saved here. Share this ping from your history.':
+      'Đã lưu ở đây. Bạn có thể gửi lời nhắn này từ phần Lịch sử.',
+  'Comment': 'Bình luận',
+  'Name this star': 'Đặt tên ngôi sao này',
+  'Star name': 'Tên ngôi sao',
+  'Added to Our Galaxy.': 'Đã thêm vào Thiên hà của hai ta.',
+  'Move memory to trash?': 'Chuyển kỷ niệm vào thùng rác?',
+  'The setup draft could not be recovered.':
+      'Chưa khôi phục được phần thiết lập đang làm dở.',
+  'Entertainment': 'Giải trí',
+  'Personal growth': 'Phát triển bản thân',
+  'Relationship': 'Chuyện hai đứa',
+  'Photography': 'Chụp ảnh',
+  'Everyday activities': 'Việc thường ngày',
+  'A new adventure': 'Dự định mới',
+  'Edit adventure': 'Sửa dự định',
+  'What would you like to do?': 'Hai ta muốn làm gì?',
+  'Why it matters': 'Vì sao mình muốn làm',
+  'Target date': 'Ngày dự định',
+  'Reminder date': 'Ngày nhắc',
+  'Where': 'Ở đâu',
+  'Estimated budget': 'Chi phí dự kiến',
+  'Priority': 'Mức ưu tiên',
+  'Someday': 'Một ngày nào đó',
+  'Soon': 'Sắp tới',
+  'Important': 'Quan trọng',
+  'Checklist, one step per line': 'Việc cần làm, mỗi dòng một việc',
+  'All categories': 'Mọi thể loại',
+  'Places to go, things to try': 'Nơi muốn đến, điều muốn thử',
+  'Search adventures': 'Tìm dự định',
+  'Something to look forward to': 'Một điều để cùng mong chờ',
+  'Add an adventure you would like to share.':
+      'Thêm một điều hai ta muốn làm cùng nhau.',
+  'No adventures match this view.': 'Không có dự định nào phù hợp.',
+  'Adventures we’ve had': 'Những điều đã làm cùng nhau',
+  'Personal': 'Riêng tư',
+  'Unpin goal': 'Bỏ ghim mục tiêu',
+  'Pin goal': 'Ghim mục tiêu',
+  'Edit goal': 'Sửa mục tiêu',
+  'Steps along the way': 'Từng bước một',
+  'An adventure we made happen.': 'Một dự định hai ta đã làm được.',
+  'Remember this adventure': 'Ghi nhớ dự định này',
+  'Completion date': 'Ngày hoàn thành',
+  'What made it special?': 'Điều gì làm nó đặc biệt?',
+  'Change the series schedule?': 'Đổi lịch của cả chuỗi?',
+  'This clears changes and skipped dates saved for the old schedule.':
+      'Các thay đổi và ngày bỏ qua của lịch cũ sẽ bị xóa.',
+  'Change schedule': 'Đổi lịch',
+  'Your series changes are still here.':
+      'Những thay đổi của bạn vẫn còn ở đây.',
+  'This occurrence is no longer on the calendar.':
+      'Lần này không còn trên lịch nữa.',
+  'Skip this occurrence?': 'Bỏ qua lần này?',
+  'The other dates in the series stay on the calendar.':
+      'Các ngày khác trong chuỗi vẫn còn trên lịch.',
+  'Skip date': 'Bỏ qua ngày này',
+  'Delete this event?': 'Xóa sự kiện này?',
+  'Share this occurrence?': 'Chia sẻ lần này?',
+  'The calendar file includes the event name, date, location and notes that are set. The receiving calendar handles the import.': 'Tệp lịch gồm tên sự kiện, ngày, địa điểm và ghi chú nếu có. Ứng dụng lịch của người nhận sẽ nhập tệp này.',
+  'Share file': 'Chia sẻ tệp',
+  'Days since your saved relationship date':
+      'Số ngày kể từ ngày hai ta bên nhau',
+  'Today’s check-in status': 'Hôm nay đã check-in chưa',
+  'Upcoming locally saved events': 'Sự kiện sắp tới lưu trên máy này',
+  'Opens Love Ping so you can choose a message':
+      'Mở Lời yêu thương để chọn lời nhắn',
+  'Shared memory count or latest title':
+      'Số kỷ niệm chung hoặc kỷ niệm mới nhất',
+  'Active goal count or the latest goal title':
+      'Số mục tiêu đang thực hiện hoặc mục tiêu mới nhất',
+  'Count of saved moments in your tree': 'Số khoảnh khắc trên cây của hai ta',
+  'Couple names when you choose to show them':
+      'Tên hai bạn, khi bạn cho phép hiện',
+  'Checked in today': 'Hôm nay đã check-in',
+  'Check in today': 'Check-in hôm nay nhé',
+  'No upcoming events': 'Chưa có sự kiện sắp tới',
+  'Open Love Ping': 'Mở Lời yêu thương',
+  'Next anniversary': 'Ngày kỷ niệm tới',
+  'Enable widget data in Settings to preview your saved information.':
+      'Bật dữ liệu widget trong Cài đặt để xem trước thông tin của bạn.',
+  'Scheduled letters': 'Thư hẹn giờ',
+  'Time Capsule': 'Hộp thời gian',
+  'Apology': 'Xin lỗi',
+  'Future': 'Tương lai',
+  'Subject': 'Tiêu đề thư',
+  'Dear…': 'Gửi người thương…',
+  'Stationery': 'Giấy viết thư',
+  'Envelope': 'Phong bì',
+  'Type style': 'Kiểu chữ',
+  'Storybook': 'Truyện cổ tích',
+  'Typewriter': 'Máy đánh chữ',
+  'Signature': 'Ký tên',
+  'Write a letter': 'Viết thư',
+  'Save a letter template': 'Lưu mẫu thư',
+  'Letter': 'Lá thư',
+  'Choose an opening date in Edit draft first.':
+      'Hãy chọn ngày mở trong phần Sửa bản nháp trước.',
+  'Contribute to a capsule': 'Góp vào hộp thời gian',
+  'Seal capsule': 'Niêm phong hộp',
+  'Seal contribution': 'Niêm phong phần của bạn',
+  'Letter to our future selves': 'Thư gửi hai ta của tương lai',
+  'Predictions': 'Dự đoán',
+  'Promises': 'Lời hứa',
+  'Questions for us': 'Câu hỏi cho hai ta',
+  'Add to this capsule': 'Thêm vào hộp này',
+  'Come here': 'Lại đây nào',
+  'Call me': 'Gọi cho mình nhé',
+  'You are special': 'Bạn thật đặc biệt',
+  'Keep a little thought or share it.':
+      'Giữ lại một chút nhớ thương, hoặc gửi đi.',
+  'Save a ping': 'Lưu một lời yêu thương',
+  'Saved to history here. Use Share on a saved ping to send it.': 'Lời nhắn được lưu trong Lịch sử bên dưới. Bấm Chia sẻ để gửi cho người ấy.',
+  'A little message': 'Một lời nhắn nhỏ',
+  'Message': 'Lời nhắn',
+  'Choose a symbol': 'Chọn biểu tượng',
+  'Emoji or symbol': 'Emoji hoặc ký hiệu',
+  'History': 'Lịch sử',
+  'Saved on this device': 'Đã lưu trên thiết bị này',
+  'Imported from a package': 'Nhận từ gói người ấy gửi',
+  'Save a hug in reply': 'Lưu một cái ôm đáp lại',
+  'A hug back': 'Ôm lại nè',
+  'Share this ping': 'Chia sẻ lời nhắn này',
+  'Our avatars': 'Chibi của hai ta',
+  'A source frame is missing. Import the original session package before rendering.': 'Thiếu một ảnh gốc. Hãy nhập gói của buổi chụp ban đầu trước khi tạo ảnh in.',
+  'The session needs matching source frames.':
+      'Buổi chụp cần đủ ảnh gốc của cả hai.',
+  'Photobooth print preview': 'Xem trước ảnh in Photobooth',
+  'Draft storage needs attention. Keep this editor open until your changes save.':
+      'Chưa lưu được bản nháp. Hãy để trang này mở đến khi lưu xong.',
+  'Favorite design': 'Đánh dấu mẫu yêu thích',
+  'Save personal design': 'Lưu mẫu của bạn',
+  'Template name': 'Tên mẫu',
+  'Ivory': 'Trắng ngà',
+  'This draft includes Plus choices. Its preview and export use the available design and filter.': 'Bản nháp này có lựa chọn thuộc Plus. Bản xem trước và bản xuất dùng mẫu và bộ lọc bạn đang có.',
+  'Advanced editing and full resolution':
+      'Chỉnh sửa nâng cao và độ phân giải đầy đủ',
+  'Reset the print?': 'Đặt lại bản in?',
+  'This resets framing and design. You can undo the reset.':
+      'Cách cắt khung và mẫu sẽ về ban đầu. Bạn có thể hoàn tác.',
+  'Rendering print': 'Đang tạo ảnh in',
+  'Rendering…': 'Đang tạo ảnh…',
+  'Save print': 'Lưu ảnh in',
+  'Choose an attachment under 48 MB.': 'Hãy chọn tệp nhỏ hơn 48 MB.',
+  'Checklist': 'Việc cần làm',
+  'Status': 'Trạng thái',
+  'All years': 'Mọi năm',
+  'Customize your sky': 'Trang trí bầu trời',
+  'Starlight': 'Ánh sao',
+  'Exit presentation': 'Thoát trình chiếu',
+  'Presentation mode': 'Trình chiếu',
+  'Customize sky': 'Trang trí bầu trời',
+  'Look what we’ve made': 'Nhìn hai ta đã làm được gì này',
+  'Anniversary skies are glowing tonight.':
+      'Bầu trời ngày kỷ niệm đang lấp lánh tối nay.',
+  'Every star holds a moment.': 'Mỗi ngôi sao giữ một khoảnh khắc.',
+  'Add a memory or milestone to light the first star.':
+      'Thêm một kỷ niệm hoặc cột mốc để thắp ngôi sao đầu tiên.',
+  'Zoom in': 'Phóng to',
+  'Reset sky view': 'Xem lại toàn bầu trời',
+  'The moment': 'Khoảnh khắc',
+  'Connect a constellation': 'Nối thành chòm sao',
+  'Customize garden': 'Trang trí khu vườn',
+  'Your garden': 'Khu vườn của hai ta',
+  'Tree species': 'Loại cây',
+  'Orchard': 'Cây ăn quả',
+  'Willow': 'Cây liễu',
+  'Cherry blossom': 'Hoa anh đào',
+  'Golden maple': 'Phong vàng',
+  'Season': 'Mùa',
+  'Spring': 'Xuân',
+  'Summer': 'Hè',
+  'Autumn': 'Thu',
+  'Weather': 'Thời tiết',
+  'Clear': 'Trời quang',
+  'Rain': 'Mưa',
+  'Snow': 'Tuyết',
+  'Environment': 'Khung cảnh',
+  'Meadow': 'Đồng cỏ',
+  'Hills': 'Đồi',
+  'Lakeside': 'Bên hồ',
+  'Lanterns': 'Đèn lồng',
+  'Birdhouse': 'Nhà chim',
+  'Avatar saved.': 'Đã lưu chibi.',
+  'Bangkok, Thailand': 'Bangkok, Thái Lan',
+  'Hanoi, Vietnam': 'Hà Nội, Việt Nam',
+  'Ho Chi Minh City, Vietnam': 'TP. Hồ Chí Minh, Việt Nam',
+  'London, United Kingdom': 'London, Anh',
+  'New York, United States': 'New York, Mỹ',
+  'Paris, France': 'Paris, Pháp',
+  'Seoul, South Korea': 'Seoul, Hàn Quốc',
+  'Singapore, Singapore': 'Singapore',
+  'Sydney, Australia': 'Sydney, Úc',
+  'Tokyo, Japan': 'Tokyo, Nhật Bản',
+  'Toronto, Canada': 'Toronto, Canada',
+  'Mexico City, Mexico': 'Mexico City, Mexico',
+  'Berlin, Germany': 'Berlin, Đức',
+  'Manila, Philippines': 'Manila, Philippines',
+  'Mumbai, India': 'Mumbai, Ấn Độ',
+  'Location permission is off. Choose a city manually.':
+      'Quyền vị trí đang tắt. Hãy tự chọn thành phố.',
+  'Across the map': 'Dù ở hai nơi',
+  'Both places are needed.': 'Cần chọn nơi ở của cả hai.',
+  'Straight-line distance': 'Khoảng cách đường chim bay',
+  'No place selected': 'Chưa chọn nơi nào',
+  'No place entered': 'Chưa nhập nơi nào',
+  'Set two places': 'Chọn hai nơi',
+  'Partner’s city': 'Thành phố của người ấy',
+  'Choose a city': 'Chọn thành phố',
+  'City and country': 'Thành phố và quốc gia',
+  'Latitude': 'Vĩ độ',
+  'Longitude': 'Kinh độ',
+  'Use this device’s location?': 'Dùng vị trí của thiết bị này?',
+  'Miyori rounds the coordinates before saving them locally.':
+      'Miyori làm tròn tọa độ trước khi lưu trên thiết bị.',
+  'Approximate device location': 'Vị trí gần đúng của thiết bị',
+  'Location removed': 'Đã xóa vị trí',
+  'Distance history': 'Lịch sử khoảng cách',
+  'Invalid entitlement': 'Quyền Plus không hợp lệ.',
+  'Invalid settings namespace.': 'Cài đặt không hợp lệ.',
+  'Invalid attachment name.': 'Tên tệp đính kèm không hợp lệ.',
+  'This video could not be optimized on this device.':
+      'Thiết bị này chưa nén được video.',
+  'The optimized video is still over 48 MB. Choose a shorter clip.':
+      'Video sau khi nén vẫn trên 48 MB. Hãy chọn đoạn ngắn hơn.',
+  'Video optimization failed.': 'Chưa nén được video.',
+  'Choose a file with a supported extension.':
+      'Hãy chọn loại tệp Miyori hỗ trợ.',
+  'This image cannot be compressed.': 'Chưa nén được ảnh này.',
+  'This backup is too large to import.': 'Bản sao lưu này quá lớn để nhập.',
+  'This backup expands beyond the import limit.':
+      'Bản sao lưu này quá lớn khi giải nén.',
+  'Invalid Miyori backup.': 'Bản sao lưu Miyori không hợp lệ.',
+  'Unsupported backup version.': 'Miyori chưa mở được phiên bản sao lưu này.',
+  'Invalid attachment in backup.': 'Bản sao lưu có tệp đính kèm không hợp lệ.',
+  'Open immediately': 'Mở ngay',
+  'About me': 'Về mình',
+  'Avatar': 'Chibi',
+  'parks cafes museums': 'công viên quán cà phê bảo tàng',
 };

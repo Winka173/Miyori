@@ -252,6 +252,7 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
             context,
             Frame(
               title: 'Letter templates',
+              localizeTitle: true,
               children: [
                 FilledButton(
                   onPressed: () => page(
@@ -442,9 +443,7 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
     final ok = await confirm(
       context,
       item.isPrivate ? 'Delete this draft?' : 'Delete this letter?',
-      item.isPrivate
-          ? 'The draft will be removed from this device.'
-          : 'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
+      item.isPrivate ? 'The draft will be removed from this device.' : 'The letter will be removed from this device. A copy already shared in a transfer stays on the other phone unless that phone imports this deletion.',
       'Delete',
     );
     if (!ok || !mounted) return;
@@ -474,7 +473,7 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
     final world = WorldScope.of(context);
     final item = entryWithSealed(world, sealed, widget.id);
     if (item == null || item.deleted) {
-      return const Frame(title: 'Letter', children: []);
+      return const Frame(title: 'Letter', localizeTitle: true, children: []);
     }
     final now = clock.now();
     refreshAt(nextUnlock([item], now));
@@ -500,6 +499,7 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
     };
     return Frame(
       title: sealedTitle(context, item, 'A sealed letter'),
+      localizeTitle: false,
       actions: [
         IconButton(
           tooltip: context.miyoriLabel(
@@ -920,9 +920,8 @@ class _CapsulesState extends State<Capsules> with RefreshAtUnlock {
             children: [
               Text(
                 context.miyoriLabel('For someday'),
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineLarge!.copyWith(color: paper),
+                style: Theme.of(context).textTheme.headlineLarge!
+                    .copyWith(color: paper),
               ),
               Text(
                 context.miyoriLabel(
@@ -1069,7 +1068,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
     final world = WorldScope.of(context);
     final item = entryWithSealed(world, sealed, widget.id);
     if (item == null || item.deleted) {
-      return const Frame(title: 'Capsule', children: []);
+      return const Frame(title: 'Capsule', localizeTitle: true, children: []);
     }
     final local = world.entry(item.id) != null;
     // Contributions can follow a capsule that is in the encrypted space.
@@ -1099,6 +1098,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
         .any((e) => e.data[memorySourceKey] == item.id);
     return Frame(
       title: sealedTitle(context, item, 'A sealed capsule'),
+      localizeTitle: false,
       actions: [
         IconButton(
           tooltip: context.miyoriLabel(
@@ -1146,15 +1146,14 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       if (duration != null && duration.inSeconds > 0)
-                        Text(
-                          duration.inDays > 0
-                              ? '${duration.inDays} days and ${duration.inHours % 24} hours'
-                              : '${duration.inHours} hours and ${duration.inMinutes % 60} minutes',
-                        ),
+                        Text(MiyoriStrings.of(context).timeLeft(duration)),
                       if (release != null)
                         Text(displayLocalMoment(context, release)),
                       Text(_recipientText(context, item)),
-                      Text('${1 + contributions.length} contributions'),
+                      Text(
+                        MiyoriStrings.of(context)
+                            .contributions(1 + contributions.length),
+                      ),
                       if (unreadable) const LocalizedText(sealedUnreadableNote),
                       if (!locked)
                         FilledButton(
@@ -1226,7 +1225,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
                           e.data['sealed'] != true &&
                           e.data[sealedPlaceholderKey] == null,
                     )) ...[
-                      Section(part.title),
+                      Section(part.title, localize: false),
                       for (final key in [
                         'body',
                         'predictions',
@@ -1434,11 +1433,10 @@ class _LovePingState extends State<LovePing> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              LocalizedText(
                 'A little signal',
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineLarge!.copyWith(color: paper),
+                style: Theme.of(context).textTheme.headlineLarge!
+                    .copyWith(color: paper),
               ),
               AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context)
@@ -1448,7 +1446,7 @@ class _LovePingState extends State<LovePing> {
                     ScaleTransition(scale: movement, child: child),
                 child: KineticText(
                   animation?.split('/').first ??
-                      'Keep a little thought or share it.',
+                      context.miyoriLabel('Keep a little thought or share it.'),
                   key: ValueKey(animation),
                   effect: Kinetic.pop,
                   style: TextStyle(
@@ -1461,14 +1459,14 @@ class _LovePingState extends State<LovePing> {
           ),
         ),
         if (favorites.isNotEmpty) ...[
-          const Section('Favorites'),
+          const Section('Favorites', localize: true),
           Wrap(
             spacing: 8,
             children: [
               for (final title in favorites)
                 Builder(
                   builder: (chip) => ActionChip(
-                    label: Text(title),
+                    label: LocalizedText(title),
                     onPressed: () =>
                         send(title, pings[title] ?? '✦', from: chip),
                   ),
@@ -1480,6 +1478,7 @@ class _LovePingState extends State<LovePing> {
           'Save a ping',
           subtitle:
               'Saved to history here. Use Share on a saved ping to send it.',
+          localize: true,
         ),
         for (final ping in pings.entries)
           Builder(
@@ -1488,10 +1487,11 @@ class _LovePingState extends State<LovePing> {
                 ping.value,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
-              title: Text(ping.key),
+              title: LocalizedText(ping.key),
               onTap: () => send(ping.key, ping.value, from: tileContext),
               trailing: IconButton(
-                tooltip: 'Favorite ${ping.key}',
+                tooltip: MiyoriStrings.of(context)
+                    .favoritePing(context.miyoriLabel(ping.key)),
                 icon: Icon(
                   favorites.contains(ping.key) ? Icons.star : Icons.star_border,
                 ),
@@ -1526,7 +1526,7 @@ class _LovePingState extends State<LovePing> {
             );
           },
         ),
-        const Section('History'),
+        const Section('History', localize: true),
         for (final item in world.list('ping').take(40))
           ListTile(
             leading: SizedBox.square(
@@ -1540,24 +1540,26 @@ class _LovePingState extends State<LovePing> {
                 ),
               ),
             ),
-            title: Text('${item.data['symbol'] ?? '✦'}  ${item.title}'),
-            subtitle: Text(
+            title: Text(
+              '${item.data['symbol'] ?? '✦'}  ${context.miyoriLabel(item.title)}',
+            ),
+            subtitle: LocalizedText(
               item.owner == world.me
                   ? 'Saved on this device'
                   : 'Imported from a package',
             ),
             trailing: item.owner != world.me
                 ? IconButton(
-                    tooltip: 'Save a hug in reply',
+                    tooltip: context.miyoriLabel('Save a hug in reply'),
                     icon: const Icon(Icons.reply),
                     onPressed: () => send('A hug back', '✿', reply: item.id),
                   )
                 : IconButton(
-                    tooltip: 'Share this ping',
+                    tooltip: context.miyoriLabel('Share this ping'),
                     icon: const Icon(Icons.ios_share),
                     onPressed: () => shareText(
                       context,
-                      "${item.data['symbol'] ?? '✦'} ${item.title}",
+                      "${item.data['symbol'] ?? '✦'} ${context.miyoriLabel(item.title)}",
                     ),
                   ),
           ),

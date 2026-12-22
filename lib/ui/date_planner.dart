@@ -388,6 +388,7 @@ class _DateIdeaDetailState extends State<DateIdeaDetail> {
 
     return Frame(
       title: item.title,
+      localizeTitle: false,
       actions: [
         IconButton(
           tooltip: context.miyoriLabel(

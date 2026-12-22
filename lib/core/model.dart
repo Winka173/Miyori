@@ -22,6 +22,9 @@ import 'cloud_avatar.dart';
 
 typedef ImportResult = ({int applied, int unchanged, int conflicts});
 
+/// The partner's figure shown during setup, kept until they share their own.
+const partnerLookSetting = 'partnerLook';
+
 class World extends ChangeNotifier {
   World(this.vault);
   final Vault vault;
@@ -417,6 +420,7 @@ class World extends ChangeNotifier {
     DateTime start, {
     String? photo,
     Json? avatar,
+    Json? partnerLook,
   }) => _serial(() async {
     if (exists || _items.isNotEmpty) {
       throw StateError('This device already has a space.');
@@ -447,7 +451,10 @@ class World extends ChangeNotifier {
         dirty: false,
       ),
     ];
-    final grown = addGrowth(preferences, entries, entries.first, now.toLocal());
+    var grown = addGrowth(preferences, entries, entries.first, now.toLocal());
+    if (partnerLook != null) {
+      grown = {...grown, partnerLookSetting: partnerLook};
+    }
     await vault.commit(
       entries: entries,
       deleteSettings: ['draft/onboarding'],

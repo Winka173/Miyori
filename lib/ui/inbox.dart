@@ -419,6 +419,7 @@ class _InboxState extends State<Inbox> {
               'Open a shared package to see its activity here.',
               Icons.notifications_none,
               art: 'offline',
+              localize: true,
             ),
           for (final (day, group) in groupByDay(
             items.take(limit),
@@ -433,7 +434,7 @@ class _InboxState extends State<Inbox> {
                         style: 4,
                         child: Icon(Icons.notifications_active_outlined),
                       ),
-                title: Text(row.title),
+                title: LocalizedText(row.title),
                 subtitle: Text(
                   displayDate(context, dayKey(row.entry.updated.toLocal())),
                 ),

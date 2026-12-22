@@ -344,32 +344,49 @@ void main() {
     expect(tester.getSize(canvas.first).height, lessThanOrEqualTo(400 - 80));
   });
 
-  // MINH33-miyori-10
-  testWidgets('onboarding shows the partner Home will show', (tester) async {
+  // MINH33-miyori-10, LAN34-miyori-03
+  testWidgets('the partner keeps one figure from setup to Home', (
+    tester,
+  ) async {
     for (final partner in ['Linh', 'An', 'Minh', 'Tom']) {
-      final world = await _nameStep(tester, const Size(390, 844));
-      await tester.enterText(_field('Your name'), 'Minh');
+      await _nameStep(tester, const Size(390, 844));
+      await tester.enterText(_field('Your name'), 'Lan');
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
+      Json? figure() =>
+          tester.widgetList<Chibi>(find.byType(Chibi)).last.config;
+      final before = figure();
+      expect(before, isNotNull);
       await tester.enterText(_field('Partner’s name'), partner);
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
+      expect(figure(), before);
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      final shown = tester.widgetList<Chibi>(find.byType(Chibi)).last;
-      expect(
-        shown.config,
-        containsPair('hair', defaultAvatar(partner)['hair']),
-      );
-      expect(
-        shown.config,
-        containsPair('clothes', defaultAvatar(partner)['clothes']),
-      );
-      expect(world.exists, isFalse);
+      expect(figure(), before);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('the setup figure of the partner outlives a new look of mine', (
+    tester,
+  ) async {
+    final world = await _openWorld(tester);
+    const look = {'hair': 2, 'skin': 2, 'clothes': 1};
+    await tester.runAsync(
+      () => world.localSpace(
+        'Lan',
+        'Minh',
+        DateTime(2024),
+        avatar: const {'hair': 0},
+        partnerLook: look,
+      ),
+    );
+    expect(partnerAvatar(world), look);
+    await tester.runAsync(() => saveMyAvatar(world, const {'hair': 2}));
+    expect(partnerAvatar(world), look);
   });
 }

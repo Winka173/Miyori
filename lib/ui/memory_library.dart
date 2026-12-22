@@ -364,6 +364,7 @@ class _MemoriesState extends State<Memories> {
                       ),
                     Section(
                       MiyoriStrings.of(context).memoryCount(shown.length),
+                      localize: false,
                       action: byMonth.length < 2
                           ? null
                           : TextButton(

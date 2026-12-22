@@ -102,6 +102,36 @@ import WidgetKit
       WidgetCenter.shared.reloadAllTimelines()
       result(nil)
     }
+    let audio = FlutterMethodChannel(name: "miyori/audio", binaryMessenger: messenger)
+    audio.setMethodCallHandler { call, result in
+      let session = AVAudioSession.sharedInstance()
+      switch call.method {
+      case "take":
+        let record = (call.arguments as? [String: Any])?["record"] as? Bool == true
+        try? session.setCategory(
+          record ? .playAndRecord : .playback,
+          options: record ? [.defaultToSpeaker, .allowBluetooth] : [])
+        try? session.setActive(true)
+        result(nil)
+      case "give":
+        // The player may have closed the session without telling the music app,
+        // so it is opened again and closed with the notice.
+        try? session.setActive(true)
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(.ambient)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    NotificationCenter.default.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+    ) { note in
+      let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+      if type == AVAudioSession.InterruptionType.began.rawValue {
+        audio.invokeMethod("lost", arguments: nil)
+      }
+    }
     FlutterMethodChannel(name: "miyori/media", binaryMessenger: messenger).setMethodCallHandler { call, result in
       guard let args = call.arguments as? [String: String],
             let source = args["source"], let target = args["target"] else {

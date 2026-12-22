@@ -344,12 +344,14 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
       title: 'Our Galaxy',
       actions: [
         IconButton(
-          tooltip: theater ? 'Exit presentation' : 'Presentation mode',
+          tooltip: context.miyoriLabel(
+            theater ? 'Exit presentation' : 'Presentation mode',
+          ),
           onPressed: () => setState(() => theater = !theater),
           icon: Icon(theater ? Icons.fullscreen_exit : Icons.fullscreen),
         ),
         IconButton(
-          tooltip: 'Customize sky',
+          tooltip: context.miyoriLabel('Customize sky'),
           onPressed: controls,
           icon: const Icon(Icons.palette_outlined),
         ),
@@ -361,6 +363,7 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
             subtitle: anniversary
                 ? 'Anniversary skies are glowing tonight.'
                 : 'Every star holds a moment.',
+            localize: true,
           ),
         // The sky itself comes first; how moments are added and shared sits
         // under it.
@@ -444,11 +447,13 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
                             ),
                           ),
                         if (records.isEmpty)
-                          const Center(
+                          Center(
                             child: Padding(
-                              padding: EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(24),
                               child: Text(
-                                'Add a memory or milestone to light the first star.',
+                                context.miyoriLabel(
+                                  'Add a memory or milestone to light the first star.',
+                                ),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: paper),
                               ),
@@ -466,13 +471,13 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
           spacing: 8,
           children: [
             IconButton(
-              tooltip: 'Zoom in',
+              tooltip: context.miyoriLabel('Zoom in'),
               onPressed: () =>
                   transform.value = Matrix4.diagonal3Values(2, 2, 1),
               icon: const Icon(Icons.zoom_in),
             ),
             IconButton(
-              tooltip: 'Reset sky view',
+              tooltip: context.miyoriLabel('Reset sky view'),
               onPressed: () => transform.value = Matrix4.identity(),
               icon: const Icon(Icons.zoom_out_map),
             ),
@@ -506,7 +511,7 @@ class _GalaxyState extends State<Galaxy> with TickerProviderStateMixin {
             children: [
               for (final year in ['All years', ...years])
                 ChoiceChip(
-                  label: Text(year),
+                  label: LocalizedText(year),
                   selected: period == year,
                   onSelected: (_) => setState(() {
                     period = year;
@@ -738,6 +743,7 @@ class _StarDetail extends StatelessWidget {
             (source == null || source.isPrivate || source.deleted))) {
       return const Frame(
         title: 'Star',
+        localizeTitle: true,
         children: [LocalizedText('This moment is no longer shared.')],
       );
     }
@@ -788,6 +794,7 @@ class _StarDetail extends StatelessWidget {
 
     return Frame(
       title: title,
+      localizeTitle: false,
       children: [
         Scene(
           height: 138,
@@ -924,7 +931,8 @@ class _StarDetail extends StatelessWidget {
               ),
           ],
         ),
-        if (others.isNotEmpty) const Section('Connect a constellation'),
+        if (others.isNotEmpty)
+          const Section('Connect a constellation', localize: true),
         for (final other in others)
           if (stars[other] case final target?)
             CheckboxListTile(
@@ -1296,7 +1304,7 @@ class TreeView extends StatelessWidget {
           onPressed: () => showGrowthRules(context, stage),
         ),
         IconButton(
-          tooltip: 'Customize garden',
+          tooltip: context.miyoriLabel('Customize garden'),
           icon: const Icon(Icons.tune),
           onPressed: () => page(
             context,
@@ -1408,7 +1416,7 @@ class TreeView extends StatelessWidget {
           ),
         const MomentsTray(),
         const SharedSkyCard(),
-        if (stage > 0) const Section('Stages reached'),
+        if (stage > 0) const Section('Stages reached', localize: true),
         for (var level = stage; level > 0; level--)
           ListTile(
             leading: const Icon(Icons.park_outlined),
@@ -1418,7 +1426,7 @@ class TreeView extends StatelessWidget {
               '${displayDate(context, ledger[growthThresholds[level] - 1].day)}',
             ),
           ),
-        const Section('Growth history'),
+        const Section('Growth history', localize: true),
         if (ledger.isEmpty)
           const LocalizedText(
             'Your tree will sprout when the first moment is added.',
@@ -2181,14 +2189,13 @@ class DistanceView extends StatelessWidget {
             children: [
               Text(
                 distance == null
-                    ? 'Across the map'
-                    : (distance < 10
-                          ? 'Within 10 ${miles ? 'mi' : 'km'}'
-                          : 'About ${(distance / 10).round() * 10} ${miles ? 'mi' : 'km'}'),
+                    ? context.miyoriLabel('Across the map')
+                    : MiyoriStrings.of(context)
+                          .distanceAbout(distance, miles: miles),
                 style: Theme.of(context).textTheme.headlineLarge!
                     .copyWith(color: paper),
               ),
-              Text(
+              LocalizedText(
                 distance == null
                     ? 'Both places are needed.'
                     : 'Straight-line distance',
@@ -2217,26 +2224,28 @@ class DistanceView extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.place_outlined),
           title: Text(world.myName),
-          subtitle: Text(mine?.title ?? 'No place selected'),
+          subtitle: LocalizedText(mine?.title ?? 'No place selected'),
         ),
         ListTile(
           leading: const Icon(Icons.place_outlined),
           title: Text(world.partnerName),
-          subtitle: Text(theirs?.title ?? 'No place entered'),
+          subtitle: LocalizedText(theirs?.title ?? 'No place entered'),
         ),
         const Section(
           'Set two places',
           subtitle: 'Agree on both places together.',
+          localize: true,
         ),
         OutlinedButton(
           onPressed: () => page(
             context,
             Frame(
               title: 'Partner’s city',
+              localizeTitle: true,
               children: [
                 for (final city in knownCities.entries)
                   ListTile(
-                    title: Text(city.key),
+                    title: LocalizedText(city.key),
                     onTap: () => protect(context, () async {
                       await save(
                         city.key,
@@ -2257,10 +2266,11 @@ class DistanceView extends StatelessWidget {
             context,
             Frame(
               title: 'Choose a city',
+              localizeTitle: true,
               children: [
                 for (final city in knownCities.entries)
                   ListTile(
-                    title: Text(city.key),
+                    title: LocalizedText(city.key),
                     onTap: () => protect(context, () async {
                       await save(city.key, city.value.$1, city.value.$2);
                       if (context.mounted) Navigator.pop(context);
@@ -2348,12 +2358,15 @@ class DistanceView extends StatelessWidget {
           ),
         if ((world.preferences['distanceHistory'] as List? ?? [])
             .isNotEmpty) ...[
-          const Section('Distance history'),
+          const Section('Distance history', localize: true),
           for (final value in world.preferences['distanceHistory'] as List)
             ListTile(
               title: Text(displayDate(context, value['date'] as String)),
               trailing: Text(
-                'About ${miles ? (((value['km'] as num) * .621371) / 10).round() * 10 : value['km']} ${miles ? 'mi' : 'km'}',
+                MiyoriStrings.of(context).distanceAbout(
+                  (value['km'] as num) * (miles ? .621371 : 1),
+                  miles: miles,
+                ),
               ),
             ),
           TextButton(

@@ -477,7 +477,9 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
     if (![2, 4, 6, 8].contains(sources.length)) {
       return Frame(
         title: context.miyoriLabel('Print studio'),
-        children: const [Text('The session needs matching source frames.')],
+        children: const [
+          LocalizedText('The session needs matching source frames.'),
+        ],
       );
     }
     final edit = _frames[_selected] ?? const PrintFrameEdit();
@@ -514,7 +516,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
               height: 300,
               fit: BoxFit.contain,
               gaplessPlayback: true,
-              semanticLabel: 'Photobooth print preview',
+              semanticLabel: context.miyoriLabel('Photobooth print preview'),
             ),
           if (_preview != null && !_previewCurrent)
             const LocalizedText('Render again to see the latest edits.'),
@@ -526,7 +528,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
             ),
           ),
           if (_draftError)
-            const Text(
+            const LocalizedText(
               'Draft storage needs attention. Keep this editor open until your changes save.',
             ),
           Section(context.miyoriLabel('Frames')),
@@ -628,7 +630,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                   avatar: !_unlocked(layout, premium)
                       ? const Icon(Icons.lock_outline, size: 15)
                       : CircleAvatar(backgroundColor: layout.paper),
-                  label: Text(layout.name),
+                  label: LocalizedText(layout.name),
                   onSelected: _busy
                       ? null
                       : (_) {
@@ -650,7 +652,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                       ? Icons.star
                       : Icons.star_border,
                 ),
-                label: Text(
+                label: LocalizedText(
                   favorites.contains(_template.name)
                       ? 'Remove favorite'
                       : 'Favorite design',
@@ -766,7 +768,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
             ),
             items: _filters
                 .take(premium ? 5 : 3)
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                .map((e) => DropdownMenuItem(value: e, child: LocalizedText(e)))
                 .toList(),
             onChanged: _busy
                 ? null
@@ -781,7 +783,10 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
             ),
             items: [
               for (final entry in _decorations.entries)
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                DropdownMenuItem(
+                  value: entry.key,
+                  child: LocalizedText(entry.value),
+                ),
             ],
             onChanged: _busy
                 ? null
@@ -806,7 +811,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                 'Mint': mint,
               }.entries)
                 ChoiceChip(
-                  label: Text(option.key),
+                  label: LocalizedText(option.key),
                   avatar: CircleAvatar(backgroundColor: option.value),
                   selected: _background == option.value,
                   onSelected: _busy
@@ -825,13 +830,15 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                 (value) => _values[knob.key] = value,
               ),
           if (!_unlocked(_template, premium) || advancedLocked)
-            const Text(
+            const LocalizedText(
               'This draft includes Plus choices. Its preview and export use the available design and filter.',
             ),
           if (!premium)
             TextButton(
               onPressed: _busy ? null : () => page(context, const Paywall()),
-              child: const Text('Advanced editing and full resolution'),
+              child: const LocalizedText(
+                'Advanced editing and full resolution',
+              ),
             ),
           TextButton(
             onPressed: _busy
@@ -850,7 +857,9 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
             child: const LocalizedText('Reset print'),
           ),
           if (_busy)
-            const LinearProgressIndicator(semanticsLabel: 'Rendering print'),
+            LinearProgressIndicator(
+              semanticsLabel: context.miyoriLabel('Rendering print'),
+            ),
           FilledButton(
             onPressed: _busy ? null : () => _render(sources, finalize: true),
             child: LocalizedText(

@@ -19,6 +19,7 @@ import 'cloud_space.dart' show CloudScope;
 import 'memory_library.dart' show MemoryDetail;
 import 'design.dart';
 import 'forms.dart';
+import 'media_focus.dart';
 import 'strings.dart';
 import 'transfer.dart';
 
@@ -55,6 +56,8 @@ class RecordVoiceBackend implements VoiceRecorderBackend {
       bitRate: 64000,
       sampleRate: 44100,
       numChannels: 1,
+      // MediaFocus borrows the audio and pauses the take on a call.
+      audioInterruption: AudioInterruptionMode.none,
     ),
     path: path,
   );
@@ -189,6 +192,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
       try {
         await backend.dispose();
       } catch (_) {}
+      await MediaFocus.give(this);
       if (!_kept && path != null) await _deleteQuietly(path);
     }());
     super.dispose();
@@ -253,6 +257,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
         await _backend.cancel();
       } catch (_) {}
     }
+    await MediaFocus.give(this);
     await _discardTemp();
     if (!mounted) return;
     setState(() => _take.fail(issue));
@@ -264,8 +269,10 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     try {
       final folder = await voiceTemporaryDirectory();
       path = '${folder.path}/miyori-voice-${uuid.v4()}$voiceExtension';
+      await _takeFocus();
       await _backend.start(path);
     } catch (error) {
+      await MediaFocus.give(this);
       if (path != null) await _deleteQuietly(path);
       return _fail(micIssueFor(error));
     }
@@ -275,6 +282,9 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     _levelSub = _backend.levels().listen(_take.addLevel);
     _startTicker();
   }
+
+  Future<void> _takeFocus() =>
+      MediaFocus.take(this, () => unawaited(_pause()), record: true);
 
   void _startTicker() {
     _ticker?.cancel();
@@ -294,6 +304,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     _ticker?.cancel();
     try {
       await _backend.pause();
+      await MediaFocus.give(this);
       if (mounted) setState(() => _take.pause());
     } catch (_) {
       // Pausing is not supported everywhere; finish the take instead.
@@ -304,6 +315,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
   Future<void> _resume() async {
     if (_phase != VoicePhase.paused) return;
     try {
+      await _takeFocus();
       await _backend.resume();
     } catch (error) {
       return _fail(micIssueFor(error));
@@ -323,6 +335,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     } catch (error) {
       return _fail(micIssueFor(error));
     }
+    await MediaFocus.give(this);
     _path = path;
     final file = path == null ? null : File(path);
     if (file == null || !await file.exists() || await file.length() == 0) {
@@ -348,6 +361,7 @@ class _VoiceRecorderState extends State<VoiceRecorder>
     try {
       await _backend.cancel();
     } catch (_) {}
+    await MediaFocus.give(this);
     await _discardTemp();
     if (!mounted) return;
     setState(_take.reset);
@@ -725,6 +739,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     }
     _subs.clear();
     await player?.dispose();
+    await MediaFocus.give(this);
   }
 
   Future<AudioPlayer> _ensure() async {
@@ -732,6 +747,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     if (existing != null) return existing;
     final player = AudioPlayer();
     _player = player;
+    if (Platform.isAndroid) await player.setAudioContext(voiceNoteContext);
     _subs.addAll([
       player.onPositionChanged.listen((value) {
         if (mounted && _dragging == null) setState(() => _position = value);
@@ -743,6 +759,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
         if (mounted) setState(() => _playing = state == PlayerState.playing);
       }),
       player.onPlayerComplete.listen((_) {
+        unawaited(MediaFocus.give(this));
         if (mounted) {
           setState(() {
             _playing = false;
@@ -757,11 +774,12 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   Future<void> _toggle() async {
     try {
       if (_playing) {
-        await _player?.pause();
+        await _pause();
         return;
       }
       final fresh = _player == null;
       final player = await _ensure();
+      await MediaFocus.take(this, () => unawaited(_pause()));
       if (fresh || player.state == PlayerState.completed) {
         await player.play(
           DeviceFileSource(widget.file.path),
@@ -773,6 +791,14 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     } catch (_) {
       await _release();
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _pause() async {
+    try {
+      await _player?.pause();
+    } finally {
+      await MediaFocus.give(this);
     }
   }
 

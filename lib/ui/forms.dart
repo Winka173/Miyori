@@ -527,7 +527,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       if (field.number &&
           (value?.isNotEmpty ?? false) &&
           double.tryParse(value!) == null) {
-        return 'Enter a number.';
+        return context.miyoriLabel('Enter a number.');
       }
       return null;
     }
@@ -802,7 +802,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
                   },
             trailing: release != null && !widget.mustSchedule
                 ? IconButton(
-                    tooltip: 'Clear opening date',
+                    tooltip: context.miyoriLabel('Clear opening date'),
                     onPressed: () {
                       setState(() => release = null);
                       _draftChanged();
@@ -869,9 +869,11 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
           ),
         ],
         if (preparingVideo)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: LinearProgressIndicator(semanticsLabel: 'Preparing video'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: LinearProgressIndicator(
+              semanticsLabel: context.miyoriLabel('Preparing video'),
+            ),
           ),
         if (!_pinDiaryActions) ...[
           if (error != null) _errorMessage(),
@@ -1016,12 +1018,12 @@ class Thread extends StatelessWidget {
                     );
                   }),
                   label: Text(
-                    '$name · ${reactions.where((e) => e.title == name).length}',
+                    '${context.miyoriLabel(name)} · ${reactions.where((e) => e.title == name).length}',
                   ),
                 ),
             ],
           ),
-        const Section('Notes'),
+        const Section('Notes', localize: true),
         for (final comment in comments)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -1034,7 +1036,7 @@ class Thread extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
             icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Add a note'),
+            label: const LocalizedText('Add a note'),
             onPressed: () async {
               final text = await askText(context, 'Add a note', 'Your note');
               if (text == null || text.isEmpty || !context.mounted) return;

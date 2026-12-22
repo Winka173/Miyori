@@ -232,6 +232,7 @@ class WidgetPreviewCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = DateTime.now();
+    final strings = MiyoriStrings.of(context);
     final world = WorldScope.of(context);
     final stored = widgetSnapshot(world, date)[surface.name] as Json?;
     final row = stored == null
@@ -243,25 +244,26 @@ class WidgetPreviewCards extends StatelessWidget {
     final start = DateTime.tryParse(row?['start'] as String? ?? '');
     final count = row?['count'] as int? ?? 0;
     final headline = row == null
-        ? 'Open Miyori'
+        ? strings.label('Open Miyori')
         : row['text'] as String? ??
               switch (surface) {
                 WidgetSurface.counter when start != null =>
-                  '${Together(start, date).days} days together',
-                WidgetSurface.counter => 'Open Miyori',
-                WidgetSurface.checkin =>
+                  strings.daysTogether(Together(start, date).days),
+                WidgetSurface.counter => strings.label('Open Miyori'),
+                WidgetSurface.checkin => strings.label(
                   row['checked'] == true
                       ? 'Checked in today'
                       : 'Check in today',
+                ),
                 WidgetSurface.calendar =>
                   row['date'] is String
                       ? displayDate(context, row['date'] as String)
-                      : 'No upcoming events',
-                WidgetSurface.ping => 'Open Love Ping',
-                WidgetSurface.memories => '$count shared memories',
-                WidgetSurface.goals => '$count active goals',
-                WidgetSurface.tree => '$count shared moments',
-                WidgetSurface.avatar => 'Our little world',
+                      : strings.label('No upcoming events'),
+                WidgetSurface.ping => strings.label('Open Love Ping'),
+                WidgetSurface.memories => strings.sharedMemories(count),
+                WidgetSurface.goals => strings.activeGoals(count),
+                WidgetSurface.tree => strings.sharedMoments(count),
+                WidgetSurface.avatar => strings.label('Our little world'),
                 WidgetSurface.calendarAge when start != null =>
                   switch (Together(start, date).calendarAge) {
                     (
@@ -277,17 +279,18 @@ class WidgetPreviewCards extends StatelessWidget {
                     context,
                   ).anniversaryCountdown(Together(start, date).countdown, null),
                 WidgetSurface.calendarAge ||
-                WidgetSurface.anniversary => 'Open Miyori',
-                WidgetSurface.question =>
+                WidgetSurface.anniversary => strings.label('Open Miyori'),
+                WidgetSurface.question => strings.label(
                   row['checked'] == true
                       ? 'Today’s answer is saved'
                       : 'Open today’s question',
+                ),
                 WidgetSurface.galaxy => MiyoriStrings.of(
                   context,
                 ).widgetStars(count),
-                WidgetSurface.firsts => 'Open Our Firsts',
-                WidgetSurface.coupon ||
-                WidgetSurface.couponExpiry => 'Open Love Coupons',
+                WidgetSurface.firsts => strings.label('Open Our Firsts'),
+                WidgetSurface.coupon || WidgetSurface.couponExpiry =>
+                  strings.label('Open Love Coupons'),
               };
     final more = [
       if (surface == WidgetSurface.coupon ||
@@ -301,11 +304,13 @@ class WidgetPreviewCards extends StatelessWidget {
       if (surface == WidgetSurface.firsts && row?['date'] is String)
         displayDate(context, row!['date'] as String),
       if (row?['anniversary'] case final String anniversary)
-        'Next anniversary · ${displayDate(context, anniversary)}',
+        '${strings.label('Next anniversary')} · ${displayDate(context, anniversary)}',
       if (row?['partnerChecked'] case final bool checked)
-        checked
-            ? 'Your partner checked in'
-            : 'No shared check-in from your partner',
+        strings.label(
+          checked
+              ? 'Your partner checked in'
+              : 'No shared check-in from your partner',
+        ),
       for (final item in calendar.skip(1).take(2).whereType<Map>())
         if (item['date'] case final String day)
           [

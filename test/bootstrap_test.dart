@@ -16,7 +16,8 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, (
       call,
     ) async {
-      expect(call.method, 'delete');
+      // The legacy key is deleted beside the first read, not before it.
+      expect(call.method, anyOf('delete', 'read'));
       await blocked.future;
       throw PlatformException(code: 'test-vault-error');
     });

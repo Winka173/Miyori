@@ -151,12 +151,15 @@ class _GoalsState extends State<Goals> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              LocalizedText(
                 'Places to go, things to try',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 10),
-              Text('$completed of ${goals.length} adventures completed'),
+              Text(
+                MiyoriStrings.of(context)
+                    .adventuresCompleted(completed, goals.length),
+              ),
               const SizedBox(height: 5),
               LinearProgressIndicator(
                 value: goals.isEmpty ? 0 : completed / goals.length,
@@ -186,6 +189,7 @@ class _GoalsState extends State<Goals> {
                 context,
                 Frame(
                   title: 'Weekend ideas',
+                  localizeTitle: true,
                   children: [
                     for (final idea in dateIdeaCatalog)
                       ListTile(
@@ -211,9 +215,13 @@ class _GoalsState extends State<Goals> {
                     .where((e) => e.owner == world.me)
                     .firstOrNull
                     ?.title;
+                final strings = MiyoriStrings.of(context);
+                final places = strings.label('parks cafes museums');
                 final query = location == null
-                    ? 'parks cafes museums near me'
-                    : 'parks cafes museums near $location';
+                    ? (strings.vi ? '$places gần đây' : '$places near me')
+                    : (strings.vi
+                          ? '$places gần $location'
+                          : '$places near $location');
                 if (!await launchUrl(
                   Uri.https('www.google.com', '/maps/search/', {
                     'api': '1',
@@ -233,7 +241,7 @@ class _GoalsState extends State<Goals> {
           children: [
             for (final option in _GoalView.values)
               ChoiceChip(
-                label: Text(switch (option) {
+                label: LocalizedText(switch (option) {
                   _GoalView.list => 'List',
                   _GoalView.board => 'Board',
                   _GoalView.upcoming => 'Upcoming',
@@ -251,8 +259,8 @@ class _GoalsState extends State<Goals> {
         ),
         const SizedBox(height: 8),
         TextField(
-          decoration: const InputDecoration(
-            labelText: 'Search adventures',
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Search adventures'),
             prefixIcon: Icon(Icons.search),
           ),
           onChanged: (value) => setState(() => query = value.trim()),
@@ -272,7 +280,10 @@ class _GoalsState extends State<Goals> {
                     .map(
                       (value) => DropdownMenuItem(
                         value: value,
-                        child: Text(value, overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          context.miyoriLabel(value),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     )
                     .toList(),
@@ -284,8 +295,10 @@ class _GoalsState extends State<Goals> {
                 value: sort,
                 items: ['Recent', 'Name', 'Target date']
                     .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
+                      (value) => DropdownMenuItem(
+                        value: value,
+                        child: LocalizedText(value),
+                      ),
                     )
                     .toList(),
                 onChanged: (value) => setState(() => sort = value!),
@@ -297,11 +310,12 @@ class _GoalsState extends State<Goals> {
             'Something to look forward to',
             'Add an adventure you would like to share.',
             Icons.explore_outlined,
+            localize: true,
           )
         else if (filtered.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Text('No adventures match this view.'),
+            child: LocalizedText('No adventures match this view.'),
           )
         else if (view == _GoalView.board) ...[
           for (final status in GoalStatus.values)
@@ -310,7 +324,7 @@ class _GoalsState extends State<Goals> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    LocalizedText(
                       status.label,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
@@ -327,7 +341,7 @@ class _GoalsState extends State<Goals> {
           ))
             goalRow(context, goal, pinned(goal)),
           if (filtered.any((e) => GoalStatus.of(e) == GoalStatus.completed))
-            const Section('Adventures we’ve had'),
+            const Section('Adventures we’ve had', localize: true),
           for (final goal in filtered.where(
             (e) => GoalStatus.of(e) == GoalStatus.completed,
           ))
@@ -346,15 +360,18 @@ class _GoalsState extends State<Goals> {
     title: Text(item.title),
     subtitle: Text(
       [
-        GoalStatus.of(item).label,
+        context.miyoriLabel(GoalStatus.of(item).label),
         if ((item.data['category'] as String? ?? '').isNotEmpty)
-          item.data['category'],
+          context.miyoriLabel(item.data['category'] as String),
         if (item.date.isNotEmpty) displayDate(context, item.date),
-        if (item.isPrivate) 'Personal',
+        if (item.isPrivate) context.miyoriLabel('Personal'),
       ].join(' · '),
     ),
     trailing: pinned
-        ? const Icon(Icons.push_pin_outlined, semanticLabel: 'Pinned')
+        ? Icon(
+            Icons.push_pin_outlined,
+            semanticLabel: context.miyoriLabel('Pinned'),
+          )
         : null,
     onTap: () => page(context, GoalDetail(item.id)),
   );
@@ -368,7 +385,7 @@ class GoalDetail extends StatelessWidget {
     final world = WorldScope.of(context);
     final item = world.entry(id);
     if (item == null || item.deleted) {
-      return const Frame(title: 'Adventure', children: []);
+      return const Frame(title: 'Adventure', localizeTitle: true, children: []);
     }
     final status = GoalStatus.of(item);
     final done = status == GoalStatus.completed;
@@ -390,9 +407,10 @@ class GoalDetail extends StatelessWidget {
     final checked = List<String>.from(item.data['checked'] as List? ?? []);
     return Frame(
       title: item.title,
+      localizeTitle: false,
       actions: [
         IconButton(
-          tooltip: pinned ? 'Unpin goal' : 'Pin goal',
+          tooltip: context.miyoriLabel(pinned ? 'Unpin goal' : 'Pin goal'),
           onPressed: () => protect(
             context,
             () => world.setting('favorite/${item.id}', !pinned),
@@ -400,7 +418,7 @@ class GoalDetail extends StatelessWidget {
           icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
         ),
         IconButton(
-          tooltip: 'Edit goal',
+          tooltip: context.miyoriLabel('Edit goal'),
           onPressed: () => page(context, goalEditor(entry: item)),
           icon: const Icon(Icons.edit_outlined),
         ),
@@ -428,17 +446,23 @@ class GoalDetail extends StatelessWidget {
         if (item.body.isNotEmpty) Text(item.body),
         for (final key in ['location', 'priority', 'customCategory', 'budget'])
           if ((item.data[key] as String? ?? '').isNotEmpty)
-            Text(item.data[key] as String),
+            Text(
+              key == 'priority'
+                  ? context.miyoriLabel(item.data[key] as String)
+                  : item.data[key] as String,
+            ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(status.label),
+          title: LocalizedText(status.label),
           subtitle: by == null
               ? null
               : Text(
-                  'Updated by ${by == world.me ? world.myName : world.partnerName}',
+                  MiyoriStrings.of(context).updatedBy(
+                    by == world.me ? world.myName : world.partnerName,
+                  ),
                 ),
           trailing: PopupMenuButton<GoalStatus>(
-            tooltip: 'Change status',
+            tooltip: context.miyoriLabel('Change status'),
             icon: const Icon(Icons.more_horiz),
             onSelected: (next) async {
               if (next == GoalStatus.completed) {
@@ -474,13 +498,14 @@ class GoalDetail extends StatelessWidget {
             itemBuilder: (_) => [
               for (final next in GoalStatus.values)
                 if (status != next)
-                  PopupMenuItem(value: next, child: Text(next.label)),
+                  PopupMenuItem(value: next, child: LocalizedText(next.label)),
             ],
           ),
         ),
         for (final name in item.media)
           AspectRatio(aspectRatio: 1.6, child: MediaTile(item, name)),
-        if (steps.isNotEmpty) const Section('Steps along the way'),
+        if (steps.isNotEmpty)
+          const Section('Steps along the way', localize: true),
         for (final step in steps)
           CheckboxListTile(
             title: Text(step),
@@ -515,7 +540,7 @@ class GoalDetail extends StatelessWidget {
         if (done) ...[
           if (item.data['completed'] is String && item.data['completed'] != '')
             Text(
-              'Completed ${displayDate(context, item.data['completed'] as String)}',
+              '${context.miyoriLabel('Completed')} ${displayDate(context, item.data['completed'] as String)}',
             ),
           if ((item.data['completionNote'] as String? ?? '').isNotEmpty)
             Text(item.data['completionNote'] as String),
@@ -542,7 +567,7 @@ class GoalDetail extends StatelessWidget {
               context,
               Keepsake(
                 title: item.title,
-                subtitle: 'An adventure we made happen.',
+                subtitle: context.miyoriLabel('An adventure we made happen.'),
               ),
             ),
           ),
@@ -564,7 +589,7 @@ class GoalDetail extends StatelessWidget {
                       },
                     ),
             ),
-            child: Text(
+            child: LocalizedText(
               linkedMemory == null ? 'Keep in Memories' : 'Open saved memory',
             ),
           ),
@@ -577,13 +602,14 @@ class GoalDetail extends StatelessWidget {
                       id: world.singleton('goal-celebration', id),
                       personal: item.isPrivate,
                       initial: {
-                        'title': 'Celebrate ${item.title}',
+                        'title': MiyoriStrings.of(context)
+                            .celebrate(item.title),
                         'category': 'Other',
                         'goalSource': id,
                       },
                     ),
             ),
-            child: Text(
+            child: LocalizedText(
               linkedEvent == null ? 'Plan a celebration' : 'Open celebration',
             ),
           ),
@@ -1153,7 +1179,10 @@ class _CalendarViewState extends State<CalendarView> {
             const LocalizedText('No plans in the next 90 days.'),
           for (var index = 0; index < upcoming.length; index++) ...[
             if (index == 0 || upcoming[index - 1].day != upcoming[index].day)
-              Section(displayDate(context, dayKey(upcoming[index].day))),
+              Section(
+                displayDate(context, dayKey(upcoming[index].day)),
+                localize: false,
+              ),
             _CalendarEventTile(upcoming[index]),
           ],
         ],
@@ -1230,6 +1259,7 @@ class _CalendarViewState extends State<CalendarView> {
         ),
         Section(
           displayDate(context, selected),
+          localize: false,
           action: IconButton(
             tooltip: context.miyoriLabel('Suggest a date night'),
             icon: const Icon(Icons.casino_outlined),
@@ -1344,7 +1374,10 @@ class EventDetail extends StatelessWidget {
     if (item == null || slot == null) {
       return const Frame(
         title: 'Event',
-        children: [Text('This occurrence is no longer on the calendar.')],
+        localizeTitle: true,
+        children: [
+          LocalizedText('This occurrence is no longer on the calendar.'),
+        ],
       );
     }
     final repeating = eventRepeat(item) != 'None';
@@ -1394,6 +1427,7 @@ class EventDetail extends StatelessWidget {
     final mine = response.where((e) => e.owner == world.me).firstOrNull;
     return Frame(
       title: slot.title,
+      localizeTitle: false,
       actions: [
         if (repeating)
           PopupMenuButton<String>(
@@ -1491,6 +1525,7 @@ class EventDetail extends StatelessWidget {
           slot.day == slot.lastDay
               ? displayDate(context, dayKey(slot.day))
               : '${displayDate(context, dayKey(slot.day))} – ${displayDate(context, dayKey(slot.lastDay))}',
+          localize: false,
         ),
         if (slot.allDay)
           const LocalizedText('All day')
@@ -1506,7 +1541,7 @@ class EventDetail extends StatelessWidget {
           ),
           Text(
             slot.timeZone.isEmpty
-                ? 'Device local time'
+                ? context.miyoriLabel('Device local time')
                 : slot.timeZone.replaceAll('_', ' '),
           ),
         ],
@@ -1514,7 +1549,11 @@ class EventDetail extends StatelessWidget {
           if (slot.value(key).isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(slot.value(key)),
+              child: Text(
+                key == 'repeat'
+                    ? context.miyoriLabel(slot.value(key))
+                    : slot.value(key),
+              ),
             ),
         if (!item.isPrivate)
           Text(switch (slot.value('participants')) {
@@ -1598,9 +1637,11 @@ class EventDetail extends StatelessWidget {
         for (final record in attachedRecords)
           OutlinedButton.icon(
             icon: const Icon(Icons.link),
-            label: Text(
-              'Open ${record.kind == 'goal' ? 'adventure' : record.kind}',
-            ),
+            label: LocalizedText(switch (record.kind) {
+              'goal' => 'Open adventure',
+              'milestone' => 'Open milestone',
+              _ => 'Open memory',
+            }),
             onPressed: () => page(context, switch (record.kind) {
               'goal' => GoalDetail(record.id),
               'milestone' => MilestoneDetail(record.id),

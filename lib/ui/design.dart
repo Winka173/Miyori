@@ -21,6 +21,7 @@ import 'haptics.dart';
 import 'icon_motion.dart';
 import 'keobong.dart';
 import 'keobong_icons.dart';
+import 'media_focus.dart';
 import 'motion.dart';
 import 'strings.dart';
 import '../core/cloud_avatar.dart';
@@ -533,7 +534,7 @@ class Frame extends StatelessWidget {
     required this.children,
     this.actions = const [],
     this.fab,
-    this.localizeTitle = false,
+    this.localizeTitle = true,
     this.leading,
   });
   final String title;
@@ -705,7 +706,7 @@ class Section extends StatelessWidget {
     super.key,
     this.subtitle,
     this.action,
-    this.localize = false,
+    this.localize = true,
   });
   final String title;
   final String? subtitle;
@@ -974,7 +975,7 @@ class Empty extends StatelessWidget {
     this.icon, {
     super.key,
     this.action,
-    this.localize = false,
+    this.localize = true,
     this.art,
     this.artHeight = 150,
   });
@@ -1692,12 +1693,35 @@ class VideoView extends StatefulWidget {
 }
 
 class _VideoViewState extends State<VideoView> {
-  late final player = VideoPlayerController.file(widget.file);
+  // The plugin would take the audio for good, so MediaFocus borrows it.
+  late final player = VideoPlayerController.file(
+    widget.file,
+    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+  );
   late final initialized = player.initialize();
   double? seeking;
+  bool audible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    player.addListener(_audioChanged);
+  }
+
+  /// Other apps pause only while this video can be heard.
+  void _audioChanged() {
+    final now = player.value.isPlaying && player.value.volume > 0;
+    if (now == audible) return;
+    audible = now;
+    unawaited(
+      now ? MediaFocus.take(this, player.pause) : MediaFocus.give(this),
+    );
+  }
+
   @override
   void dispose() {
-    player.dispose();
+    player.removeListener(_audioChanged);
+    unawaited(player.dispose().whenComplete(() => MediaFocus.give(this)));
     super.dispose();
   }
 
@@ -1830,6 +1854,7 @@ class Keepsake extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Frame(
     title: 'Share a keepsake',
+    localizeTitle: true,
     children: [
       RepaintBoundary(
         key: capture,
@@ -1865,7 +1890,7 @@ class Keepsake extends StatelessWidget {
       const SizedBox(height: 16),
       FilledButton.icon(
         icon: const Icon(Icons.ios_share),
-        label: const Text('Share image'),
+        label: const LocalizedText('Share image'),
         onPressed: () => protect(context, () async {
           final boundary =
               capture.currentContext!.findRenderObject()!

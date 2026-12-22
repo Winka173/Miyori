@@ -45,9 +45,13 @@ class _BoothState extends State<Booth> {
     final world = WorldScope.of(context);
     final booth = CloudScope.maybeOf(context)?.booth;
     final now = DateTime.now();
-    final daily = photoChallenges[fingerprintDay(now) % photoChallenges.length];
-    final weekly =
-        photoChallenges[(fingerprintDay(now) ~/ 7) % photoChallenges.length];
+    final strings = MiyoriStrings.of(context);
+    final daily = strings.label(
+      photoChallenges[fingerprintDay(now) % photoChallenges.length],
+    );
+    final weekly = strings.label(
+      photoChallenges[(fingerprintDay(now) ~/ 7) % photoChallenges.length],
+    );
     final sessions = [...world.list('booth'), ...world.list('booth_local')];
     Future<void> create({required bool remote}) async {
       const phase = SessionPhase.firstCapturing;
@@ -71,7 +75,7 @@ class _BoothState extends State<Booth> {
       title: 'Photobooth',
       actions: [
         IconButton(
-          tooltip: 'Photobooth timeline',
+          tooltip: context.miyoriLabel('Photobooth timeline'),
           icon: const Icon(Icons.photo_library_outlined),
           onPressed: () =>
               page(context, const Memories(initialCategory: 'Photobooth')),
@@ -84,27 +88,30 @@ class _BoothState extends State<Booth> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              LocalizedText(
                 'Two frames of mind',
                 style: Theme.of(context).textTheme.headlineLarge!
                     .copyWith(color: paper),
               ),
-              const Text(
+              const LocalizedText(
                 'Shoot together or exchange frames across devices.',
                 style: TextStyle(color: paper),
               ),
             ],
           ),
         ),
-        const Section('Set up the booth'),
+        const Section('Set up the booth', localize: true),
         DropdownButtonFormField(
           key: ValueKey(mode),
           initialValue: mode,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Shooting mode'),
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Shooting mode'),
+          ),
           items: boothModes.keys
               .map(
-                (value) => DropdownMenuItem(value: value, child: Text(value)),
+                (value) =>
+                    DropdownMenuItem(value: value, child: LocalizedText(value)),
               )
               .toList(),
           onChanged: (value) => setState(() => mode = value ?? mode),
@@ -114,7 +121,9 @@ class _BoothState extends State<Booth> {
             padding: const EdgeInsets.only(top: 10),
             child: TextField(
               controller: custom,
-              decoration: const InputDecoration(labelText: 'Pose instruction'),
+              decoration: InputDecoration(
+                labelText: context.miyoriLabel('Pose instruction'),
+              ),
               maxLength: 150,
             ),
           ),
@@ -123,8 +132,11 @@ class _BoothState extends State<Booth> {
             icon: const Icon(Icons.schedule),
             label: Text(
               moment == null
-                  ? 'Agree on a shoot time'
-                  : 'Shoot at ${TimeOfDay.fromDateTime(moment!).format(context)} on ${displayDate(context, dayKey(moment!))}',
+                  ? strings.label('Agree on a shoot time')
+                  : strings.shootAt(
+                      TimeOfDay.fromDateTime(moment!).format(context),
+                      displayDate(context, dayKey(moment!)),
+                    ),
             ),
             onPressed: () async {
               final day = await selectDate(
@@ -156,7 +168,7 @@ class _BoothState extends State<Booth> {
           children: [
             for (final n in [2, 4, 6, 8])
               ChoiceChip(
-                label: Text('$n frames'),
+                label: Text(strings.frameCount(n)),
                 selected: n == frameCount,
                 onSelected: (_) => setState(() => frameCount = n),
               ),
@@ -273,6 +285,7 @@ class _BoothState extends State<Booth> {
         const Section(
           'Pose ideas',
           subtitle: 'Try one today, or plan a shoot for later.',
+          localize: true,
         ),
         ListTile(
           leading: const Icon(Icons.wb_sunny_outlined),
@@ -297,8 +310,9 @@ class _BoothState extends State<Booth> {
           title: const LocalizedText('Surprise me with a pose'),
           onTap: () => setState(() {
             mode = 'Custom Pose';
-            custom.text =
-                photoChallenges[Random().nextInt(photoChallenges.length)];
+            custom.text = strings.label(
+              photoChallenges[Random().nextInt(photoChallenges.length)],
+            );
           }),
         ),
         ListTile(
@@ -306,7 +320,9 @@ class _BoothState extends State<Booth> {
           title: const LocalizedText('Anniversary photobooth'),
           onTap: () => setState(() {
             mode = 'Custom Pose';
-            custom.text = 'Recreate a pose from the year you met.';
+            custom.text = strings.label(
+              'Recreate a pose from the year you met.',
+            );
           }),
         ),
         ListTile(
@@ -316,18 +332,19 @@ class _BoothState extends State<Booth> {
             context,
             Frame(
               title: 'Pose collections',
+              localizeTitle: true,
               children: [
                 for (final collection in boothModes.entries)
                   ExpansionTile(
-                    title: Text(collection.key),
+                    title: LocalizedText(collection.key),
                     children: collection.value
                         .map(
                           (pose) => ListTile(
-                            title: Text(pose),
+                            title: LocalizedText(pose),
                             onTap: () {
                               setState(() {
                                 mode = 'Custom Pose';
-                                custom.text = pose;
+                                custom.text = strings.label(pose);
                               });
                               Navigator.pop(context);
                             },
@@ -346,6 +363,7 @@ class _BoothState extends State<Booth> {
             context,
             Frame(
               title: 'Find a reference photo',
+              localizeTitle: true,
               children: [
                 for (final memory
                     in world.list('memory').where((e) => e.media.isNotEmpty))
@@ -358,18 +376,19 @@ class _BoothState extends State<Booth> {
             ),
           ),
         ),
-        const Section('Your sessions'),
+        const Section('Your sessions', localize: true),
         if (sessions.isEmpty)
           const Empty(
             'The booth is ready',
             'Take the first frame whenever you’re ready.',
             Icons.camera_outlined,
+            localize: true,
           ),
         for (final item in sessions)
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(item.title),
-            subtitle: Text(
+            title: LocalizedText(item.title),
+            subtitle: LocalizedText(
               phaseLabel(
                 SessionPhase.values.byName(item.data['phase'] as String),
               ),
@@ -413,7 +432,11 @@ class _BoothSessionState extends State<BoothSession> {
     final world = WorldScope.of(context);
     final item = world.entry(widget.id);
     if (item == null || item.deleted) {
-      return const Frame(title: 'Photobooth session', children: []);
+      return const Frame(
+        title: 'Photobooth session',
+        localizeTitle: true,
+        children: [],
+      );
     }
     final local = item.kind == 'booth_local';
     final host = item.owner == world.me;
@@ -516,15 +539,17 @@ class _BoothSessionState extends State<BoothSession> {
     };
     return Frame(
       title: item.title,
+      localizeTitle: true,
       children: [
         Section(
           timeout ? 'Expired' : phaseLabel(phase),
           subtitle: local ? 'On this device' : 'Shared by package',
+          localize: true,
         ),
         if (DateTime.tryParse(item.data['moment'] as String? ?? '')
             case final DateTime planned)
           Text(
-            'Agreed time in your timezone: ${displayDate(context, dayKey(planned.toLocal()))} · ${TimeOfDay.fromDateTime(planned.toLocal()).format(context)}',
+            '${context.miyoriLabel('Agreed time in your timezone')}: ${displayDate(context, dayKey(planned.toLocal()))} · ${TimeOfDay.fromDateTime(planned.toLocal()).format(context)}',
           ),
         if (!timeout && shooting) ...[
           for (var i = 0; i < frames.length; i++)
@@ -539,14 +564,16 @@ class _BoothSessionState extends State<BoothSession> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: Text('Frame ${i + 1}')),
+                  Expanded(
+                    child: Text(MiyoriStrings.of(context).printFrame(i + 1)),
+                  ),
                   IconButton(
-                    tooltip: 'Retake frame ${i + 1}',
+                    tooltip: MiyoriStrings.of(context).retakeFrame(i + 1),
                     onPressed: working ? null : () => take(i),
                     icon: const Icon(Icons.refresh),
                   ),
                   IconButton(
-                    tooltip: 'Replace frame ${i + 1}',
+                    tooltip: MiyoriStrings.of(context).replaceFrame(i + 1),
                     onPressed: working ? null : () => take(i, gallery: true),
                     icon: const Icon(Icons.photo_library_outlined),
                   ),
@@ -570,7 +597,10 @@ class _BoothSessionState extends State<BoothSession> {
             FilledButton.icon(
               onPressed: working ? null : () => take(frames.length),
               icon: const Icon(Icons.camera_alt_outlined),
-              label: Text('Capture frame ${frames.length + 1} of $limit'),
+              label: Text(
+                MiyoriStrings.of(context)
+                    .captureFrame(frames.length + 1, limit),
+              ),
             ),
             OutlinedButton.icon(
               onPressed: working
@@ -596,7 +626,7 @@ class _BoothSessionState extends State<BoothSession> {
         if (!timeout && next != null)
           FilledButton.tonal(
             onPressed: awaiting ? null : () => step(next),
-            child: Text(switch (next) {
+            child: LocalizedText(switch (next) {
               SessionPhase.joined => 'Join this session',
               SessionPhase.firstCapturing => 'Start shooting',
               SessionPhase.firstSubmitted => 'Submit first set',
@@ -627,7 +657,7 @@ class _BoothSessionState extends State<BoothSession> {
           ),
           FilledButton.icon(
             icon: const Icon(Icons.photo_album_outlined),
-            label: Text(
+            label: LocalizedText(
               linked == null ? 'Keep in Memories' : 'Open saved memory',
             ),
             onPressed: () => page(
@@ -638,7 +668,7 @@ class _BoothSessionState extends State<BoothSession> {
                       id: world.singleton('booth-memory', item.id),
                       personal: item.isPrivate,
                       initial: {
-                        'title': item.title,
+                        'title': context.miyoriLabel(item.title),
                         'category': 'Photobooth',
                         'media': [item.data['result']],
                         'booth': item.id,
@@ -1094,7 +1124,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                   ),
           ),
           IconButton(
-            tooltip: 'Switch camera',
+            tooltip: context.miyoriLabel('Switch camera'),
             onPressed: cameras.length < 2 || busy
                 ? null
                 : () => initialize(advance: true),
@@ -1103,7 +1133,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
           if (controller != null &&
               controller.description.lensDirection == CameraLensDirection.back)
             IconButton(
-              tooltip: flash ? 'Turn flash off' : 'Turn flash on',
+              tooltip: context.miyoriLabel(
+                flash ? 'Turn flash off' : 'Turn flash on',
+              ),
               icon: Icon(flash ? Icons.flash_on : Icons.flash_off),
               onPressed: busy
                   ? null
@@ -1221,7 +1253,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.all(10),
               child: Text(
-                widget.instruction,
+                context.miyoriLabel(widget.instruction),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white),
               ),
@@ -1278,12 +1310,12 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                   ),
                 TextButton(
                   onPressed: () => setState(() => grid = !grid),
-                  child: Text(grid ? 'Guides on' : 'Guides off'),
+                  child: LocalizedText(grid ? 'Guides on' : 'Guides off'),
                 ),
                 if (widget.reference != null)
                   TextButton(
                     onPressed: () => setState(() => ghost = !ghost),
-                    child: Text(ghost ? 'Overlay on' : 'Overlay off'),
+                    child: LocalizedText(ghost ? 'Overlay on' : 'Overlay off'),
                   ),
               ],
             ),
@@ -1438,13 +1470,13 @@ class _RecreateState extends State<Recreate> {
     return Frame(
       title: 'Before and after',
       children: [
-        const Section('Original'),
+        const Section('Original', localize: true),
         AspectRatio(
           aspectRatio: 1.2,
           child: MediaTile(widget.memory, widget.name, fit: BoxFit.contain),
         ),
         if (name != null) ...[
-          const Section('Recreated'),
+          const Section('Recreated', localize: true),
           AspectRatio(
             aspectRatio: 1.2,
             child: Image.file(world.vault.file(name), fit: BoxFit.contain),
@@ -1454,7 +1486,7 @@ class _RecreateState extends State<Recreate> {
               context,
               memoryEditor(
                 initial: {
-                  'title': 'Then and now',
+                  'title': context.miyoriLabel('Then and now'),
                   'category': 'Photobooth',
                   'media': [widget.name, name],
                 },

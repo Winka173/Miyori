@@ -151,6 +151,7 @@ class _AlbumDetail extends StatelessWidget {
     final ids = entries.map((item) => item.id).toList(growable: false);
     return Frame(
       title: album.title,
+      localizeTitle: false,
       actions: [
         IconButton(
           tooltip: context.miyoriLabel('Edit album'),

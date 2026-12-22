@@ -131,6 +131,7 @@ class _ThumbKissPageState extends State<ThumbKissPage>
             'Thumb kiss needs your partner',
             'Connect with your partner in Our cloud, then open Thumb kiss on both phones.',
             Icons.touch_app_rounded,
+            localize: true,
           ),
         ],
       );

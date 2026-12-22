@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'design.dart' show WorldScope;
+import 'media_focus.dart';
 
 /// Preference keys. Both default to on.
 const hapticsSetting = 'haptics';
@@ -84,15 +85,15 @@ abstract final class MiyoriFeedback {
   static final Map<MiyoriSound, DateTime> _lastPlayed = {};
 
   // Widget tests have no audio plugin; KeoBong.loops uses the same check.
-  static final bool _audible = !Platform.environment.containsKey(
-    'FLUTTER_TEST',
-  );
+  @visibleForTesting
+  static bool audible = !Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Plays one of the bundled UI sounds softly, if Sounds is on. Failures
-  /// (no audio device, tests) are ignored: sound is decoration.
+  /// (no audio device, tests) are ignored: sound is decoration. It mixes with
+  /// the user's music, and stays quiet while a voice note or video runs.
   static Future<void> sound(MiyoriSound which, [BuildContext? context]) async {
     _resolve(context);
-    if (!sounds || !_audible) return;
+    if (!sounds || !audible || MediaFocus.held) return;
     // Many kit pieces can land together (a list of stamps, a few bursts):
     // the same sound plays at most every 220 ms.
     final now = DateTime.now();
@@ -100,9 +101,13 @@ abstract final class MiyoriFeedback {
     if (last != null && now.difference(last).inMilliseconds < 220) return;
     _lastPlayed[which] = now;
     try {
-      final player = _players[which] ??= AudioPlayer()
-        ..setPlayerMode(PlayerMode.lowLatency)
-        ..setReleaseMode(ReleaseMode.stop);
+      var player = _players[which];
+      if (player == null) {
+        player = _players[which] = AudioPlayer();
+        await player.setPlayerMode(PlayerMode.lowLatency);
+        await player.setReleaseMode(ReleaseMode.stop);
+        await player.setAudioContext(uiSoundContext);
+      }
       await player.stop();
       await player.play(AssetSource('sounds/${which.name}.wav'), volume: 0.45);
     } catch (_) {}

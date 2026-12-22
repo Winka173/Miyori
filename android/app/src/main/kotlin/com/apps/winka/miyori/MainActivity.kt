@@ -80,6 +80,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onResume() {
         super.onResume()
         scheduleRefreshRequest()
+        window.decorView.post { clearFocusHighlight(window.decorView) }
     }
 
     override fun onDestroy() {
@@ -122,6 +123,18 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    /**
+     * Android greys the whole Flutter view when a key gives it the focus;
+     * Miyori draws its own ring around the control instead.
+     */
+    private fun clearFocusHighlight(view: View) {
+        if (Build.VERSION.SDK_INT < 26) return
+        view.defaultFocusHighlightEnabled = false
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) clearFocusHighlight(view.getChildAt(index))
+        }
+    }
+
     private fun flutterSurface(view: View): FlutterSurfaceView? {
         if (view is FlutterSurfaceView) return view
         if (view is ViewGroup) {
@@ -151,6 +164,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(engine)
         configureShare(engine)
         WallpaperChannel.register(this, engine.dartExecutor.binaryMessenger)
+        AudioChannel.register(this, engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "miyori/display")
             .setMethodCallHandler { call, result ->
                 if (call.method == "requestHighRefreshRate") {

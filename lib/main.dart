@@ -544,11 +544,13 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
       if (unavailable) {
         screen = const Frame(
           title: 'Item unavailable',
+          localizeTitle: true,
           children: [
             Empty(
               'This item is unavailable',
               'It may have been removed or stored on another device. You can open a shared package from Settings.',
               Icons.link_off,
+              localize: true,
             ),
           ],
         );

@@ -176,9 +176,9 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
                 const SizedBox(height: 10),
               ],
               if (day?.mine case final answer?) ...[
-                Section(world.myName),
+                Section(world.myName, localize: false),
                 Panel(child: Text(answer)),
-                Section(world.partnerName),
+                Section(world.partnerName, localize: false),
                 FlipCard(
                   flipped: day?.partner != null,
                   back: Panel(

@@ -325,7 +325,7 @@ class SettingsView extends StatelessWidget {
             ListTile(
               title: Text(
                 conflict.title.isEmpty
-                    ? 'Conflicting ${conflict.kind}'
+                    ? context.miyoriLabel('Two versions of one entry')
                     : conflict.title,
               ),
               subtitle: const LocalizedText('Both devices changed this entry.'),

@@ -243,6 +243,7 @@ class _CheckinsState extends State<Checkins> {
         const Section(
           'How is your heart today?',
           subtitle: 'Share as much as feels right.',
+          localize: true,
         ),
         Center(
           child: Column(
@@ -304,7 +305,7 @@ class _CheckinsState extends State<Checkins> {
           title: Text(world.partnerName),
           subtitle: Text(
             partner == null
-                ? 'No shared check-in on this device yet.'
+                ? context.miyoriLabel('No shared check-in on this device yet.')
                 : '${_checkinTitle(context, partner)} · ${displayDate(context, partner.date)}',
           ),
           onTap: partner == null
@@ -369,6 +370,7 @@ class _CheckinsState extends State<Checkins> {
             'Check-ins show up here once you share them.',
             Icons.spa_outlined,
             art: 'journal',
+            localize: true,
           ),
         for (final item in visible)
           Padding(
@@ -419,6 +421,7 @@ class CheckinDetail extends StatelessWidget {
     if (item == null || item.deleted) {
       return const Frame(
         title: 'Check-in',
+        localizeTitle: true,
         children: [LocalizedText('This check-in is unavailable.')],
       );
     }
@@ -430,6 +433,7 @@ class CheckinDetail extends StatelessWidget {
     final sticker = _checkinStickers[item.data['sticker']];
     return Frame(
       title: _checkinTitle(context, item),
+      localizeTitle: false,
       actions: [
         if (item.owner == world.me)
           IconButton(
@@ -492,8 +496,8 @@ class CheckinDetail extends StatelessWidget {
                       id: world.singleton('checkin-memory', id),
                       personal: item.isPrivate,
                       initial: {
-                        'title':
-                            'A moment from ${displayDate(context, item.date)}',
+                        'title': MiyoriStrings.of(context)
+                            .momentFrom(displayDate(context, item.date)),
                         'media': item.media,
                         'date': item.date,
                         'body': [
@@ -505,7 +509,7 @@ class CheckinDetail extends StatelessWidget {
                     )
                   : MemoryDetail(linked.id, trash: linked.deleted),
             ),
-            child: Text(
+            child: LocalizedText(
               linked == null ? 'Keep in Memories' : 'Open saved memory',
             ),
           ),
@@ -587,8 +591,10 @@ class MonthGrid extends StatelessWidget {
                         : Semantics(
                             button: onDay != null,
                             selected: dayKey(date) == selected,
-                            label:
-                                '${displayDate(context, dayKey(date))}, ${counts[dayKey(date)] ?? 0} entries',
+                            label: MiyoriStrings.of(context).dayEntries(
+                              displayDate(context, dayKey(date)),
+                              counts[dayKey(date)] ?? 0,
+                            ),
                             excludeSemantics: true,
                             child: InkWell(
                               onTap: onDay == null ? null : () => onDay!(date),

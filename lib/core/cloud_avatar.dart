@@ -203,7 +203,11 @@ Json onboardingAvatar(Object? look) {
 /// the older profile map, then [defaultAvatar] for their name. First-run
 /// profiles can omit any of the wardrobe defaults shown during setup.
 Json? avatarOf(World world, {bool partner = false}) {
-  final base = defaultAvatar(partner ? world.partnerName : world.myName);
+  final setup = partner ? world.preferences[partnerLookSetting] : null;
+  final base = {
+    ...defaultAvatar(partner ? world.partnerName : world.myName),
+    if (setup is Map) ...normalizeAvatar(setup),
+  };
   final entry = partner ? partnerAvatarEntry(world) : myAvatarEntry(world);
   if (entry != null) return {...base, ...normalizeAvatar(entry.data)};
   final profile = partner ? world.partner : world.profile;

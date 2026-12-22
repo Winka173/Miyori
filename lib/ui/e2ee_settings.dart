@@ -173,7 +173,7 @@ class _Waiting extends StatelessWidget {
           textCapitalization: TextCapitalization.characters,
           decoration: InputDecoration(
             labelText: context.miyoriLabel('Recovery secret'),
-            hintText: 'XXXXX-XXXXX-…',
+            hintText: context.miyoriLabel('XXXXX-XXXXX-…'),
           ),
         ),
         actions: [

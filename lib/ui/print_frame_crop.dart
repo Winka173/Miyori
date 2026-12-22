@@ -153,8 +153,8 @@ class _PrintFrameCropState extends State<PrintFrameCrop> {
               value: edit.zoom,
               min: 1,
               max: 3,
-              semanticFormatterCallback: (value) =>
-                  'Zoom ${(value * 100).round()} percent',
+              semanticFormatterCallback: (value) => MiyoriStrings.of(context)
+                  .percent(context.miyoriLabel('Zoom'), (value * 100).round()),
               onChanged: (value) =>
                   setState(() => edit = edit.copyWith(zoom: value)),
             ),

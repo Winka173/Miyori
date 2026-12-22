@@ -245,8 +245,11 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
           min: low,
           max: high,
           divisions: 40,
-          semanticFormatterCallback: (value) =>
-              '$name ${((value - low) * 100 / (high - low)).round()} percent',
+          semanticFormatterCallback: (value) => MiyoriStrings.of(context)
+              .percent(
+                context.miyoriLabel(name),
+                ((value - low) * 100 / (high - low)).round(),
+              ),
           onChangeStart: (_) {
             _activeSlider = name;
             _sliderCheckpoint = true;
@@ -543,7 +546,9 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                       spacing: 4,
                       children: [
                         IconButton(
-                          tooltip: layer.locked ? 'Unlock layer' : 'Lock layer',
+                          tooltip: context.miyoriLabel(
+                            layer.locked ? 'Unlock layer' : 'Lock layer',
+                          ),
                           onPressed: () =>
                               _replace(layer.copyWith(locked: !layer.locked)),
                           icon: Icon(

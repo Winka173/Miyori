@@ -902,6 +902,7 @@ class JournalEntryView extends StatelessWidget {
 
     return Frame(
       title: item.title,
+      localizeTitle: false,
       actions: [
         if (!trash)
           Builder(
