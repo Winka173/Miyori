@@ -16,6 +16,7 @@ import '../core/galaxy.dart';
 import '../core/model.dart' show World;
 import '../core/storage.dart' show isVideo;
 import '../core/tree_growth.dart';
+import 'field_dialog.dart';
 import 'love_gestures.dart';
 import 'avatar_art.dart';
 import 'cloud_distance_card.dart';
@@ -622,48 +623,12 @@ Future<void> _editConstellation(
   BuildContext context,
   Constellation group,
 ) async {
-  var name = group.name, description = group.description;
-  final saved = await showDialog<bool>(
+  final named = await showDialog<(String, String)>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const LocalizedText('Name this constellation'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextFormField(
-            initialValue: name,
-            maxLength: 60,
-            autofocus: true,
-            onChanged: (value) => name = value,
-            decoration: InputDecoration(
-              labelText: context.miyoriLabel('Constellation name'),
-            ),
-          ),
-          TextFormField(
-            initialValue: description,
-            maxLength: 280,
-            maxLines: 3,
-            minLines: 1,
-            onChanged: (value) => description = value,
-            decoration: InputDecoration(
-              labelText: context.miyoriLabel('Short description'),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const LocalizedText('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const LocalizedText('Save'),
-        ),
-      ],
-    ),
+    builder: (_) => ConstellationDialog(group.name, group.description),
   );
-  if (saved != true || !context.mounted) return;
+  if (named == null || !context.mounted) return;
+  final (name, description) = named;
   final world = WorldScope.of(context);
   await protect(
     context,
@@ -2468,5 +2433,56 @@ class _WateredTreeState extends State<_WateredTree>
         ),
       );
     },
+  );
+}
+
+/// Names a constellation; answers the name and its short description.
+class ConstellationDialog extends StatefulWidget {
+  const ConstellationDialog(this.name, this.description, {super.key});
+  final String name, description;
+  @override
+  State<ConstellationDialog> createState() => _ConstellationDialogState();
+}
+
+class _ConstellationDialogState extends State<ConstellationDialog> {
+  late String _name = widget.name, _description = widget.description;
+
+  @override
+  Widget build(BuildContext context) => FieldDialog(
+    title: 'Name this constellation',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextFormField(
+          initialValue: _name,
+          maxLength: 60,
+          autofocus: true,
+          onChanged: (value) => _name = value,
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Constellation name'),
+          ),
+        ),
+        TextFormField(
+          initialValue: _description,
+          maxLength: 280,
+          maxLines: 3,
+          minLines: 1,
+          onChanged: (value) => _description = value,
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Short description'),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const LocalizedText('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, (_name, _description)),
+        child: const LocalizedText('Save'),
+      ),
+    ],
   );
 }

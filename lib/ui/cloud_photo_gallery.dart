@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_account.dart';
 import '../core/cloud_photos.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'strings.dart';
 
@@ -56,7 +57,7 @@ class _CloudPhotoGalleryState extends State<CloudPhotoGallery> {
       if (!mounted || photos.coupleId != couple) return;
       final caption = await showDialog<String>(
         context: context,
-        builder: (_) => _ApprovePhoto(bytes),
+        builder: (_) => PhotoCaptionDialog(bytes),
       );
       if (!mounted || caption == null || photos.coupleId != couple) return;
       await photos.enqueue(bytes, caption);
@@ -181,15 +182,15 @@ class _CloudPhotoGalleryState extends State<CloudPhotoGallery> {
   );
 }
 
-class _ApprovePhoto extends StatefulWidget {
-  const _ApprovePhoto(this.bytes);
+class PhotoCaptionDialog extends StatefulWidget {
+  const PhotoCaptionDialog(this.bytes, {super.key});
   final Uint8List bytes;
 
   @override
-  State<_ApprovePhoto> createState() => _ApprovePhotoState();
+  State<PhotoCaptionDialog> createState() => _PhotoCaptionDialogState();
 }
 
-class _ApprovePhotoState extends State<_ApprovePhoto> {
+class _PhotoCaptionDialogState extends State<PhotoCaptionDialog> {
   final _caption = TextEditingController();
 
   @override
@@ -199,38 +200,36 @@ class _ApprovePhotoState extends State<_ApprovePhoto> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const LocalizedText('Share this photo?'),
+  Widget build(BuildContext context) => FieldDialog(
+    title: 'Share this photo?',
     content: SizedBox(
       width: 340,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.memory(
-                widget.bytes,
-                height: 180,
-                fit: BoxFit.contain,
-                cacheWidth: 560,
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.memory(
+              widget.bytes,
+              height: 180,
+              fit: BoxFit.contain,
+              cacheWidth: 560,
             ),
-            const SizedBox(height: 12),
-            const LocalizedText(
-              'Your partner can save a copy. Photo location and camera metadata are removed before upload.',
+          ),
+          const SizedBox(height: 12),
+          const LocalizedText(
+            'Your partner can save a copy. Photo location and camera metadata are removed before upload.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _caption,
+            maxLength: 160,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Caption (optional)'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _caption,
-              maxLength: 160,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: context.miyoriLabel('Caption (optional)'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
     actions: [

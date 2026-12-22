@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/domain.dart';
 import '../core/print_layers.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 
 class PrintLayersEditor extends StatefulWidget {
@@ -92,10 +93,8 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
     var value = initial;
     return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: LocalizedText(
-          initial.isEmpty ? 'Add a text layer' : 'Edit layer text',
-        ),
+      builder: (context) => FieldDialog(
+        title: initial.isEmpty ? 'Add a text layer' : 'Edit layer text',
         content: TextFormField(
           initialValue: initial,
           maxLength: 100,

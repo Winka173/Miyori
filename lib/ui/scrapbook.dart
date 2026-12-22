@@ -14,6 +14,7 @@ import '../core/scrapbook.dart';
 import '../core/storage.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart' show confirm;
 import 'scrapbook_crop.dart';
 import 'strings.dart';
@@ -26,10 +27,8 @@ Future<String?> askLayerText(BuildContext context, [String initial = '']) {
   var value = initial;
   return showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: LocalizedText(
-        initial.isEmpty ? 'Add a text layer' : 'Edit layer text',
-      ),
+    builder: (context) => FieldDialog(
+      title: initial.isEmpty ? 'Add a text layer' : 'Edit layer text',
       content: TextFormField(
         initialValue: initial,
         maxLength: 100,

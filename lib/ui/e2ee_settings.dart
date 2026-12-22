@@ -7,6 +7,7 @@ import '../core/cloud_sealed.dart';
 import '../core/domain.dart';
 import '../core/e2ee.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'strings.dart';
 
@@ -161,34 +162,10 @@ class _Waiting extends StatelessWidget {
   final CloudSealed sealed;
 
   Future<void> _restore(BuildContext context) async {
-    final controller = TextEditingController();
     final secret = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const LocalizedText('Restore with recovery secret'),
-        content: TextField(
-          controller: controller,
-          autocorrect: false,
-          enableSuggestions: false,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: context.miyoriLabel('Recovery secret'),
-            hintText: context.miyoriLabel('XXXXX-XXXXX-…'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const LocalizedText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const LocalizedText('Restore'),
-          ),
-        ],
-      ),
+      builder: (_) => const RecoverySecretDialog(),
     );
-    controller.dispose();
     if (secret == null || !context.mounted) return;
     await _guard(context, () async {
       await sealed.restore(secret);
@@ -541,47 +518,45 @@ class _SecretDialogState extends State<_SecretDialog> {
       _check.text.trim().toUpperCase() == widget.secret.split('-').last;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const LocalizedText('Your recovery secret'),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+  Widget build(BuildContext context) => FieldDialog(
+    title: 'Your recovery secret',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const LocalizedText(
+          'Write it down or save it in a password manager. Miyori shows it only once and can’t show it again.',
+        ),
+        const SizedBox(height: 12),
+        SelectableText(
+          widget.secret,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontFamily: 'monospace', letterSpacing: 1),
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.copy),
+          label: const LocalizedText('Copy'),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: widget.secret));
+            if (context.mounted) {
+              note(context, 'Copied. Paste it somewhere safe.');
+            }
+          },
+        ),
+        if (_confirming) ...[
+          const SizedBox(height: 8),
           const LocalizedText(
-            'Write it down or save it in a password manager. Miyori shows it only once and can’t show it again.',
+            'Type the last group of five characters to confirm you saved it.',
           ),
-          const SizedBox(height: 12),
-          SelectableText(
-            widget.secret,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontFamily: 'monospace', letterSpacing: 1),
+          TextField(
+            controller: _check,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.copy),
-            label: const LocalizedText('Copy'),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: widget.secret));
-              if (context.mounted) {
-                note(context, 'Copied. Paste it somewhere safe.');
-              }
-            },
-          ),
-          if (_confirming) ...[
-            const SizedBox(height: 8),
-            const LocalizedText(
-              'Type the last group of five characters to confirm you saved it.',
-            ),
-            TextField(
-              controller: _check,
-              autocorrect: false,
-              enableSuggestions: false,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
         ],
-      ),
+      ],
     ),
     actions: [
       if (!_confirming)
@@ -743,4 +718,46 @@ class SealedSyncButton extends StatelessWidget {
       },
     );
   }
+}
+
+/// Asks for the recovery secret that opens an encrypted space.
+class RecoverySecretDialog extends StatefulWidget {
+  const RecoverySecretDialog({super.key});
+  @override
+  State<RecoverySecretDialog> createState() => _RecoverySecretDialogState();
+}
+
+class _RecoverySecretDialogState extends State<RecoverySecretDialog> {
+  final _secret = TextEditingController();
+
+  @override
+  void dispose() {
+    _secret.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FieldDialog(
+    title: 'Restore with recovery secret',
+    content: TextField(
+      controller: _secret,
+      autocorrect: false,
+      enableSuggestions: false,
+      textCapitalization: TextCapitalization.characters,
+      decoration: InputDecoration(
+        labelText: context.miyoriLabel('Recovery secret'),
+        hintText: context.miyoriLabel('XXXXX-XXXXX-…'),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const LocalizedText('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _secret.text),
+        child: const LocalizedText('Restore'),
+      ),
+    ],
+  );
 }

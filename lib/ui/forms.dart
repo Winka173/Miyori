@@ -8,6 +8,7 @@ import '../core/letters_capsules.dart' show timeZoneLabel;
 import '../core/model.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 
 String displayDate(BuildContext context, String date) {
@@ -954,8 +955,8 @@ Future<String?> askText(
   var answer = initial ?? '';
   return showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: LocalizedText(title),
+    builder: (context) => FieldDialog(
+      title: title,
       content: TextFormField(
         initialValue: initial,
         onChanged: (value) => answer = value,

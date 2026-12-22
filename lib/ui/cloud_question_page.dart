@@ -8,6 +8,7 @@ import '../core/question_bank.dart';
 import 'chibi_moments.dart';
 import 'daily_question.dart' show QuestionLibrary;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
@@ -45,7 +46,7 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
     if (couple == null) return;
     final choice = await showDialog<({String answer, bool submit})>(
       context: context,
-      builder: (_) => _WriteSharedAnswer(questions.draft(day)?.body ?? ''),
+      builder: (_) => QuestionAnswerDialog(questions.draft(day)?.body ?? ''),
     );
     if (choice == null || !mounted || questions.coupleId != couple) return;
     await protect(
@@ -272,15 +273,15 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
   );
 }
 
-class _WriteSharedAnswer extends StatefulWidget {
-  const _WriteSharedAnswer(this.initial);
+class QuestionAnswerDialog extends StatefulWidget {
+  const QuestionAnswerDialog(this.initial, {super.key});
   final String initial;
 
   @override
-  State<_WriteSharedAnswer> createState() => _WriteSharedAnswerState();
+  State<QuestionAnswerDialog> createState() => _QuestionAnswerDialogState();
 }
 
-class _WriteSharedAnswerState extends State<_WriteSharedAnswer> {
+class _QuestionAnswerDialogState extends State<QuestionAnswerDialog> {
   late final _answer = TextEditingController(text: widget.initial);
 
   @override
@@ -295,29 +296,27 @@ class _WriteSharedAnswerState extends State<_WriteSharedAnswer> {
   @override
   Widget build(BuildContext context) {
     final empty = _answer.text.trim().isEmpty;
-    return AlertDialog(
-      title: const LocalizedText('Your answer'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const LocalizedText(
-              'You can edit a draft. Sent answers open after both of you reply.',
+    return FieldDialog(
+      title: 'Your answer',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const LocalizedText(
+            'You can edit a draft. Sent answers open after both of you reply.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _answer,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1200,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Your answer'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _answer,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 1200,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: context.miyoriLabel('Your answer'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
       actions: [
         TextButton(

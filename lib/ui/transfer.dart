@@ -11,6 +11,7 @@ import '../core/cloud_account.dart';
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'field_dialog.dart';
 import 'strings.dart';
 import 'forms.dart';
 
@@ -435,18 +436,18 @@ Future<T> _withProgress<T>(
 Future<String?> _password(BuildContext context, {bool create = false}) =>
     showDialog<String>(
       context: context,
-      builder: (_) => _PasswordDialog(create),
+      builder: (_) => PassphraseDialog(create),
     );
 
-class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog(this.create);
+class PassphraseDialog extends StatefulWidget {
+  const PassphraseDialog(this.create, {super.key});
   final bool create;
 
   @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
+  State<PassphraseDialog> createState() => _PassphraseDialogState();
 }
 
-class _PasswordDialogState extends State<_PasswordDialog> {
+class _PassphraseDialogState extends State<PassphraseDialog> {
   final form = GlobalKey<FormState>();
   final phrase = TextEditingController(), verify = TextEditingController();
   bool hidden = true;
@@ -459,61 +460,60 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: LocalizedText(
-      widget.create ? 'Protect this package' : 'Unlock package',
-    ),
-    content: SingleChildScrollView(
-      child: Form(
-        key: form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.create)
-              const LocalizedText(
+  Widget build(BuildContext context) => FieldDialog(
+    title: widget.create ? 'Protect this package' : 'Unlock package',
+    content: Form(
+      key: form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.create)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: LocalizedText(
                 'Use at least 12 characters. Miyori cannot recover this passphrase.',
               ),
+            ),
+          TextFormField(
+            controller: phrase,
+            obscureText: hidden,
+            autocorrect: false,
+            enableSuggestions: false,
+            maxLength: 128,
+            decoration: InputDecoration(
+              labelText: context.miyoriLabel('Passphrase'),
+              suffixIcon: IconButton(
+                tooltip: context.miyoriLabel(
+                  hidden ? 'Show passphrase' : 'Hide passphrase',
+                ),
+                onPressed: () => setState(() => hidden = !hidden),
+                icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
+              ),
+            ),
+            validator: (value) =>
+                (value ?? '').runes.length < (widget.create ? 12 : 1)
+                ? context.miyoriLabel(
+                    widget.create
+                        ? 'Enter at least 12 characters.'
+                        : 'Enter your passphrase.',
+                  )
+                : null,
+          ),
+          if (widget.create)
             TextFormField(
-              controller: phrase,
-              obscureText: hidden,
+              controller: verify,
               autocorrect: false,
               enableSuggestions: false,
+              obscureText: hidden,
               maxLength: 128,
               decoration: InputDecoration(
-                labelText: context.miyoriLabel('Passphrase'),
-                suffixIcon: IconButton(
-                  tooltip: context.miyoriLabel(
-                    hidden ? 'Show passphrase' : 'Hide passphrase',
-                  ),
-                  onPressed: () => setState(() => hidden = !hidden),
-                  icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
-                ),
+                labelText: context.miyoriLabel('Confirm passphrase'),
               ),
-              validator: (value) =>
-                  (value ?? '').runes.length < (widget.create ? 12 : 1)
-                  ? context.miyoriLabel(
-                      widget.create
-                          ? 'Enter at least 12 characters.'
-                          : 'Enter your passphrase.',
-                    )
-                  : null,
+              validator: (value) => value == phrase.text
+                  ? null
+                  : context.miyoriLabel('Passphrases differ.'),
             ),
-            if (widget.create)
-              TextFormField(
-                controller: verify,
-                autocorrect: false,
-                enableSuggestions: false,
-                obscureText: hidden,
-                maxLength: 128,
-                decoration: InputDecoration(
-                  labelText: context.miyoriLabel('Confirm passphrase'),
-                ),
-                validator: (value) => value == phrase.text
-                    ? null
-                    : context.miyoriLabel('Passphrases differ.'),
-              ),
-          ],
-        ),
+        ],
       ),
     ),
     actions: [

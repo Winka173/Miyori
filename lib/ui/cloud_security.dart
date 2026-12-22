@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Factor;
 
 import '../core/cloud_account.dart';
 import 'design.dart';
+import 'field_dialog.dart';
 import 'forms.dart';
 import 'strings.dart';
 
@@ -238,17 +239,17 @@ Future<String?> _factorCode(
 }) => showDialog<String>(
   context: context,
   barrierDismissible: false,
-  builder: (context) => _AuthenticatorDialog(secret, uri),
+  builder: (context) => AuthenticatorDialog(secret, uri),
 );
 
-class _AuthenticatorDialog extends StatefulWidget {
-  const _AuthenticatorDialog(this.secret, this.uri);
+class AuthenticatorDialog extends StatefulWidget {
+  const AuthenticatorDialog(this.secret, this.uri, {super.key});
   final String? secret, uri;
   @override
-  State<_AuthenticatorDialog> createState() => _AuthenticatorDialogState();
+  State<AuthenticatorDialog> createState() => _AuthenticatorDialogState();
 }
 
-class _AuthenticatorDialogState extends State<_AuthenticatorDialog> {
+class _AuthenticatorDialogState extends State<AuthenticatorDialog> {
   final _controller = TextEditingController();
   bool _reveal = false;
 
@@ -259,21 +260,20 @@ class _AuthenticatorDialogState extends State<_AuthenticatorDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: LocalizedText(
-      widget.uri == null
-          ? 'Verify with your authenticator'
-          : 'Set up an authenticator',
-    ),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.uri case final uri?) ...[
-            const LocalizedText(
-              'Scan this QR code with your authenticator app, or enter the setup key.',
-            ),
-            QrImageView(
+  Widget build(BuildContext context) => FieldDialog(
+    title: widget.uri == null
+        ? 'Verify with your authenticator'
+        : 'Set up an authenticator',
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.uri case final uri?) ...[
+          const LocalizedText(
+            'Scan this QR code with your authenticator app, or enter the setup key.',
+          ),
+          SizedBox.square(
+            dimension: 185,
+            child: QrImageView(
               data: uri,
               backgroundColor: Colors.white,
               size: 185,
@@ -281,29 +281,26 @@ class _AuthenticatorDialogState extends State<_AuthenticatorDialog> {
                 'Authenticator setup QR code',
               ),
             ),
-            TextButton(
-              onPressed: () => setState(() => _reveal = !_reveal),
-              child: LocalizedText(
-                _reveal ? 'Hide setup key' : 'Show setup key',
-              ),
-            ),
-            if (_reveal && widget.secret != null)
-              SelectableText(widget.secret!),
-          ],
-          TextField(
-            controller: _controller,
-            autofocus: widget.uri == null,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: context.miyoriLabel('Authenticator code'),
-              counterText: '',
-            ),
           ),
+          TextButton(
+            onPressed: () => setState(() => _reveal = !_reveal),
+            child: LocalizedText(_reveal ? 'Hide setup key' : 'Show setup key'),
+          ),
+          if (_reveal && widget.secret != null) SelectableText(widget.secret!),
         ],
-      ),
+        TextField(
+          controller: _controller,
+          autofocus: widget.uri == null,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: context.miyoriLabel('Authenticator code'),
+            counterText: '',
+          ),
+        ),
+      ],
     ),
     actions: [
       TextButton(
