@@ -22,6 +22,8 @@ dependencies:
   geolocator: ^14.1.2
   image: ^4.13.1
   image_picker: ^1.2.4
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
   intl: ^0.20.3
   in_app_purchase: ^3.3.1
   in_app_purchase_android: ^0.5.5

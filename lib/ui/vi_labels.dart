@@ -673,7 +673,7 @@ const miyoriViLabels = <String, String>{
   'Our anniversary': 'Ngày kỷ niệm của hai ta',
   'No plans for this day.': 'Chưa có kế hoạch cho ngày này.',
   'Availability': 'Thời gian rảnh',
-  'Free': 'Rảnh',
+  'Free': 'Miễn phí',
   'Busy': 'Bận',
   'Maybe': 'Chưa chắc',
   'Going': 'Sẽ tham gia',
@@ -1145,8 +1145,18 @@ const miyoriViLabels = <String, String>{
   'Send the encrypted response to your partner so they can review it.':
       'Gửi phản hồi bằng tệp mã hóa để người ấy xem và xác nhận.',
   'Archive this coupon?': 'Lưu trữ phiếu này?',
-  'You can still find it in Archived.':
-      'Có thể xem lại phiếu trong mục Đã lưu trữ.',
+  'You can bring it back or delete it in Archived.':
+      'Bạn có thể đưa phiếu trở lại hoặc xóa trong mục Đã lưu trữ.',
+  'Bring this coupon back?': 'Đưa phiếu này trở lại?',
+  'Your partner’s copy stays archived. You get a new draft with the same words to check and send again.': 'Phiếu bên người ấy vẫn ở mục lưu trữ. Bạn sẽ có một phiếu nháp mới với cùng nội dung để xem lại và gửi.',
+  'The new draft is in Coupons.': 'Phiếu nháp mới đã có trong danh sách phiếu.',
+  'Delete coupon': 'Xóa phiếu',
+  'Delete this coupon?': 'Xóa phiếu này?',
+  'It leaves this phone. Your partner still has their copy.':
+      'Phiếu sẽ biến mất khỏi điện thoại này. Người ấy vẫn giữ bản của mình.',
+  'This cannot be undone. A copy you already sent stays with your partner.':
+      'Không thể hoàn tác. Bản đã gửi vẫn còn bên người ấy.',
+  'Coupon deleted.': 'Đã xóa phiếu.',
   'Archive coupon': 'Lưu trữ phiếu',
   'Coupon expiry': 'Hạn dùng phiếu yêu thương',
   'Remind me before expiry': 'Nhắc trước khi hết hạn',
@@ -1156,7 +1166,7 @@ const miyoriViLabels = <String, String>{
       'Bật nhắc hạn dùng phiếu trong Cài đặt để nhận thông báo.',
   'Show on home-screen coupon widgets': 'Hiện trên tiện ích phiếu yêu thương',
   'Allow selected titles in Widget Studio to show this coupon.':
-      'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện phiếu này.',
+      'Bật hiển thị tiêu đề đã chọn trong Xưởng widget để hiện phiếu này.',
   'The title and status of your selected coupon':
       'Tên và trạng thái của phiếu đã chọn',
   'Days until your selected coupon expires':
@@ -1226,7 +1236,7 @@ const miyoriViLabels = <String, String>{
   'Check the date and shorten the title or notes.':
       'Hãy kiểm tra ngày và rút ngắn tiêu đề hoặc ghi chú.',
   'Show in Our Firsts widget': 'Hiện trên tiện ích Những lần đầu',
-  'Allow selected titles in Widget Studio to show this moment.': 'Bật hiển thị tiêu đề đã chọn trong Widget Studio để hiện khoảnh khắc này.',
+  'Allow selected titles in Widget Studio to show this moment.': 'Bật hiển thị tiêu đề đã chọn trong Xưởng widget để hiện khoảnh khắc này.',
   'The moment you selected in Our Firsts':
       'Khoảnh khắc đã chọn trong Những lần đầu',
   'Open Our Firsts': 'Mở Những lần đầu',

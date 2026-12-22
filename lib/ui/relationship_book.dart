@@ -194,13 +194,12 @@ class _RelationshipBookPageState extends State<RelationshipBookPage> {
           children: [
             for (final style in BookCoverStyle.values)
               ChoiceChip(
-                avatar: CircleAvatar(
-                  backgroundColor: Color(style.ground),
-                  child: Icon(
-                    Icons.favorite,
-                    size: 12,
-                    color: Color(style.title),
-                  ),
+                showCheckmark: false,
+                avatar: ChipMark(
+                  selected: layout.cover == style,
+                  icon: Icons.favorite,
+                  color: Color(style.ground),
+                  ink: Color(style.title),
                 ),
                 label: LocalizedText(style.label),
                 selected: layout.cover == style,
@@ -627,7 +626,7 @@ class _BookPageOrderPageState extends State<BookPageOrderPage> {
                   ),
                   itemBuilder: (context, index) {
                     final item = list[index];
-                    final title = item.title.trim();
+                    final title = context.miyoriTitle(item.title).trim();
                     return Material(
                       key: ValueKey(item.id),
                       type: MaterialType.transparency,

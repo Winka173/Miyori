@@ -102,7 +102,8 @@ class PeriodPicker extends StatelessWidget {
             onSelected: (_) => onChanged(value),
           ),
         ChoiceChip(
-          avatar: const Icon(Icons.date_range_outlined, size: 18),
+          showCheckmark: false,
+          avatar: ChipMark(selected: custom, icon: Icons.date_range_outlined),
           label: Text(
             custom
                 ? _periodLabel(context, period)
@@ -315,7 +316,10 @@ class _BookLeaf extends StatelessWidget {
               const SizedBox(height: 10),
               Semantics(
                 header: true,
-                child: Text(item.title, style: theme.textTheme.headlineSmall),
+                child: Text(
+                  context.miyoriTitle(item.title),
+                  style: theme.textTheme.headlineSmall,
+                ),
               ),
               Text(
                 '${context.miyoriLabel(type.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
@@ -491,7 +495,7 @@ class _JournalPdfExportState extends State<JournalPdfExport> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${displayDate(context, item.date)} · ${item.title}',
+                        '${displayDate(context, item.date)} · ${context.miyoriTitle(item.title)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -608,7 +612,7 @@ class _JournalCardPageState extends State<JournalCardPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    item.title,
+                    context.miyoriTitle(item.title),
                     style: const TextStyle(
                       fontFamily: KeoBong.display,
                       fontWeight: FontWeight.w700,
@@ -660,7 +664,7 @@ class _JournalCardPageState extends State<JournalCardPage> {
                               mood.isNotEmpty &&
                               mood != 'None')
                             context.miyoriLabel(mood),
-                          ...tags.map((tag) => '#$tag'),
+                          ...tags.map((tag) => '#${context.miyoriTitle(tag)}'),
                         ])
                           Container(
                             padding: const EdgeInsets.symmetric(

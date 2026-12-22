@@ -10,6 +10,7 @@ import '../core/cloud_photos.dart';
 import 'design.dart';
 import 'field_dialog.dart';
 import 'forms.dart';
+import 'photo_picker.dart';
 import 'strings.dart';
 
 /// Shared by a gallery thumbnail and its full photo viewer.
@@ -48,7 +49,7 @@ class _CloudPhotoGalleryState extends State<CloudPhotoGallery> {
     if (couple == null) return;
     setState(() => _choosing = true);
     await protect(context, () async {
-      final file = await ImagePicker().pickImage(
+      final file = await photoPicker().pickImage(
         source: ImageSource.gallery,
         requestFullMetadata: false,
       );

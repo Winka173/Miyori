@@ -50,7 +50,7 @@ class MemoryPrint extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.title,
+                  context.miyoriTitle(item.title),
                   style: grid
                       ? Theme.of(context).textTheme.titleMedium
                       : Theme.of(context).textTheme.titleLarge,
@@ -141,7 +141,7 @@ class MemoryDetail extends StatelessWidget {
     }
 
     return Frame(
-      title: item.title,
+      title: context.miyoriTitle(item.title),
       localizeTitle: false,
       actions: [
         if (!trash)
@@ -216,7 +216,7 @@ class MemoryDetail extends StatelessWidget {
                       .split(',')
                       .map((tag) => tag.trim())
                       .where((tag) => tag.isNotEmpty))
-                Chip(label: Text(tag)),
+                Chip(label: Text(context.miyoriTitle(tag))),
             ],
           ),
         if (!trash && albums.isNotEmpty)
@@ -301,7 +301,7 @@ class MemoryDetail extends StatelessWidget {
                 onPressed: () => page(
                   context,
                   Keepsake(
-                    title: item.title,
+                    title: context.miyoriTitle(item.title),
                     subtitle: displayDate(context, item.date),
                     art: item.media.isEmpty
                         ? null

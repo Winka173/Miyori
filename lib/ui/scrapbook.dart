@@ -1077,7 +1077,11 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
           children: [
             for (var style = 0; style < scrapbookTapes.length; style++)
               ChoiceChip(
-                avatar: CircleAvatar(backgroundColor: scrapbookTapes[style].$1),
+                showCheckmark: false,
+                avatar: ChipMark(
+                  selected: layer.style == style,
+                  color: scrapbookTapes[style].$1,
+                ),
                 label: LocalizedText(scrapbookTapes[style].$3),
                 selected: layer.style == style,
                 onSelected: (_) => _replace(layer.copyWith(style: style)),
@@ -1102,7 +1106,8 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
           children: [
             for (final MapEntry(key: name, value: color) in layerInks.entries)
               ChoiceChip(
-                avatar: CircleAvatar(backgroundColor: color),
+                showCheckmark: false,
+                avatar: ChipMark(selected: print.color == color, color: color),
                 label: LocalizedText(name),
                 selected: print.color == color,
                 onSelected: (_) => _replace(
@@ -1410,6 +1415,7 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
                               ).reversed)
                                 ChoiceChip(
                                   selected: index == i,
+                                  showCheckmark: !doc.layers[i].locked,
                                   avatar: doc.layers[i].locked
                                       ? const Icon(Icons.lock_outline, size: 18)
                                       : null,
@@ -1440,8 +1446,10 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
                               paper++
                             )
                               ChoiceChip(
-                                avatar: CircleAvatar(
-                                  backgroundColor: scrapbookPapers[paper].$1,
+                                showCheckmark: false,
+                                avatar: ChipMark(
+                                  selected: doc.paper == paper,
+                                  color: scrapbookPapers[paper].$1,
                                 ),
                                 label: LocalizedText(scrapbookPapers[paper].$2),
                                 selected: doc.paper == paper,

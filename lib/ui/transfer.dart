@@ -245,7 +245,7 @@ class _ExportPackageState extends State<_ExportPackage> {
               title: Text(
                 item.title.isEmpty
                     ? context.miyoriLabel(_kindName(item.kind))
-                    : item.title,
+                    : context.miyoriTitle(item.title),
               ),
               subtitle: Text(
                 item.deleted

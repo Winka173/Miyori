@@ -1219,7 +1219,7 @@ class RelationshipTimeline extends StatelessWidget {
               'goal' => Icons.flag_outlined,
               _ => Icons.inventory_2_outlined,
             }),
-            title: Text(item.title),
+            title: Text(context.miyoriTitle(item.title)),
             subtitle: Text(displayDate(context, item.date)),
             onTap: () => page(context, switch (item.kind) {
               'memory' => MemoryDetail(item.id),
@@ -1538,7 +1538,7 @@ class _LatestMemory extends StatelessWidget {
               Text(
                 memory.title.isEmpty
                     ? context.miyoriLabel('A memory')
-                    : memory.title,
+                    : context.miyoriTitle(memory.title),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium,

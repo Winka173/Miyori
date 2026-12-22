@@ -385,7 +385,11 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
       children: [
         for (final color in _palette.entries)
           ChoiceChip(
-            avatar: CircleAvatar(backgroundColor: color.value),
+            showCheckmark: false,
+            avatar: ChipMark(
+              selected: _brush == color.value,
+              color: color.value,
+            ),
             label: LocalizedText(color.key),
             selected: _brush == color.value,
             onSelected: (_) => setState(() => _brush = color.value),
@@ -525,6 +529,7 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                         ).reversed)
                           ChoiceChip(
                             selected: index == i,
+                            showCheckmark: !_layers[i].locked,
                             avatar: _layers[i].locked
                                 ? const Icon(Icons.lock_outline, size: 18)
                                 : null,
@@ -611,8 +616,10 @@ class _PrintLayersEditorState extends State<PrintLayersEditor> {
                         children: [
                           for (final color in _palette.entries)
                             ChoiceChip(
-                              avatar: CircleAvatar(
-                                backgroundColor: color.value,
+                              showCheckmark: false,
+                              avatar: ChipMark(
+                                selected: layer.color == color.value,
+                                color: color.value,
                               ),
                               label: LocalizedText(color.key),
                               selected: layer.color == color.value,

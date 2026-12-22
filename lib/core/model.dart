@@ -295,17 +295,29 @@ class World extends ChangeNotifier {
     if (kind == couponKind) {
       final values = {if (merge) ...?existing?.data, ...data};
       final now = shared == null ? DateTime.now() : DateTime.now().toUtc();
+      final status = CouponStatus.read(existing?.data['status']);
       final valid = existing == null
           ? validCoupon(values) &&
                 values['status'] == 'draft' &&
                 personal == true
+          : deleted
+          ? shared == null &&
+                existing.owner == me &&
+                status == CouponStatus.archived &&
+                !merge &&
+                data.length == 1 &&
+                data['purged'] == true
           : couponCanChange(
-              existing.data,
-              values,
-              issuer: existing.owner == me,
-              now: now,
-            );
-      if (!valid || deleted || releaseAt != null) {
+                  existing.data,
+                  values,
+                  issuer: existing.owner == me,
+                  now: now,
+                  synced: shared != null,
+                ) &&
+                // What was never sent comes back as a draft, nothing else does.
+                (status != CouponStatus.archived ||
+                    existing.isPrivate == (values['status'] == 'draft'));
+      if (!valid || releaseAt != null) {
         throw const FormatException(
           'This coupon cannot change to the requested status.',
         );
@@ -350,12 +362,21 @@ class World extends ChangeNotifier {
       ancestors: _ancestors([?existing]),
       dirty: false,
     );
-    final grown = addGrowth(
+    var grown = addGrowth(
       preferences,
       [next],
       kind == 'space' ? next : space,
       next.updated.toLocal(),
     );
+    if (kind == couponKind && existing != null) {
+      // Remembered so that bringing it back does not make a used one new.
+      final was = 'couponBefore/${next.id}';
+      if (next.data['status'] == 'archived') {
+        grown = {...grown, was: existing.data['status'] as String};
+      } else if (grown.containsKey(was)) {
+        grown = {...grown}..remove(was);
+      }
+    }
     await vault.commit(
       entries: [next],
       settings: {if (!identical(grown, preferences)) 'preferences': grown},
@@ -411,6 +432,69 @@ class World extends ChangeNotifier {
       id: deleted.id,
       deleted: true,
       expectedOperation: deleted.operation,
+    );
+  }
+
+  /// Coupons in Archived, without those deleted from this phone.
+  bool couponShown(Entry item) =>
+      item.data['status'] != 'archived' ||
+      preferences['trashHidden/${item.id}'] != true;
+
+  /// Takes a coupon out of Archived. One that lives in Cloud space stays
+  /// archived there and on the partner's phone, so its words come back as a
+  /// new draft and the old one leaves the list.
+  Future<Entry> bringBackCoupon(Entry item) async {
+    if (_cloudPlans?.row(item.id) == null) {
+      return save(
+        couponKind,
+        {
+          'status': item.isPrivate
+              ? 'draft'
+              : preferences['couponBefore/${item.id}'] == 'redeemed'
+              ? 'redeemed'
+              : 'available',
+        },
+        id: item.id,
+        merge: true,
+        expectedOperation: item.operation,
+      );
+    }
+    if (item.owner != me || item.data['status'] != 'archived') {
+      throw const FormatException(
+        'This coupon cannot change to the requested status.',
+      );
+    }
+    final expired =
+        couponStatus({...item.data, 'status': 'available'}, DateTime.now()) ==
+        CouponStatus.expired;
+    final draft = await save(couponKind, {
+      ...item.data,
+      'status': 'draft',
+      if (expired) 'expiry': '',
+    }, personal: true);
+    await setting('trashHidden/${item.id}', true);
+    return draft;
+  }
+
+  /// Deletes an archived coupon. The server and the partner keep theirs
+  /// archived, so one from Cloud space or from the partner only leaves this
+  /// phone's list; an own one is emptied.
+  Future<void> deleteCoupon(Entry item) async {
+    if (item.data['status'] != 'archived') {
+      throw const FormatException(
+        'This coupon cannot change to the requested status.',
+      );
+    }
+    if (_cloudPlans?.row(item.id) != null || item.owner != me) {
+      await setting('trashHidden/${item.id}', true);
+      return;
+    }
+    await save(
+      couponKind,
+      {'purged': true},
+      id: item.id,
+      deleted: true,
+      expectedOperation: item.operation,
     );
   }
 

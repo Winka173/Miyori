@@ -14,6 +14,7 @@ import 'camera_chibis.dart';
 import 'design.dart';
 import 'cloud_booth_page.dart';
 import 'cloud_space.dart' show CloudScope;
+import 'photo_picker.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'journal.dart';
@@ -976,7 +977,7 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
     try {
       String? chosen;
       if (widget.returnTemporary) {
-        chosen = (await ImagePicker().pickImage(
+        chosen = (await photoPicker().pickImage(
           source: ImageSource.gallery,
           requestFullMetadata: false,
         ))?.path;

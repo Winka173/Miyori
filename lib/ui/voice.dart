@@ -1302,7 +1302,7 @@ class VoiceOfLovePage extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.graphic_eq_rounded),
-            title: Text(item.title),
+            title: Text(context.miyoriTitle(item.title)),
             subtitle: Text(displayDate(context, item.date), maxLines: 1),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => page(context, MemoryDetail(item.id)),
@@ -1331,7 +1331,7 @@ class _VoiceNoteLink extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
     leading: const Icon(Icons.graphic_eq_rounded),
-    title: Text(item.title),
+    title: Text(context.miyoriTitle(item.title)),
     subtitle: Text(
       [
         voiceClock(voiceDuration(item.data)),
@@ -1551,12 +1551,14 @@ class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
                       context,
                       'Rename voice note',
                       'Name',
-                      initial: item.title,
+                      initial: context.miyoriTitle(item.title),
                     );
                     if (name == null) return;
                     final data = {
                       ...item.data,
-                      'title': name.isEmpty ? voiceNoteTitle : name,
+                      'title': name.isEmpty || name == labels(voiceNoteTitle)
+                          ? voiceNoteTitle
+                          : name,
                     };
                     if (!validVoiceNote(data)) {
                       throw const FormatException(
@@ -1598,7 +1600,10 @@ class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
           ),
       ],
       children: [
-        Text(item.title, style: Theme.of(context).textTheme.headlineSmall),
+        Text(
+          context.miyoriTitle(item.title),
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         LocalizedText(mine ? 'From me' : 'From your partner'),
         const SizedBox(height: 12),
         Panel(tone: CandyTone.rose, child: VoiceEntryPlayer(item)),

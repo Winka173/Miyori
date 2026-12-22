@@ -293,7 +293,11 @@ class _CoupleJournalState extends State<CoupleJournal> {
                 children: [
                   for (final type in JournalType.values)
                     FilterChip(
-                      avatar: Icon(journalIcon(type), size: 18),
+                      showCheckmark: false,
+                      avatar: ChipMark(
+                        selected: filter.types.contains(type),
+                        icon: journalIcon(type),
+                      ),
                       label: LocalizedText(type.label),
                       selected: filter.types.contains(type),
                       onSelected: (_) => change(
@@ -344,21 +348,33 @@ class _CoupleJournalState extends State<CoupleJournal> {
                 runSpacing: 4,
                 children: [
                   FilterChip(
-                    avatar: const Icon(Icons.bookmark_outline, size: 18),
+                    showCheckmark: false,
+                    avatar: ChipMark(
+                      selected: filter.favorites,
+                      icon: Icons.bookmark_outline,
+                    ),
                     label: const LocalizedText('Favorites'),
                     selected: filter.favorites,
                     onSelected: (value) =>
                         change(filter.copyWith(favorites: value)),
                   ),
                   FilterChip(
-                    avatar: const Icon(Icons.photo_outlined, size: 18),
+                    showCheckmark: false,
+                    avatar: ChipMark(
+                      selected: filter.photos,
+                      icon: Icons.photo_outlined,
+                    ),
                     label: const LocalizedText('With photos'),
                     selected: filter.photos,
                     onSelected: (value) =>
                         change(filter.copyWith(photos: value)),
                   ),
                   FilterChip(
-                    avatar: const Icon(Icons.lock_outline, size: 18),
+                    showCheckmark: false,
+                    avatar: ChipMark(
+                      selected: filter.private,
+                      icon: Icons.lock_outline,
+                    ),
                     label: const LocalizedText('Only for me'),
                     selected: filter.private,
                     onSelected: (value) =>
@@ -755,7 +771,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                       padding: EdgeInsets.zero,
                       onTap: () => page(context, JournalEntryView(item.id)),
                       child: Semantics(
-                        label: item.title,
+                        label: context.miyoriTitle(item.title),
                         child: MediaTile(item, item.media.first),
                       ),
                     ),
@@ -816,7 +832,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                                           ),
                                         ),
                                       ),
-                                title: Text(item.title),
+                                title: Text(context.miyoriTitle(item.title)),
                                 subtitle: Text(
                                   '${short ? '${displayDate(context, item.date)} · ' : ''}${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
                                 ),
@@ -901,7 +917,7 @@ class JournalEntryView extends StatelessWidget {
     });
 
     return Frame(
-      title: item.title,
+      title: context.miyoriTitle(item.title),
       localizeTitle: false,
       actions: [
         if (!trash)
@@ -977,7 +993,7 @@ class JournalEntryView extends StatelessWidget {
                       .split(',')
                       .map((tag) => tag.trim())
                       .where((tag) => tag.isNotEmpty))
-                Chip(label: Text(tag)),
+                Chip(label: Text(context.miyoriTitle(tag))),
           ],
         ),
         if (type == JournalType.voice && validVoiceAudio(item.data))

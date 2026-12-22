@@ -23,6 +23,7 @@ import 'keobong.dart';
 import 'keobong_icons.dart';
 import 'media_focus.dart';
 import 'motion.dart';
+import 'photo_picker.dart';
 import 'strings.dart';
 import '../core/cloud_avatar.dart';
 
@@ -1530,7 +1531,7 @@ Future<String?> pickMedia(
   bool compress = false,
 }) async {
   final vault = WorldScope.of(context).vault;
-  final picker = ImagePicker();
+  final picker = photoPicker();
   final file = video
       ? await picker.pickVideo(
           source: camera ? ImageSource.camera : ImageSource.gallery,
@@ -1962,4 +1963,43 @@ class HelpLine extends StatelessWidget {
       HelpButton(more),
     ],
   );
+}
+
+/// The mark at the front of a chip that has an icon or a colour of its own.
+/// Material lays a grey disc and a tick over it once the chip is chosen; here
+/// the tick takes the icon's place, or sits on the colour in a clear ink. Use
+/// it with `showCheckmark: false`.
+class ChipMark extends StatelessWidget {
+  const ChipMark({
+    super.key,
+    required this.selected,
+    this.icon,
+    this.color,
+    this.ink,
+  });
+  final bool selected;
+  final IconData? icon;
+  final Color? color, ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = selected ? Icons.check : icon;
+    if (color case final ground?) {
+      return CircleAvatar(
+        backgroundColor: ground,
+        child: mark == null
+            ? null
+            : Icon(
+                mark,
+                size: selected ? 16 : 12,
+                color:
+                    ink ??
+                    (ground.computeLuminance() > .3
+                        ? Colors.black87
+                        : Colors.white),
+              ),
+      );
+    }
+    return Icon(mark, size: 18);
+  }
 }

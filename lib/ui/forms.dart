@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../core/domain.dart';
 import '../core/letters_capsules.dart' show timeZoneLabel;
@@ -9,6 +8,7 @@ import '../core/model.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'field_dialog.dart';
+import 'photo_picker.dart';
 import 'strings.dart';
 
 String displayDate(BuildContext context, String date) {
@@ -359,6 +359,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// What a required picker field is missing, read with its name.
+  final _pickIssues = <String, String?>{};
+
   Future<void> _attach({bool video = false, bool camera = false}) async {
     setState(() {
       busy = true;
@@ -400,7 +403,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     });
     var failures = 0;
     try {
-      final staged = await ImagePicker().pickMultipleMedia(
+      final staged = await photoPicker().pickMultipleMedia(
         limit: available,
         requestFullMetadata: false,
       );
@@ -584,22 +587,53 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     }
     final valuePicker = field.date || field.pick != null;
     final localizedDate = field.date;
-    return TextFormField(
+    final clearable = field.clearable && controller.text.isNotEmpty;
+    final Future<void> Function()? open = valuePicker && !busy
+        ? () async {
+            final String? result;
+            if (field.pick case final picker?) {
+              result = await picker(context, controller.text);
+            } else {
+              final choice = await selectDate(
+                context,
+                initial: DateTime.tryParse(controller.text),
+              );
+              result = choice == null ? null : dayKey(choice);
+            }
+            if (!mounted) return;
+            if (result case final String chosen) {
+              setState(() => controller.text = chosen);
+              _draftChanged();
+            }
+          }
+        : null;
+    void clear() {
+      setState(controller.clear);
+      _draftChanged();
+    }
+
+    String? checkPicked(String? value) {
+      final issue = check(value);
+      if (_pickIssues[field.key] != issue) {
+        _pickIssues[field.key] = issue;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+      }
+      return issue;
+    }
+
+    final input = TextFormField(
       key: localizedDate ? ValueKey(controller.text) : null,
       controller: localizedDate ? null : controller,
       initialValue: localizedDate
           ? displayDate(context, controller.text)
           : null,
       decoration: label.copyWith(
-        suffixIcon: field.clearable && controller.text.isNotEmpty
+        suffixIcon: clearable
             ? IconButton(
                 tooltip: MiyoriStrings.of(context).clearField(translated),
-                onPressed: busy
-                    ? null
-                    : () {
-                        setState(controller.clear);
-                        _draftChanged();
-                      },
+                onPressed: busy ? null : clear,
                 icon: const Icon(Icons.close),
               )
             : field.date
@@ -608,7 +642,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
             ? const Icon(Icons.expand_more)
             : null,
       ),
-      validator: check,
+      validator: valuePicker ? checkPicked : check,
       readOnly: valuePicker,
       onChanged: (_) => _draftChanged(),
       maxLines: field.lines,
@@ -627,25 +661,41 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       keyboardType: field.number
           ? const TextInputType.numberWithOptions(decimal: true, signed: true)
           : null,
-      onTap: valuePicker && !busy
-          ? () async {
-              final String? result;
-              if (field.pick case final picker?) {
-                result = await picker(context, controller.text);
-              } else {
-                final choice = await selectDate(
-                  context,
-                  initial: DateTime.tryParse(controller.text),
-                );
-                result = choice == null ? null : dayKey(choice);
-              }
-              if (!mounted) return;
-              if (result case final String chosen) {
-                setState(() => controller.text = chosen);
-                _draftChanged();
-              }
-            }
-          : null,
+      onTap: open,
+    );
+    if (!valuePicker) return input;
+    // It opens a picker, so a screen reader hears a button with the field's
+    // name and choice, not a text field nothing can be typed in.
+    return Stack(
+      children: [
+        Semantics(
+          container: true,
+          button: true,
+          enabled: !busy,
+          label: translated,
+          value: localizedDate
+              ? displayDate(context, controller.text)
+              : controller.text,
+          hint: _pickIssues[field.key],
+          onTap: open,
+          child: ExcludeSemantics(child: input),
+        ),
+        // The clear button inside the field, for a screen reader.
+        if (clearable && !busy)
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            width: 48,
+            height: 48,
+            child: Semantics(
+              container: true,
+              button: true,
+              label: MiyoriStrings.of(context).clearField(translated),
+              onTap: clear,
+              child: const SizedBox.expand(),
+            ),
+          ),
+      ],
     );
   }
 

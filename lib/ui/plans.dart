@@ -250,7 +250,11 @@ class _GoalsState extends State<Goals> {
                 onSelected: (_) => setState(() => view = option),
               ),
             FilterChip(
-              avatar: const Icon(Icons.push_pin_outlined),
+              showCheckmark: false,
+              avatar: ChipMark(
+                selected: favorites,
+                icon: Icons.push_pin_outlined,
+              ),
               label: const LocalizedText('Pinned'),
               selected: favorites,
               onSelected: (value) => setState(() => favorites = value),
@@ -1292,7 +1296,7 @@ class _CalendarViewState extends State<CalendarView> {
           children: [
             for (final value in ['Free', 'Busy', 'Maybe'])
               ChoiceChip(
-                label: Text(context.miyoriLabel(value)),
+                label: Text(MiyoriStrings.of(context).availability(value)),
                 selected: mine?.title == value,
                 onSelected: (_) => protect(context, () async {
                   await world.save(
@@ -1308,7 +1312,9 @@ class _CalendarViewState extends State<CalendarView> {
           ],
         ),
         for (final item in availability.where((e) => e.owner != world.me))
-          Text('${world.partnerName} · ${item.title.toLowerCase()}'),
+          Text(
+            '${world.partnerName} · ${MiyoriStrings.of(context).availability(item.title).toLowerCase()}',
+          ),
         if (memories.isNotEmpty)
           Section(context.miyoriLabel('Memories from this day')),
         for (final item in memories)

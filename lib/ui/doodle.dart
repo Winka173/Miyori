@@ -571,7 +571,11 @@ class _DoodleEditorState extends State<DoodleEditor>
           children: [
             for (var index = 0; index < _pens.length; index++)
               ChoiceChip(
-                avatar: Icon(Icons.circle, color: _pens[index], size: 17),
+                showCheckmark: false,
+                avatar: ChipMark(
+                  selected: layer.color == _pens[index],
+                  color: _pens[index],
+                ),
                 label: LocalizedText(_penNames[index]),
                 selected: layer.color == _pens[index],
                 onSelected: editable
@@ -887,7 +891,11 @@ class _DoodleEditorState extends State<DoodleEditor>
             children: [
               for (var index = 0; index < _pens.length; index++)
                 ChoiceChip(
-                  avatar: Icon(Icons.circle, color: _pens[index], size: 17),
+                  showCheckmark: false,
+                  avatar: ChipMark(
+                    selected: !erase && index == penIndex,
+                    color: _pens[index],
+                  ),
                   label: LocalizedText(_penNames[index]),
                   selected: !erase && index == penIndex,
                   onSelected: busy

@@ -425,7 +425,8 @@ bool _validPayload(Entry e) {
     case passportKind:
       return validPassport(data);
     case couponKind:
-      return !e.deleted && e.media.isEmpty && validCoupon(data);
+      return e.media.isEmpty &&
+          (erasedCoupon(e) || !e.deleted && validCoupon(data));
     case firstMomentKind:
       return validFirstMoment(data);
     case 'expense':

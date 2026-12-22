@@ -247,7 +247,7 @@ class _AlbumDetail extends StatelessWidget {
                                 dimension: 46,
                                 child: MediaTile(item, item.media.first),
                               ),
-                              title: Text(item.title),
+                              title: Text(context.miyoriTitle(item.title)),
                               trailing: item.id == cover?.id
                                   ? const Icon(Icons.check)
                                   : null,
@@ -283,7 +283,7 @@ class _AlbumDetail extends StatelessWidget {
           ),
         for (final item in entries.take(40))
           ListTile(
-            title: Text(item.title),
+            title: Text(context.miyoriTitle(item.title)),
             subtitle: Text(displayDate(context, item.date)),
             leading: item.media.isEmpty
                 ? const Icon(Icons.notes_outlined)
@@ -435,7 +435,7 @@ class _ManageAlbumState extends State<_ManageAlbum> {
                         final item = byId[ordered[index]]!;
                         return ListTile(
                           key: ValueKey(item.id),
-                          title: Text(item.title),
+                          title: Text(context.miyoriTitle(item.title)),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -476,7 +476,7 @@ class _ManageAlbumState extends State<_ManageAlbum> {
                         final item = visible[index];
                         return CheckboxListTile(
                           key: ValueKey(item.id),
-                          title: Text(item.title),
+                          title: Text(context.miyoriTitle(item.title)),
                           subtitle: Text(displayDate(context, item.date)),
                           value: selected.contains(item.id),
                           onChanged: saving

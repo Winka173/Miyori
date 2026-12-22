@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
+import '../core/voice.dart' show voiceDiaryTitle, voiceNoteTitle;
 import 'vi_labels.dart';
 
 class MiyoriStrings {
@@ -13,6 +14,10 @@ class MiyoriStrings {
   bool get vi => language == 'vi';
   String label(String english) =>
       vi ? miyoriViLabels[english] ?? english : english;
+
+  /// A day someone is free on; [label] says "Free" as in costs nothing.
+  String availability(String value) =>
+      vi && value == 'Free' ? 'Rảnh' : label(value);
   String clearField(String field) =>
       vi ? 'Xóa ${field.toLowerCase()}' : 'Clear ${field.toLowerCase()}';
   String attachment(int index) =>
@@ -223,6 +228,13 @@ class MiyoriStrings {
 
 extension MiyoriLabel on BuildContext {
   String miyoriLabel(String english) => MiyoriStrings.of(this).label(english);
+
+  /// A title or tag as the person knows it: the names a recording gets when
+  /// none was typed are stored in English, anything typed stays as typed.
+  String miyoriTitle(String title) =>
+      title == voiceNoteTitle || title == voiceDiaryTitle
+      ? miyoriLabel(title)
+      : title;
 }
 
 class LocalizedText extends StatelessWidget {

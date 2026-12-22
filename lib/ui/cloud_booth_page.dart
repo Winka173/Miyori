@@ -17,6 +17,7 @@ import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'forms.dart';
 import 'memory_library.dart' show MemoryDetail;
+import 'photo_picker.dart';
 import 'print_editor.dart';
 import 'strings.dart';
 
@@ -309,7 +310,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
         );
         if (path != null) capture = File(path);
       } else {
-        path = (await ImagePicker().pickImage(
+        path = (await photoPicker().pickImage(
           source: ImageSource.gallery,
           requestFullMetadata: false,
         ))?.path;

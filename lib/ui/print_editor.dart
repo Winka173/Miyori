@@ -627,9 +627,13 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
               ])
                 ChoiceChip(
                   selected: layout == _template,
+                  showCheckmark: false,
                   avatar: !_unlocked(layout, premium)
                       ? const Icon(Icons.lock_outline, size: 15)
-                      : CircleAvatar(backgroundColor: layout.paper),
+                      : ChipMark(
+                          selected: layout == _template,
+                          color: layout.paper,
+                        ),
                   label: LocalizedText(layout.name),
                   onSelected: _busy
                       ? null
@@ -812,7 +816,11 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
               }.entries)
                 ChoiceChip(
                   label: LocalizedText(option.key),
-                  avatar: CircleAvatar(backgroundColor: option.value),
+                  showCheckmark: false,
+                  avatar: ChipMark(
+                    selected: _background == option.value,
+                    color: option.value,
+                  ),
                   selected: _background == option.value,
                   onSelected: _busy
                       ? null

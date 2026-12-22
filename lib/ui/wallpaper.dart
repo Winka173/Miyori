@@ -14,6 +14,7 @@ import '../core/wallpaper.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
 import 'forms.dart';
+import 'photo_picker.dart';
 import 'strings.dart';
 import '../core/cloud_avatar.dart';
 
@@ -568,7 +569,7 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
 
   Future<void> _pickDevicePhoto() async {
     try {
-      final picked = await ImagePicker().pickImage(
+      final picked = await photoPicker().pickImage(
         source: ImageSource.gallery,
         requestFullMetadata: false,
       );
@@ -711,7 +712,11 @@ class _CoupleWallpapersState extends State<CoupleWallpapers> {
                 children: [
                   for (final item in MiyoriPalette.values)
                     ChoiceChip(
-                      avatar: CircleAvatar(backgroundColor: item.accent),
+                      showCheckmark: false,
+                      avatar: ChipMark(
+                        selected: palette == item,
+                        color: item.accent,
+                      ),
                       label: LocalizedText(item.label),
                       selected: palette == item,
                       onSelected: (_) => setState(() => palette = item),

@@ -4,7 +4,6 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/core/today_mood.dart';

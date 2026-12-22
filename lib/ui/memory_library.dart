@@ -296,7 +296,11 @@ class _MemoriesState extends State<Memories> {
                       for (final option in _MemoryView.values)
                         ChoiceChip(
                           label: LocalizedText(option.label),
-                          avatar: Icon(option.icon, size: 18),
+                          showCheckmark: false,
+                          avatar: ChipMark(
+                            selected: view == option,
+                            icon: option.icon,
+                          ),
                           selected: view == option,
                           onSelected: (_) => setState(() => view = option),
                         ),

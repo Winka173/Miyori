@@ -95,8 +95,9 @@ class _LoveCouponsState extends State<LoveCoupons> {
         .list(couponKind)
         .where(
           (item) =>
+              world.couponShown(item) &&
               (couponStatus(item.data, now) == CouponStatus.archived) ==
-              _archived,
+                  _archived,
         );
     final scheme = Theme.of(context).colorScheme;
     return Frame(
@@ -444,11 +445,66 @@ class _LoveCouponDetailState extends State<LoveCouponDetail> {
                 : () => move(
                     CouponStatus.archived,
                     'Archive this coupon?',
-                    'You can still find it in Archived.',
+                    'You can bring it back or delete it in Archived.',
                     'Archive coupon',
                   ),
             child: const LocalizedText('Archive coupon'),
           ),
+        if (state == CouponStatus.archived) ...[
+          if (issuer)
+            OutlinedButton.icon(
+              icon: const Icon(Icons.restore),
+              label: const LocalizedText('Bring back'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      if (row != null &&
+                          !await confirm(
+                            context,
+                            'Bring this coupon back?',
+                            'Your partner’s copy stays archived. You get a new draft with the same words to check and send again.',
+                            'Bring back',
+                          )) {
+                        return;
+                      }
+                      await world.bringBackCoupon(item);
+                      if (!context.mounted) return;
+                      note(
+                        context,
+                        row == null
+                            ? 'Restored.'
+                            : 'The new draft is in Coupons.',
+                      );
+                      if (row != null) Navigator.pop(context);
+                    }),
+            ),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    if (!await confirm(
+                      context,
+                      'Delete this coupon?',
+                      row != null || !issuer
+                          ? 'It leaves this phone. Your partner still has their copy.'
+                          : item.isPrivate
+                          ? 'This cannot be undone. Existing backups keep their copy.'
+                          : 'This cannot be undone. A copy you already sent stays with your partner.',
+                      'Delete coupon',
+                    )) {
+                      return;
+                    }
+                    await world.deleteCoupon(item);
+                    if (!context.mounted) return;
+                    note(context, 'Coupon deleted.');
+                    Navigator.pop(context);
+                  }),
+            child: LocalizedText(
+              'Delete coupon',
+              style: TextStyle(color: colors.error),
+            ),
+          ),
+        ],
         if (state != CouponStatus.draft && !item.isPrivate)
           OutlinedButton.icon(
             icon: const Icon(Icons.photo_outlined),

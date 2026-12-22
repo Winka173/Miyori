@@ -55,6 +55,9 @@ bool couponCanChange(
   required bool issuer,
   required DateTime now,
   bool checkExpiry = true,
+
+  /// A coupon in Cloud space stays archived: the server takes no way back.
+  bool synced = false,
 }) {
   if (!validCoupon(to)) return false;
   final state = CouponStatus.read(to['status']);
@@ -86,6 +89,11 @@ bool couponCanChange(
       CouponStatus.archived,
     ) =>
       issuer,
+    (
+      CouponStatus.archived,
+      CouponStatus.draft || CouponStatus.available || CouponStatus.redeemed,
+    ) =>
+      issuer && !synced,
     _ => false,
   };
 }
@@ -99,6 +107,18 @@ bool validCouponImport(Entry? previous, Entry next, String sender) {
   if (previous == null) {
     return issuer && incoming == CouponStatus.available;
   }
+  // Archived and brought back before this copy ever heard of it.
+  if (issuer &&
+      previous.data['status'] == incoming?.name &&
+      incoming == CouponStatus.available &&
+      validCoupon(next.data) &&
+      const [
+        'title',
+        'body',
+        'expiry',
+      ].every((key) => previous.data[key] == next.data[key])) {
+    return true;
+  }
   return couponCanChange(
     previous.data,
     next.data,
@@ -107,3 +127,7 @@ bool validCouponImport(Entry? previous, Entry next, String sender) {
     checkExpiry: false,
   );
 }
+
+/// A deleted coupon keeps nothing of its words.
+bool erasedCoupon(Entry entry) =>
+    entry.deleted && entry.data.length == 1 && entry.data['purged'] == true;

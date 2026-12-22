@@ -145,7 +145,7 @@ List<_SkyStar> _skyStars(World world, DateTime now) {
 }
 
 String _starTitle(BuildContext context, _SkyStar star) {
-  if (star.title.isNotEmpty) return star.title;
+  if (star.title.isNotEmpty) return context.miyoriTitle(star.title);
   return context.miyoriLabel(switch (star.kind) {
     'start' => 'Where it all began',
     'anniversary' => 'Our anniversary',
@@ -870,10 +870,10 @@ class _StarDetail extends StatelessWidget {
           children: [
             for (final color in starColors)
               ChoiceChip(
-                avatar: Icon(
-                  Icons.circle,
+                showCheckmark: false,
+                avatar: ChipMark(
+                  selected: (prefs.color ?? 'Gold') == color,
                   color: _starTint(color, apricot),
-                  size: 16,
                 ),
                 label: LocalizedText(color),
                 selected: (prefs.color ?? 'Gold') == color,
@@ -888,7 +888,11 @@ class _StarDetail extends StatelessWidget {
           children: [
             for (final style in starStyles)
               ChoiceChip(
-                avatar: Icon(_starIcon(style), size: 16),
+                showCheckmark: false,
+                avatar: ChipMark(
+                  selected: (prefs.style ?? 'Sparkle') == style,
+                  icon: _starIcon(style),
+                ),
                 label: LocalizedText(style),
                 selected: (prefs.style ?? 'Sparkle') == style,
                 onSelected: (_) =>
