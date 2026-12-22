@@ -416,8 +416,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       }
       if (mounted && failures > 0) {
         setState(
-          () => error =
-              'Some files could not be added. Check their size and format, or add videos individually to optimize them.',
+          () => error = 'Some files could not be added. Check their size and format, or add videos individually to optimize them.',
         );
       }
     } catch (_) {
@@ -583,7 +582,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       );
     }
     final valuePicker = field.date || field.pick != null;
-    final localizedDate = _isDiary && field.date;
+    final localizedDate = field.date;
     return TextFormField(
       key: localizedDate ? ValueKey(controller.text) : null,
       controller: localizedDate ? null : controller,
@@ -615,8 +614,12 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       maxLength: field.date || field.number
           ? null
           : (field.lines > 1 ? 12000 : 170),
-      buildCounter:
-          (_, {required currentLength, required isFocused, maxLength}) => null,
+      buildCounter: (
+        _, {
+        required currentLength,
+        required isFocused,
+        maxLength,
+      }) => null,
       textCapitalization: field.number
           ? TextCapitalization.none
           : TextCapitalization.sentences,
@@ -645,8 +648,17 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     );
   }
 
+  /// The keyboard leaves only a strip of a phone on its side.
+  bool get _cramped =>
+      MediaQuery.viewInsetsOf(context).bottom > 0 &&
+      MediaQuery.sizeOf(context).height -
+              MediaQuery.viewInsetsOf(context).bottom <
+          260;
+
+  /// Save stays in view, but never takes the last strip above the keyboard
+  /// from the field being typed in (MINH33-miyori-01).
   bool get _pinDiaryActions =>
-      _isDiary && MediaQuery.textScalerOf(context).scale(16) <= 24;
+      _isDiary && !_cramped && MediaQuery.textScalerOf(context).scale(16) <= 24;
 
   Widget _submitButton() => FilledButton(
     onPressed: busy ? null : _submit,
@@ -674,6 +686,7 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
     },
     child: Scaffold(
       appBar: AppBar(
+        toolbarHeight: _cramped ? 44 : null,
         leading: _asksOnLeave ? BackButton(onPressed: _leaveWithDraft) : null,
         title: Text(context.miyoriLabel(widget.title)),
       ),

@@ -758,7 +758,13 @@ class _DoodleEditorState extends State<DoodleEditor>
           ),
           LayoutBuilder(
             builder: (context, limits) {
-              final edge = limits.maxWidth.clamp(0.0, 510.0);
+              // On a phone on its side the whole canvas fits under the title
+              // bar (MINH33-miyori-09).
+              final screen = MediaQuery.sizeOf(context).height;
+              final edge = min(
+                limits.maxWidth.clamp(0.0, 510.0),
+                screen < 480 ? max(200.0, screen - kToolbarHeight - 60) : 510.0,
+              );
               return Center(
                 child: SizedBox.square(
                   dimension: edge,

@@ -3,13 +3,14 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/cloud_avatar.dart' show onboardingAvatar;
+import '../core/cloud_avatar.dart' show defaultAvatar, onboardingAvatar;
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/premium.dart' show privacyUrl;
 import 'cloud_space.dart';
 import 'connect.dart' show LanguagePicker;
 import 'design.dart';
+import 'focus_ring.dart';
 import 'forms.dart';
 import 'paywall.dart';
 import 'strings.dart';
@@ -49,6 +50,10 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   final _partnerFocus = FocusNode();
   final _nameFocus = FocusNode();
 
+  /// The partner's name once typing pauses: their look comes from it.
+  String _partnerSeen = '';
+  Timer? _partnerTimer;
+
   @override
   void initState() {
     super.initState();
@@ -74,6 +79,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       }
       name.text = draft['name'] as String? ?? '';
       partner.text = draft['partner'] as String? ?? '';
+      _partnerSeen = partner.text.trim();
       var saved = draft['step'] as int? ?? 0;
       // Drafts from the old two-page setup had names and date on page 1.
       if (saved == 1 && draft['look'] == null) {
@@ -154,6 +160,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     _flush();
     name.dispose();
     partner.dispose();
+    _partnerTimer?.cancel();
     _partnerFocus.dispose();
     _nameFocus.dispose();
     _heroScroll.dispose();
@@ -164,6 +171,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   /// A keyboard user lands in the field of a step; a touch user is not met by
   /// the on-screen keyboard covering the picture.
   bool get _keyboardUser =>
+      KeyboardUse.instance.active ||
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
   void _go(_Step next) {
@@ -172,6 +180,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     final keyboard = _keyboardUser;
     setState(() {
       step = next;
+      _partnerSeen = partner.text.trim();
     });
     if (keyboard) {
       final field = switch (next) {
@@ -310,6 +319,18 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       _Step.partner => _partnerStep(context),
       _Step.connect => _connectStep(context),
     };
+    // Tab goes through the step first, then Continue, then Back: starting on
+    // Back sent Enter to the previous step (MINH33-miyori-02).
+    Widget order(double at, Widget child) => FocusTraversalOrder(
+      order: NumericFocusOrder(at),
+      child: FocusTraversalGroup(child: child),
+    );
+    // On a phone on its side the keyboard leaves one strip: it belongs to the
+    // field; Next on the keyboard goes on.
+    final media = MediaQuery.of(context);
+    final cramped =
+        media.viewInsets.bottom > 0 &&
+        media.size.height - media.viewInsets.bottom < 260;
     return PopScope(
       canPop: step == _Step.hero && !busy,
       onPopInvokedWithResult: (popped, _) {
@@ -319,100 +340,116 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       },
       child: Scaffold(
         body: SafeArea(
-          child: Column(
-            children: [
-              if (step != _Step.hero)
-                _TopBar(
-                  step: step.index,
-                  total: _steps,
-                  label: strings.stepOf(step.index, _steps),
-                  backLabel: strings.back,
-                  onBack: busy ? null : () => _go(_Step.values[step.index - 1]),
-                ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: still
-                      ? Duration.zero
-                      : const Duration(milliseconds: 240),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    final incoming = child.key == ValueKey(step);
-                    return IgnorePointer(
-                      ignoring: !incoming,
-                      child: ExcludeFocus(
-                        excluding: !incoming,
-                        child: ExcludeSemantics(
-                          excluding: !incoming,
-                          child: FadeTransition(
-                            opacity: animation,
-                            child: child,
+          child: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Column(
+              children: [
+                if (step != _Step.hero && !cramped)
+                  order(
+                    3,
+                    _TopBar(
+                      step: step.index,
+                      total: _steps,
+                      label: strings.stepOf(step.index, _steps),
+                      backLabel: strings.back,
+                      onBack: busy
+                          ? null
+                          : () => _go(_Step.values[step.index - 1]),
+                    ),
+                  ),
+                Expanded(
+                  key: const ValueKey('step'),
+                  child: order(
+                    1,
+                    AnimatedSwitcher(
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 240),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        final incoming = child.key == ValueKey(step);
+                        return IgnorePointer(
+                          ignoring: !incoming,
+                          child: ExcludeFocus(
+                            excluding: !incoming,
+                            child: ExcludeSemantics(
+                              excluding: !incoming,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: KeyedSubtree(key: ValueKey(step), child: page),
+                        );
+                      },
+                      child: KeyedSubtree(key: ValueKey(step), child: page),
+                    ),
+                  ),
                 ),
-              ),
-              if (currentStep == _Step.hero)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: _cta(strings.createSpace, () {
-                    if (_joining) {
-                      _joining = false;
-                      connect = 'later';
-                    }
-                    _go(_Step.name);
-                  }, icon: Icons.favorite_rounded),
-                ),
-              if (currentStep == _Step.name ||
-                  currentStep == _Step.look ||
-                  currentStep == _Step.partner)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: currentStep == _Step.partner
-                      ? ValueListenableBuilder(
-                          valueListenable: partner,
-                          builder: (context, value, _) {
-                            final missing = value.text.trim().isEmpty;
-                            return Column(
-                              children: [
-                                _cta(
-                                  context.miyoriLabel('Continue'),
-                                  busy || missing
-                                      ? null
-                                      : () => _next(currentStep),
-                                ),
-                                if (missing)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      20,
-                                      4,
-                                      20,
-                                      0,
+                if (currentStep == _Step.hero)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _cta(strings.createSpace, () {
+                      if (_joining) {
+                        _joining = false;
+                        connect = 'later';
+                      }
+                      _go(_Step.name);
+                    }, icon: Icons.favorite_rounded),
+                  ),
+                if (!cramped &&
+                    (currentStep == _Step.name ||
+                        currentStep == _Step.look ||
+                        currentStep == _Step.partner))
+                  order(
+                    2,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: currentStep == _Step.partner
+                          ? ValueListenableBuilder(
+                              valueListenable: partner,
+                              builder: (context, value, _) {
+                                final missing = value.text.trim().isEmpty;
+                                return Column(
+                                  children: [
+                                    _cta(
+                                      context.miyoriLabel('Continue'),
+                                      busy || missing
+                                          ? null
+                                          : () => _next(currentStep),
                                     ),
-                                    child: Semantics(
-                                      liveRegion: true,
-                                      child: TextButton(
-                                        onPressed: _focusPartnerName,
-                                        child: Text(
-                                          strings.enterPartnerName,
-                                          textAlign: TextAlign.center,
+                                    if (missing)
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          20,
+                                          4,
+                                          20,
+                                          0,
+                                        ),
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: TextButton(
+                                            onPressed: _focusPartnerName,
+                                            child: Text(
+                                              strings.enterPartnerName,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
-                        )
-                      : _cta(
-                          context.miyoriLabel('Continue'),
-                          busy ? null : () => _next(currentStep),
-                        ),
-                ),
-            ],
+                                  ],
+                                );
+                              },
+                            )
+                          : _cta(
+                              context.miyoriLabel('Continue'),
+                              busy ? null : () => _next(currentStep),
+                            ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -427,14 +464,38 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     builder: (context, box) => ListView(
       controller: controller,
       padding: EdgeInsets.fromLTRB(
-        max(20, (box.maxWidth - 560) / 2),
+        max(20, (box.maxWidth - (_short ? 720 : 560)) / 2),
         0,
-        max(20, (box.maxWidth - 560) / 2),
+        max(20, (box.maxWidth - (_short ? 720 : 560)) / 2),
         bottomPadding,
       ),
       children: children,
     ),
   );
+
+  /// A phone on its side: the picture stands beside the title and the field
+  /// instead of pushing them out of view (MINH33-miyori-04).
+  bool get _short => MediaQuery.sizeOf(context).height < 480;
+
+  static const _sideStage = 250.0;
+
+  Widget _intro(Widget stage, List<Widget> rest) => _short
+      ? Row(
+          children: [
+            SizedBox(width: _sideStage, child: stage),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: rest,
+              ),
+            ),
+          ],
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [stage, ...rest],
+        );
 
   Widget _title(BuildContext context, String text, {String? subtitle}) {
     final theme = Theme.of(context);
@@ -472,7 +533,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
 
   Widget _cta(String label, VoidCallback? onPressed, {IconData? icon}) =>
       Padding(
-        padding: const EdgeInsets.only(top: 20),
+        padding: EdgeInsets.only(top: _short ? 4 : 20),
         child: Center(
           child: CandyButton(
             label: Text(label),
@@ -491,7 +552,10 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     _partnerFocus.requestFocus();
   }
 
+  /// Once named, the partner looks like the figure Home and Us will show
+  /// (MINH33-miyori-10).
   Json get _partnerLook {
+    if (_partnerSeen.isNotEmpty) return defaultAvatar(_partnerSeen);
     final long = const {2, 3, 4}.contains((look['hair'] as num?)?.toInt());
     return {'hair': long ? 0 : 2, 'skin': 2, 'clothes': long ? 3 : 1};
   }
@@ -708,65 +772,76 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   Widget _nameStep(BuildContext context) {
     final strings = MiyoriStrings.of(context);
     return _scroll([
-      _Stage(
-        height: 250,
-        children: [
-          const Positioned.fill(
-            child: SkyDecor([
-              SparkleDeco(Offset(.2, .3), 9),
-              SparkleDeco(Offset(.82, .22), 7, white: true),
-              HeartDeco(Offset(.75, .5), 10),
-            ]),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 14,
-            child: Center(
-              child: LivelyChibi(
-                Chibi.of(_myLook, pose: ChibiPose.wave, full: true, size: 170),
-              ),
+      _intro(
+        _Stage(
+          height: _short ? 176 : 250,
+          children: [
+            const Positioned.fill(
+              child: SkyDecor([
+                SparkleDeco(Offset(.2, .3), 9),
+                SparkleDeco(Offset(.82, .22), 7, white: true),
+                HeartDeco(Offset(.75, .5), 10),
+              ]),
             ),
-          ),
-          Positioned(
-            top: 26,
-            right: 24,
-            child: ValueListenableBuilder(
-              valueListenable: name,
-              builder: (context, value, _) => ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 170),
-                child: Sticker(
-                  value.text.trim().isEmpty
-                      ? context.miyoriLabel('Hi!')
-                      : strings.hello(value.text.trim()),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 14,
+              child: Center(
+                child: LivelyChibi(
+                  Chibi.of(
+                    _myLook,
+                    pose: ChibiPose.wave,
+                    full: true,
+                    size: _short ? 112 : 170,
+                  ),
                 ),
               ),
             ),
+            Positioned(
+              top: 26,
+              right: 24,
+              child: ValueListenableBuilder(
+                valueListenable: name,
+                builder: (context, value, _) => ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: Sticker(
+                    value.text.trim().isEmpty
+                        ? context.miyoriLabel('Hi!')
+                        : strings.hello(value.text.trim()),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        [
+          _title(
+            context,
+            context.miyoriLabel('What should we call you?'),
+            subtitle: context.miyoriLabel(
+              'This is the name your partner sees.',
+            ),
+          ),
+          CandyCard(
+            child: TextFormField(
+              controller: name,
+              focusNode: _nameFocus,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+                _changed();
+              },
+              onFieldSubmitted: (_) => _next(_Step.name),
+              decoration: InputDecoration(
+                labelText: strings.yourName,
+                errorText: _nameError,
+              ),
+              maxLength: 50,
+            ),
           ),
         ],
-      ),
-      _title(
-        context,
-        context.miyoriLabel('What should we call you?'),
-        subtitle: context.miyoriLabel('This is the name your partner sees.'),
-      ),
-      CandyCard(
-        child: TextFormField(
-          controller: name,
-          focusNode: _nameFocus,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          onChanged: (_) {
-            if (_nameError != null) setState(() => _nameError = null);
-            _changed();
-          },
-          onFieldSubmitted: (_) => _next(_Step.name),
-          decoration: InputDecoration(
-            labelText: strings.yourName,
-            errorText: _nameError,
-          ),
-          maxLength: 50,
-        ),
       ),
     ]);
   }
@@ -962,7 +1037,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   }
 
   Widget _partnerStep(BuildContext context) {
-    final pair = _pairSize(context);
+    final pair = _short ? 96.0 : _pairSize(context);
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final still = KeoBong.still(context);
@@ -976,127 +1051,146 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       today.day,
     ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
     final fields = <Widget>[
-      ValueListenableBuilder(
-        valueListenable: partner,
-        builder: (context, value, _) {
-          final named = value.text.trim().isNotEmpty;
-          return _Stage(
-            height: landscape ? pair + 26 : 240,
-            children: [
-              const Positioned.fill(
-                child: SkyDecor([
-                  SparkleDeco(Offset(.14, .26), 9),
-                  SparkleDeco(Offset(.88, .2), 8, white: true),
-                ]),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    LivelyChibi(
-                      Chibi.of(
-                        _myLook,
-                        pose: ChibiPose.heart,
-                        full: true,
-                        size: pair,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 92),
-                      child: Burst(
-                        trigger: named,
-                        kind: BurstKind.hearts,
-                        child: AnimatedScale(
-                          scale: named ? 1 : .6,
-                          duration: motion,
-                          curve: Curves.easeOutBack,
-                          child: Icon(
-                            Icons.favorite_rounded,
-                            size: 30,
-                            color: named ? KeoBong.heart : KeoBong.powder,
-                          ),
-                        ),
-                      ),
-                    ),
-                    AnimatedOpacity(
-                      opacity: named ? 1 : .45,
-                      duration: motion,
-                      child: LivelyChibi(
+      _intro(
+        ValueListenableBuilder(
+          valueListenable: partner,
+          builder: (context, value, _) {
+            final named = value.text.trim().isNotEmpty;
+            return _Stage(
+              height: _short
+                  ? 176
+                  : landscape
+                  ? pair + 26
+                  : 240,
+              children: [
+                const Positioned.fill(
+                  child: SkyDecor([
+                    SparkleDeco(Offset(.14, .26), 9),
+                    SparkleDeco(Offset(.88, .2), 8, white: true),
+                  ]),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 14,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      LivelyChibi(
                         Chibi.of(
-                          _partnerLook,
-                          partner: true,
-                          mood: named ? ChibiMood.happy : ChibiMood.smile,
+                          _myLook,
+                          pose: ChibiPose.heart,
                           full: true,
                           size: pair,
                         ),
-                        delay: const Duration(milliseconds: 700),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                top: 20,
-                right: 26,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
-                  child: Sticker(
-                    named ? value.text.trim() : '?',
-                    angle: -.12,
-                    color: const Color(0xffd9ecff),
-                    textColor: const Color(0xff1f3e5c),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 92),
+                        child: Burst(
+                          trigger: named,
+                          kind: BurstKind.hearts,
+                          child: AnimatedScale(
+                            scale: named ? 1 : .6,
+                            duration: motion,
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              size: 30,
+                              color: named ? KeoBong.heart : KeoBong.powder,
+                            ),
+                          ),
+                        ),
+                      ),
+                      AnimatedOpacity(
+                        opacity: named ? 1 : .45,
+                        duration: motion,
+                        child: LivelyChibi(
+                          Chibi.of(
+                            _partnerLook,
+                            partner: true,
+                            mood: named ? ChibiMood.happy : ChibiMood.smile,
+                            full: true,
+                            size: pair,
+                          ),
+                          delay: const Duration(milliseconds: 700),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
-      _title(
-        context,
-        context.miyoriLabel('And your person?'),
-        subtitle: context.miyoriLabel(
-          'They design their own chibi once you two are connected.',
-        ),
-      ),
-      CandyCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextFormField(
-              controller: partner,
-              focusNode: _partnerFocus,
-              textCapitalization: TextCapitalization.words,
-              onChanged: (_) => _changed(),
-              decoration: InputDecoration(labelText: strings.partnerName),
-              maxLength: 50,
-            ),
-            const SizedBox(height: 4),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text(
-                strings.togetherSince(
-                  MaterialLocalizations.of(context).formatMediumDate(date),
+                Positioned(
+                  top: _short ? 8 : 20,
+                  right: _short ? 12 : 26,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    child: Sticker(
+                      named ? value.text.trim() : '?',
+                      angle: -.12,
+                      color: const Color(0xffd9ecff),
+                      textColor: const Color(0xff1f3e5c),
+                    ),
+                  ),
                 ),
-              ),
-              onPressed: () async {
-                final choice = await selectDate(
-                  context,
-                  initial: date,
-                  past: true,
-                );
-                if (choice != null && mounted) {
-                  setState(() => date = choice);
-                  _changed(immediate: true);
-                }
-              },
-            ),
-          ],
+              ],
+            );
+          },
         ),
+        [
+          _title(
+            context,
+            context.miyoriLabel('And your person?'),
+            subtitle: context.miyoriLabel(
+              'They design their own chibi once you two are connected.',
+            ),
+          ),
+          CandyCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: partner,
+                  focusNode: _partnerFocus,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) {
+                    _changed();
+                    _partnerTimer?.cancel();
+                    _partnerTimer = Timer(
+                      const Duration(milliseconds: 500),
+                      () {
+                        if (mounted) {
+                          setState(() => _partnerSeen = partner.text.trim());
+                        }
+                      },
+                    );
+                  },
+                  decoration: InputDecoration(labelText: strings.partnerName),
+                  maxLength: 50,
+                ),
+                const SizedBox(height: 4),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(
+                    strings.togetherSince(
+                      MaterialLocalizations.of(context).formatMediumDate(date),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final choice = await selectDate(
+                      context,
+                      initial: date,
+                      past: true,
+                    );
+                    if (choice != null && mounted) {
+                      setState(() => date = choice);
+                      _changed(immediate: true);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: 12),
       CandyCard(

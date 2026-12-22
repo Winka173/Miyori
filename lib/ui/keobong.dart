@@ -276,7 +276,7 @@ class CandyButton extends StatefulWidget {
 }
 
 class _CandyButtonState extends State<CandyButton> {
-  bool pressed = false, focused = false;
+  bool pressed = false;
   int taps = 0;
 
   void _activate() {
@@ -318,7 +318,6 @@ class _CandyButtonState extends State<CandyButton> {
         mouseCursor: enabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
-        onShowFocusHighlight: (value) => setState(() => focused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
@@ -327,108 +326,96 @@ class _CandyButtonState extends State<CandyButton> {
             },
           ),
         },
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(height / 2 + 3),
-            border: focused
-                ? Border.all(
-                    color: Theme.of(context).colorScheme.primary,
-                    width: 3,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                  )
-                : null,
-          ),
-          child: Opacity(
-            opacity: enabled ? 1 : .5,
-            child: GestureDetector(
-              excludeFromSemantics: true,
-              onTapDown: enabled ? (_) => setState(() => pressed = true) : null,
-              onTapCancel: () => setState(() => pressed = false),
-              onTapUp: enabled ? (_) => _activate() : null,
-              child: AnimatedContainer(
-                duration: Duration(milliseconds: still ? 0 : 120),
-                constraints: BoxConstraints(minHeight: height, minWidth: 48),
-                margin: EdgeInsets.only(top: sink),
-                padding: EdgeInsets.only(bottom: 5 - sink),
-                decoration: BoxDecoration(
-                  color: KeoBong.candyEdge,
-                  borderRadius: BorderRadius.circular(height / 2),
-                  boxShadow: [
-                    if (!pressed)
-                      BoxShadow(
-                        color: KeoBong.strawberry.withValues(alpha: .32),
-                        blurRadius: 22,
-                        offset: const Offset(0, 10),
-                      ),
-                  ],
-                ),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: height - 5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(height / 2),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: pressed && still
-                          ? const [KeoBong.candyBottom, KeoBong.candyBottom]
-                          : const [KeoBong.candyTop, KeoBong.candyBottom],
+        // The app-wide FocusRing marks it for a keyboard user.
+        child: Opacity(
+          opacity: enabled ? 1 : .5,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onTapDown: enabled ? (_) => setState(() => pressed = true) : null,
+            onTapCancel: () => setState(() => pressed = false),
+            onTapUp: enabled ? (_) => _activate() : null,
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: still ? 0 : 120),
+              constraints: BoxConstraints(minHeight: height, minWidth: 48),
+              margin: EdgeInsets.only(top: sink),
+              padding: EdgeInsets.only(bottom: 5 - sink),
+              decoration: BoxDecoration(
+                color: KeoBong.candyEdge,
+                borderRadius: BorderRadius.circular(height / 2),
+                boxShadow: [
+                  if (!pressed)
+                    BoxShadow(
+                      color: KeoBong.strawberry.withValues(alpha: .32),
+                      blurRadius: 22,
+                      offset: const Offset(0, 10),
                     ),
+                ],
+              ),
+              child: Container(
+                constraints: BoxConstraints(minHeight: height - 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(height / 2),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: pressed && still
+                        ? const [KeoBong.candyBottom, KeoBong.candyBottom]
+                        : const [KeoBong.candyTop, KeoBong.candyBottom],
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        left: 14,
-                        right: 14,
-                        top: 4,
-                        height: (height - 5) * .38,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(99),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: .5),
-                                Colors.white.withValues(alpha: 0),
-                              ],
-                            ),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      top: 4,
+                      height: (height - 5) * .38,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(99),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white.withValues(alpha: .5),
+                              Colors.white.withValues(alpha: 0),
+                            ],
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: widget.compact ? 16 : 22,
-                          vertical: 8,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.compact ? 16 : 22,
+                        vertical: 8,
+                      ),
+                      child: IconTheme.merge(
+                        data: const IconThemeData(
+                          color: Colors.white,
+                          size: 22,
                         ),
-                        child: IconTheme.merge(
-                          data: const IconThemeData(
+                        child: DefaultTextStyle.merge(
+                          style: TextStyle(
                             color: Colors.white,
-                            size: 22,
+                            fontFamily: KeoBong.body,
+                            fontWeight: FontWeight.w900,
+                            fontSize: widget.compact ? 15 : 17,
                           ),
-                          child: DefaultTextStyle.merge(
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontFamily: KeoBong.body,
-                              fontWeight: FontWeight.w900,
-                              fontSize: widget.compact ? 15 : 17,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.icon != null) ...[
-                                  widget.icon!,
-                                  const SizedBox(width: 8),
-                                ],
-                                Flexible(child: widget.label),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (widget.icon != null) ...[
+                                widget.icon!,
+                                const SizedBox(width: 8),
                               ],
-                            ),
+                              Flexible(child: widget.label),
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

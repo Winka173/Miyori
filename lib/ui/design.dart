@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -213,6 +214,11 @@ ThemeData miyoriTheme(
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       titleTextStyle: heading.copyWith(color: colors.onSurface, fontSize: 25),
+      // A transparent bar counts as a black one, so the clock and icons were
+      // white on the pale page (MINH33-miyori-06).
+      systemOverlayStyle:
+          (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
     ),
     textTheme: base.textTheme
         .copyWith(
@@ -747,6 +753,32 @@ class FeatureGrid extends StatelessWidget {
   final List<Feature> features;
   final int largeTextColumns;
 
+  static const _label = TextStyle(
+    fontWeight: FontWeight.w900,
+    fontSize: 13,
+    height: 1.15,
+  );
+
+  /// The label size at which every word of this grid fits in [width].
+  double _wordFit(BuildContext context, double width) {
+    final style = DefaultTextStyle.of(context).style.merge(_label);
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    var widest = 0.0;
+    for (final (title, _, _, _) in features) {
+      for (final word in context.miyoriLabel(title).split(RegExp(r'\s+'))) {
+        painter
+          ..text = TextSpan(text: word, style: style)
+          ..layout();
+        widest = max(widest, painter.width);
+      }
+    }
+    painter.dispose();
+    return widest <= width ? 13 : 13 * width / widest;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -754,6 +786,12 @@ class FeatureGrid extends StatelessWidget {
       final columns = box.maxWidth > 560
           ? 4
           : (largeText ? largeTextColumns : 3);
+      // Large text shrinks until the longest word fits its tile: "Distance"
+      // broke into "Distanc / e" (MINH33-miyori-05).
+      final fontSize = _wordFit(
+        context,
+        (box.maxWidth - 10 * (columns - 1)) / columns - 18,
+      );
       Widget tile(Feature feature, int index) {
         final (title, icon, screen, tone) = feature;
         final c = CandyColors.of(context, tone: tone);
@@ -811,11 +849,7 @@ class FeatureGrid extends StatelessWidget {
                     Text(
                       context.miyoriLabel(title),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                        height: 1.15,
-                      ),
+                      style: _label.copyWith(fontSize: fontSize),
                     ),
                   ],
                 ),

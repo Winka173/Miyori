@@ -48,6 +48,7 @@ import 'ui/connect.dart';
 import 'ui/couple_journal.dart';
 import 'ui/daily_question.dart';
 import 'ui/design.dart';
+import 'ui/focus_ring.dart';
 import 'ui/haptics.dart' show effectsSetting;
 import 'ui/home.dart';
 import 'ui/inbox.dart';
@@ -672,7 +673,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                   builder: (context, child) {
                     final gate = PrivacyGate(
                       lock: lock,
-                      child: AvatarAutoShare(child: child!),
+                      child: FocusRing(child: AvatarAutoShare(child: child!)),
                     );
                     // Effects: Off runs the app as if the OS asked for
                     // reduced motion (every KeoBong.still check follows).
