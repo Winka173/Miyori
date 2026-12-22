@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import 'backup_crypto.dart';
+import 'backup_preferences.dart';
 import 'couple_journal.dart';
 import 'challenges.dart';
 import 'coupons.dart';
@@ -113,6 +114,7 @@ class PackageData {
     required this.entries,
     required this.conflicts,
     required this.preferences,
+    this.drafts = const {},
     required this.media,
     required this.staging,
   });
@@ -120,11 +122,19 @@ class PackageData {
   final String? spaceId, author, recipient;
   final List<Entry> entries, conflicts;
   final Json preferences;
+
+  /// Unfinished work of the editors (`draft/...`), backups only.
+  final Json drafts;
   final Map<String, String> media;
   final Directory staging;
 
   Future<void> dispose() => staging.delete(recursive: true);
 }
+
+/// Packages the partner opens keep format 2, which every version reads.
+/// Backups are format 3: all preferences worth keeping, drafts and photos no
+/// entry refers to. Format 1 (plain) and 2 backups can still be opened.
+const _transferFormat = 2, _backupFormat = 3;
 
 Future<File> writePackage({
   required Vault vault,
@@ -137,21 +147,24 @@ Future<File> writePackage({
   required List<Entry> entries,
   List<Entry> conflicts = const [],
   Json preferences = const {},
+  Json drafts = const {},
 }) async {
   final isTransfer = purpose == PackagePurpose.transfer;
   if (entries.isEmpty ||
       (isTransfer &&
           (entries.any((e) => !canSendTransfer(e, author)) ||
               conflicts.isNotEmpty ||
-              preferences.isNotEmpty))) {
+              preferences.isNotEmpty ||
+              drafts.isNotEmpty))) {
     throw const FormatException('Select eligible entries to export.');
   }
+  final kept = restorablePreferences(preferences);
   final files = <String, String>{};
   var expandedBytes = 0;
-  for (final name in [
-    ...entries,
-    ...conflicts,
-  ].expand((e) => e.media).toSet()) {
+  for (final name in {
+    ...[...entries, ...conflicts].expand((e) => e.media),
+    ...looseMedia(kept, drafts).where(_mediaName),
+  }) {
     final attachment = vault.file(name);
     if (await attachment.exists()) {
       final size = await attachment.length();
@@ -165,14 +178,15 @@ Future<File> writePackage({
     }
   }
   final manifest = jsonEncode({
-    'format': 2,
+    'format': isTransfer ? _transferFormat : _backupFormat,
     'purpose': purpose.name,
     'space': spaceId,
     'author': author,
     'recipient': ?recipient,
     'entries': entries.map((e) => e.toJson()).toList(),
     'conflicts': conflicts.map((e) => e.toJson()).toList(),
-    'preferences': preferences,
+    'preferences': kept,
+    if (drafts.isNotEmpty) 'drafts': drafts,
   });
   final manifestBytes = utf8.encode(manifest).length;
   if (manifestBytes > _manifestLimit ||
@@ -271,7 +285,9 @@ PackageData _extract(
     }
     final raw = Json.from(jsonDecode(utf8.decode(manifest.content)) as Map);
     final format = raw['format'];
-    if (format != (encrypted ? 2 : 1)) {
+    if (encrypted
+        ? format != _transferFormat && format != _backupFormat
+        : format != 1) {
       throw const FormatException('This Miyori backup version is unsupported.');
     }
     final purpose = format == 1
@@ -287,7 +303,8 @@ PackageData _extract(
       throw const FormatException('The intended device is invalid.');
     }
     if (purpose == null ||
-        format == 2 &&
+        format == _backupFormat && purpose != PackagePurpose.backup ||
+        format != 1 &&
             (space == null ||
                 author == null ||
                 !isRecordId(space) ||
@@ -296,20 +313,30 @@ PackageData _extract(
     }
     final entries = _entries(raw['entries'] as List);
     final conflicts = _entries(raw['conflicts'] as List? ?? const []);
-    final settings = Json.from(raw['preferences'] as Map? ?? const {});
+    final settings = restorablePreferences(
+      Json.from(raw['preferences'] as Map? ?? const {}),
+    );
+    final drafts = Json.from(raw['drafts'] as Map? ?? const {});
+    if (!validDrafts(drafts) ||
+        looseMedia(settings, drafts).any((name) => !_mediaName(name))) {
+      throw const FormatException(
+        'The archive contains an invalid Miyori record.',
+      );
+    }
     if (purpose == PackagePurpose.transfer &&
         (entries.any((e) => !canTransfer(e)) ||
             conflicts.isNotEmpty ||
-            settings.isNotEmpty)) {
+            (raw['preferences'] as Map? ?? const {}).isNotEmpty ||
+            drafts.isNotEmpty)) {
       throw const FormatException(
         'This transfer contains data that cannot be shared.',
       );
     }
     final media = <String, String>{};
-    final referenced = [
-      ...entries,
-      ...conflicts,
-    ].expand((e) => e.media).toSet();
+    final referenced = {
+      ...[...entries, ...conflicts].expand((e) => e.media),
+      ...looseMedia(settings, drafts),
+    };
     if (encrypted &&
         names.any(
           (name) =>
@@ -347,6 +374,7 @@ PackageData _extract(
       entries: entries,
       conflicts: conflicts,
       preferences: settings,
+      drafts: drafts,
       media: media,
       staging: staging,
     );

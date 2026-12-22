@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/enums.dart';
 
 import 'backup.dart';
+import 'backup_preferences.dart';
 import 'cloud_plans.dart';
 import 'coupons.dart';
 import 'domain.dart';
@@ -582,6 +583,36 @@ class World extends ChangeNotifier {
     await vault.cleanMedia({});
   });
 
+  /// Writes everything this device keeps for its owner into one encrypted
+  /// file: entries, conflicts, preferences, drafts and their attachments.
+  Future<File> writeBackup({
+    required Directory working,
+    required String password,
+  }) async {
+    final home = space;
+    if (home == null) throw const FormatException('Create a space first.');
+    final drafts = await vault.settingsWithPrefix('draft/')
+      ..remove('draft/onboarding');
+    return writePackage(
+      vault: vault,
+      working: working,
+      password: password,
+      purpose: PackagePurpose.backup,
+      spaceId: home.id,
+      author: me,
+      entries: [
+        for (final entry in await vault.readAll())
+          if (canBackUp(entry, me)) entry,
+      ],
+      conflicts: conflicts.values.toList(),
+      preferences: {...preferences},
+      drafts: {
+        for (final MapEntry(:key, :value) in drafts.entries)
+          if (validDrafts({key: value})) key: value,
+      },
+    );
+  }
+
   Future<ImportResult> importPackage(PackageData archive) => _serial(() async {
     final backup = archive.purpose == PackagePurpose.backup;
     final fresh = _items.isEmpty;
@@ -686,7 +717,7 @@ class World extends ChangeNotifier {
 
     final settings = <String, Object>{};
     final restoredPrefs = backup && fresh
-        ? _restorable(archive.preferences)
+        ? restorablePreferences(archive.preferences)
         : !backup && exchangePeer == null
         ? {...preferences, 'exchangePeer': archive.author}
         : null;
@@ -699,12 +730,13 @@ class World extends ChangeNotifier {
       DateTime.now(),
     );
     if (!identical(grown, preferences)) settings['preferences'] = grown;
+    if (backup && fresh) settings.addAll(Map.from(archive.drafts));
     final installed = <File>[];
     try {
-      for (final name in [
-        ...changed,
-        ...competing,
-      ].expand((e) => e.media).toSet()) {
+      for (final name in {
+        ...[...changed, ...competing].expand((e) => e.media),
+        if (backup && fresh) ...looseMedia(grown, archive.drafts),
+      }) {
         final source = archive.media[name];
         if (source == null) continue;
         final target = vault.file(name);
@@ -754,42 +786,6 @@ class World extends ChangeNotifier {
       conflicts: competing.length,
     );
   });
-
-  static Json _restorable(Json settings) => {
-    for (final key in [
-      'theme',
-      'palette',
-      'language',
-      'counter',
-      'dashboardOrder',
-      'dashboardHidden',
-      'memoryAlbumOrder',
-      'homeFavorites',
-      'dateJar',
-      'favoriteDateIdeas',
-      'lastFortune',
-      'fortuneOpened',
-      'fortuneFavourites',
-      'miles',
-      'pings',
-      'distanceHistory',
-      'exchangePeer',
-      'blockedExchanges',
-    ])
-      if (settings[key] != null) key: settings[key],
-    if (settings['treeGrowth'] != null)
-      'treeGrowth': encodeGrowth(readGrowth(settings['treeGrowth'])),
-    if (settings[momentApprovalKey] == 'automatic')
-      momentApprovalKey: 'automatic',
-    if (settings[momentDismissedKey] is List)
-      momentDismissedKey: dismissedMoments(settings).toList(),
-    for (final entry in settings.entries)
-      if ((entry.key.startsWith('favorite/') ||
-              entry.key.startsWith('hideResurface/')) &&
-          entry.value == true &&
-          isRecordId(entry.key.split('/').last))
-        entry.key: true,
-  };
 
   void _applyPreferences(Json next) {
     if (identical(next, preferences)) return;

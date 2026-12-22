@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/backup_preferences.dart' show looseMedia;
 import '../core/device.dart';
 import '../core/diagnostics.dart';
 import '../core/domain.dart';
@@ -357,6 +358,7 @@ class SettingsView extends StatelessWidget {
                 ...e.media,
               for (final draft in drafts)
                 ...List<String>.from(draft['media'] as List? ?? const []),
+              ...looseMedia(world.preferences, const {}),
             };
             await world.vault.cleanMedia(names);
             if (context.mounted) note(context, 'Unused attachments cleared.');

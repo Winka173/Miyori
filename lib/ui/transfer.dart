@@ -314,27 +314,23 @@ class _ExportPackageState extends State<_ExportPackage> {
       final temporary = await getTemporaryDirectory();
       final staging = await temporary.createTemp('miyori-export-');
       try {
-        final all = await world.vault.readAll();
-        final records = backup
-            ? all.where((e) => canBackUp(e, world.me)).toList()
-            : all
-                  .where(
-                    (e) =>
-                        selected.contains(e.id) && canSendTransfer(e, world.me),
-                  )
-                  .toList();
-        final file = await writePackage(
-          vault: world.vault,
-          working: staging,
-          password: password,
-          purpose: widget.purpose,
-          spaceId: space.id,
-          author: world.me,
-          recipient: backup ? null : world.exchangePeer,
-          entries: records,
-          conflicts: backup ? world.conflicts.values.toList() : const [],
-          preferences: backup ? {...world.preferences} : const {},
-        );
+        final file = backup
+            ? await world.writeBackup(working: staging, password: password)
+            : await writePackage(
+                vault: world.vault,
+                working: staging,
+                password: password,
+                purpose: widget.purpose,
+                spaceId: space.id,
+                author: world.me,
+                recipient: world.exchangePeer,
+                entries: [
+                  for (final entry in await world.vault.readAll())
+                    if (selected.contains(entry.id) &&
+                        canSendTransfer(entry, world.me))
+                      entry,
+                ],
+              );
         if (!mounted) return;
         if (toFiles) {
           final saved = await const MethodChannel('miyori/documents')

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/backup_preferences.dart' show roomFramesKey;
 import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/cloud_memories.dart' show memoryKind;
 import '../core/model.dart' show World;
@@ -16,7 +17,6 @@ import 'pet.dart';
 import 'strings.dart';
 
 /// Preference: the photo chosen for each frame (null: the newest one).
-const roomFramesKey = 'roomFrames';
 
 /// Where things are in room.webp (room.json, in its 1200x900 pixels).
 class RoomLayout {
