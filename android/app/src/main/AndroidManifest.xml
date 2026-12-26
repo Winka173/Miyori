@@ -97,91 +97,91 @@
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_counter" />
     </receiver>
     <receiver android:name=".CheckinWidget" android:exported="false" android:label="@string/miyori_checkin_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_checkin" />
     </receiver>
     <receiver android:name=".CalendarWidget" android:exported="false" android:label="@string/miyori_calendar_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendar" />
     </receiver>
     <receiver android:name=".PingWidget" android:exported="false" android:label="@string/miyori_ping_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ping" />
     </receiver>
     <receiver android:name=".MemoriesWidget" android:exported="false" android:label="@string/miyori_memories_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_memories" />
     </receiver>
     <receiver android:name=".GoalsWidget" android:exported="false" android:label="@string/miyori_goals_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_goals" />
     </receiver>
     <receiver android:name=".TreeWidget" android:exported="false" android:label="@string/miyori_tree_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tree" />
     </receiver>
     <receiver android:name=".AvatarWidget" android:exported="false" android:label="@string/miyori_avatar_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_avatar" />
     </receiver>
     <receiver android:name=".CalendarAgeWidget" android:exported="false" android:label="@string/miyori_age_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_age" />
     </receiver>
     <receiver android:name=".AnniversaryWidget" android:exported="false" android:label="@string/miyori_anniversary_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_anniversary" />
     </receiver>
     <receiver android:name=".QuestionWidget" android:exported="false" android:label="@string/miyori_question_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_question" />
     </receiver>
     <receiver android:name=".GalaxyWidget" android:exported="false" android:label="@string/miyori_galaxy_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_galaxy" />
     </receiver>
     <receiver android:name=".FirstsWidget" android:exported="false" android:label="@string/miyori_firsts_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_firsts" />
     </receiver>
     <receiver android:name=".CouponWidget" android:exported="false" android:label="@string/miyori_coupon_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_coupon" />
     </receiver>
     <receiver android:name=".CouponExpiryWidget" android:exported="false" android:label="@string/miyori_coupon_expiry_widget">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/together_widget" />
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_coupon_expiry" />
     </receiver>
   </application>
   <queries>

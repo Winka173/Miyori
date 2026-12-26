@@ -8,6 +8,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -158,6 +159,12 @@ class MainActivity : FlutterFragmentActivity() {
     private fun applyPrivacy(enabled: Boolean) {
         if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    // Widgets size their own text, so a new font size needs a redraw.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        WidgetClock.refresh(this)
     }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {

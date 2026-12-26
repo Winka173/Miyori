@@ -3907,7 +3907,10 @@ const miyoriViLabels = <String, String>{
   'Open Love Ping': 'Mở Lời yêu thương',
   'Next anniversary': 'Ngày kỷ niệm tới',
   'Turn on widget data': 'Bật dữ liệu widget',
-  'Turn on “Let widgets show local data” at the bottom of Widget Studio to preview your saved information.': 'Bật “Hiện dữ liệu đã lưu trên widget” ở cuối trang Xưởng widget để xem trước thông tin của bạn.',
+  'Turn on widget data at the top of Widget Studio to preview your saved information.': 'Bật dữ liệu widget ở đầu trang Xưởng widget để xem trước thông tin của bạn.',
+  'Let widgets show local data?': 'Hiện dữ liệu đã lưu trên widget?',
+  'Widgets stay empty until you allow this. Names, titles and pictures stay off until you turn them on too.': 'Widget sẽ trống cho đến khi bạn cho phép. Tên, tiêu đề và hình ảnh vẫn ẩn cho đến khi bạn bật thêm.',
+  'Widget data is on.': 'Đã bật dữ liệu widget.',
   'Scheduled letters': 'Thư hẹn giờ',
   'Time Capsule': 'Hộp thời gian',
   'Apology': 'Xin lỗi',
@@ -4066,4 +4069,5 @@ const miyoriViLabels = <String, String>{
   'About me': 'Về mình',
   'Avatar': 'Chibi',
   'parks cafes museums': 'công viên quán cà phê bảo tàng',
+  'Turn on': 'Bật',
 };

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample shown in the widget picker. Same look as together_widget.xml;
+     text in dp, so a large font size never cuts it in the picker. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical"
+    android:paddingHorizontal="14dp" android:paddingVertical="8dp" android:background="@drawable/widget_surface">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:ellipsize="end"
+        android:text="@string/miyori_age_widget" android:textColor="@color/widget_heading" android:textStyle="bold" android:textSize="16dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="36dp" android:text="@string/widget_sample_age" android:maxLines="2"
+            android:ellipsize="end" android:gravity="center_vertical" android:textColor="@color/widget_primary" android:textStyle="bold" android:textSize="19dp" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="28dp" android:maxLines="1" android:ellipsize="end" android:gravity="center_vertical" android:text="@string/widget_open"
+        android:textColor="@color/widget_secondary" android:textSize="14dp" />
+</LinearLayout>
+

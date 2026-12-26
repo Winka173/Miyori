@@ -400,7 +400,17 @@ Route<void> keptPageRoute(Object? origin, Widget view) =>
       )
     : MaterialPageRoute<void>(builder: (_) => view);
 
+/// Puts the keyboard away before a page or picker opens, so a text field
+/// does not take it back afterwards. Focus on a button or tile stays.
+void leaveField() {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus?.context?.findAncestorStateOfType<EditableTextState>() != null) {
+    focus!.unfocus();
+  }
+}
+
 Future<T?> page<T>(BuildContext context, Widget view) {
+  leaveField();
   // A page opened by a tap grows out of the spot that was tapped.
   final tap = _recentTap();
   if (tap != null && !KeoBong.still(context)) {
@@ -450,6 +460,7 @@ Future<T?> pageFrom<T>(
   Widget view, {
   (IconData, Object)? mark,
 }) {
+  leaveField();
   // The tile's icon flies into the page's title (see [Frame]).
   if (mark != null && view is! KeptPage) {
     view = FeatureMark(icon: mark.$1, tag: mark.$2, child: view);

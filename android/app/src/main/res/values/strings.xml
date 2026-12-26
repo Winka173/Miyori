@@ -67,5 +67,16 @@
         <item quantity="one">%d star</item>
         <item quantity="other">%d stars</item>
     </plurals>
+    <string name="widget_sample_days">365 days together</string>
+    <string name="widget_sample_event">Date night</string>
+    <string name="widget_sample_memory">Our first trip</string>
+    <string name="widget_sample_goal">See the sunrise</string>
+    <string name="widget_sample_tree">24 shared moments</string>
+    <string name="widget_sample_age">1y 2m 14d together</string>
+    <string name="widget_sample_anniversary">12 days to our anniversary</string>
+    <string name="widget_sample_stars">24 stars</string>
+    <string name="widget_sample_first">Our first date</string>
+    <string name="widget_sample_coupon">Breakfast in bed</string>
+    <string name="widget_sample_expiry">Expires in 3 days</string>
 </resources>
 

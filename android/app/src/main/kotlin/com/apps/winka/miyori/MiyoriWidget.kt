@@ -12,6 +12,11 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.Looper
 import android.os.Handler
+import android.graphics.Typeface
+import android.os.Build
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.Base64
 import android.util.TypedValue
 import android.view.View
@@ -26,6 +31,8 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Widget Studio, where widget data is turned on. */
+private const val TURN_ON = "miyori://open/v1/widgets"
 private const val ACTION_HUG = "com.apps.winka.miyori.WIDGET_HUG"
 
 abstract class MiyoriWidget(
@@ -73,7 +80,9 @@ abstract class MiyoriWidget(
                 if (snapshot.optInt("version") == 1) R.string.widget_open else R.string.widget_turn_on)
                 else render(display, snapshot, row, today, events)
             val route = (if (section == "calendar") events.firstOrNull() else row)
-                ?.optString("link")?.ifBlank { null } ?: home
+                ?.optString("link")?.ifBlank { null }
+                // "Turn on widget data" opens the page that has the button.
+                ?: if (snapshot.optInt("version") == 1) home else TURN_ON
             val chosen = if (privateMode) null else if (style != null) stylePicture else publicPicture
             // Tapped a moment ago: the two hug for a couple of seconds.
             val hugging = section == "avatar" && chosen != null &&
@@ -85,49 +94,184 @@ abstract class MiyoriWidget(
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) >= 146 &&
                 options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= 180
             val centered = style?.optString("layout") == "centered"
-            val root = RemoteViews(context.packageName, when {
-                style == null -> if (expanded) R.layout.widget_expanded else R.layout.together_widget
-                centered -> if (expanded) R.layout.widget_centered_expanded else R.layout.widget_centered
-                else -> if (expanded) R.layout.widget_styled_expanded else R.layout.widget_styled
-            })
-            if (style != null) applyStyle(context, root, style, expanded, centered)
-            root.setTextViewText(R.id.widget_heading, display.getString(heading))
-            root.setTextViewText(R.id.widget_days, value)
-            root.setViewVisibility(R.id.widget_picture, if (picture == null) View.GONE else View.VISIBLE)
-            if (picture != null) root.setImageViewBitmap(R.id.widget_picture, picture)
-            root.setOnClickPendingIntent(R.id.widget_root, open(context, id * 4,
-                if (expanded && section == "calendar") home else route))
-            if (expanded) {
-                root.setOnClickPendingIntent(R.id.widget_days, open(context, id * 4 + 1, route))
-                val details = if (row == null) emptyList() else details(display, snapshot, row, today, events)
-                for ((index, view) in listOf(R.id.widget_secondary, R.id.widget_tertiary).withIndex()) {
-                    val detail = details.getOrNull(index)
-                    root.setViewVisibility(view, if (detail == null) View.GONE else View.VISIBLE)
-                    if (detail != null) {
-                        root.setTextViewText(view, detail.first)
-                        root.setOnClickPendingIntent(view, open(context, id * 4 + index + 2, detail.second ?: route))
+            fun build(width: Int, height: Int): RemoteViews {
+                val root = RemoteViews(context.packageName, when {
+                    style == null -> if (expanded) R.layout.widget_expanded else R.layout.together_widget
+                    centered -> if (expanded) R.layout.widget_centered_expanded else R.layout.widget_centered
+                    else -> if (expanded) R.layout.widget_styled_expanded else R.layout.widget_styled
+                })
+                val padding = if (style != null) applyStyle(root, style, expanded)
+                    else Padding(14, 14, 14, 14)
+                val lines = mutableListOf<Line>()
+                root.setTextViewText(R.id.widget_heading, display.getString(heading))
+                root.setTextViewText(R.id.widget_days, value)
+                root.setViewVisibility(R.id.widget_picture, if (picture == null) View.GONE else View.VISIBLE)
+                if (picture != null) root.setImageViewBitmap(R.id.widget_picture, picture)
+                root.setOnClickPendingIntent(R.id.widget_root, open(context, id * 4,
+                    if (expanded && section == "calendar" && row != null) home else route))
+                if (expanded) {
+                    root.setOnClickPendingIntent(R.id.widget_days, open(context, id * 4 + 1, route))
+                    val details = if (row == null) emptyList() else details(display, snapshot, row, today, events)
+                    for ((index, view) in listOf(R.id.widget_secondary, R.id.widget_tertiary).withIndex()) {
+                        val detail = details.getOrNull(index)
+                        root.setViewVisibility(view, if (detail == null) View.GONE else View.VISIBLE)
+                        if (detail != null) {
+                            root.setTextViewText(view, detail.first)
+                            lines.add(Line(view, 14f, detail.first, maxLines = 2,
+                                above = if (index == 0) 5 else 3, inside = 8, optional = true))
+                            root.setOnClickPendingIntent(view, open(context, id * 4 + index + 2, detail.second ?: route))
+                        }
+                    }
+                } else {
+                    val open = display.getString(R.string.widget_open)
+                    root.setTextViewText(R.id.widget_ping, open)
+                    root.setViewVisibility(R.id.widget_ping, if (value == open) View.INVISIBLE else View.VISIBLE)
+                    if (value != open && section != "ping") {
+                        lines.add(Line(R.id.widget_ping, 14f, open, optional = true))
                     }
                 }
-            } else {
-                val open = display.getString(R.string.widget_open)
-                root.setTextViewText(R.id.widget_ping, open)
-                root.setViewVisibility(R.id.widget_ping, if (value == open) View.INVISIBLE else View.VISIBLE)
+                if (section == "avatar" && picture != null && !privateMode) {
+                    // A tap on the couple makes them hug right on the widget.
+                    root.setOnClickPendingIntent(R.id.widget_picture, hugIntent(context, id))
+                }
+                if (section == "ping") {
+                    // One tap on the heart sends a heartbeat: the app opens straight
+                    // into sending it, with no screen to pass first.
+                    val beat = open(context, id * 4 + 3, "miyori://ping/heartbeat")
+                    val line = if (expanded) R.id.widget_tertiary else R.id.widget_ping
+                    root.setViewVisibility(line, View.VISIBLE)
+                    root.setTextViewText(line, display.getString(R.string.widget_heartbeat))
+                    root.setOnClickPendingIntent(line, beat)
+                    lines.add(Line(line, 14f, display.getString(R.string.widget_heartbeat),
+                        above = if (expanded) 3 else 0, inside = if (expanded) 8 else 0))
+                }
+                fit(context, root, FitBox(width, height, padding), lines,
+                    Line(R.id.widget_heading, when {
+                        expanded || centered -> 13f
+                        style == null -> 16f
+                        else -> 15f
+                    }, display.getString(heading), bold = true,
+                        maxLines = if (expanded || style == null) 2 else 1, own = true),
+                    Line(R.id.widget_days, when {
+                        style == null -> if (expanded) 20f else 19f
+                        centered -> if (expanded) 23f else 20f
+                        else -> if (expanded) 21f else 19f
+                    }, value, bold = true, maxLines = 2,
+                        above = if (centered) 0 else if (expanded) 5 else if (style != null) 4 else 0,
+                        minHeight = when {
+                            expanded -> 0
+                            style == null -> 36
+                            centered -> 30
+                            else -> 34
+                        }, own = row?.optString("text").isNullOrBlank()),
+                    picture = if (picture == null) null else when {
+                        expanded -> (if (centered) 84 else 78) to 70
+                        centered -> 40 to 36
+                        else -> (if (style == null) 50 else 48) to 46
+                    }, stacked = centered, scale = when (style?.optString("size")) {
+                        "small" -> .86f
+                        "large" -> 1.16f
+                        else -> 1f
+                    }, root = if (style == null) R.id.widget_root else R.id.widget_content)
+                return root
             }
-            if (section == "avatar" && picture != null && !privateMode) {
-                // A tap on the couple makes them hug right on the widget.
-                root.setOnClickPendingIntent(R.id.widget_picture, hugIntent(context, id))
-            }
-            if (section == "ping") {
-                // One tap on the heart sends a heartbeat: the app opens straight
-                // into sending it, with no screen to pass first.
-                val beat = open(context, id * 4 + 3, "miyori://ping/heartbeat")
-                val line = if (expanded) R.id.widget_tertiary else R.id.widget_ping
-                root.setViewVisibility(line, View.VISIBLE)
-                root.setTextViewText(line, display.getString(R.string.widget_heartbeat))
-                root.setOnClickPendingIntent(line, beat)
-            }
-            manager.updateAppWidget(id, root)
+            // Portrait is min width by max height, landscape the other way.
+            fun size(key: String, other: Int) = options.getInt(key).takeIf { it > 0 } ?: other
+            val narrow = size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 160)
+            val wide = size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, narrow)
+            val low = size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 104)
+            val tall = size(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, low)
+            val portrait = build(narrow, tall)
+            manager.updateAppWidget(id, if (narrow == wide && low == tall) portrait
+                else RemoteViews(build(wide, low), portrait))
         }
+    }
+
+    private class Padding(val start: Int, val top: Int, val end: Int, val bottom: Int)
+    private class FitBox(val width: Int, val height: Int, val padding: Padding)
+
+    /** One text of a widget. Sizes are in dp, [size] in sp. */
+    private class Line(val view: Int, val size: Float, val text: String,
+                       val bold: Boolean = false, val maxLines: Int = 1,
+                       val above: Int = 0, val inside: Int = 0, val minHeight: Int = 0,
+                       val optional: Boolean = false, val own: Boolean = false)
+
+    /**
+     * Sizes the texts so none is cut on a small widget with a large font size.
+     * What fits at the chosen font size keeps it. Otherwise the margins tighten
+     * first, then the texts shrink a little, then the "Open Miyori" hint (the
+     * whole card opens Miyori anyway) or the last detail makes room.
+     */
+    private fun fit(context: Context, target: RemoteViews, box: FitBox, extra: List<Line>,
+                    heading: Line, value: Line, picture: Pair<Int, Int>?, stacked: Boolean,
+                    scale: Float, root: Int) {
+        val metrics = context.resources.displayMetrics
+        val density = metrics.density
+        fun natural(line: Line) =
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, line.size * scale, metrics) / density
+        val enlarged = natural(value) / (value.size * scale)
+        val inner = box.width - box.padding.start - box.padding.end
+
+        /** Height in dp, or null when one of our own texts would lose its end. */
+        fun measure(line: Line, shrink: Float, width: Int): Float? {
+            val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+                textSize = natural(line) * shrink * density
+                typeface = if (line.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            }
+            val layout = StaticLayout.Builder
+                .obtain(line.text, 0, line.text.length, paint, (width * density).toInt().coerceAtLeast(1))
+                .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+                .apply { if (Build.VERSION.SDK_INT >= 28) setUseLineSpacingFromFallbacks(true) }
+                .build()
+            if (line.own && enlarged > 1.05f && layout.lineCount > line.maxLines) return null
+            val height = layout.getLineBottom(minOf(line.maxLines, layout.lineCount) - 1) / density
+            return maxOf(height + line.inside, line.minHeight.toFloat()) + line.above
+        }
+        fun fits(shown: List<Line>, shrink: Float, vertical: Int): Boolean {
+            val beside = if (picture != null && !stacked) picture.first else 0
+            var used = vertical.toFloat()
+            used += measure(heading, shrink, inner) ?: return false
+            val main = measure(value, shrink, inner - beside) ?: return false
+            used += if (picture == null) main
+                else if (stacked) main + picture.second else maxOf(main, picture.second.toFloat())
+            for (line in shown) used += measure(line, shrink, inner) ?: return false
+            return used <= box.height
+        }
+        fun tight(value: Int) = if (value == 14) 8 else value
+        val roomy = box.padding.top + box.padding.bottom
+        val snug = tight(box.padding.top) + tight(box.padding.bottom)
+        val steps = generateSequence(1f) { it - .04f }
+        // Large type stays clearly larger; normal type may give way a little.
+        val comfortable = if (enlarged > 1.1f) 1.2f else .84f
+        val optional = extra.count { it.optional }
+        var shown = extra
+        var shrink = .75f / enlarged
+        var vertical = snug
+        search@ for (dropped in 0..optional) {
+            val kept = extra.filterNot { it in extra.filter(Line::optional).takeLast(dropped) }
+            val floor = if (dropped == optional) .75f else comfortable
+            shown = kept
+            for (step in steps.takeWhile { it * enlarged >= floor }) {
+                for (padding in listOf(roomy, snug)) {
+                    if (fits(kept, step, padding)) {
+                        shrink = step
+                        vertical = padding
+                        break@search
+                    }
+                }
+            }
+        }
+        for (line in listOf(heading, value) + extra) {
+            target.setTextViewTextSize(line.view, TypedValue.COMPLEX_UNIT_DIP, natural(line) * shrink)
+        }
+        for (line in extra - shown.toSet()) target.setViewVisibility(line.view, View.GONE)
+        fun px(dp: Int) = (dp * density + .5f).toInt()
+        val top = px(if (vertical == snug) tight(box.padding.top) else box.padding.top)
+        val bottom = px(if (vertical == snug) tight(box.padding.bottom) else box.padding.bottom)
+        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        target.setViewPadding(root,
+            px(if (rtl) box.padding.end else box.padding.start), top,
+            px(if (rtl) box.padding.start else box.padding.end), bottom)
     }
 
     private fun hugIntent(context: Context, id: Int): PendingIntent {
@@ -183,10 +327,11 @@ abstract class MiyoriWidget(
     /**
      * Applies the Studio style tokens to a styled layout. Only views present
      * in both the compact and expanded variants, plus the variant's own detail
-     * views, are touched, so RemoteViews never targets a missing view.
+     * views, are touched, so RemoteViews never targets a missing view. Returns
+     * the padding that keeps text off the art and the sticker; [fit] sets it
+     * together with the text sizes.
      */
-    private fun applyStyle(context: Context, root: RemoteViews, style: JSONObject,
-                           expanded: Boolean, centered: Boolean) {
+    private fun applyStyle(root: RemoteViews, style: JSONObject, expanded: Boolean): Padding {
         val details = if (expanded) listOf(R.id.widget_secondary, R.id.widget_tertiary)
             else listOf(R.id.widget_ping)
         palettes[style.optString("palette")]?.let { palette ->
@@ -194,23 +339,6 @@ abstract class MiyoriWidget(
             root.setTextColor(R.id.widget_heading, palette.heading)
             root.setTextColor(R.id.widget_days, palette.primary)
             for (view in details) root.setTextColor(view, palette.secondary)
-        }
-        val scale = when (style.optString("size")) {
-            "small" -> .86f
-            "large" -> 1.16f
-            else -> 1f
-        }
-        if (scale != 1f) {
-            val heading = if (!expanded && !centered) 15f else 13f
-            val value = when {
-                centered && expanded -> 23f
-                centered -> 20f
-                expanded -> 21f
-                else -> 19f
-            }
-            root.setTextViewTextSize(R.id.widget_heading, TypedValue.COMPLEX_UNIT_SP, heading * scale)
-            root.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, value * scale)
-            for (view in details) root.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, 14f * scale)
         }
         val art = style.optString("art")
         root.setViewVisibility(R.id.widget_art_clouds, if (art == "clouds") View.VISIBLE else View.GONE)
@@ -223,18 +351,13 @@ abstract class MiyoriWidget(
             if (shown) root.setImageViewResource(view, sticker!!)
         }
         // Keep text off the art and the sticker so every pair stays legible.
-        val density = context.resources.displayMetrics.density
-        fun px(dp: Int) = (dp * density + .5f).toInt()
-        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val stickerEnd = sticker != null && corner.endsWith("End")
         val stickerStart = sticker != null && corner.endsWith("Start")
-        val start = px(if (stickerStart) 36 else 14)
-        val end = px(if (stickerEnd) 36 else 14)
-        root.setViewPadding(R.id.widget_content,
-            if (rtl) end else start,
-            px(if (art == "clouds") 30 else 14),
-            if (rtl) start else end,
-            px(if (art == "hill") 34 else 14))
+        return Padding(
+            start = if (stickerStart) 36 else 14,
+            top = if (art == "clouds") 30 else 14,
+            end = if (stickerEnd) 36 else 14,
+            bottom = if (art == "hill") 34 else 14)
     }
 
     private fun memoryForDay(row: JSONObject, today: LocalDate): JSONObject {

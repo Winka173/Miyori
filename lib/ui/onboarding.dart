@@ -1156,7 +1156,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                   icon: const Icon(Icons.calendar_today_outlined),
                   label: Text(
                     strings.togetherSince(
-                      MaterialLocalizations.of(context).formatMediumDate(date),
+                      MaterialLocalizations.of(context).formatShortDate(date),
                     ),
                   ),
                   onPressed: () async {

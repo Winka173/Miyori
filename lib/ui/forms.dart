@@ -43,6 +43,7 @@ Future<DateTime?> selectDate(
   final first = future ? now : DateTime(1900);
   final last = past ? now : DateTime(2200);
   final preferred = initial ?? now;
+  leaveField();
   return showDatePicker(
     context: context,
     builder: pickerRoom,

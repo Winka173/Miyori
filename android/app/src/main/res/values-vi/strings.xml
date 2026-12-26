@@ -58,4 +58,15 @@
     <plurals name="widget_galaxy_stars">
         <item quantity="other">%d ngôi sao</item>
     </plurals>
+    <string name="widget_sample_days">365 ngày bên nhau</string>
+    <string name="widget_sample_event">Hẹn hò tối</string>
+    <string name="widget_sample_memory">Chuyến đi đầu tiên</string>
+    <string name="widget_sample_goal">Cùng ngắm bình minh</string>
+    <string name="widget_sample_tree">24 khoảnh khắc chung</string>
+    <string name="widget_sample_age">1 năm 2 tháng 14 ngày bên nhau</string>
+    <string name="widget_sample_anniversary">Còn 12 ngày đến ngày kỷ niệm</string>
+    <string name="widget_sample_stars">24 ngôi sao</string>
+    <string name="widget_sample_first">Buổi hẹn đầu tiên</string>
+    <string name="widget_sample_coupon">Bữa sáng tận giường</string>
+    <string name="widget_sample_expiry">Còn 3 ngày</string>
 </resources>

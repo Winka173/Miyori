@@ -1311,7 +1311,7 @@ class WorldDirectory extends StatelessWidget {
         ),
         if (start != null)
           Text(
-            '${context.miyoriLabel('Together since')} ${MaterialLocalizations.of(context).formatMediumDate(start)}',
+            '${context.miyoriLabel('Together since')} ${MaterialLocalizations.of(context).formatShortDate(start)}',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colors.onSurfaceVariant,

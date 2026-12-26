@@ -1,0 +1,8 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="160dp" android:minHeight="104dp"
+    android:resizeMode="horizontal|vertical" android:previewLayout="@layout/widget_sample_ping"
+    android:previewImage="@drawable/widget_sample_card" android:initialLayout="@layout/together_widget"
+    android:configure="com.apps.winka.miyori.WidgetConfigureActivity"
+    android:widgetFeatures="configuration_optional|reconfigurable"
+    android:widgetCategory="home_screen" android:updatePeriodMillis="1800000" />
+

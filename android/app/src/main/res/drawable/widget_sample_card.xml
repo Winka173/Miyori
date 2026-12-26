@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker picture on Android 11 and older, which has no preview layouts. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="160dp" android:height="104dp" android:drawable="@drawable/widget_surface" />
+    <item android:width="76dp" android:height="70dp" android:gravity="center"
+        android:drawable="@drawable/widget_sample_couple" />
+</layer-list>

@@ -30,16 +30,23 @@ class WidgetSettings extends StatelessWidget {
     final selectedAlbum = world.preferences['widgetMemoryAlbum'];
     const widgetPoses = ['Hugging', 'Side by side', 'Holding hands'];
     final pose = world.preferences['widgetAvatarPose'];
+    // Large type or a narrow screen needs the room for words.
+    final thumbnails =
+        MediaQuery.sizeOf(context).width >= 340 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 21;
     return Frame(
       title: context.miyoriLabel('Widget Studio'),
       children: [
+        if (!enabled) const _TurnOnWidgetData(),
         Section(context.miyoriLabel('Widget gallery')),
         for (final surface in WidgetSurface.values)
           if (!surface.androidOnly ||
               Theme.of(context).platform == TargetPlatform.android)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.widgets_outlined),
+              leading: thumbnails
+                  ? _WidgetThumbnail(surface)
+                  : const Icon(Icons.widgets_outlined),
               title: LocalizedText(surface.title),
               onTap: () => page(context, _WidgetPreview(surface)),
               trailing: Theme.of(context).platform == TargetPlatform.android
@@ -48,6 +55,9 @@ class WidgetSettings extends StatelessWidget {
                           .addWidget(surface.title),
                       icon: const Icon(Icons.add_to_home_screen),
                       onPressed: () => protect(context, () async {
+                        if (!enabled && !await _offerWidgetData(context)) {
+                          return;
+                        }
                         final opened = await DeviceServices.widgetChannel
                             .invokeMethod<bool>('pin', {
                               'section': surface.name,
@@ -186,6 +196,131 @@ class WidgetSettings extends StatelessWidget {
           onTap: () => page(context, const QuickActionsHelp()),
         ),
       ],
+    );
+  }
+}
+
+/// Asks before the first widget goes to the home screen: without widget data
+/// it would only say "Turn on widget data". False when the person backs out.
+Future<bool> _offerWidgetData(BuildContext context) async {
+  final world = WorldScope.of(context);
+  final turnOn = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const LocalizedText('Let widgets show local data?'),
+      content: const LocalizedText(
+        'Widgets stay empty until you allow this. Names, titles and pictures stay off until you turn them on too.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const LocalizedText('Not now'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const LocalizedText('Turn on'),
+        ),
+      ],
+    ),
+  );
+  if (turnOn == true) await world.setting('widget', true);
+  return turnOn != null;
+}
+
+/// First on the page while widget data is off. A widget that says "Turn on
+/// widget data" opens this page.
+class _TurnOnWidgetData extends StatelessWidget {
+  const _TurnOnWidgetData();
+
+  @override
+  Widget build(BuildContext context) => CandyCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const LocalizedText(
+          'Widgets stay empty until you allow this. Names, titles and pictures stay off until you turn them on too.',
+        ),
+        const SizedBox(height: 12),
+        CandyButton(
+          compact: true,
+          icon: const Icon(Icons.widgets_outlined),
+          label: const LocalizedText('Turn on widget data'),
+          onPressed: () => protect(context, () async {
+            await WorldScope.of(context).setting('widget', true);
+            if (context.mounted) note(context, 'Widget data is on.');
+          }),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A small picture of the widget with sample text, in its current design.
+class _WidgetThumbnail extends StatelessWidget {
+  const _WidgetThumbnail(this.surface);
+  final WidgetSurface surface;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = MiyoriStrings.of(context);
+    final world = WorldScope.of(context);
+    final style =
+        widgetStyleFor(world.preferences, surface) ?? const WidgetStyle();
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 92,
+        child: FittedBox(
+          child: MediaQuery.withNoTextScaling(
+            child: SizedBox(
+              width: 184,
+              child: _StyledWidgetCard(
+                style: style,
+                width: 184,
+                heading: context.miyoriLabel(surface.title),
+                value: switch (surface) {
+                  WidgetSurface.counter => strings.daysTogether(365),
+                  WidgetSurface.checkin => strings.label('Check in today'),
+                  WidgetSurface.calendar => strings.label('Date night'),
+                  WidgetSurface.ping => strings.label('Open Love Ping'),
+                  WidgetSurface.memories => strings.sharedMemories(12),
+                  WidgetSurface.goals => strings.activeGoals(3),
+                  WidgetSurface.tree => strings.sharedMoments(24),
+                  WidgetSurface.avatar => strings.label('Our little world'),
+                  WidgetSurface.calendarAge => strings.calendarAge(
+                    1,
+                    2,
+                    14,
+                    spoken: true,
+                  ),
+                  WidgetSurface.anniversary => strings.anniversaryCountdown(
+                    12,
+                    null,
+                  ),
+                  WidgetSurface.question => strings.label(
+                    'Open today’s question',
+                  ),
+                  WidgetSurface.galaxy => strings.widgetStars(24),
+                  WidgetSurface.firsts => strings.label('Open Our Firsts'),
+                  WidgetSurface.coupon || WidgetSurface.couponExpiry =>
+                    strings.label('Open Love Coupons'),
+                },
+                details: const [],
+                picture: surface == WidgetSurface.avatar
+                    ? AvatarArt(
+                        config: Json.from(myAvatar(world) ?? const {}),
+                        other: Json.from(
+                          partnerAvatar(world) ?? {'clothes': 1, 'skin': 2},
+                        ),
+                        pose:
+                            world.preferences['widgetAvatarPose'] as String? ??
+                            'Hugging',
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -378,7 +513,7 @@ class WidgetPreviewCards extends StatelessWidget {
         ],
         if (!on)
           const LocalizedText(
-            'Turn on “Let widgets show local data” at the bottom of Widget Studio to preview your saved information.',
+            'Turn on widget data at the top of Widget Studio to preview your saved information.',
           ),
       ],
     );
