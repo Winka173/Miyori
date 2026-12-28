@@ -99,6 +99,17 @@ Future<void> _writeDiary(WidgetTester tester) async {
   await _waitFor(tester, _field('Title'));
 }
 
+/// Leaves the welcome film for its last page, which holds the way in.
+Future<void> _skipFilm(WidgetTester tester) async {
+  await _waitFor(tester, find.text('Skip'));
+  await tester.runAsync(() async {
+    await tester.tap(find.text('Skip'));
+    await Future<void>.delayed(const Duration(milliseconds: 380));
+  });
+  await tester.pumpAndSettle();
+  expect(find.text('Our little\nworld.'), findsOneWidget);
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -216,7 +227,7 @@ void main() {
       await tester.pumpWidget(Miyori(world: world, platform: false));
       final create = find.text('Create our space');
       final scrollable = find.byType(Scrollable).first;
-      await _waitFor(tester, find.text('Our little\nworld.'));
+      await _skipFilm(tester);
       await tester.scrollUntilVisible(create, 150, scrollable: scrollable);
       await tester.pumpAndSettle();
       await tester.tap(create.hitTestable());
@@ -264,7 +275,7 @@ void main() {
     _size(tester, const Size(1120, 680));
     final world = await _openWorld(tester);
     await tester.pumpWidget(Miyori(world: world, platform: false));
-    await _waitFor(tester, find.text('Our little\nworld.'));
+    await _skipFilm(tester);
     final create = find.text('Create our space');
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(create, 150, scrollable: scrollable);
@@ -357,7 +368,7 @@ void main() {
       await tester.pumpWidget(Miyori(world: world, platform: false));
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
-    await tester.pumpAndSettle();
+    await _skipFilm(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.runAsync(() async {

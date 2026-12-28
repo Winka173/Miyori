@@ -22,6 +22,7 @@ import 'plans.dart' show pickCalendarZone;
 import 'platform_settings.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'welcome_film.dart' show WelcomeReplay;
 import 'world_views.dart';
 
 export 'onboarding.dart' show Welcome;
@@ -384,6 +385,12 @@ class SettingsView extends StatelessWidget {
           }),
         ),
         const Section('Help', localize: true),
+        ListTile(
+          leading: const Icon(Icons.play_circle_outline_rounded),
+          title: const LocalizedText('Watch the welcome again'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => page(context, const WelcomeReplay()),
+        ),
         ListTile(
           leading: const Icon(Icons.help_outline),
           title: const LocalizedText('Help & About'),

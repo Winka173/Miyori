@@ -2112,10 +2112,6 @@ const miyoriViLabels = <String, String>{
   'Loungewear': 'Đồ mặc nhà',
   'Home cooking': 'Nấu ăn ở nhà',
   'Yoga': 'Yoga',
-  'Keep every little moment': 'Giữ lại từng khoảnh khắc nhỏ',
-  'Scroll for more': 'Cuộn để xem thêm',
-  'Write your story together': 'Cùng nhau viết câu chuyện',
-  'Private, on your phone first': 'Riêng tư, lưu trên máy trước tiên',
   'Swim day': 'Đi bơi',
   'Swimsuit': 'Đồ bơi',
   'Retro swim': 'Đồ bơi retro',
@@ -4070,4 +4066,22 @@ const miyoriViLabels = <String, String>{
   'Avatar': 'Chibi',
   'parks cafes museums': 'công viên quán cà phê bảo tàng',
   'Turn on': 'Bật',
+  // Welcome film.
+  'Skip': 'Bỏ qua',
+  'Watch the welcome again': 'Xem lại phần giới thiệu',
+  'Back to Miyori': 'Quay lại Miyori',
+  'Send your heart over': 'Gửi trái tim đi nhé',
+  'One tap and your partner gets it, near or far.':
+      'Chạm một cái là người ấy nhận được, dù gần hay xa.',
+  'One question a day': 'Mỗi ngày một câu hỏi',
+  'Write your own answer first. Both open once you have both replied.':
+      'Bạn viết câu trả lời của mình trước. Cả hai trả lời xong thì cùng mở.',
+  'A photo booth for two': 'Chụp ảnh đôi',
+  'Shoot together or apart, then dress up the strip.':
+      'Chụp cùng nhau hoặc mỗi người một nơi, rồi trang trí dải ảnh.',
+  'A room, a cat, so many outfits': 'Một căn phòng, một chú mèo',
+  'Change your chibis’ clothes and hang your photos on the wall.':
+      'Thay đồ cho hai chibi và treo ảnh của hai bạn lên tường.',
+  'Which drink do you order when you cannot decide?':
+      'Khi phân vân không biết gọi gì, bạn thường chọn món uống nào?',
 };

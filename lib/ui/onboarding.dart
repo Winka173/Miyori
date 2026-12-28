@@ -8,7 +8,6 @@ import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/premium.dart' show privacyUrl;
 import 'cloud_space.dart';
-import 'connect.dart' show LanguagePicker;
 import 'design.dart';
 import 'focus_ring.dart';
 import 'forms.dart';
@@ -17,8 +16,9 @@ import 'strings.dart';
 import 'transfer.dart';
 import 'wardrobe.dart';
 import 'wardrobe_editor.dart';
+import 'welcome_film.dart';
 
-/// First-run flow: a hero welcome, then four steps (your name, your chibi,
+/// First-run flow: the welcome film, then four steps (your name, your chibi,
 /// your person and how the two of you connect). The draft is saved as the
 /// user types, so leaving the app never loses the setup.
 class Welcome extends StatefulWidget {
@@ -39,13 +39,14 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   String? photo, _nameError;
   int _lookTick = 0;
   bool busy = false, _ready = false, _dirty = false;
+  // The film was seen to its end: coming back rests on its last page.
+  bool _filmSeen = false;
   // Joining with a partner's code: no connect step, the cloud page opens
   // right after the space is made so the code can be entered there.
   bool _joining = false;
   World? _world;
   String? _owner;
   Timer? _draftTimer;
-  final _heroScroll = ScrollController();
   final _lookScroll = ScrollController();
   final _partnerFocus = FocusNode();
   final _nameFocus = FocusNode();
@@ -99,6 +100,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         _ => 'later',
       };
       photo = (draft['media'] as List?)?.whereType<String>().firstOrNull;
+      _filmSeen = draft['film'] == true;
       _joining = draft['joining'] == true && connect == 'cloud';
       if (_joining && step == _Step.connect) step = _Step.partner;
     } catch (_) {
@@ -139,6 +141,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             'connect': connect,
             'media': [?photo],
             'joining': _joining,
+            'film': _filmSeen,
           })
           .catchError((Object _) {
             if (mounted) _dirty = true;
@@ -159,7 +162,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     partner.dispose();
     _partnerFocus.dispose();
     _nameFocus.dispose();
-    _heroScroll.dispose();
     _lookScroll.dispose();
     super.dispose();
   }
@@ -305,11 +307,65 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         body: Content(children: [SkeletonList(avatar: false)]),
       );
     }
+    return AnimatedSwitcher(
+      duration: KeoBong.still(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 320),
+      child: step == _Step.hero
+          ? KeyedSubtree(key: const ValueKey('film'), child: _film(context))
+          : KeyedSubtree(key: const ValueKey('setup'), child: _setup(context)),
+    );
+  }
+
+  /// The film's last page keeps the other ways in: a partner's code, an
+  /// encrypted backup, and what happens to their data.
+  Widget _film(BuildContext context) {
+    final strings = MiyoriStrings.of(context);
+    void setUp({required bool joining}) {
+      _filmSeen = true;
+      if (joining) {
+        connect = 'cloud';
+      } else if (_joining) {
+        connect = 'later';
+      }
+      _joining = joining;
+      _go(_Step.name);
+    }
+
+    return WelcomeFilm(
+      atDoor: _filmSeen,
+      startLabel: strings.createSpace,
+      onStart: () => setUp(joining: false),
+      onDoor: () {
+        _filmSeen = true;
+        _changed(immediate: true);
+      },
+      doorLinks: [
+        if (CloudScope.maybeOf(context) != null)
+          TextButton.icon(
+            icon: const Icon(Icons.mark_email_unread_outlined),
+            label: const LocalizedText('I have an invite code'),
+            onPressed: () => setUp(joining: true),
+          ),
+        TextButton.icon(
+          icon: const Icon(Icons.restore_rounded),
+          label: Text(strings.restoreBackup),
+          onPressed: () => importBackup(context),
+        ),
+        TextButton(
+          onPressed: () => openLegal(context, privacyUrl, strings.privacy),
+          child: Text(strings.privacy),
+        ),
+      ],
+    );
+  }
+
+  Widget _setup(BuildContext context) {
     final still = KeoBong.still(context);
     final strings = MiyoriStrings.of(context);
     final currentStep = step;
     final page = switch (currentStep) {
-      _Step.hero => _hero(context),
+      _Step.hero => const SizedBox.shrink(),
       _Step.name => _nameStep(context),
       _Step.look => _lookStep(context),
       _Step.partner => _partnerStep(context),
@@ -328,7 +384,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         media.viewInsets.bottom > 0 &&
         media.size.height - media.viewInsets.bottom < 260;
     return PopScope(
-      canPop: step == _Step.hero && !busy,
+      canPop: false,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && step != _Step.hero) {
           _go(_Step.values[step.index - 1]);
@@ -340,7 +396,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
             policy: OrderedTraversalPolicy(),
             child: Column(
               children: [
-                if (step != _Step.hero && !cramped)
+                if (!cramped)
                   order(
                     3,
                     _TopBar(
@@ -383,17 +439,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-                if (currentStep == _Step.hero)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _cta(strings.createSpace, () {
-                      if (_joining) {
-                        _joining = false;
-                        connect = 'later';
-                      }
-                      _go(_Step.name);
-                    }, icon: Icons.favorite_rounded),
-                  ),
                 if (!cramped &&
                     (currentStep == _Step.name ||
                         currentStep == _Step.look ||
@@ -558,211 +603,6 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   /// Width of each chibi when two stand side by side on a stage.
   double _pairSize(BuildContext context) =>
       ((MediaQuery.sizeOf(context).width - 40 - 60) / 2).clamp(96.0, 150.0);
-
-  Widget _hero(BuildContext context) {
-    final pair = _pairSize(context);
-    final strings = MiyoriStrings.of(context);
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final cloud = CloudScope.maybeOf(context) != null;
-    final content = _scroll(
-      [
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Text(
-              'Miyori',
-              style: theme.textTheme.titleLarge!.copyWith(
-                fontFamily: KeoBong.display,
-                fontWeight: FontWeight.w800,
-                color: dark ? theme.colorScheme.onSurface : KeoBong.keyword,
-              ),
-            ),
-            const Spacer(),
-            const Icon(Icons.favorite_rounded, color: KeoBong.heart, size: 20),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const CandyCard(
-          tone: CandyTone.sky,
-          padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
-          child: LanguagePicker(),
-        ),
-        _Stage(
-          height: 300,
-          children: [
-            const Positioned.fill(
-              child: SkyDecor([
-                HeartDeco(Offset(.5, .34), 22),
-                HeartDeco(Offset(.42, .22), 11, color: KeoBong.powder),
-                HeartDeco(Offset(.6, .16), 13),
-                SparkleDeco(Offset(.16, .2), 10),
-                SparkleDeco(Offset(.86, .3), 8),
-                SparkleDeco(Offset(.7, .5), 5, white: true),
-              ]),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 18,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  LivelyChibi(
-                    Chibi(pose: ChibiPose.wave, full: true, size: pair),
-                  ),
-                  const SizedBox(width: 6),
-                  LivelyChibi(
-                    Chibi(
-                      longHair: true,
-                      pose: ChibiPose.heart,
-                      full: true,
-                      size: pair,
-                    ),
-                    delay: const Duration(milliseconds: 450),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        KineticText(
-          strings.tagline,
-          textAlign: TextAlign.center,
-          effect: Kinetic.wave,
-          style: theme.textTheme.displaySmall!.copyWith(
-            fontFamily: KeoBong.display,
-            fontWeight: FontWeight.w800,
-            height: 1.05,
-            color: dark ? theme.colorScheme.onSurface : KeoBong.keyword,
-          ),
-        ),
-        const SizedBox(height: 10),
-        StaggerIn(
-          index: 1,
-          child: Text(
-            '${strings.privateSpace} ${strings.welcomeSubtitle}',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        StaggerIn(
-          index: 3,
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 4,
-            children: [
-              if (cloud)
-                TextButton.icon(
-                  icon: const Icon(Icons.mark_email_unread_outlined),
-                  label: const LocalizedText('I have an invite code'),
-                  onPressed: () {
-                    _joining = true;
-                    connect = 'cloud';
-                    _go(_Step.name);
-                  },
-                ),
-              TextButton.icon(
-                icon: const Icon(Icons.restore_rounded),
-                label: Text(strings.restoreBackup),
-                onPressed: () => importBackup(context),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        const StaggerIn(index: 4, child: _Story()),
-        const SizedBox(height: 12),
-        StaggerIn(
-          index: 5,
-          child: CandyCard(
-            tone: CandyTone.sky,
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: TextButton(
-              onPressed: () => openLegal(context, privacyUrl, strings.privacy),
-              child: Text(strings.privacy),
-            ),
-          ),
-        ),
-      ],
-      controller: _heroScroll,
-      bottomPadding: 64,
-    );
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (notification) {
-        if (notification.depth == 0) setState(() {});
-        return false;
-      },
-      child: Stack(
-        children: [
-          content,
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: ListenableBuilder(
-              listenable: _heroScroll,
-              builder: (context, _) {
-                if (_heroScroll.positions.length != 1 ||
-                    !_heroScroll.position.hasContentDimensions ||
-                    _heroScroll.position.extentAfter <= 1) {
-                  return const SizedBox.shrink();
-                }
-                return Stack(
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    IgnorePointer(
-                      child: Container(
-                        height: 54,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              theme.colorScheme.surface.withValues(alpha: 0),
-                              theme.colorScheme.surface.withValues(alpha: .9),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: context.miyoriLabel('Scroll for more'),
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                      onPressed: () {
-                        final position = _heroScroll.position;
-                        final target = min(
-                          position.maxScrollExtent,
-                          position.pixels + position.viewportDimension * .8,
-                        );
-                        if (KeoBong.still(context)) {
-                          position.jumpTo(target);
-                        } else {
-                          unawaited(
-                            position.animateTo(
-                              target,
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeOutCubic,
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _nameStep(BuildContext context) {
     final strings = MiyoriStrings.of(context);
@@ -1488,77 +1328,4 @@ class _Stage extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Three painted vignettes (keobong/illus) about what Miyori is for.
-class _Story extends StatelessWidget {
-  const _Story();
-
-  static const _pages = [
-    ('meet', 'Keep every little moment', CandyTone.rose),
-    ('together', 'Write your story together', CandyTone.butter),
-    ('private', 'Private, on your phone first', CandyTone.mint),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    const cardWidth = 210.0;
-    const padding = EdgeInsets.fromLTRB(10, 8, 10, 10);
-    const border = 2.0;
-    const gap = 6.0;
-    final style = Theme.of(context).textTheme.titleSmall!
-        .copyWith(fontWeight: FontWeight.w800);
-    final captions = [
-      for (final (_, caption, _) in _pages) context.miyoriLabel(caption),
-    ];
-    // Leave room for the illustrations when translated captions wrap.
-    final painter = TextPainter(
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    );
-    var captionHeight = 0.0;
-    for (final caption in captions) {
-      painter.text = TextSpan(text: caption, style: style);
-      painter.layout(maxWidth: cardWidth - padding.horizontal - 2 * border);
-      captionHeight = max(captionHeight, painter.height);
-    }
-    painter.dispose();
-
-    return SizedBox(
-      height: max(
-        196,
-        96 + captionHeight + gap + padding.vertical + 2 * border + KeoBong.edge,
-      ),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: _pages.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final (art, _, tone) = _pages[i];
-          return SizedBox(
-            width: cardWidth,
-            child: CandyCard(
-              tone: tone,
-              padding: padding,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Image.asset(
-                        'assets/illustrations/keobong/illus/$art.webp',
-                        cacheWidth: 420,
-                        errorBuilder: (_, _, _) => const SizedBox(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: gap),
-                  Text(captions[i], textAlign: TextAlign.center, style: style),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
 }

@@ -595,6 +595,13 @@ void main() {
     }
 
     await mountWelcome();
+    // The film plays by itself; Skip goes to its last page.
+    expect(find.text('Send your heart over'), findsWidgets);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Skip'));
+      await Future<void>.delayed(const Duration(milliseconds: 380));
+    });
+    await tester.pumpAndSettle();
     expect(find.text('Our little\nworld.'), findsOneWidget);
     await tester.runAsync(() => world.setting('language', 'vi'));
     await tester.pumpAndSettle();

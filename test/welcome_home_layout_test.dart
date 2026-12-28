@@ -4,7 +4,6 @@ import 'package:miyori/core/today_mood.dart';
 import 'package:miyori/ui/today_mood.dart';
 import 'package:miyori/ui/strings.dart';
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
@@ -14,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/main.dart';
-import 'package:miyori/ui/connect.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/home.dart';
 import 'package:miyori/ui/love_gestures.dart';
@@ -180,78 +178,41 @@ void main() {
       await world.vault.setting('draft/onboarding', <String, dynamic>{});
     });
     await tester.pumpAndSettle();
-    final picker = find.byType(LanguagePicker);
-    final scroll = find
-        .ancestor(of: picker, matching: find.byType(Scrollable))
-        .first;
-    final viewport = tester.getRect(scroll);
+    final picker = find.byTooltip('Language');
     expect(picker.hitTestable(), findsOneWidget);
-    expect(tester.getRect(picker).top, lessThan(viewport.top + 150));
-    expect(tester.getRect(picker).bottom, lessThan(viewport.bottom));
     await tester.tap(picker);
     await tester.pumpAndSettle();
     final vietnamese = find.text('Tiếng Việt').hitTestable();
-    expect(vietnamese, findsWidgets);
+    expect(vietnamese, findsOneWidget);
     await tester.runAsync(() async {
-      final changed = Completer<void>();
-      void listener() {
-        if (world.preferences['language'] == 'vi' && !changed.isCompleted) {
-          changed.complete();
-        }
-      }
-
-      world.addListener(listener);
-      try {
-        await tester.tap(vietnamese.last);
-        await tester.pumpAndSettle();
-        await changed.future.timeout(const Duration(seconds: 5));
-      } finally {
-        world.removeListener(listener);
+      await tester.tap(vietnamese);
+      await tester.pump();
+      for (var i = 0; i < 50 && world.preferences['language'] != 'vi'; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });
     await tester.pumpAndSettle();
-    expect(Localizations.localeOf(tester.element(picker)), const Locale('vi'));
+    expect(world.preferences['language'], 'vi');
+    expect(find.byTooltip('Ngôn ngữ').hitTestable(), findsOneWidget);
 
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Bỏ qua'));
+      await Future<void>.delayed(const Duration(milliseconds: 380));
+    });
+    await tester.pumpAndSettle();
+    // The main button never leaves the screen; the rest scrolls above it.
     final cta = find.text('Tạo không gian của hai ta');
     final ctaRect = tester.getRect(cta);
     expect(cta.hitTestable(), findsOneWidget);
-    final scrollCue = find.byTooltip('Cuộn để xem thêm');
-    expect(scrollCue.hitTestable(), findsOneWidget);
-    await tester.tap(scrollCue);
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position
-          .pixels,
-      greaterThan(0),
-    );
-    final story = find.byWidgetPredicate(
-      (widget) =>
-          widget is ListView && widget.scrollDirection == Axis.horizontal,
-    );
+    final privacy = find.text('Quyền riêng tư');
     await tester.scrollUntilVisible(
-      story,
-      240,
+      privacy,
+      80,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+    expect(privacy.hitTestable(), findsOneWidget);
     expect(tester.getRect(cta), ctaRect);
-    for (final (english, translated) in [
-      ('Keep every little moment', 'Giữ lại từng khoảnh khắc nhỏ'),
-      ('Write your story together', 'Cùng nhau viết câu chuyện'),
-      ('Private, on your phone first', 'Riêng tư, lưu trên máy trước tiên'),
-    ]) {
-      final caption = find.text(translated);
-      final cards = find.descendant(
-        of: story,
-        matching: find.byType(Scrollable),
-      );
-      await tester.scrollUntilVisible(caption, 170, scrollable: cards);
-      await tester.pumpAndSettle();
-      expect(caption.hitTestable(), findsOneWidget);
-      expect(find.text(english), findsNothing);
-    }
-    await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
 
