@@ -884,16 +884,22 @@ class _AvatarsState extends State<Avatars> {
         Panel(
           child: SizedBox(
             height: 236,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                LivelyChibi(Chibi.of(config, full: true, size: 150)),
-                LivelyChibi(
-                  Chibi.of(other, partner: true, full: true, size: 150),
-                  delay: const Duration(milliseconds: 900),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Side by side on a 360 dp phone, too.
+                final size = min(150.0, box.maxWidth / 2);
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    LivelyChibi(Chibi.of(config, full: true, size: size)),
+                    LivelyChibi(
+                      Chibi.of(other, partner: true, full: true, size: size),
+                      delay: const Duration(milliseconds: 900),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
