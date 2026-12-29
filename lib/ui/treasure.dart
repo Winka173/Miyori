@@ -30,6 +30,14 @@ Widget _part(
   errorBuilder: (_, _, _) => SizedBox(width: width, height: height),
 );
 
+/// Reads the pictures an opening will need, so that none is missing from its
+/// first frames.
+void _warm(BuildContext context, List<String> names) {
+  for (final name in names) {
+    precacheImage(AssetImage('$_art$name.webp'), context, onError: (_, _) {});
+  }
+}
+
 enum TreasureKind { gift, capsule, cookie }
 
 /// A painted keepsake that opens: a gift box throws off its lid, a jar pops
@@ -72,6 +80,16 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
     if (widget.opening) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _play());
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _warm(context, switch (widget.kind) {
+      TreasureKind.gift => const [],
+      TreasureKind.capsule => const ['cork', 'jar'],
+      TreasureKind.cookie => const ['cookie-l', 'cookie-r', 'letter'],
+    });
   }
 
   void _play() {
@@ -287,6 +305,12 @@ class _EnvelopeState extends State<Envelope>
     _open.addStatusListener((status) {
       if (status == AnimationStatus.completed) widget.onOpened?.call();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _warm(context, const ['letter']);
   }
 
   @override
