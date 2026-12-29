@@ -172,17 +172,19 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
             )) {
               return;
             }
-            final gone = await world.save(
-              'playlist',
-              {},
-              id: item.id,
-              merge: true,
-              deleted: true,
-              expectedOperation: item.operation,
-            );
             if (!context.mounted) return;
-            offerUndo(context, 'Removed.', before: item, after: gone);
-            Navigator.pop(context);
+            await removeAndLeave(
+              context,
+              item,
+              () => world.save(
+                'playlist',
+                {},
+                id: item.id,
+                merge: true,
+                deleted: true,
+                expectedOperation: item.operation,
+              ),
+            );
           }),
         ),
       ],

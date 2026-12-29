@@ -271,16 +271,18 @@ class PassportDetail extends StatelessWidget {
               'The linked moment stays in its original collection.',
               'Remove',
             )) {
-              final gone = await world.save(
-                passportKind,
-                item.data,
-                id: id,
-                deleted: true,
-                expectedOperation: item.operation,
-              );
               if (!context.mounted) return;
-              offerUndo(context, 'Removed.', before: item, after: gone);
-              Navigator.pop(context);
+              await removeAndLeave(
+                context,
+                item,
+                () => world.save(
+                  passportKind,
+                  item.data,
+                  id: id,
+                  deleted: true,
+                  expectedOperation: item.operation,
+                ),
+              );
             }
           }),
         ),

@@ -214,16 +214,17 @@ class WishDetail extends StatelessWidget {
                 !context.mounted) {
               return;
             }
-            final gone = await world.save(
-              item.kind,
-              item.data,
-              id: item.id,
-              deleted: true,
-              expectedOperation: item.operation,
+            await removeAndLeave(
+              context,
+              item,
+              () => world.save(
+                item.kind,
+                item.data,
+                id: item.id,
+                deleted: true,
+                expectedOperation: item.operation,
+              ),
             );
-            if (!context.mounted) return;
-            offerUndo(context, 'Removed.', before: item, after: gone);
-            Navigator.pop(context);
           }),
         ),
       ],

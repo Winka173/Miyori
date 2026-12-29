@@ -251,16 +251,18 @@ class _VirtualGiftDetailState extends State<VirtualGiftDetail> {
                     )) {
                       return;
                     }
-                    final gone = await world.save(
-                      virtualGiftKind,
-                      gift.data,
-                      id: gift.id,
-                      deleted: true,
-                      expectedOperation: gift.operation,
-                    );
                     if (!context.mounted) return;
-                    offerUndo(context, 'Removed.', before: gift, after: gone);
-                    Navigator.pop(context);
+                    await removeAndLeave(
+                      context,
+                      gift,
+                      () => world.save(
+                        virtualGiftKind,
+                        gift.data,
+                        id: gift.id,
+                        deleted: true,
+                        expectedOperation: gift.operation,
+                      ),
+                    );
                   }),
           ),
       ],

@@ -366,7 +366,7 @@ void main() {
     await tester.pumpAndSettle();
     Future<void> settleIo() async {
       for (var i = 0; i < 5; i++) {
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );

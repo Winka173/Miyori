@@ -358,16 +358,18 @@ class FirstMomentDetail extends StatelessWidget {
             )) {
               return;
             }
-            final gone = await world.save(
-              firstMomentKind,
-              item.data,
-              id: id,
-              deleted: true,
-              expectedOperation: item.operation,
-            );
             if (!context.mounted) return;
-            offerUndo(context, 'Removed.', before: item, after: gone);
-            Navigator.pop(context);
+            await removeAndLeave(
+              context,
+              item,
+              () => world.save(
+                firstMomentKind,
+                item.data,
+                id: id,
+                deleted: true,
+                expectedOperation: item.operation,
+              ),
+            );
           }),
         ),
       ],

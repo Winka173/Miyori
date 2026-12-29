@@ -924,23 +924,17 @@ class JournalEntryView extends StatelessWidget {
         ? world.entry(item.data['memorySource'] as String)
         : null;
 
-    Future<void> change(
-      Json patch, {
-      bool deleted = false,
-      bool close = false,
-    }) => protect(context, () async {
-      final saved = await world.save(
-        'journal',
-        patch,
-        id: id,
-        merge: true,
-        deleted: deleted,
-        expectedOperation: item.operation,
-      );
-      if (!context.mounted) return;
-      if (deleted) offerUndo(context, 'Removed.', before: item, after: saved);
-      if (close) Navigator.pop(context);
-    });
+    Future<void> change(Json patch, {bool close = false}) =>
+        protect(context, () async {
+          await world.save(
+            'journal',
+            patch,
+            id: id,
+            merge: true,
+            expectedOperation: item.operation,
+          );
+          if (close && context.mounted) Navigator.pop(context);
+        });
 
     return Frame(
       title: context.miyoriTitle(item.title),
@@ -1134,7 +1128,18 @@ class JournalEntryView extends StatelessWidget {
                 'Move to trash',
               );
               if (confirmed && context.mounted) {
-                await change({}, deleted: true, close: true);
+                await removeAndLeave(
+                  context,
+                  item,
+                  () => world.save(
+                    'journal',
+                    {},
+                    id: id,
+                    merge: true,
+                    deleted: true,
+                    expectedOperation: item.operation,
+                  ),
+                );
               }
             },
           ),

@@ -303,13 +303,15 @@ class _LookCard extends StatelessWidget {
                   full: true,
                   size: couple,
                 );
-                // Only the look in the middle breathes and blinks.
-                return alive
-                    ? LivelyChibi(
-                        body,
-                        delay: Duration(milliseconds: partner ? 400 : 0),
-                      )
-                    : body;
+                // Only the look in the middle breathes and blinks. The same
+                // widget either way, so nobody is read anew on arrival.
+                return TickerMode(
+                  enabled: alive,
+                  child: LivelyChibi(
+                    body,
+                    delay: Duration(milliseconds: partner ? 400 : 0),
+                  ),
+                );
               }
 
               return Stack(

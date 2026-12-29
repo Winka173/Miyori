@@ -43,28 +43,48 @@ void offerUndo(
     );
 }
 
-/// Moves [item] to trash and offers Undo. Returns the tombstone, or null if
-/// the save failed (an error note is shown).
-Future<Entry?> moveToTrash(
+/// Removes the thing a page is about. The page closes first, so that it is
+/// never seen as an empty one and the thing leaves from its place in the list
+/// below; then [remove] runs and Undo is offered. A failed save says so there,
+/// with the thing still in its place.
+Future<Entry?> removeAndLeave(
   BuildContext context,
   Entry item,
-  String message,
-) async {
+  Future<Entry> Function() remove, {
+  String message = 'Removed.',
+}) async {
+  final navigator = Navigator.of(context);
+  final still = KeoBong.still(context);
+  if (navigator.canPop()) {
+    navigator.pop();
+    if (!still) await Future<void>.delayed(KeptMotion.uncover);
+  }
+  final below = navigator.context;
   Entry? removed;
-  await protect(context, () async {
-    removed = await WorldScope.of(context).save(
+  if (!below.mounted) return null;
+  await protect(below, () async => removed = await remove());
+  final tombstone = removed;
+  if (tombstone != null && below.mounted) {
+    offerUndo(below, message, before: item, after: tombstone);
+  }
+  return tombstone;
+}
+
+/// Moves [item] to trash from its own page (see [removeAndLeave]).
+Future<Entry?> moveToTrash(BuildContext context, Entry item, String message) {
+  final world = WorldScope.of(context);
+  return removeAndLeave(
+    context,
+    item,
+    () => world.save(
       item.kind,
       item.data,
       id: item.id,
       deleted: true,
       expectedOperation: item.operation,
-    );
-  });
-  final tombstone = removed;
-  if (tombstone != null && context.mounted) {
-    offerUndo(context, message, before: item, after: tombstone);
-  }
-  return tombstone;
+    ),
+    message: message,
+  );
 }
 
 /// Trash button for list app bars.

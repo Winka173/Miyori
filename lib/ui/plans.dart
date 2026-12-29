@@ -447,12 +447,7 @@ class GoalDetail extends StatelessWidget {
               'Delete',
             );
             if (!approved || !context.mounted) return;
-            final removed = await moveToTrash(
-              context,
-              item,
-              'Goal moved to trash.',
-            );
-            if (removed != null && context.mounted) Navigator.pop(context);
+            await moveToTrash(context, item, 'Goal moved to trash.');
           },
         ),
       ],
@@ -1541,12 +1536,7 @@ class EventDetail extends StatelessWidget {
                 return;
               }
               if (!context.mounted) return;
-              final removed = await moveToTrash(
-                context,
-                item,
-                'Event moved to trash.',
-              );
-              if (removed != null && context.mounted) Navigator.pop(context);
+              await moveToTrash(context, item, 'Event moved to trash.');
             },
           ),
       ],

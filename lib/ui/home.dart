@@ -1048,12 +1048,7 @@ class MilestoneDetail extends StatelessWidget {
               'Delete',
             );
             if (!approved || !context.mounted) return;
-            final removed = await moveToTrash(
-              context,
-              item,
-              'Milestone moved to trash.',
-            );
-            if (removed != null && context.mounted) Navigator.pop(context);
+            await moveToTrash(context, item, 'Milestone moved to trash.');
           },
         ),
       ],

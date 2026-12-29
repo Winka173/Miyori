@@ -226,10 +226,12 @@ class SharedNoteDetail extends StatelessWidget {
               'This note and its checklist will be removed.',
               'Remove',
             )) {
-              final gone = await save({}, deleted: true);
               if (!context.mounted) return;
-              offerUndo(context, 'Removed.', before: item, after: gone);
-              Navigator.pop(context);
+              await removeAndLeave(
+                context,
+                item,
+                () => save({}, deleted: true),
+              );
             }
           }),
         ),

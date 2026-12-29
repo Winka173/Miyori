@@ -453,12 +453,7 @@ class CheckinDetail extends StatelessWidget {
                 'Delete check-in',
               );
               if (!approved || !context.mounted) return;
-              final removed = await moveToTrash(
-                context,
-                item,
-                'Check-in moved to trash.',
-              );
-              if (removed != null && context.mounted) Navigator.pop(context);
+              await moveToTrash(context, item, 'Check-in moved to trash.');
             },
           ),
       ],

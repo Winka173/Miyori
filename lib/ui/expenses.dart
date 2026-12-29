@@ -289,17 +289,19 @@ class ExpenseDetail extends StatelessWidget {
             )) {
               return;
             }
-            final gone = await world.save(
-              'expense',
-              {},
-              id: id,
-              merge: true,
-              deleted: true,
-              expectedOperation: item.operation,
-            );
             if (!context.mounted) return;
-            offerUndo(context, 'Removed.', before: item, after: gone);
-            Navigator.pop(context);
+            await removeAndLeave(
+              context,
+              item,
+              () => world.save(
+                'expense',
+                {},
+                id: id,
+                merge: true,
+                deleted: true,
+                expectedOperation: item.operation,
+              ),
+            );
           }),
           icon: const Icon(Icons.delete_outline),
         ),
