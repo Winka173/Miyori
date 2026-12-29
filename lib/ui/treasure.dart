@@ -92,10 +92,15 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
     });
   }
 
+  // After this frame: onOpened may rebuild the page that is building now.
+  void _finish() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _open.value = 1; // tells onOpened
+  });
+
   void _play() {
     if (!mounted) return;
     if (KeoBong.still(context)) {
-      _open.value = 1; // tells onOpened
+      _finish();
       return;
     }
     MiyoriFeedback.medium(context);
@@ -318,7 +323,10 @@ class _EnvelopeState extends State<Envelope>
     super.didUpdateWidget(old);
     if (widget.opening && !old.opening) {
       if (KeoBong.still(context)) {
-        _open.value = 1; // tells onOpened
+        // After this frame: onOpened may rebuild the page that is building.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _open.value = 1; // tells onOpened
+        });
       } else {
         MiyoriFeedback.light(context);
         MiyoriFeedback.sound(MiyoriSound.rustle, context);

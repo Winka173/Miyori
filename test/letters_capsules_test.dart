@@ -341,7 +341,15 @@ void main() {
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
+    // Marked as opened already, but the envelope opens on screen first.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(world.list('opened'), hasLength(1));
+    expect(find.byType(Envelope), findsOneWidget);
+    expect(find.text('Thinking of you'), findsNothing);
     await tester.pumpAndSettle();
+    expect(find.byType(Envelope), findsNothing);
+    expect(find.text('Thinking of you'), findsOneWidget);
     expect(find.textContaining('Opened on'), findsOneWidget);
     expect(world.list('opened').single.data['parent'], id);
     final reply = find.text('Reply with a letter');
@@ -359,6 +367,65 @@ void main() {
     expect(find.text('Re: Hello'), findsOneWidget);
     expect(find.textContaining('tamper-proof'), findsOneWidget);
   });
+
+  for (final still in [false, true]) {
+    testWidgets(
+      'a capsule ${still ? 'opens at once with reduced motion' : 'pops its cork before it shows the inside'}',
+      (tester) async {
+        final (world, root, id) = (await tester.runAsync(() async {
+          final root = await Directory.systemTemp.createTemp('miyori-cork-');
+          final world = await _world(root, 'w', tearDown: false);
+          await world.localSpace('Ari', 'Bao', DateTime(2024));
+          final capsule = await world.save(
+            'capsule',
+            {'title': 'For us', 'body': 'You make every day better'},
+            releaseAt: DateTime.now().toUtc().subtract(
+              const Duration(minutes: 1),
+            ),
+          );
+          return (world, root, capsule.id);
+        }))!;
+        addTearDown(() async {
+          world.dispose();
+          await world.vault.db.close();
+          await root.delete(recursive: true);
+        });
+        tester.view.physicalSize = const Size(480, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          WorldScope(
+            world: world,
+            child: MaterialApp(
+              theme: miyoriTheme(Brightness.light),
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: still),
+                child: child!,
+              ),
+              home: CapsuleDetail(id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Open capsule'));
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        });
+        await tester.pump();
+        if (!still) {
+          await tester.pump(const Duration(milliseconds: 900));
+          expect(world.list('opened'), hasLength(1));
+          expect(find.byType(Treasure), findsOneWidget);
+          expect(find.text('You make every day better'), findsNothing);
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(Treasure), findsNothing);
+        expect(find.text('You make every day better'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }
 
 Future<World> _world(

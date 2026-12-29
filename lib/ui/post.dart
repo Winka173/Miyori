@@ -443,6 +443,10 @@ class LetterDetail extends StatefulWidget {
 class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
   bool open = false, busy = false, opening = false;
 
+  // The mark that it was opened is saved first and alone would show the
+  // letter: this holds it back until the envelope has opened on screen.
+  bool unsealing = false;
+
   Future<void> _delete(Entry item) async {
     final world = WorldScope.of(context);
     final ok = await confirm(
@@ -489,7 +493,7 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
     final favorite = world.preferences['favorite/${item.id}'] == true;
     final archived = world.preferences['archive/${item.id}'] == true;
     final marker = openedMarker(world, item);
-    final opened = marker != null;
+    final opened = marker != null && !unsealing;
     final show = !locked && !unreadable && (open || !received || opened);
     final created = createdAt(item);
     final replyTo = item.data[replyToKey] as String?;
@@ -699,11 +703,21 @@ class _LetterDetailState extends State<LetterDetail> with RefreshAtUnlock {
                         ),
                       if (!locked && !unreadable)
                         FilledButton(
-                          onPressed: () => protect(context, () async {
-                            tapFeedback();
-                            await markOpened(world, item);
-                            if (mounted) setState(() => opening = true);
-                          }),
+                          onPressed: unsealing
+                              ? null
+                              : () => protect(context, () async {
+                                  tapFeedback();
+                                  setState(() => unsealing = true);
+                                  try {
+                                    await markOpened(world, item);
+                                  } catch (_) {
+                                    if (mounted) {
+                                      setState(() => unsealing = false);
+                                    }
+                                    rethrow;
+                                  }
+                                  if (mounted) setState(() => opening = true);
+                                }),
                           child: const LocalizedText('Open envelope'),
                         ),
                     ],
@@ -1020,6 +1034,9 @@ class CapsuleDetail extends StatefulWidget {
 class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
   bool opened = false, opening = false;
 
+  // Holds the inside back until the jar has opened on screen (see the letter).
+  bool unsealing = false;
+
   Future<void> _delete(Entry item, {required bool locked}) async {
     final world = WorldScope.of(context);
     final ok = await confirm(
@@ -1090,7 +1107,7 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
     final locked = isSealed(item, now) || unreadable;
     final marker = openedMarker(world, item);
     final archived = world.preferences['archive/${item.id}'] == true;
-    final revealed = !locked && (opened || marker != null);
+    final revealed = !locked && (opened || marker != null && !unsealing);
     final mine = item.owner == world.me;
     final created = createdAt(item) ?? item.updated;
     final contributions = withSealed(
@@ -1165,11 +1182,19 @@ class _CapsuleDetailState extends State<CapsuleDetail> with RefreshAtUnlock {
                       if (unreadable) const LocalizedText(sealedUnreadableNote),
                       if (!locked)
                         FilledButton(
-                          onPressed: opening
+                          onPressed: unsealing
                               ? null
                               : () => protect(context, () async {
                                   tapFeedback();
-                                  await markOpened(world, item);
+                                  setState(() => unsealing = true);
+                                  try {
+                                    await markOpened(world, item);
+                                  } catch (_) {
+                                    if (mounted) {
+                                      setState(() => unsealing = false);
+                                    }
+                                    rethrow;
+                                  }
                                   if (mounted) setState(() => opening = true);
                                 }),
                           child: const LocalizedText('Open capsule'),
