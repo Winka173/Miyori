@@ -5,6 +5,7 @@ import 'date_planner.dart';
 import 'coupons.dart';
 import 'design.dart';
 import 'doodle.dart';
+import 'fortune_cookie.dart';
 import 'today_mood.dart';
 import 'plans.dart';
 import 'playlist.dart';
@@ -59,6 +60,12 @@ class TogetherDirectory extends StatelessWidget {
             Icons.redeem_rounded,
             VirtualGifts(),
             CandyTone.rose,
+          ),
+          (
+            'Love Fortune Cookie',
+            Icons.bakery_dining_rounded,
+            LoveFortuneCookie(),
+            CandyTone.butter,
           ),
           ('Love Doodle', Icons.draw_rounded, DoodleEditor(), CandyTone.sky),
           (
