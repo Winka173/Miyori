@@ -569,6 +569,8 @@ class FilmPainter extends CustomPainter {
     }
   }
 
+  /// Pieces flung out from [at]. A burst near the end of a page must be over
+  /// when the page rests, or its pieces hang still in the air.
   void _burst(
     Offset at,
     double from,
@@ -1266,8 +1268,13 @@ class FilmPainter extends CustomPainter {
       _burst(ear, calls, t, count: 8, radius: 54, size: 16);
     }
 
-    _questionPaper(_questionCard, grow: _back(t, asks + .25, asks + .7));
-    _bubbleAt(t, asks);
+    // The question stays readable: whatever flies or falls goes behind it.
+    void question() {
+      _questionPaper(_questionCard, grow: _back(t, asks + .25, asks + .7));
+      _bubbleAt(t, asks);
+    }
+
+    if (!together) question();
     _burst(_bubble, asks, t, count: 12, radius: 110);
 
     // Each whispers an answer: sealed, along the string, opened together.
@@ -1322,13 +1329,13 @@ class FilmPainter extends CustomPainter {
       t,
       count: 20,
       radius: 150,
-      length: 1.5,
+      length: filmSeconds[1] - meets,
       size: 34,
       of: const ['bubbletea', 'heart', 'strawberry', 'star', 'cherry'],
     );
-    if (t > meets) {
+    if (together) {
       for (var i = 0; i < 14; i++) {
-        final fall = (t - meets - _hash(i, 61) * .6) / 1.3;
+        final fall = (t - meets - _hash(i, 61) * .4) / .9;
         if (fall <= 0 || fall >= 1) continue;
         _sticker(
           const ['bubbletea', 'cherry', 'cupcake', 'strawberry'][i % 4],
@@ -1340,6 +1347,7 @@ class FilmPainter extends CustomPainter {
           turn: (fall * 3 + i) * (i.isEven ? 1 : -1),
         );
       }
+      question();
     }
 
     if (!heart || t >= asks) return;
@@ -1816,7 +1824,14 @@ class FilmPainter extends CustomPainter {
     _c.restore();
     _cameraAt(camera, k, 0);
     final end = slot + lock * k;
-    _burst(end, _sealed, t, count: 16, radius: 120);
+    _burst(
+      end,
+      _sealed,
+      t,
+      count: 16,
+      radius: 120,
+      length: filmSeconds[3] - _sealed,
+    );
     if (heart && t < _sealed) {
       final from = camera + Offset(30 * k, -62 * k);
       Offset path(double at) => _spline([
@@ -2439,7 +2454,14 @@ class FilmPainter extends CustomPainter {
       if (t < whole) _trail(path, lights, whole, t);
       _heart(path(t), 46);
     }
-    _burst(_growHeart, whole, t, count: 18, radius: 110);
+    _burst(
+      _growHeart,
+      whole,
+      t,
+      count: 18,
+      radius: 110,
+      length: filmSeconds[6] - whole,
+    );
   }
 
   // ---- 8: and they hold it in their hands --------------------------------
