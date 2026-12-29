@@ -455,21 +455,24 @@ class _Changing extends StatelessWidget {
     sound: false,
     count: 9,
     radius: 52,
-    child: change == 0 || KeoBong.still(context)
-        ? child
-        : TweenAnimationBuilder<double>(
-            key: ValueKey(change),
-            tween: Tween(begin: .82, end: 1),
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutBack,
-            builder: (context, t, child) => Transform.scale(
-              scale: t,
-              alignment: Alignment.bottomCenter,
-              child: child,
-            ),
-            child: child,
-          ),
+    // One tree throughout, so the person stays in place and only the clothes
+    // change: a new one would fade in from nothing at every change.
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: change.toDouble()),
+      duration: KeoBong.still(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
+      builder: (context, at, child) => Transform.scale(
+        scale: 1 - .18 * (1 - Curves.easeOutBack.transform(_part(at))),
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
+      child: child,
+    ),
   );
+
+  /// How far the latest change has come: 0 as it starts, 1 at rest.
+  double _part(double at) => (1 - (change - at)).clamp(0.0, 1.0);
 }
 
 class _Person extends StatelessWidget {

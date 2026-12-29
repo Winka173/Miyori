@@ -384,5 +384,18 @@ void main() {
     await settleIo();
     expect(world.list('goal').single.title, 'See the sea');
     expect(world.trashed('goal'), isEmpty);
+
+    // The offer goes away by itself instead of staying over every page.
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete goal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await settleIo();
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
   });
 }

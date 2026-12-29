@@ -26,6 +26,9 @@ void offerUndo(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // One with an action would otherwise stay up for good, over every page.
+        persist: false,
+        duration: const Duration(seconds: 6),
         content: Text(context.miyoriLabel(message)),
         action: SnackBarAction(
           label: context.miyoriLabel('Undo'),
