@@ -16,7 +16,6 @@ import 'package:miyori/core/widget_snapshot.dart';
 import 'package:miyori/main.dart';
 import 'package:miyori/ui/design.dart';
 import 'package:miyori/ui/incoming_share.dart';
-import 'package:miyori/ui/journal.dart';
 import 'package:miyori/ui/paywall.dart';
 import 'package:miyori/ui/plans.dart';
 import 'package:miyori/ui/print_editor.dart';
@@ -268,94 +267,6 @@ void main() {
     await tester.pump();
     expect(layers.any((layer) => layer.x > .6), isTrue);
   });
-
-  testWidgets(
-    'a check-in can save a private note and prompt reply without a mood',
-    (tester) async {
-      final (world, root) = (await tester.runAsync(() async {
-        final root = await Directory.systemTemp.createTemp(
-          'miyori-checkin-note',
-        );
-        final vault = await Vault.open(
-          databaseFactoryFfi,
-          root.path,
-          SecretKey(newKey()),
-        );
-        final world = World(vault);
-        await world.initialize(tick: false);
-        await world.localSpace('Ari', 'June', DateTime(2024));
-        return (world, root);
-      }))!;
-      addTearDown(() async {
-        world.dispose();
-        await world.vault.db.close();
-        await root.delete(recursive: true);
-      });
-      tester.view.physicalSize = const Size(480, 880);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        WorldScope(
-          world: world,
-          child: MaterialApp(
-            theme: miyoriTheme(Brightness.light),
-            home: const Checkins(),
-          ),
-        ),
-      );
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Write a note'));
-        await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pumpAndSettle();
-      expect(find.text('No mood'), findsOneWidget);
-      Finder field(String key) => find.descendant(
-        of: find.byKey(ValueKey(key)),
-        matching: find.byType(TextFormField),
-      );
-      await tester.enterText(field('body'), 'A quiet afternoon.');
-      final reply = field('promptResponse');
-      await tester.scrollUntilVisible(
-        reply,
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.enterText(reply, 'We walked by the river.');
-      final privacy = find.text('Only for me');
-      await tester.scrollUntilVisible(
-        privacy,
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(privacy);
-      final save = find.text('Save');
-      await tester.scrollUntilVisible(
-        save,
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.runAsync(() => tester.tap(save));
-      for (
-        var i = 0;
-        i < 40 && find.text('Today’s check-in').evaluate().isNotEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 20));
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-      }
-      await tester.pumpAndSettle();
-      final saved = world.list('checkin').single;
-      expect(saved.title, isEmpty);
-      expect(saved.isPrivate, isTrue);
-      expect(saved.body, 'A quiet afternoon.');
-      expect(saved.data['promptResponse'], 'We walked by the river.');
-    },
-  );
 
   testWidgets(
     'Vietnamese calendar form saves a selected IANA zone and user title',

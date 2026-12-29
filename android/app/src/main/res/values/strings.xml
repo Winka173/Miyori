@@ -39,7 +39,6 @@
     <string name="miyori_age_widget">Years, months and days</string>
     <string name="miyori_anniversary_widget">Anniversary countdown</string>
     <string name="miyori_question_widget">Daily question</string>
-    <string name="miyori_galaxy_widget">Our Galaxy</string>
     <string name="miyori_firsts_widget">Our Firsts</string>
     <string name="widget_firsts_open">Open Our Firsts</string>
     <string name="miyori_coupon_widget">Love Coupons</string>
@@ -63,10 +62,6 @@
     </plurals>
     <string name="widget_question_answered">Today’s answer is saved</string>
     <string name="widget_question_open">Open today’s question</string>
-    <plurals name="widget_galaxy_stars">
-        <item quantity="one">%d star</item>
-        <item quantity="other">%d stars</item>
-    </plurals>
     <string name="widget_sample_days">365 days together</string>
     <string name="widget_sample_event">Date night</string>
     <string name="widget_sample_memory">Our first trip</string>

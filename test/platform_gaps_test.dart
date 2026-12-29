@@ -82,6 +82,26 @@ void main() {
     expect(notificationLink(null, reminderCheckinAction), isNull);
   });
 
+  test('links of removed pages open Home', () {
+    for (final link in [
+      'miyori://open/v1/galaxy',
+      'miyori://open/v1/fortune',
+      'miyori://open/v1/star/3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      'miyori://open/v1/expense/3f2504e0-4f89-41d3-9a0c-0305e82c3301?space=x',
+      'miyori://open/v1/sharedNote/3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      'miyori://open/v1/checkinEntry/3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+    ]) {
+      final open = AppDestination.parse(link)!;
+      expect(open.kind, Destination.world, reason: link);
+      expect(open.target, isNull);
+    }
+    // Today's mood took the check-in's link over.
+    expect(
+      AppDestination.parse('miyori://open/v1/checkin')?.kind,
+      Destination.checkin,
+    );
+  });
+
   test('inbox groups items by local day with Today and Yesterday', () {
     final now = DateTime(2026, 12, 10, 9);
     expect(inboxDayLabel('2026-12-10', now), 'Today');

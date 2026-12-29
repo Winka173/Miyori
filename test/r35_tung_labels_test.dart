@@ -8,7 +8,6 @@ import 'package:miyori/core/model.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/core/today_mood.dart';
 import 'package:miyori/ui/design.dart';
-import 'package:miyori/ui/journal.dart';
 import 'package:miyori/ui/strings.dart';
 import 'package:miyori/ui/today_mood.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -61,7 +60,6 @@ void main() {
     ]) {
       for (final (name, moodsShown, child) in [
         ('today', todayMoods.map(moodLabel).toList(), const MoodPage()),
-        ('checkin', moods, const Checkins()),
       ]) {
         testWidgets('$name moods read alike, $language, $size, text $text', (
           tester,

@@ -18,7 +18,6 @@ const _acts = <String, _Act>{
   'thumbkiss': _Act.beat,
   'gift': _Act.ring,
   'coupon': _Act.ring,
-  'fortune': _Act.ring,
   'doodle': _Act.ring,
   'compass': _Act.spin,
   'distance': _Act.ring,
@@ -126,104 +125,6 @@ class _PopIconState extends State<PopIcon> with SingleTickerProviderStateMixin {
       _ => child,
     };
   }
-}
-
-/// A mood face that acts out its mood once when [active] turns on: angry
-/// shakes, sad droops with a tear, happy hops, loved beats, tired sinks.
-class MoodMotion extends StatefulWidget {
-  const MoodMotion({
-    super.key,
-    required this.mood,
-    required this.active,
-    required this.child,
-  });
-  final String mood;
-  final bool active;
-  final Widget child;
-  @override
-  State<MoodMotion> createState() => _MoodMotionState();
-}
-
-class _MoodMotionState extends State<MoodMotion>
-    with SingleTickerProviderStateMixin {
-  late final _act = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  );
-
-  @override
-  void didUpdateWidget(MoodMotion old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active && !KeoBong.still(context)) {
-      _act.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _act.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _act,
-    child: widget.child,
-    builder: (context, child) {
-      if (!_act.isAnimating) return child!;
-      final t = _act.value;
-      final fade = 1 - t;
-      final hop = sin(pi * min(1, t * 2)).abs();
-      Matrix4 m = Matrix4.identity();
-      Widget? extra;
-      switch (widget.mood) {
-        case 'Angry' || 'Stressed' || 'Overwhelmed':
-          m = Matrix4.translationValues(6 * sin(t * pi * 14) * fade, 0, 0);
-        case 'Sad' || 'Lonely' || 'Missing you':
-          m = Matrix4.rotationZ(-.12 * sin(pi * t));
-          extra = Positioned(
-            right: 8,
-            top: 18 + 30 * t,
-            child: Opacity(
-              opacity: fade,
-              child: const Icon(
-                Icons.water_drop_rounded,
-                size: 12,
-                color: Color(0xff7fb7ef),
-              ),
-            ),
-          );
-        case 'Happy' || 'Excited':
-          m = Matrix4.translationValues(0, -14 * hop, 0)
-            ..multiply(
-              Matrix4.rotationZ(
-                widget.mood == 'Excited'
-                    ? 2 * pi * Curves.easeOut.transform(t)
-                    : 0,
-              ),
-            );
-        case 'Loved' || 'Grateful':
-          final s = 1 + .2 * sin(t * pi * 4).abs() * fade;
-          m = Matrix4.diagonal3Values(s, s, 1);
-        case 'Tired':
-          m = Matrix4.translationValues(0, 6 * sin(pi * t), 0)
-            ..multiply(Matrix4.rotationZ(.18 * sin(pi * t)));
-        case 'Anxious' || 'Not sure':
-          m = Matrix4.rotationZ(.14 * sin(t * pi * 6) * fade);
-        default:
-          final s = 1 + .1 * sin(pi * t);
-          m = Matrix4.diagonal3Values(s, s, 1);
-      }
-      return Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Transform(alignment: Alignment.center, transform: m, child: child),
-          ?extra,
-        ],
-      );
-    },
-  );
 }
 
 /// Carries the icon of the tile a page was opened from, so the page's title

@@ -240,7 +240,7 @@ void main() {
         WidgetPreset(
           id: id,
           name: 'Renamed',
-          surface: WidgetSurface.galaxy,
+          surface: WidgetSurface.firsts,
           style: const WidgetStyle(),
         ),
       );

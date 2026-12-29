@@ -372,22 +372,20 @@ void main() {
       // Constellation links: a removal on one side sticks while the other
       // side adds a link.
       final link = skyEdge([startStarKey, _memory]);
-      await saveGalaxy(
-        a.world,
-        nameConstellation(
-          {
-            ...?a.galaxy,
-            'edges': [link],
-          },
-          _memory,
-          'Lanterns',
-          '',
-        ),
-      );
+      await saveGalaxy(a.world, {
+        ...?a.galaxy,
+        'edges': [link],
+        'constellations': {
+          _memory: {'name': 'Lanterns', 'description': ''},
+        },
+      });
       await a.sync();
       await b.sync();
       expect(b.galaxy?['edges'], [link]);
-      expect(constellationsOf(b.galaxy, [link]).single.name, 'Lanterns');
+      expect(
+        ((b.galaxy?['constellations'] as Map)[_memory] as Map)['name'],
+        'Lanterns',
+      );
       final later = skyEdge([_memory, _other]);
       await saveGalaxy(a.world, {...?a.galaxy, 'edges': <String>[]});
       await saveGalaxy(b.world, {

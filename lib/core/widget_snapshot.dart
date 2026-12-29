@@ -1,4 +1,3 @@
-import 'galaxy.dart';
 import 'calendar.dart';
 import 'coupons.dart';
 import 'domain.dart';
@@ -20,7 +19,6 @@ enum WidgetSurface {
   calendarAge('Years, months and days', Destination.counter, androidOnly: true),
   anniversary('Anniversary countdown', Destination.counter, androidOnly: true),
   question('Question of the day', Destination.questions, androidOnly: true),
-  galaxy('Our Galaxy', Destination.galaxy, androidOnly: true),
   firsts('Our Firsts', Destination.firsts, androidOnly: true),
   coupon('Love Coupons', Destination.coupons, androidOnly: true),
   couponExpiry('Coupon expiry', Destination.coupons, androidOnly: true);
@@ -215,7 +213,6 @@ Json widgetSnapshot(
       checkins.any((e) => e.owner == world.me) || moodToday('todayMood');
   // Same civil day as the Question of the day page (device midnight).
   final questionDay = dayKey(now.toLocal());
-  final waiting = {for (final m in pendingMoments(world, now)) m.key};
   final cloudQuestion = cloud?.questionDay == questionDay ? cloud : null;
   final answered =
       world
@@ -375,18 +372,6 @@ Json widgetSnapshot(
     },
     'coupon': couponRow,
     'couponExpiry': couponRow,
-    'galaxy': {
-      // Moments still waiting in the New moments tray are not stars yet.
-      'count':
-          skySources(world, now).where((e) => !waiting.contains(e.id)).length +
-          world
-              .list('star')
-              .where(
-                (entry) => !entry.isPrivate && entry.data['source'] == null,
-              )
-              .length,
-      'link': link(Destination.galaxy),
-    },
   };
   // Optional Widget Studio styles. Older layouts ignore the `style` key; a
   // style holds only design tokens and privacy switches, never content.

@@ -38,7 +38,7 @@ void _warm(BuildContext context, List<String> names) {
   }
 }
 
-enum TreasureKind { gift, capsule, cookie }
+enum TreasureKind { gift, capsule }
 
 /// A painted keepsake that opens: a gift box throws off its lid, a jar pops
 /// its cork, a fortune cookie cracks and lets its note out. Holding still
@@ -88,7 +88,6 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
     _warm(context, switch (widget.kind) {
       TreasureKind.gift => const [],
       TreasureKind.capsule => const ['cork', 'jar'],
-      TreasureKind.cookie => const ['cookie-l', 'cookie-r', 'letter'],
     });
   }
 
@@ -169,7 +168,6 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
                     ...switch (widget.kind) {
                       TreasureKind.gift => _gift(_open.value, w),
                       TreasureKind.capsule => _capsule(_open.value, w),
-                      TreasureKind.cookie => _cookie(_open.value, w),
                     },
                     if (widget.locked)
                       Positioned(
@@ -244,35 +242,6 @@ class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
         ),
       ),
       if (t < .04) _part('jar-bow', w),
-    ];
-  }
-
-  List<Widget> _cookie(double t, double w) {
-    if (t == 0) return [_part('cookie', w)];
-    final crack = Curves.easeOutBack.transform(_span(t, 0, .32));
-    final slip = Curves.easeOutCubic.transform(_span(t, .22, .8));
-    Widget half(String name, double side) => Transform(
-      alignment: Alignment(side * .1, .5),
-      transform: Matrix4.identity()
-        ..translateByDouble(side * w * .13 * crack, w * .02 * crack, 0, 1)
-        ..rotateZ(side * .32 * crack),
-      child: _part(name, w),
-    );
-    return [
-      if (slip > 0)
-        Positioned(
-          left: w * .28,
-          top: w * (.42 - .44 * slip),
-          child: Transform.rotate(
-            angle: -.1 * slip,
-            child: Transform.scale(
-              scale: .5 + .5 * slip,
-              child: _part('letter', w * .44),
-            ),
-          ),
-        ),
-      half('cookie-l', -1),
-      half('cookie-r', 1),
     ];
   }
 }

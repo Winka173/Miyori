@@ -19,7 +19,6 @@ import 'virtual_gifts.dart';
 const wrappedKinds = [
   'memory',
   'journal',
-  'checkin',
   'goal',
   'event',
   'daily_answer',
@@ -89,8 +88,6 @@ class WrappedRecap {
     required this.memories,
     required this.photos,
     required this.journal,
-    required this.checkins,
-    required this.moods,
     required this.goalsCompleted,
     required this.dates,
     required this.plans,
@@ -112,10 +109,7 @@ class WrappedRecap {
 
   /// Distinct civil days with at least one counted record.
   final int activeDays;
-  final int memories, photos, journal, checkins;
-
-  /// Check-in mood names and how often each was chosen, most frequent first.
-  final List<(String, int)> moods;
+  final int memories, photos, journal;
   final int goalsCompleted, dates, plans, questions;
   final List<WrappedHighlight> firsts, passport;
 
@@ -124,12 +118,10 @@ class WrappedRecap {
   final int giftsSent, giftsReceived, challengeSteps, challengesCompleted;
   final WrappedHighlight? featuredMemory;
 
-  String? get topMood => moods.firstOrNull?.$1;
   int get gifts => giftsSent + giftsReceived;
   int get total =>
       memories +
       journal +
-      checkins +
       goalsCompleted +
       plans +
       questions +
@@ -172,10 +164,9 @@ WrappedRecap buildWrapped(
     return true;
   }
 
-  var memories = 0, photos = 0, journal = 0, checkins = 0;
+  var memories = 0, photos = 0, journal = 0;
   var goals = 0, dates = 0, plans = 0, sent = 0, received = 0;
   var steps = 0, completedChallenges = 0;
-  final moods = <String, int>{};
   final questionDays = <String>{};
   final firsts = <WrappedHighlight>[], passport = <WrappedHighlight>[];
   final places = <String>{};
@@ -202,13 +193,6 @@ WrappedRecap buildWrapped(
         if (!inPeriod(entry.date)) continue;
         journal++;
         photos += photoCount(entry);
-      case 'checkin':
-        if (!inPeriod(entry.date)) continue;
-        checkins++;
-        final mood = entry.title.trim();
-        if (mood.isNotEmpty && mood.runes.length <= 40) {
-          moods[mood] = (moods[mood] ?? 0) + 1;
-        }
       case 'goal':
         final done =
             entry.data['done'] == true || entry.data['status'] == 'completed';
@@ -263,11 +247,6 @@ WrappedRecap buildWrapped(
     final to = now.isBefore(period.last) ? now : period.last;
     if (!to.isBefore(from)) together = to.difference(from).inDays + 1;
   }
-  final mood = moods.entries.toList()
-    ..sort((a, b) {
-      final count = b.value.compareTo(a.value);
-      return count == 0 ? a.key.compareTo(b.key) : count;
-    });
   return WrappedRecap(
     period: period,
     daysTogether: together,
@@ -275,8 +254,6 @@ WrappedRecap buildWrapped(
     memories: memories,
     photos: photos,
     journal: journal,
-    checkins: checkins,
-    moods: [for (final item in mood) (item.key, item.value)],
     goalsCompleted: goals,
     dates: dates,
     plans: plans,

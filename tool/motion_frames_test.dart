@@ -225,7 +225,6 @@ void main() {
                 children: [
                   Treasure(kind: TreasureKind.gift, opening: open),
                   Treasure(kind: TreasureKind.capsule, opening: open),
-                  Treasure(kind: TreasureKind.cookie, opening: open),
                   const Treasure(kind: TreasureKind.capsule, locked: true),
                   Envelope(opening: open),
                   const Envelope(color: Color(0xffe4d4fb), locked: true),

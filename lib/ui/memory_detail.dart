@@ -276,13 +276,6 @@ class MemoryDetail extends StatelessWidget {
                   label: const LocalizedText('Open Photobooth session'),
                   onPressed: () => page(context, BoothSession(booth.id)),
                 ),
-              if (source('checkinSource') case final checkin?
-                  when checkin.kind == 'checkin')
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.spa_outlined),
-                  label: const LocalizedText('Open check-in'),
-                  onPressed: () => page(context, CheckinDetail(checkin.id)),
-                ),
               if (source('goalSource') case final goal?
                   when goal.kind == 'goal')
                 OutlinedButton.icon(
@@ -313,31 +306,6 @@ class MemoryDetail extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!item.isPrivate)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const LocalizedText('Name a star'),
-                  onPressed: () async {
-                    final name = await askText(
-                      context,
-                      'Name this star',
-                      'Star name',
-                    );
-                    if (name == null || name.isEmpty || !context.mounted) {
-                      return;
-                    }
-                    await protect(context, () async {
-                      await world.save('star', {
-                        'title': name,
-                        'source': item.id,
-                        'date': item.date,
-                      }, id: world.singleton('star', item.id));
-                      if (context.mounted) {
-                        note(context, 'Added to Our Galaxy.');
-                      }
-                    });
-                  },
-                ),
               if (item.owner == world.me)
                 TextButton.icon(
                   icon: const Icon(Icons.delete_outline),

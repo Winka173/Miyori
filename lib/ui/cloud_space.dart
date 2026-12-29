@@ -25,7 +25,6 @@ import 'cloud_photo_gallery.dart';
 import 'cloud_security.dart';
 import 'design.dart';
 import 'coupons.dart' show LoveCouponDetail;
-import 'expenses.dart' show ExpenseDetail;
 import 'firsts.dart' show FirstMomentDetail;
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
@@ -34,7 +33,6 @@ import 'partner_care.dart' show PartnerCare;
 import 'passport.dart' show PassportDetail;
 import 'virtual_gifts.dart' show VirtualGiftDetail;
 import 'playlist.dart' show PlaylistDetail;
-import 'shared_notes.dart' show SharedNoteDetail;
 import 'strings.dart';
 import 'notification_settings.dart';
 import 'pairing_moment.dart';
@@ -202,7 +200,10 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
     _wasPaired = paired;
     final invite = account?.invite;
     final ledger = account?.plans;
-    final entries = account?.publishable.toList() ?? [];
+    final entries = [
+      for (final entry in account?.publishable ?? <Entry>[])
+        if (!retiredKinds.contains(entry.kind)) entry,
+    ];
     final pending =
         ledger?.rows.where((row) => row.queue.isNotEmpty).toList() ?? [];
     final shared =
@@ -211,7 +212,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                     (row) =>
                         row.queue.isEmpty &&
                         !row.entry.deleted &&
-                        cloudPlanKinds.contains(row.entry.kind),
+                        cloudPlanKinds.contains(row.entry.kind) &&
+                        !retiredKinds.contains(row.entry.kind),
                   )
                   .map((row) => row.entry)
                   .toList() ??
@@ -446,7 +448,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
             const SizedBox(height: 12),
             const Section('Shared plans', localize: true),
             const LocalizedText(
-              'You can share plans, gift ideas, notes, checklists and playlists.',
+              'You can share plans, gift ideas, playlists and coupons.',
             ),
             if (pending.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -463,9 +465,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                   'event' => EventDetail(plan.id, plan.date),
                   'goal' => GoalDetail(plan.id),
                   'wishlist' => WishDetail(plan.id),
-                  'notes' => SharedNoteDetail(plan.id),
                   'playlist' => PlaylistDetail(plan.id),
-                  'expense' => ExpenseDetail(plan.id),
                   'first_moment' => FirstMomentDetail(plan.id),
                   'coupon' => LoveCouponDetail(plan.id),
                   'partner_care' => const PartnerCare(),

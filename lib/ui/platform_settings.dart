@@ -89,7 +89,6 @@ class WidgetSettings extends StatelessWidget {
                 WidgetSurface.anniversary => 'Time until your next anniversary',
                 WidgetSurface.question =>
                   'Opens the daily question and can show your completion',
-                WidgetSurface.galaxy => 'Number of shared stars in your Galaxy',
                 WidgetSurface.firsts => 'The moment you selected in Our Firsts',
                 WidgetSurface.coupon =>
                   'The title and status of your selected coupon',
@@ -299,7 +298,6 @@ class _WidgetThumbnail extends StatelessWidget {
                   WidgetSurface.question => strings.label(
                     'Open today’s question',
                   ),
-                  WidgetSurface.galaxy => strings.widgetStars(24),
                   WidgetSurface.firsts => strings.label('Open Our Firsts'),
                   WidgetSurface.coupon || WidgetSurface.couponExpiry =>
                     strings.label('Open Love Coupons'),
@@ -422,9 +420,6 @@ class WidgetPreviewCards extends StatelessWidget {
                       ? 'Today’s answer is saved'
                       : 'Open today’s question',
                 ),
-                WidgetSurface.galaxy => MiyoriStrings.of(
-                  context,
-                ).widgetStars(count),
                 WidgetSurface.firsts => strings.label('Open Our Firsts'),
                 WidgetSurface.coupon || WidgetSurface.couponExpiry =>
                   strings.label('Open Love Coupons'),

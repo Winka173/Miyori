@@ -133,7 +133,6 @@ void main() {
     );
     expect(seeded['question']['checked'], isTrue);
     expect(seeded.toString(), isNot(contains('Private response')));
-    expect(seeded['galaxy']['count'], 0);
     await world.setting('appLock', true);
     expect(
       widgetSnapshot(world, date)['question'].containsKey('checked'),

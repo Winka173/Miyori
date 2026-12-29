@@ -1066,9 +1066,7 @@ final _emptyProps = <IconData, String>{
   Icons.timeline_outlined: 'plans',
   Icons.event_outlined: 'plans',
   Icons.flag_rounded: 'goals',
-  Icons.spa_outlined: 'checkin',
   Icons.music_note_outlined: 'music',
-  Icons.receipt_long_outlined: 'expenses',
   Icons.camera_outlined: 'photobooth',
   Icons.camera_alt_outlined: 'photobooth',
   Icons.notifications_none: 'inbox',
@@ -1196,7 +1194,7 @@ class Empty extends StatelessWidget {
 enum SceneArtwork {
   garden,
   booth,
-  galaxy,
+  night,
   cameo,
   sweetheart,
   // Painted backgrounds (the couple's own chibis still stand on top).
@@ -1219,7 +1217,7 @@ enum SceneArtwork {
   };
 }
 
-/// Kẹo bông scene art: an evening candy sky (or a night sky for the galaxy
+/// Kẹo bông scene art: an evening candy sky (or a night sky for the questions
 /// and for spaces without a pair) with both chibis standing bottom-right.
 class SceneImage extends StatelessWidget {
   const SceneImage(this.artwork, {super.key, this.characters = true});
@@ -1230,7 +1228,7 @@ class SceneImage extends StatelessWidget {
     final world = context
         .dependOnInheritedWidgetOfExactType<WorldScope>()
         ?.notifier;
-    final night = artwork == SceneArtwork.galaxy || !characters;
+    final night = artwork == SceneArtwork.night || !characters;
     final (ChibiPose mePose, ChibiPose partnerPose) = switch (artwork) {
       SceneArtwork.booth ||
       SceneArtwork.photobooth ||

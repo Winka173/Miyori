@@ -7,7 +7,6 @@ The built-in ImageGen tool generated these illustrations. The app bundles optimi
 | Scene | Asset |
 | --- | --- |
 | Garden | `assets/illustrations/garden.webp` |
-| Our Galaxy | `assets/illustrations/galaxy.webp` |
 | Photobooth | `assets/illustrations/booth.webp` |
 | Home | `assets/illustrations/cameo.webp` |
 | V2 Home and onboarding | `assets/illustrations/sweetheart.webp` |
@@ -39,10 +38,6 @@ The built-in ImageGen tool used the following prompt with one subject per card. 
 ### Garden
 
 > Use case: illustration-story. Asset: landscape 4:3 hero backdrop in the Miyori couples mobile app. Create a romantic miniature night garden rendered as a premium hand-painted storybook illustration with gorgeous tactile gouache, velvety gradients and fine paper grain. Upper left and left half are softly shaded, UNCLUTTERED deep blackberry and wine-colored twilight sky reserved for cream overlay type. On the bottom right half, two cuddling lantern sprites with rabbit-like ears, rounded bean bodies and tiny expressive faces, one soft rose pink and one peach cream, under a flowering cherry branch and a small warm moon at the upper right. A subtle golden petal trail gently leads to them. Lower edge layers of wine plum and rose garden shadows. Palette deep black cherry #29132B, aubergine, dusty rose, petal pink, warm apricot and ivory. Intimate and warm, richly art-directed, recognizable mascot silhouettes. Text and letters absent, no watermark, no border, no hearts in the sky. Make the moon and characters large enough for mobile at 350px wide, with 10% breathing room on the right. Keep left 45% dark and simple throughout, even near the lower left.
-
-### Our Galaxy
-
-> Use case: illustration-story. Asset: near-square, portrait-friendly background texture for Miyori's interactive Our Galaxy scene. Deep black cherry twilight outer space, an atmospheric flowing nebula with hand-painted dusty mauve, muted violet and petal rose wisps, a pale golden glow near the bottom right behind dark translucent clouds, subtle fine-grain paper texture like a printed picture book. Quietly romantic and wondrous. Low-contrast texture in the central 75% so app-rendered clickable stars and links stand out. A few tiny naturally scattered dim pinpricks of light, no bright individual large stars, no planet, no mascot, no lettering, no watermark, no border. Rich dark palette, rose-purple chromatic haze and a handcrafted surface, mobile scene backdrop.
 
 ### Photobooth
 

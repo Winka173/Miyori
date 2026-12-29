@@ -236,3 +236,7 @@ enum GoalStatus {
         (goal.data['done'] == true ? completed : idea);
   }
 }
+
+/// Records of features the app no longer has. They stay in the vault, in
+/// backups and in the cloud mirror, but no screen lists them.
+const retiredKinds = {'checkin', 'notes', 'expense', 'galaxy', 'star'};

@@ -11,8 +11,8 @@ final featureArt = <IconData, String>{
   Icons.photo_album_rounded: 'album',
   Icons.photo_album_outlined: 'album',
   Icons.menu_book_rounded: 'journal',
-  Icons.auto_awesome_rounded: 'galaxy',
-  Icons.auto_awesome_outlined: 'galaxy',
+  Icons.auto_awesome_rounded: 'sparkle',
+  Icons.auto_awesome_outlined: 'sparkle',
   Icons.park_rounded: 'tree',
   Icons.park_outlined: 'tree',
   Icons.inventory_2_rounded: 'capsule',
@@ -23,8 +23,8 @@ final featureArt = <IconData, String>{
   Icons.event_rounded: 'calendar',
   Icons.event_outlined: 'calendar',
   Icons.event_available_outlined: 'calendar',
-  Icons.spa_rounded: 'checkin',
-  Icons.spa_outlined: 'checkin',
+  Icons.spa_rounded: 'calm',
+  Icons.spa_outlined: 'calm',
   Icons.chat_bubble_rounded: 'question',
   Icons.favorite_rounded: 'ping',
   Icons.place_rounded: 'distance',
@@ -38,8 +38,6 @@ final featureArt = <IconData, String>{
   Icons.card_giftcard_rounded: 'wishlist',
   Icons.sticky_note_2_rounded: 'notes',
   Icons.sticky_note_2_outlined: 'notes',
-  Icons.receipt_long_rounded: 'expense',
-  Icons.receipt_long_outlined: 'expense',
   Icons.draw_rounded: 'doodle',
   Icons.mic_rounded: 'voice',
   Icons.touch_app_rounded: 'thumbkiss',
@@ -50,7 +48,6 @@ final featureArt = <IconData, String>{
   Icons.local_activity_rounded: 'coupon',
   Icons.redeem_rounded: 'gift',
   Icons.volunteer_activism_rounded: 'lovelang',
-  Icons.bakery_dining_rounded: 'fortune',
   Icons.local_post_office_rounded: 'passport',
   Icons.local_post_office_outlined: 'passport',
   Icons.collections_bookmark_rounded: 'firsts',
@@ -81,15 +78,13 @@ Color candyInk(BuildContext context, CandyTone tone) {
 }
 
 CandyTone _toneOf(String? name) => switch (name) {
-  'checkin' || 'tree' || 'compass' || 'notes' => CandyTone.mint,
+  'calm' || 'tree' || 'compass' || 'notes' => CandyTone.mint,
   'album' ||
   'date' ||
   'coupon' ||
-  'fortune' ||
   'scrapbook' ||
   'firsts' ||
   'folder' ||
-  'expense' ||
   'bell' => CandyTone.butter,
   'doodle' ||
   'distance' ||
@@ -102,7 +97,7 @@ CandyTone _toneOf(String? name) => switch (name) {
   'question' ||
   'voice' ||
   'playlist' ||
-  'galaxy' ||
+  'sparkle' ||
   'wrapped' ||
   'history' => CandyTone.lavender,
   _ => CandyTone.rose,

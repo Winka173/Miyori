@@ -10,7 +10,6 @@ import 'package:miyori/ui/e2ee_settings.dart';
 import 'package:miyori/ui/forms.dart';
 import 'package:miyori/ui/scrapbook.dart';
 import 'package:miyori/ui/transfer.dart';
-import 'package:miyori/ui/world_views.dart';
 
 import 'support/screen.dart';
 
@@ -34,8 +33,6 @@ final Map<String, Future<Object?> Function(BuildContext)> _dialogs = {
   'passphrase': (c) => _show(c, const PassphraseDialog(true)),
   'unlock': (c) => _show(c, const PassphraseDialog(false)),
   'layer-text': (c) => askLayerText(c, 'Yêu'),
-  'constellation': (c) =>
-      _show(c, const ConstellationDialog('Mùa hè', 'Ở biển')),
 };
 
 void main() {

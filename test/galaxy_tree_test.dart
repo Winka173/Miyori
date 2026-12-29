@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,41 +34,6 @@ Future<World> _world({DateTime? start}) async {
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  group('star placement', () {
-    test('keeps every star at least the minimum spacing apart', () {
-      final keys = [for (var i = 0; i < 160; i++) 'star-$i'];
-      const width = 360.0;
-      final height = skyHeight(keys.length, width);
-      expect(height, greaterThan(410));
-      final placed = placeStars(keys, width, height);
-      expect(placed, hasLength(keys.length));
-      final points = placed.values.toList();
-      var closest = double.infinity;
-      for (var i = 0; i < points.length; i++) {
-        for (var j = i + 1; j < points.length; j++) {
-          closest = min(closest, points[i].distanceTo(points[j]));
-        }
-        expect(points[i].x, inInclusiveRange(24, width - 24));
-        expect(points[i].y, inInclusiveRange(24, height - 24));
-      }
-      expect(closest, greaterThanOrEqualTo(43.5));
-    });
-
-    test('is deterministic and independent of input order', () {
-      final keys = [for (var i = 0; i < 40; i++) 'k$i'];
-      final a = placeStars(keys, 300, 500);
-      final b = placeStars(keys.reversed, 300, 500);
-      for (final key in keys) {
-        expect(a[key], b[key]);
-      }
-    });
-
-    test('pushes identical seeds apart', () {
-      final placed = placeStars(['same', 'same-2', 'x'], 60, 60, spacing: 10);
-      expect(placed, hasLength(3));
-    });
-  });
-
   group('galaxy data', () {
     test('older galaxy records keep their sky, colour and links', () {
       final legacy = <String, dynamic>{
@@ -81,13 +45,6 @@ void main() {
       expect(prefs.pinned, isFalse);
       expect(prefs.hidden, isFalse);
       expect(prefs.color, isNull);
-      final groups = constellationsOf(legacy, legacy['edges'] as List<String>);
-      expect(groups.map((group) => group.stars), [
-        ['a', 'b', 'c'],
-        ['x', 'y'],
-      ]);
-      expect(groups.first.name, isEmpty);
-
       final pinned = withStarPrefs(legacy, 'a', {
         'pinned': true,
         'color': 'Mint',
@@ -126,22 +83,6 @@ void main() {
       expect(prefs.date, isNull);
       expect(starPrefs(data, 'b').pinned, isFalse);
       expect(starPrefs(null, 'c').hidden, isFalse);
-    });
-
-    test('constellations can be named and deleted', () {
-      final data = <String, dynamic>{
-        'edges': ['a/b', 'c/d'],
-      };
-      final group = constellationsOf(data, ['a/b', 'c/d']).first;
-      final named = nameConstellation(data, group.id, ' Summer ', 'Beach days');
-      final renamed = constellationsOf(named, ['a/b', 'c/d']).first;
-      expect(renamed.name, 'Summer');
-      expect(renamed.description, 'Beach days');
-      final removed = deleteConstellation(named, renamed, (key) => key);
-      expect(removed['edges'], ['c/d']);
-      expect((removed['constellations'] as Map).containsKey('a'), isFalse);
-      expect(skyEdge(['b', 'a']), 'a/b');
-      expect(anniversaryStarKey('anniversary/2024'), 'anniversary-2024');
     });
   });
 
@@ -258,7 +199,7 @@ void main() {
     });
   });
 
-  testWidgets('galaxy tray adds a moment and tree explains growth', (
+  testWidgets('the tray adds a moment and the tree explains growth', (
     tester,
   ) async {
     final (world, memory) = (await tester.runAsync(() async {
@@ -278,13 +219,13 @@ void main() {
               data: MediaQuery.of(context).copyWith(disableAnimations: true),
               child: child!,
             ),
-            home: const Galaxy(),
+            home: const TreeView(),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    // The sky comes first; the tray of new moments sits below it.
+    // The tree comes first; the tray of new moments sits below it.
     await tester.scrollUntilVisible(
       find.text('Lantern night'),
       200,
@@ -293,8 +234,10 @@ void main() {
     expect(find.text('New moments'), findsOneWidget);
     expect(find.text('Lantern night'), findsOneWidget);
     expect(starApproved(world, null, memory), isFalse);
+    await tester.ensureVisible(find.byTooltip('Add to our tree').first);
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Add to our sky and tree').first);
+      await tester.tap(find.byTooltip('Add to our tree').first);
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     for (var i = 0; i < 400 && !starApproved(world, null, memory); i++) {
@@ -306,8 +249,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New moments'), findsNothing);
     expect(starApproved(world, galaxyOf(world)?.data, memory), isTrue);
-    expect(find.byTooltip('Lantern night'), findsOneWidget);
 
+    // Open the page afresh, from its top.
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
       WorldScope(
         world: world,

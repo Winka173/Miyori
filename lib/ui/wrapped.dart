@@ -30,17 +30,12 @@ extension WrappedStrings on MiyoriStrings {
       ? '$days trên $total ngày có một câu chuyện nhỏ'
       : '$days of $total days hold a little story';
 
-  String wrappedMood(String mood, int times) => vi
-      ? 'Tâm trạng hay gặp nhất: $mood ($times lần)'
-      : 'Most often you felt $mood ($times ${times == 1 ? 'time' : 'times'})';
-
   /// "3 memories" / "3 kỷ niệm" for the recap units.
   String wrappedUnit(String unit, int n) {
     final (one, many, vn) = switch (unit) {
       'memory' => ('memory', 'memories', 'kỷ niệm'),
       'photo' => ('photo', 'photos', 'bức ảnh'),
       'journal' => ('journal entry', 'journal entries', 'trang nhật ký'),
-      'checkin' => ('check-in', 'check-ins', 'lần check-in'),
       'goal' => ('goal completed', 'goals completed', 'mục tiêu đã xong'),
       'date' => ('date', 'dates', 'buổi hẹn'),
       'plan' => ('plan', 'plans', 'kế hoạch'),
@@ -246,7 +241,7 @@ class _LoveWrappedState extends State<LoveWrapped> {
                       _period.yearly
                           ? 'A quiet year so far'
                           : 'A quiet month so far',
-                      'Save memories, check-ins or plans and your recap will grow here. Nothing is made up.',
+                      'Save memories or plans and your recap will grow here. Nothing is made up.',
                       Icons.auto_awesome_rounded,
                       localize: true,
                     ),
@@ -351,20 +346,6 @@ class _LoveWrappedState extends State<LoveWrapped> {
               '“${r.featuredMemory!.title}”',
           ],
           chibi: (avatar, ChibiMood.happy, ChibiPose.camera),
-        ),
-      if (r.checkins > 0)
-        _CardData(
-          tone: CandyTone.mint,
-          ribbon: context.miyoriLabel('How the days felt'),
-          number: '${r.checkins}',
-          caption: context.miyoriLabel('check-ins'),
-          lines: [
-            if (r.moods.firstOrNull case (final mood, final times))
-              strings.wrappedMood(context.miyoriLabel(mood), times),
-            for (final (mood, times) in r.moods.skip(1).take(3))
-              '${context.miyoriLabel(mood)} · $times',
-          ],
-          chibi: (avatar, ChibiMood.smile, ChibiPose.none),
         ),
       if (r.plans + r.goalsCompleted > 0)
         _CardData(

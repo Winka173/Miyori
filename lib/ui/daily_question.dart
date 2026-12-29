@@ -133,7 +133,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
       children: [
         Scene(
           height: 180,
-          artwork: SceneArtwork.galaxy,
+          artwork: SceneArtwork.night,
           pair: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

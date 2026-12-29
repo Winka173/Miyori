@@ -156,16 +156,13 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
       'event',
       'letter',
       'capsule',
-      'checkin',
       'milestone',
       'journal',
       'date_idea',
       'wishlist',
-      'expense',
       'first_moment',
       'coupon',
       'passport',
-      'notes',
     };
     if (!kinds.contains(widget.kind) ||
         (widget.existing == null &&

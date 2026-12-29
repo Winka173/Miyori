@@ -476,7 +476,6 @@ abstract class MiyoriWidget(
                 if (row.optBoolean("checked") && row.optString("date") == LocalDate.now(ZoneOffset.UTC).toString())
                     R.string.widget_question_answered else R.string.widget_question_open
             )
-            "galaxy" -> context.resources.getQuantityString(R.plurals.widget_galaxy_stars, count, count)
             "firsts" -> detail ?: context.getString(R.string.widget_firsts_open)
             "coupon" -> detail ?: context.getString(R.string.widget_coupon_open)
             "couponExpiry" -> {
@@ -584,7 +583,7 @@ abstract class MiyoriWidget(
         val providers: List<MiyoriWidget> = listOf(
             TogetherWidget(), CheckinWidget(), CalendarWidget(), PingWidget(),
             MemoriesWidget(), GoalsWidget(), TreeWidget(), AvatarWidget(),
-            CalendarAgeWidget(), AnniversaryWidget(), QuestionWidget(), GalaxyWidget(), FirstsWidget(),
+            CalendarAgeWidget(), AnniversaryWidget(), QuestionWidget(), FirstsWidget(),
             CouponWidget(), CouponExpiryWidget(),
         )
     }
@@ -601,7 +600,6 @@ class AvatarWidget : MiyoriWidget("avatar", R.string.miyori_avatar_widget, "avat
 class CalendarAgeWidget : MiyoriWidget("calendarAge", R.string.miyori_age_widget, "counter")
 class AnniversaryWidget : MiyoriWidget("anniversary", R.string.miyori_anniversary_widget, "counter")
 class QuestionWidget : MiyoriWidget("question", R.string.miyori_question_widget, "questions")
-class GalaxyWidget : MiyoriWidget("galaxy", R.string.miyori_galaxy_widget, "galaxy")
 class FirstsWidget : MiyoriWidget("firsts", R.string.miyori_firsts_widget, "firsts")
 class CouponWidget : MiyoriWidget("coupon", R.string.miyori_coupon_widget, "coupons")
 class CouponExpiryWidget : MiyoriWidget("couponExpiry", R.string.miyori_coupon_expiry_widget, "coupons")

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miyori/core/cloud_plans.dart';
 import 'package:miyori/core/domain.dart';
-import 'package:miyori/core/fortune_cookie.dart';
 import 'package:miyori/core/partner_care.dart';
 import 'package:miyori/core/passport.dart';
 import 'package:miyori/core/backup.dart';
@@ -67,19 +66,4 @@ void main() {
       );
     },
   );
-  test('fortune messages are bilingual and a full rotation has no repeats', () {
-    final day = DateTime(2026, 12, 9);
-    final today = fortuneForDay(day);
-    expect(fortuneForDay(DateTime(2026, 12, 9, 23, 59)), today);
-    var current = today;
-    final ids = <String>{};
-    for (var i = 0; i < fortunes.length; i++) {
-      current = nextFortune(day, current.id);
-      expect(ids.add(current.id), isTrue);
-      expect(current.en, isNotEmpty);
-      expect(current.vi, isNotEmpty);
-    }
-    expect(current, today);
-    expect(fortuneWithId('unknown'), isNull);
-  });
 }

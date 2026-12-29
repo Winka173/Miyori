@@ -148,9 +148,7 @@ Add this to each icon prompt: *"Single object icon, chunky rounded shape, warm-b
 | `icon-wishlist.webp` | Pink shopping bag with a white heart |
 | `icon-notes.webp` | Mint checklist board with two green ticks |
 | `icon-playlist.webp` | Brown vinyl record with a lavender label |
-| `icon-expense.webp` | Peach wallet with a cream clasp |
 | `icon-passport.webp` | Sky-blue passport with a white globe |
-| `icon-fortune.webp` | Golden fortune cookie with a white paper slip |
 | `icon-challenge.webp` | Lavender gem |
 | `icon-gift.webp` | Pink gift box with a yellow bow |
 | `icon-date-jar.webp` | Glass jar with a wooden lid holding folded pink, mint and blue paper slips |

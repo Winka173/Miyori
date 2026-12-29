@@ -180,9 +180,7 @@ void journalFromSource(BuildContext context, Entry source) {
     page(context, JournalEntryView(id, trash: existing.deleted));
     return;
   }
-  final fromMood = source.kind == 'checkin';
-  final type = fromMood ? JournalType.mood : JournalType.diary;
-  final sourceField = fromMood ? 'checkinSource' : 'memorySource';
+  const type = JournalType.diary;
   page(
     context,
     journalEditor(
@@ -194,8 +192,7 @@ void journalFromSource(BuildContext context, Entry source) {
             : source.title,
         'date': source.date,
         'media': source.media,
-        sourceField: source.id,
-        if (fromMood) 'mood': source.title,
+        'memorySource': source.id,
       },
     ),
   );
@@ -917,9 +914,6 @@ class JournalEntryView extends StatelessWidget {
     final own = item.owner == world.me;
     final favoriteKey = 'favorite/$id';
     final favorite = world.preferences[favoriteKey] == true;
-    final checkin = item.data['checkinSource'] is String
-        ? world.entry(item.data['checkinSource'] as String)
-        : null;
     final memory = item.data['memorySource'] is String
         ? world.entry(item.data['memorySource'] as String)
         : null;
@@ -1031,12 +1025,6 @@ class JournalEntryView extends StatelessWidget {
                 child: MediaTile(item, name, full: true, fit: BoxFit.contain),
               ),
             ),
-          ),
-        if (checkin != null && !checkin.deleted && checkin.kind == 'checkin')
-          TextButton.icon(
-            icon: const Icon(Icons.spa_outlined),
-            label: const LocalizedText('Open check-in'),
-            onPressed: () => page(context, CheckinDetail(checkin.id)),
           ),
         if (memory != null && !memory.deleted && memory.kind == 'memory')
           TextButton.icon(

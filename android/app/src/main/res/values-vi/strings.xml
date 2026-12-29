@@ -33,7 +33,6 @@
     <string name="miyori_age_widget">Số năm, tháng và ngày</string>
     <string name="miyori_anniversary_widget">Đếm đến ngày kỷ niệm</string>
     <string name="miyori_question_widget">Câu hỏi hôm nay</string>
-    <string name="miyori_galaxy_widget">Thiên hà của hai ta</string>
     <string name="miyori_firsts_widget">Những lần đầu của hai ta</string>
     <string name="widget_firsts_open">Mở Những lần đầu</string>
     <string name="miyori_coupon_widget">Phiếu yêu thương</string>
@@ -55,9 +54,6 @@
     </plurals>
     <string name="widget_question_answered">Đã lưu câu trả lời hôm nay</string>
     <string name="widget_question_open">Mở câu hỏi hôm nay</string>
-    <plurals name="widget_galaxy_stars">
-        <item quantity="other">%d ngôi sao</item>
-    </plurals>
     <string name="widget_sample_days">365 ngày bên nhau</string>
     <string name="widget_sample_event">Hẹn hò tối</string>
     <string name="widget_sample_memory">Chuyến đi đầu tiên</string>

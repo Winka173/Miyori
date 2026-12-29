@@ -29,11 +29,8 @@ import 'ui/brush.dart';
 import 'ui/cloud_booth_page.dart';
 import 'ui/cloud_space.dart';
 import 'ui/wishlist.dart';
-import 'ui/shared_notes.dart';
 import 'ui/playlist.dart';
-import 'ui/expenses.dart';
 import 'ui/firsts.dart';
-import 'ui/fortune_cookie.dart';
 import 'ui/partner_care.dart';
 import 'ui/passport.dart';
 import 'ui/virtual_gifts.dart';
@@ -601,7 +598,6 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.cloudBooth => CloudBoothLinkPage(selection!),
           // Daily check-in became Today's mood.
           Destination.checkin => const MoodPage(),
-          Destination.checkinEntry => CheckinDetail(item!.id),
           Destination.memories => const Memories(),
           Destination.onThisDay => const Memories(onThisDay: true),
           Destination.journal => const CoupleJournal(),
@@ -623,15 +619,11 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.capsule => CapsuleDetail(item!.id),
           Destination.letters => const Letters(),
           Destination.letter => LetterDetail(item!.id),
-          Destination.galaxy => const Galaxy(),
           Destination.tree => const TreeView(),
           Destination.avatar => const Avatars(),
-          Destination.star => Galaxy(initialStar: item!.id),
           Destination.milestone => MilestoneDetail(item!.id),
           Destination.wishlistItem => WishDetail(item!.id),
-          Destination.sharedNote => SharedNoteDetail(item!.id),
           Destination.playlist => PlaylistDetail(item!.id),
-          Destination.expense => ExpenseDetail(item!.id),
           Destination.firsts => const OurFirsts(),
           Destination.firstMoment => FirstMomentDetail(item!.id),
           Destination.coupons => const LoveCoupons(),
@@ -642,7 +634,6 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.passportEntry => PassportDetail(item!.id),
           Destination.gifts => const VirtualGifts(),
           Destination.gift => VirtualGiftDetail(item!.id),
-          Destination.fortune => const LoveFortuneCookie(),
           Destination.wrapped => const LoveWrapped(),
           Destination.challenges => const Challenges(),
           Destination.challenge => ChallengeDetail(item!.id),

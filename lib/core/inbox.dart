@@ -11,7 +11,6 @@ List<InboxItem> importedUpdates(World world) {
     'memory': (Destination.memory, 'A shared memory was imported'),
     'goal': (Destination.goal, 'A shared goal was imported'),
     'event': (Destination.event, 'A calendar event was imported'),
-    'checkin': (Destination.checkinEntry, 'A check-in was imported'),
     'letter': (Destination.letter, 'A letter was imported'),
     'capsule': (Destination.capsule, 'A time capsule was imported'),
     'ping': (Destination.ping, 'A Love Ping was imported'),

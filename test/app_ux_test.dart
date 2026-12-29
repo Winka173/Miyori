@@ -13,7 +13,6 @@ import 'package:miyori/core/profile.dart';
 import 'package:miyori/core/reminders.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/ui/design.dart';
-import 'package:miyori/ui/fortune_cookie.dart';
 import 'package:miyori/ui/haptics.dart';
 import 'package:miyori/ui/partner_care.dart';
 import 'package:miyori/ui/plans.dart';
@@ -101,16 +100,6 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         expect(find.byType(Goals), findsNothing);
         expect(find.text('Gifts and play'), findsOneWidget);
-
-        // The fortune cookie has its own way in, not only a link.
-        await tester.ensureVisible(find.text('Love Fortune Cookie'));
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text('Love Fortune Cookie'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.byType(LoveFortuneCookie), findsOneWidget);
-        expect(find.text('Open today’s note'), findsOneWidget);
       },
     );
   }

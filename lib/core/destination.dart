@@ -20,8 +20,6 @@ enum Destination {
   goal,
   capsules,
   capsule,
-  galaxy,
-  star,
   tree,
   avatar,
   milestone,
@@ -35,11 +33,8 @@ enum Destination {
   dates,
   widgets,
   us,
-  checkinEntry,
   wishlistItem,
-  sharedNote,
   playlist,
-  expense,
   firsts,
   firstMoment,
   coupons,
@@ -48,7 +43,6 @@ enum Destination {
   careDetails,
   passport,
   passportEntry,
-  fortune,
   gifts,
   gift,
   wrapped,
@@ -68,18 +62,25 @@ const _targetKinds = {
   Destination.event: 'event',
   Destination.goal: 'goal',
   Destination.capsule: 'capsule',
-  Destination.star: 'star',
   Destination.milestone: 'milestone',
-  Destination.checkinEntry: 'checkin',
   Destination.wishlistItem: 'wishlist',
-  Destination.sharedNote: 'notes',
   Destination.playlist: 'playlist',
-  Destination.expense: 'expense',
   Destination.firstMoment: 'first_moment',
   Destination.coupon: 'coupon',
   Destination.careDetails: 'partner_care',
   Destination.passportEntry: 'passport',
   Destination.gift: 'virtual_gift',
+};
+
+/// Pages the app no longer has. Their old links, reminders and shortcuts
+/// open Home.
+const _retired = {
+  'galaxy',
+  'star',
+  'checkinEntry',
+  'sharedNote',
+  'expense',
+  'fortune',
 };
 const _boothKinds = {'booth', 'booth_local'};
 
@@ -160,6 +161,9 @@ class AppDestination {
     }
     final path = uri.pathSegments;
     if (path.length < 2 || path.length > 3 || path[0] != 'v1') return null;
+    if (_retired.contains(path[1])) {
+      return const AppDestination(Destination.world);
+    }
     final kind = Destination.values.where((e) => e.name == path[1]).firstOrNull;
     if (kind == null) return null;
     final target = path.length == 3 ? path[2] : null;

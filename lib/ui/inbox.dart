@@ -30,13 +30,9 @@ List<ActivityItem> recentActivity(World world) {
     'goal': Destination.goal,
     'event': Destination.event,
     'milestone': Destination.milestone,
-    'checkin': Destination.checkinEntry,
     'letter': Destination.letter,
-    'star': Destination.star,
-    'notes': Destination.sharedNote,
     'wishlist': Destination.wishlistItem,
     'playlist': Destination.playlist,
-    'expense': Destination.expense,
   };
   for (final group in kinds.entries) {
     for (final entry in world.list(group.key)) {
@@ -49,13 +45,10 @@ List<ActivityItem> recentActivity(World world) {
         'event' when entry.revision > 1 => 'A calendar event was updated',
         'event' => 'A calendar event was created',
         'milestone' => 'A milestone was saved',
-        'checkin' => 'A check-in was shared',
         'letter' => 'A letter was saved',
-        'notes' => 'A shared note was saved',
         'wishlist' => 'A wish was added',
         'playlist' => 'A playlist was shared',
-        'expense' => 'A shared expense was added',
-        _ => 'A star was named',
+        _ => 'A shared item was saved',
       };
       results.add((
         destination: AppDestination(
@@ -329,9 +322,7 @@ class _InboxState extends State<Inbox> {
                     'milestone' => Destination.milestone,
                     'counter' => Destination.counter,
                     'wishlist' => Destination.wishlistItem,
-                    'notes' => Destination.sharedNote,
                     'playlist' => Destination.playlist,
-                    'expense' => Destination.expense,
                     'first_moment' => Destination.firstMoment,
                     'coupon' => Destination.coupon,
                     'partner_care' => Destination.careDetails,

@@ -1,3 +1,7 @@
+/// Shape of the expenses of earlier versions, kept so that stored records,
+/// backups and the cloud mirror still read them.
+library;
+
 import 'calendar.dart';
 import 'domain.dart';
 
@@ -78,46 +82,4 @@ bool validExpense(Json data) {
   }
   final minor = expenseAmount(amount, currency);
   return minor != null && formatExpenseAmount(minor, currency) == amount;
-}
-
-Map<String, int> expenseTotals(Iterable<Entry> entries) {
-  final result = <String, int>{};
-  for (final entry in entries) {
-    if (entry.deleted || !validExpense(entry.data)) continue;
-    final currency = entry.data['currency'] as String;
-    final amount = expenseAmount(entry.data['amount'] as String, currency)!;
-    result.update(
-      currency,
-      (current) => current + amount,
-      ifAbsent: () => amount,
-    );
-  }
-  return result;
-}
-
-String expensesCsv(Iterable<Entry> entries) {
-  String cell(String value) {
-    final safe = RegExp(r'^[\s\x00-\x1F]*[=+@-]|^[\t\r\n]').hasMatch(value)
-        ? "'$value"
-        : value;
-    return '"${safe.replaceAll('"', '""')}"';
-  }
-
-  return [
-    'date,title,amount,currency,category,payer,notes',
-    for (final expense in entries)
-      if (!expense.deleted && validExpense(expense.data))
-        [
-          for (final key in [
-            'date',
-            'title',
-            'amount',
-            'currency',
-            'category',
-            'payer',
-            'body',
-          ])
-            cell(expense.data[key] as String),
-        ].join(','),
-  ].join('\r\n');
 }

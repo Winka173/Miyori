@@ -17,7 +17,6 @@ import 'firsts.dart';
 import 'forms.dart';
 import 'kept.dart';
 import 'passport.dart';
-import 'journal.dart' show CheckinDetail;
 import 'memory_comments.dart';
 import 'plans.dart' show CalendarRecordAction, GoalDetail;
 import 'strings.dart';

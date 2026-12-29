@@ -218,7 +218,7 @@ class _ExportPackageState extends State<_ExportPackage> {
           if (kinds.isEmpty)
             const Empty(
               'Nothing to share yet',
-              'Add a shared memory, plan, check-in or another shared item.',
+              'Add a shared memory, plan or another shared item.',
               Icons.folder_open_outlined,
               localize: true,
               art: 'offline',
@@ -536,9 +536,8 @@ String _kindName(String value) => switch (value) {
   'event' => 'Calendar',
   'milestone' => 'Milestones',
   'wishlist' => 'Love Wishlist',
-  'notes' => 'Shared notes',
   'playlist' => 'Couple Playlist',
-  'expense' => 'Couple Expenses',
+  'notes' || 'expense' || 'checkin' => 'Items from earlier versions',
   'first_moment' => 'Our Firsts',
   'coupon' => 'Love Coupons',
   'partner_care' => 'Partner profile',
@@ -547,7 +546,6 @@ String _kindName(String value) => switch (value) {
   'voice_note' => 'Voice of Love',
   'challenge' => 'Challenges',
   'scrapbook' => 'Photo Scrapbook',
-  'checkin' => 'Check-ins',
   'letter' => 'Letters',
   'capsule' => 'Capsules',
   'ping' => 'Love Pings',

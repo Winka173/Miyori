@@ -269,34 +269,24 @@ void main() {
     expect(world.relationshipStart, '2021-12-08');
   });
 
-  test(
-    'checklist revisions preserve reordered task identities and completion',
-    () {
-      final first = NoteTask(id: _account, text: 'Choose a book', done: true);
-      final second = NoteTask(id: _partner, text: 'Set a date');
-      final tasks = editNoteTasks([
-        first,
-        second,
-      ], 'Set a date\nChoose a new book\nBring snacks');
-      expect(tasks.map((task) => task.id).take(2), [_partner, _account]);
-      expect(tasks[1].done, isTrue);
-      expect(tasks[2].done, isFalse);
-      expect(
-        cloudPlanPayload('notes', {
-          'title': 'For Saturday',
-          'tasks': tasks.map((item) => item.encode()).toList(),
-        }),
-        isNotNull,
-      );
-      expect(
-        cloudPlanPayload('notes', {
-          'title': 'For Saturday',
-          'tasks': [first.encode(), first.encode()],
-        }),
-        isNull,
-      );
-    },
-  );
+  test('notes of earlier versions still pass through the mirror', () {
+    final first = NoteTask(id: _account, text: 'Choose a book', done: true);
+    final second = NoteTask(id: _partner, text: 'Set a date');
+    expect(
+      cloudPlanPayload('notes', {
+        'title': 'For Saturday',
+        'tasks': [second.encode(), first.encode()],
+      }),
+      isNotNull,
+    );
+    expect(
+      cloudPlanPayload('notes', {
+        'title': 'For Saturday',
+        'tasks': [first.encode(), first.encode()],
+      }),
+      isNull,
+    );
+  });
 }
 
 CloudPlans _ledger(

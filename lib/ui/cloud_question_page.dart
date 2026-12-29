@@ -149,7 +149,7 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
             if (date != null) ...[
               Scene(
                 height: 190,
-                artwork: SceneArtwork.galaxy,
+                artwork: SceneArtwork.night,
                 pair: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

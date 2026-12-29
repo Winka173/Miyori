@@ -7,7 +7,6 @@ import '../core/domain.dart';
 import '../core/model.dart';
 import 'cloud_space.dart';
 import 'design.dart';
-import 'expenses.dart';
 import 'forms.dart';
 import 'plans.dart';
 import 'playlist.dart';
@@ -539,12 +538,6 @@ class _DateIdeaDetailState extends State<DateIdeaDetail> {
                       )
                     : GoalDetail(goal.id),
               ),
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: const LocalizedText('Log an expense'),
-              onPressed: () =>
-                  page(context, expenseEditor(context, title: item.title)),
             ),
           ],
         ),

@@ -152,8 +152,6 @@ class MiyoriStrings {
   };
 
   String get languageLabel => vi ? 'Ngôn ngữ' : 'Language';
-  String widgetStars(int count) =>
-      vi ? '$count ngôi sao' : '$count ${count == 1 ? 'star' : 'stars'}';
   String memoryCount(int count) =>
       vi ? '$count kỷ niệm' : '$count ${count == 1 ? 'memory' : 'memories'}';
   String attachmentNumber(int current, int total) =>

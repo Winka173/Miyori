@@ -68,6 +68,7 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
 - 2026-12-14 owner: the 3D chibi (VRoid + Unity, F:\MiyoriStudio) is parked as a future task; the app stays on the hand-drawn 2D chibi. The cut-out rig (RigChibi, rig art, Living chibi lab) was removed; the voice note player's chibi bobs with the waveform instead.
 - Store screenshots (2026-12-14): 8 captioned shots per language (en-US with English UI, vi with Vietnamese UI), captions from the ASO plan with hand line breaks, composed by `python tool/store_compose.py <shots dir> android/fastlane/metadata/android assets/fonts/Baloo2-800.ttf` from emulator captures (`s1..s8-full.png`, `w3` = widgets in tooling/widget-host from Handy-Suite, `-vi` variants); pushed with `play.py listing --images`. No E2EE claim (off in release builds).
 - Custom SMTP: not needed (owner 2026-12-13). Release builds offer Google only (Apple to be added for iOS); account deletion re-confirms through the provider, not an email code.
+- 2026-12-29 owner: Daily check-in, Shared notes, Couple expenses, Love fortune cookie and Our galaxy are deleted for good (screens, tiles, links, galaxy widget, art, texts, store descriptions). Old links open Home. Stored entries, sync and backup/restore of them are untouched (`retiredKinds`). Today's mood stays. The store texts in the repo are not published yet.
 - C8 (sealed upload size policy) held pending a live Storage test.
 
 ## Tooling on this PC

@@ -561,8 +561,8 @@ class _Perks extends StatelessWidget {
         CandyTone.butter,
       ),
       (
-        Icons.auto_awesome,
-        context.miyoriLabel('Special skies, star trees and galaxies'),
+        Icons.park_rounded,
+        context.miyoriLabel('Special trees for your garden'),
         CandyTone.lavender,
       ),
       (
@@ -970,11 +970,11 @@ class _Compare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const rows = [
-      ('Memories, calendar, check-ins and backup', true),
+      ('Memories, calendar, moods and backup', true),
       ('Essential creative tools', true),
       ('Every Photobooth design and frame', false),
       ('High-resolution prints and keepsakes', false),
-      ('Special skies, star trees and galaxies', false),
+      ('Special trees for your garden', false),
       ('Extra outfits and details for your avatars', false),
     ];
     final storage = [

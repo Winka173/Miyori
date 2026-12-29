@@ -18,9 +18,7 @@ import 'package:miyori/ui/daily_question.dart';
 import 'package:miyori/ui/date_planner.dart';
 import 'package:miyori/ui/doodle.dart';
 import 'package:miyori/ui/connect.dart';
-import 'package:miyori/ui/expenses.dart';
 import 'package:miyori/ui/firsts.dart';
-import 'package:miyori/ui/fortune_cookie.dart';
 import 'package:miyori/ui/help.dart';
 import 'package:miyori/ui/home.dart';
 import 'package:miyori/ui/journal.dart';
@@ -35,7 +33,6 @@ import 'package:miyori/ui/post.dart';
 import 'package:miyori/ui/quick_actions_help.dart';
 import 'package:miyori/ui/relationship_book.dart';
 import 'package:miyori/ui/scrapbook.dart';
-import 'package:miyori/ui/shared_notes.dart';
 import 'package:miyori/ui/thumb_kiss.dart';
 import 'package:miyori/ui/today_mood.dart';
 import 'package:miyori/ui/together.dart';
@@ -100,7 +97,6 @@ const _sameInVietnamese = {
 const _paired = [
   'lib/core/question_bank',
   'lib/core/challenge_catalog.dart',
-  'lib/core/fortune_cookie.dart',
   'lib/core/date_ideas.dart',
   'lib/core/reminders.dart',
   // Words looked for in a recorder's error message.
@@ -334,12 +330,10 @@ final _englishWords = RegExp(
 final _screens = <String, Widget Function()>{
   'Goals': () => const Goals(),
   'CalendarView': () => const CalendarView(),
-  'Checkins': () => const Checkins(),
   'Booth': () => const Booth(),
   'LovePing': () => const LovePing(),
   'Letters': () => const Letters(),
   'Capsules': () => const Capsules(),
-  'Galaxy': () => const Galaxy(),
   'TreeView': () => const TreeView(),
   'Avatars': () => const Avatars(),
   'DistanceView': () => const DistanceView(),
@@ -356,7 +350,6 @@ final _screens = <String, Widget Function()>{
   'PartnerCare': () => const PartnerCare(),
   'CouplePassport': () => const CouplePassport(),
   'VirtualGifts': () => const VirtualGifts(),
-  'LoveFortuneCookie': () => const LoveFortuneCookie(),
   'LoveWrapped': () => const LoveWrapped(),
   'Challenges': () => const Challenges(),
   'RelationshipBookPage': () => const RelationshipBookPage(),
@@ -370,12 +363,10 @@ final _screens = <String, Widget Function()>{
   'TransferView': () => const TransferView(),
   'RelationshipTimeline': () => const RelationshipTimeline(),
   'CoupleRoom': () => const CoupleRoom(),
-  'SharedNotes': () => const SharedNotes(),
   'ThumbKissPage': () => const ThumbKissPage(),
   'Reminders': () => platform.NotificationSettings(DeviceServices()),
   'SettingsView': () => SettingsView(DeviceServices()),
   'WorldDirectory': () => WorldDirectory(device: DeviceServices()),
-  'CoupleExpenses': () => const CoupleExpenses(),
   'VoiceDiaryPage': () => const VoiceDiaryPage(),
   'NotificationSettings': () => const NotificationSettings(),
   'WidgetDesignEditor': () => const platform.WidgetDesignEditor(),
@@ -386,7 +377,6 @@ final _screens = <String, Widget Function()>{
   'GoalDetail': () => const GoalDetail('goal'),
   'GoalDetail, done': () => const GoalDetail('done'),
   'EventDetail': () => EventDetail('event', dayKey(DateTime.now())),
-  'CheckinDetail': () => const CheckinDetail('checkin'),
   'MemoryDetail': () => const MemoryDetail('memory'),
   'BoothSession': () => const BoothSession('booth'),
   'Gone goal': () => const GoalDetail('none'),

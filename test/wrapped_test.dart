@@ -180,9 +180,6 @@ void main() {
       expect(recap.memories, 2);
       expect(recap.photos, 3, reason: 'videos are not photos');
       expect(recap.journal, 1);
-      expect(recap.checkins, 4);
-      expect(recap.topMood, 'Happy');
-      expect(recap.moods.first, ('Happy', 2));
       expect(recap.goalsCompleted, 1);
       expect(recap.plans, 2);
       expect(recap.dates, 1);
@@ -195,7 +192,7 @@ void main() {
       expect(recap.featuredMemory?.title, 'Beach day');
       expect(recap.daysTogether, 21, reason: 'November 10 to 30');
       expect(recap.isEmpty, isFalse);
-      expect(recap.activeDays, greaterThan(10));
+      expect(recap.activeDays, 10, reason: 'old check-ins do not count');
     });
 
     test('private records count only for their owner, deleted never', () {
@@ -338,8 +335,8 @@ void main() {
 
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
     await tester.pumpAndSettle();
-    expect(find.text('How the days felt'), findsOneWidget);
-    expect(find.textContaining('Most often you felt Happy'), findsOneWidget);
+    // Check-ins from earlier versions stay stored but have no card.
+    expect(find.text('How the days felt'), findsNothing);
 
     await tester.tap(find.byTooltip('Earlier'));
     await tester.pumpAndSettle();

@@ -164,28 +164,4 @@ void main() {
     expect(find.text('An'), findsOneWidget);
     expect(find.text('Minh'), findsOneWidget);
   });
-
-  testWidgets('a mood face acts once when picked', (tester) async {
-    var active = false;
-    late StateSetter set;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) {
-            set = setState;
-            return MoodMotion(
-              mood: 'Angry',
-              active: active,
-              child: const SizedBox(width: 54, height: 54),
-            );
-          },
-        ),
-      ),
-    );
-    set(() => active = true);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.hasRunningAnimations, isTrue);
-    await tester.pumpAndSettle();
-    expect(tester.hasRunningAnimations, isFalse);
-  });
 }

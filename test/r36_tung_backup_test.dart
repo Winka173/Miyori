@@ -69,6 +69,9 @@ final _stored = <String, Object>{
   'inboxRead': [_id],
   'inboxHidden': [_id],
   'galaxySeen': 4,
+  'lastFortune': 'sunrise',
+  'fortuneOpened': '2026-12-01',
+  'fortuneFavourites': ['sunrise'],
   'treeSeen': 3,
   'reminderCategories': ['checkin'],
   'notificationMuted': ['love'],
@@ -128,6 +131,31 @@ void main() {
       'title': 'Happy',
       'date': '2026-11-30',
     }, personal: false);
+    // Features that are gone: what was written with them stays.
+    await old.save('expense', {
+      'title': 'Train',
+      'amount': '0.10',
+      'currency': 'USD',
+      'date': '2026-12-08',
+      'category': 'Transport',
+      'payer': 'Tung',
+      'body': '',
+    });
+    await old.save('notes', {
+      'title': 'For Saturday',
+      'tasks': [
+        {'id': _id, 'text': 'Bring snacks', 'done': true},
+      ],
+    });
+    await old.save('star', {
+      'title': 'Lantern',
+      'source': note.id,
+      'date': '2026-12-01',
+    });
+    await old.save('galaxy', {
+      'sky': 'Aurora',
+      'edges': ['a/b'],
+    }, id: old.singleton('galaxy'));
     for (final item in _stored.entries) {
       await old.setting(item.key, item.value);
     }

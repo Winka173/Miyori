@@ -17,7 +17,7 @@ Miyori is an app for two partners, provided by [OPERATOR NAME] ("we"). Contact: 
 
 ## Data on your device
 
-Your entries, settings, media originals and drafts are stored in an encrypted database on your device. The key is held in the platform's secure storage (Android Keystore, iOS Keychain). App lock (PIN or biometrics) hides the app's screens. App lock is separate from this encryption. Voice recordings, Journal entries that you do not share, letters and capsules that you keep local, private check-in notes, your birthday and home time zone, and allergy and boundary details stay on the device. They leave the device only in an encrypted `.miyori` file that you choose to save or send.
+Your entries, settings, media originals and drafts are stored in an encrypted database on your device. The key is held in the platform's secure storage (Android Keystore, iOS Keychain). App lock (PIN or biometrics) hides the app's screens. App lock is separate from this encryption. Voice recordings, Journal entries that you do not share, letters and capsules that you keep local, private notes of older check-ins, your birthday and home time zone, and allergy and boundary details stay on the device. They leave the device only in an encrypted `.miyori` file that you choose to save or send.
 
 PDF and image exports (Journal pages, Relationship Book, wallpapers, scrapbook pages, Photobooth prints) are created on your device. Once you save or share them, they are no longer encrypted. When you save a file to a cloud drive with your system file picker, that provider's terms apply. Miyori has no Google Drive integration of its own.
 
@@ -27,8 +27,8 @@ PDF and image exports (Journal pages, Relationship Book, wallpapers, scrapbook p
 | --- | --- | --- |
 | Email address, sign-in provider identity (Google or Apple, if you choose them), account ID, device session metadata (sign-in time, last activity, device description) | Sign-up and sign-in | Running your account, signing you in on several devices, showing your device list and revoking sessions |
 | Couple membership, invitation records (stored as hashes; they expire after 30 minutes) | Pairing | Connecting exactly two partners |
-| Records that you publish to "Our cloud space": plans, calendar events, bucket-list goals, milestones, wishlist items, shared notes, playlist entries, expenses, Firsts, coupons, the care profile details you choose, Passport entries, virtual gifts, date ideas and Date Jar picks, the relationship start date | When you publish them, or when you copy them with the guest migration wizard after you agree | Showing them to your partner and syncing them between your devices |
-| Daily Question answers, check-in moods, Love Pings and their short notes, Photobooth directions | When you send them | The shared feature. Your partner sees an answer only after both of you have answered |
+| Records that you publish to "Our cloud space": plans, calendar events, bucket-list goals, milestones, wishlist items, playlist entries, Firsts, coupons, the care profile details you choose, Passport entries, virtual gifts, date ideas and Date Jar picks, the relationship start date, and shared notes and expenses published with earlier versions | When you publish them, or when you copy them with the guest migration wizard after you agree | Showing them to your partner and syncing them between your devices |
+| Daily Question answers, moods, Love Pings and their short notes, Photobooth directions | When you send them | The shared feature. Your partner sees an answer only after both of you have answered |
 | Photos, Photobooth frames, shared memories media | When you upload them | Showing them to your partner. The app resizes photos and removes embedded metadata (including GPS) before upload |
 | Approximate location and time zone | Only when you share your area for the distance feature | Showing the distance to your partner. Each sample expires after 24 hours, and you can revoke it earlier |
 | Presence status | Only when both partners have turned presence on | Showing your status. The status is kept as a lease that expires about 100 seconds after the app stops renewing it |
@@ -137,7 +137,7 @@ Các dữ liệu sau chỉ nằm trên thiết bị:
 - ghi âm
 - nhật ký chưa chia sẻ
 - thư và hộp thời gian giữ cục bộ
-- ghi chú check-in riêng tư
+- ghi chú riêng tư của các check-in cũ
 - ngày sinh và múi giờ
 - thông tin dị ứng và giới hạn cá nhân
 
@@ -151,8 +151,8 @@ Chúng chỉ rời thiết bị khi bạn tự lưu hoặc gửi một tệp `.m
 | --- | --- | --- |
 | Email, danh tính nhà cung cấp đăng nhập (Google hoặc Apple nếu bạn chọn), mã tài khoản, thông tin phiên thiết bị (thời điểm đăng nhập, hoạt động gần nhất, mô tả thiết bị) | Khi đăng ký và đăng nhập | Vận hành tài khoản, đăng nhập trên nhiều thiết bị, hiển thị danh sách thiết bị và thu hồi phiên |
 | Thông tin ghép đôi, lời mời (lưu dạng băm, hết hạn sau 30 phút) | Khi ghép đôi | Kết nối đúng hai người |
-| Bản ghi bạn đăng lên "Không gian đám mây": kế hoạch, sự kiện lịch, mục tiêu, cột mốc, điều ước, ghi chú chung, danh sách nhạc, chi tiêu, Lần đầu, phiếu yêu thương, thông tin chăm sóc bạn chọn, Hộ chiếu, quà ảo, ý tưởng hẹn hò, lựa chọn trong Hũ hẹn hò, ngày bắt đầu yêu | Khi bạn đăng, hoặc khi bạn đồng ý sao chép bằng trình chuyển dữ liệu khách | Hiển thị cho người ấy và đồng bộ giữa các thiết bị của bạn |
-| Câu trả lời Câu hỏi mỗi ngày, tâm trạng check-in, Love Ping và ghi chú ngắn, hướng dẫn Photobooth | Khi bạn gửi | Tính năng chung. Mỗi người chỉ thấy câu trả lời của người kia sau khi cả hai đã trả lời |
+| Bản ghi bạn đăng lên "Không gian đám mây": kế hoạch, sự kiện lịch, mục tiêu, cột mốc, điều ước, danh sách nhạc, Lần đầu, phiếu yêu thương, thông tin chăm sóc bạn chọn, Hộ chiếu, quà ảo, ý tưởng hẹn hò, lựa chọn trong Hũ hẹn hò, ngày bắt đầu yêu, cùng ghi chú chung và chi tiêu đã đăng từ các phiên bản trước | Khi bạn đăng, hoặc khi bạn đồng ý sao chép bằng trình chuyển dữ liệu khách | Hiển thị cho người ấy và đồng bộ giữa các thiết bị của bạn |
+| Câu trả lời Câu hỏi mỗi ngày, tâm trạng, Love Ping và ghi chú ngắn, hướng dẫn Photobooth | Khi bạn gửi | Tính năng chung. Mỗi người chỉ thấy câu trả lời của người kia sau khi cả hai đã trả lời |
 | Ảnh, khung Photobooth, ảnh và video kỷ niệm chung | Khi bạn tải lên | Hiển thị cho người ấy. Ứng dụng thu nhỏ ảnh và xóa siêu dữ liệu (kể cả GPS) trước khi tải lên |
 | Vị trí gần đúng và múi giờ | Chỉ khi bạn chia sẻ khu vực cho tính năng khoảng cách | Hiển thị khoảng cách. Mỗi mẫu hết hạn sau 24 giờ và bạn có thể thu hồi sớm hơn |
 | Trạng thái hiện diện | Chỉ khi cả hai cùng bật | Hiển thị trạng thái. Trạng thái tự hết hạn khoảng 100 giây sau khi ứng dụng ngừng gia hạn |

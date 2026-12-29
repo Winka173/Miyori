@@ -27,7 +27,7 @@ const remoteAnniversaryKey = 'remoteAnniversary';
 String noticeCategoryLabel(String category) => switch (category) {
   'love' => 'Love & pings',
   'shared' => 'Journal, memories & reactions',
-  'questions' => 'Questions & check-ins',
+  'questions' => 'Questions & moods',
   'gifts' => 'Letters, capsules, gifts & coupons',
   'photobooth' => 'Photobooth',
   'plans' => 'Plans & calendar',
@@ -42,9 +42,9 @@ String noticeCategoryHint(String category) => switch (category) {
   'questions' => 'Your partner answered a question. Answers stay in the app.',
   'gifts' => 'Letters and capsules ready to open, gifts and coupons.',
   'photobooth' => 'Invitations, progress and finished prints.',
-  'plans' => 'Calendar, bucket list, date ideas, notes and shared lists.',
+  'plans' => 'Calendar, bucket list, date ideas and shared lists.',
   'anniversaries' => 'Your relationship anniversary.',
-  'reminders' => 'Check-in and On This Day reminders on this device.',
+  'reminders' => 'Mood and On This Day reminders on this device.',
   _ => 'Sign-ins and changes to your shared space. Always on.',
 };
 
@@ -101,7 +101,6 @@ String noticeTitle(
       'first_moment' => 'Your partner saved a first moment',
       'passport' => 'Your partner added a passport stamp',
       'goal' || 'wishlist' => 'Your partner updated the bucket list',
-      'notes' => 'Your partner updated a shared note',
       _ when kind == 'plan_added' => 'Your partner shared a plan',
       _ => 'Your partner updated a plan',
     };
