@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/cloud_avatar.dart';
+import '../core/domain.dart';
 import '../core/premium.dart';
 import 'design.dart';
 import 'haptics.dart';
@@ -291,50 +293,66 @@ class _CoupleHero extends StatelessWidget {
                   children: [
                     SizedBox(
                       height: 150,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Flexible(
-                            child: _Person(
-                              label: 'You',
-                              child: LivelyChibi(
-                                Chibi.of(
-                                  world == null ? null : myAvatar(world),
-                                  mood: ChibiMood.happy,
-                                  size: 104,
+                      child: _DressUp(
+                        builder: (context, worn, change) => Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: _Person(
+                                label: 'You',
+                                child: _Changing(
+                                  change: change,
+                                  child: LivelyChibi(
+                                    Chibi.of(
+                                      _wearing(
+                                        world == null ? null : myAvatar(world),
+                                        worn,
+                                      ),
+                                      mood: ChibiMood.happy,
+                                      size: 104,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 56),
-                            child: ValueListenableBuilder<int>(
-                              valueListenable: burst,
-                              builder: (context, tick, child) => Burst(
-                                trigger: tick,
-                                kind: BurstKind.hearts,
-                                count: 14,
-                                child: child!,
-                              ),
-                              child: const _Heartbeat(),
-                            ),
-                          ),
-                          Flexible(
-                            child: _Person(
-                              label: 'Your partner',
-                              child: LivelyChibi(
-                                Chibi.of(
-                                  world == null ? null : partnerAvatar(world),
-                                  partner: true,
-                                  mood: ChibiMood.happy,
-                                  size: 104,
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 56),
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: burst,
+                                builder: (context, tick, child) => Burst(
+                                  trigger: tick,
+                                  kind: BurstKind.hearts,
+                                  count: 14,
+                                  child: child!,
                                 ),
-                                delay: const Duration(milliseconds: 400),
+                                child: const _Heartbeat(),
                               ),
                             ),
-                          ),
-                        ],
+                            Flexible(
+                              child: _Person(
+                                label: 'Your partner',
+                                child: _Changing(
+                                  change: change,
+                                  child: LivelyChibi(
+                                    Chibi.of(
+                                      _wearing(
+                                        world == null
+                                            ? null
+                                            : partnerAvatar(world),
+                                        worn,
+                                      ),
+                                      partner: true,
+                                      mood: ChibiMood.happy,
+                                      size: 104,
+                                    ),
+                                    delay: const Duration(milliseconds: 400),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -367,6 +385,91 @@ class _CoupleHero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Plus outfits the two of you try on, in turn.
+const _plusOutfits = ['aodai', 'party', 'astronaut'];
+
+Json? _wearing(Json? avatar, String? costume) => costume == null
+    ? avatar
+    : {...normalizeAvatar(avatar ?? const {}), 'costume': costume};
+
+/// Shows what Plus adds on the couple themselves: they try three of its
+/// outfits on, twice round, and rest in their own clothes. `change` counts
+/// the changes; at reduced motion they simply stand there.
+class _DressUp extends StatefulWidget {
+  const _DressUp({required this.builder});
+  final Widget Function(BuildContext context, String? worn, int change) builder;
+
+  @override
+  State<_DressUp> createState() => _DressUpState();
+}
+
+class _DressUpState extends State<_DressUp> {
+  static const _hold = Duration(milliseconds: 1700);
+  Timer? _next;
+  int _change = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (KeoBong.loops || LivelyChibi.debugPlayIdle) {
+      _next = Timer(const Duration(milliseconds: 1500), _step);
+    }
+  }
+
+  void _step() {
+    if (!mounted || KeoBong.still(context)) return;
+    // Waits while another page or a sheet is on top.
+    if (ModalRoute.of(context)?.isCurrent != false) {
+      setState(() => _change++);
+    }
+    if (_change <= _plusOutfits.length * 2) _next = Timer(_hold, _step);
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    _change == 0 || _change > _plusOutfits.length * 2
+        ? null
+        : _plusOutfits[(_change - 1) % _plusOutfits.length],
+    _change,
+  );
+}
+
+/// A small pop with sparkles as the clothes change.
+class _Changing extends StatelessWidget {
+  const _Changing({required this.change, required this.child});
+  final int change;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Burst(
+    trigger: change == 0 ? null : change,
+    sound: false,
+    count: 9,
+    radius: 52,
+    child: change == 0 || KeoBong.still(context)
+        ? child
+        : TweenAnimationBuilder<double>(
+            key: ValueKey(change),
+            tween: Tween(begin: .82, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutBack,
+            builder: (context, t, child) => Transform.scale(
+              scale: t,
+              alignment: Alignment.bottomCenter,
+              child: child,
+            ),
+            child: child,
+          ),
+  );
 }
 
 class _Person extends StatelessWidget {

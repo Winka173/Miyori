@@ -19,6 +19,7 @@ import 'haptics.dart';
 import 'help.dart';
 import 'paywall.dart';
 import 'plans.dart' show pickCalendarZone;
+import 'look_studio.dart';
 import 'platform_settings.dart';
 import 'strings.dart';
 import 'transfer.dart';
@@ -225,7 +226,7 @@ class SettingsView extends StatelessWidget {
             MiyoriPalette.parse(world.preferences['palette']).label,
           ),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => page(context, const _ColorThemes()),
+          onTap: () => page(context, const LookStudio()),
         ),
         const SizedBox(height: Content.blockSpacing),
         const LanguagePicker(),
@@ -411,100 +412,6 @@ class SettingsView extends StatelessWidget {
             ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-class _ColorThemes extends StatelessWidget {
-  const _ColorThemes();
-
-  @override
-  Widget build(BuildContext context) {
-    final world = WorldScope.of(context);
-    final brightness = Theme.of(context).brightness;
-    final current = MiyoriPalette.parse(world.preferences['palette']);
-    return Frame(
-      title: context.miyoriLabel('Theme Studio'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Panel(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LocalizedText(
-                  current.label,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                const LocalizedText('Theme preview'),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: current == MiyoriPalette.rose
-                      ? null
-                      : () => protect(
-                          context,
-                          () =>
-                              world.setting('palette', MiyoriPalette.rose.name),
-                        ),
-                  icon: const Icon(Icons.restart_alt),
-                  label: const LocalizedText('Restore default theme'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        for (final palette in MiyoriPalette.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Semantics(
-              selected: palette == current,
-              button: true,
-              child: Panel(
-                onTap: () => protect(
-                  context,
-                  () => world.setting('palette', palette.name),
-                ),
-                color: brightness == Brightness.dark
-                    ? palette.night
-                    : palette.surface,
-                child: Row(
-                  children: [
-                    for (final color in [
-                      palette.primary,
-                      palette.accent,
-                      palette.tint,
-                    ])
-                      Container(
-                        width: 13,
-                        height: 37,
-                        margin: const EdgeInsets.only(right: 3),
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                      ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: LocalizedText(
-                        palette.label,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    ExcludeSemantics(
-                      child: Icon(
-                        palette == current
-                            ? Icons.check_circle
-                            : Icons.circle_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

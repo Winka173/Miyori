@@ -8,9 +8,11 @@ import 'cloud_space.dart';
 import 'couple_journal.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'memory_library.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 IconData _stampIcon(PassportStamp stamp) => switch (stamp) {
   PassportStamp.sunrise => Icons.wb_twilight,
@@ -153,26 +155,29 @@ class CouplePassport extends StatelessWidget {
             localize: true,
           ),
         for (final (index, item) in items.indexed)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Stamp(
-              key: ValueKey(item.data['stamp']),
-              delay: Duration(milliseconds: 320 + 50 * index.clamp(0, 12)),
-              haptic: false,
-              child: CircleAvatar(
-                backgroundColor: colors.secondaryContainer,
-                foregroundColor: colors.onSecondaryContainer,
-                child: Icon(
-                  _stampIcon(PassportStamp.parse(item.data['stamp'])!),
+          Kept(
+            id: item.id,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Stamp(
+                key: ValueKey(item.data['stamp']),
+                delay: Duration(milliseconds: 320 + 50 * index.clamp(0, 12)),
+                haptic: false,
+                child: CircleAvatar(
+                  backgroundColor: colors.secondaryContainer,
+                  foregroundColor: colors.onSecondaryContainer,
+                  child: Icon(
+                    _stampIcon(PassportStamp.parse(item.data['stamp'])!),
+                  ),
                 ),
               ),
+              title: Text(item.title),
+              subtitle: Text(
+                '${item.data['city']}, ${item.data['country']}\n${displayDate(context, item.date)}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => page(context, PassportDetail(item.id)),
             ),
-            title: Text(item.title),
-            subtitle: Text(
-              '${item.data['city']}, ${item.data['country']}\n${displayDate(context, item.date)}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, PassportDetail(item.id)),
           ),
       ],
     );
@@ -266,14 +271,16 @@ class PassportDetail extends StatelessWidget {
               'The linked moment stays in its original collection.',
               'Remove',
             )) {
-              await world.save(
+              final gone = await world.save(
                 passportKind,
                 item.data,
                 id: id,
                 deleted: true,
                 expectedOperation: item.operation,
               );
-              if (context.mounted) Navigator.pop(context);
+              if (!context.mounted) return;
+              offerUndo(context, 'Removed.', before: item, after: gone);
+              Navigator.pop(context);
             }
           }),
         ),

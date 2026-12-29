@@ -15,11 +15,13 @@ import 'couple_journal.dart' show journalFromSource;
 import 'design.dart';
 import 'firsts.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'passport.dart';
 import 'journal.dart' show CheckinDetail;
 import 'memory_comments.dart';
 import 'plans.dart' show CalendarRecordAction, GoalDetail;
 import 'strings.dart';
+import 'trash.dart';
 
 part 'memory_albums.dart';
 part 'memory_detail.dart';
@@ -418,7 +420,11 @@ class _MemoriesState extends State<Memories> {
                 ),
               )
             else if (view == _MemoryView.gallery)
-              _MemoryGrid(shown, open: openItem)
+              _MemoryGrid(
+                shown,
+                open: openItem,
+                view: (query, collection, filters),
+              )
             else
               ..._timeline(context, byMonth, openItem),
           ],
@@ -467,7 +473,12 @@ class _MemoriesState extends State<Memories> {
                 ),
               ),
             ),
-            _MemoryGrid(group.value, open: open),
+            _MemoryGrid(
+              group.value,
+              key: ValueKey(group.key),
+              open: open,
+              view: (query, collection, filters),
+            ),
           ],
         ),
     ];
@@ -506,13 +517,28 @@ class _MemoriesState extends State<Memories> {
   }
 }
 
-class _MemoryGrid extends StatelessWidget {
-  const _MemoryGrid(this.items, {required this.open});
+class _MemoryGrid extends StatefulWidget {
+  const _MemoryGrid(this.items, {super.key, required this.open, this.view});
+
+  /// The filter and search it shows, see [Kept.view].
+  final Object? view;
   final List<Entry> items;
   final void Function(Entry) open;
 
   @override
+  State<_MemoryGrid> createState() => _MemoryGridState();
+}
+
+class _MemoryGridState extends State<_MemoryGrid> {
+  final _kept = KeptDiff<Entry>();
+
+  @override
   Widget build(BuildContext context) {
+    final items = _kept.merge(
+      [for (final item in widget.items) (item.id, item)],
+      view: widget.view,
+      still: KeoBong.still(context),
+    );
     final scaled = MediaQuery.textScalerOf(context).scale(16);
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: Content.blockSpacing),
@@ -525,14 +551,24 @@ class _MemoryGrid extends StatelessWidget {
         ),
         itemCount: items.length,
         itemBuilder: (context, index) {
-          final item = items[index];
+          final (id, item) = items[index];
           return StaggerIn(
+            key: ValueKey('kept-$id'),
             index: index % 12,
-            child: MemoryPrint(
-              item,
-              key: ValueKey(item.id),
-              onOpen: () => open(item),
-              grid: true,
+            child: KeptMotion(
+              gap: false,
+              move: id == _kept.leaving
+                  ? KeptMove.leave
+                  : id == _kept.arriving
+                  ? KeptMove.arrive
+                  : KeptMove.rest,
+              onDone: () => setState(() => _kept.done(id)),
+              child: MemoryPrint(
+                item,
+                key: ValueKey(item.id),
+                onOpen: () => widget.open(item),
+                grid: true,
+              ),
             ),
           );
         },

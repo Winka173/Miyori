@@ -9,9 +9,11 @@ import 'couple_journal.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
+import 'kept.dart';
 import 'memory_library.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 IconData _firstIcon(FirstMomentType type) => switch (type) {
   FirstMomentType.meeting => Icons.waving_hand_outlined,
@@ -216,11 +218,9 @@ class OurFirsts extends StatelessWidget {
             localize: true,
           ),
         for (var i = 0; i < items.length; i++)
-          StaggerIn(
-            key: ValueKey(items[i].id),
-            index: i,
-            flip: true,
-            child: _FirstCard(items[i]),
+          Kept(
+            id: items[i].id,
+            child: StaggerIn(index: i, flip: true, child: _FirstCard(items[i])),
           ),
       ],
     );
@@ -358,14 +358,16 @@ class FirstMomentDetail extends StatelessWidget {
             )) {
               return;
             }
-            await world.save(
+            final gone = await world.save(
               firstMomentKind,
               item.data,
               id: id,
               deleted: true,
               expectedOperation: item.operation,
             );
-            if (context.mounted) Navigator.pop(context);
+            if (!context.mounted) return;
+            offerUndo(context, 'Removed.', before: item, after: gone);
+            Navigator.pop(context);
           }),
         ),
       ],

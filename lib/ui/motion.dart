@@ -9,6 +9,7 @@ import '../core/domain.dart';
 import 'design.dart' show WorldScope;
 import 'haptics.dart';
 import 'keobong.dart';
+import 'painted.dart';
 import 'strings.dart';
 
 /// Kẹo bông motion kit (V2 §10.7). Every piece:
@@ -608,6 +609,22 @@ class BurstPainter extends CustomPainter {
         at += Offset(0, 70 * t * t);
       }
       final r = (kind == BurstKind.coins ? 6.5 : 5.5) * (1 - t * .45);
+      if (Painted.draw(
+        canvas,
+        switch (kind) {
+          BurstKind.sparkles => i.isEven ? 'sparkle' : 'star',
+          BurstKind.hearts => 'heart',
+          BurstKind.coins => 'coin',
+          BurstKind.confetti => Painted.party[i % Painted.party.length],
+        },
+        at,
+        r * (kind == BurstKind.confetti ? 3.4 : 3),
+        alpha: fade,
+        angle: kind == BurstKind.confetti ? angle + t * 4 : sin(t * pi) * .4,
+        pale: kind == BurstKind.hearts && i.isOdd ? .3 : 0,
+      )) {
+        continue;
+      }
       switch (kind) {
         case BurstKind.sparkles:
           paint.color = (i.isEven ? KeoBong.sparkle : Colors.white).withValues(
@@ -1079,6 +1096,17 @@ class HeartRainPainter extends CustomPainter {
       final fade = local < .15
           ? local / .15
           : (local > .8 ? (1 - local) / .2 : 1.0);
+      if (Painted.draw(
+        canvas,
+        i % 5 == 3 ? 'blossom' : 'heart',
+        Offset(x, y),
+        30 * scale,
+        alpha: fade,
+        angle: sin(local * pi + i) * .3,
+        pale: const [0.0, .25, .45][i % 3],
+      )) {
+        continue;
+      }
       final paint = Paint()
         ..color = _colors[i % _colors.length].withValues(alpha: .9 * fade);
       canvas.save();
@@ -1211,14 +1239,24 @@ class _HeartsPainter extends CustomPainter {
       canvas.translate(at.dx, at.dy);
       canvas.rotate(sin(local * pi * 2 + i) * .26);
       final r = (11 + random.nextDouble() * 7) * scale;
-      paintHeart(
+      final painted = Painted.draw(
         canvas,
+        'heart',
         Offset.zero,
-        r,
-        (i.isEven ? KeoBong.heart : const Color(0xffff8fab)).withValues(
-          alpha: alpha,
-        ),
+        r * 2.5,
+        alpha: alpha,
+        pale: i.isEven ? 0 : .3,
       );
+      if (!painted) {
+        paintHeart(
+          canvas,
+          Offset.zero,
+          r,
+          (i.isEven ? KeoBong.heart : const Color(0xffff8fab)).withValues(
+            alpha: alpha,
+          ),
+        );
+      }
       canvas.restore();
     }
   }
@@ -1351,620 +1389,6 @@ Widget jellyTransition(
       return Transform.scale(scale: scale, child: child);
     },
   );
-}
-
-enum TreasureKind { gift, capsule, cookie }
-
-/// Hand-drawn keepsake that opens: a gift box loses its lid, a time capsule
-/// rises from the soil and pops, a fortune cookie cracks and slips out its
-/// note. Tapping while closed wiggles it.
-class Treasure extends StatefulWidget {
-  const Treasure({
-    super.key,
-    required this.kind,
-    this.opening = false,
-    this.onOpened,
-    this.size = 150,
-    this.locked = false,
-  });
-  final TreasureKind kind;
-  final bool opening, locked;
-  final VoidCallback? onOpened;
-  final double size;
-  @override
-  State<Treasure> createState() => _TreasureState();
-}
-
-class _TreasureState extends State<Treasure> with TickerProviderStateMixin {
-  late final _open = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-  late final _shake = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 560),
-  );
-  int _burst = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _open.addStatusListener((status) {
-      if (status == AnimationStatus.completed) widget.onOpened?.call();
-    });
-    if (widget.opening) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _play());
-    }
-  }
-
-  void _play() {
-    if (!mounted) return;
-    if (KeoBong.still(context)) {
-      _open.value = 1;
-      widget.onOpened?.call();
-      return;
-    }
-    MiyoriFeedback.medium(context);
-    _shake.forward(from: 0).whenComplete(() {
-      if (!mounted) return;
-      MiyoriFeedback.sound(
-        widget.kind == TreasureKind.capsule
-            ? MiyoriSound.pop
-            : MiyoriSound.rustle,
-        context,
-      );
-      setState(() => _burst++);
-      _open.forward(from: 0);
-    });
-  }
-
-  @override
-  void didUpdateWidget(Treasure old) {
-    super.didUpdateWidget(old);
-    if (widget.opening && !old.opening) _play();
-  }
-
-  @override
-  void dispose() {
-    _open.dispose();
-    _shake.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: widget.opening || KeoBong.still(context)
-          ? null
-          : () {
-              MiyoriFeedback.selection(context);
-              _shake.forward(from: 0);
-            },
-      child: ExcludeSemantics(
-        child: Burst(
-          trigger: _burst == 0 ? null : _burst,
-          kind: widget.kind == TreasureKind.gift
-              ? BurstKind.confetti
-              : BurstKind.sparkles,
-          count: 14,
-          radius: widget.size * .62,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_open, _shake]),
-            builder: (context, _) => CustomPaint(
-              size: Size.square(widget.size),
-              painter: _TreasurePainter(
-                widget.kind,
-                open: _open.value,
-                shake: _shake.isAnimating
-                    ? sin(_shake.value * pi * 6) * (1 - _shake.value)
-                    : 0,
-                locked: widget.locked,
-                dark: dark,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TreasurePainter extends CustomPainter {
-  _TreasurePainter(
-    this.kind, {
-    required this.open,
-    required this.shake,
-    required this.locked,
-    required this.dark,
-  });
-  final TreasureKind kind;
-  final double open, shake;
-  final bool locked, dark;
-
-  static final _line = Paint()
-    ..color = KeoBong.line
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.6
-    ..strokeJoin = StrokeJoin.round
-    ..strokeCap = StrokeCap.round;
-
-  void _shape(Canvas c, Path path, Color fill) {
-    c.drawPath(path, Paint()..color = fill);
-    c.drawPath(path, _line);
-  }
-
-  void _glow(Canvas c, Offset at, double r, double t) {
-    if (t <= 0) return;
-    c.drawCircle(
-      at,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xfffff1b8).withValues(alpha: .85 * t),
-            const Color(0xfffff1b8).withValues(alpha: 0),
-          ],
-        ).createShader(Rect.fromCircle(center: at, radius: r)),
-    );
-    final ray = Paint()
-      ..color = KeoBong.sparkle.withValues(alpha: .7 * t)
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 8; i++) {
-      final a = -pi / 2 + (i - 3.5) * .32;
-      final d = Offset(cos(a), sin(a));
-      c.drawLine(at + d * r * .45, at + d * r * (.45 + .4 * t), ray);
-    }
-  }
-
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    c.save();
-    c.translate(w / 2, h * .92);
-    c.rotate(shake * .16);
-    c.translate(-w / 2, -h * .92);
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(w / 2, h * .93),
-        width: w * .62,
-        height: h * .07,
-      ),
-      Paint()..color = KeoBong.line.withValues(alpha: .13),
-    );
-    switch (kind) {
-      case TreasureKind.gift:
-        _gift(c, w, h);
-      case TreasureKind.capsule:
-        _capsule(c, w, h);
-      case TreasureKind.cookie:
-        _cookie(c, w, h);
-    }
-    if (locked) _padlock(c, Offset(w * .78, h * .3), w * .1);
-    c.restore();
-  }
-
-  void _gift(Canvas c, double w, double h) {
-    final lidT = Curves.easeOutBack.transform(_span(open, 0, .5));
-    _glow(c, Offset(w / 2, h * .48), w * .55, _span(open, .1, .6));
-    final body = RRect.fromLTRBR(
-      w * .2,
-      h * .48,
-      w * .8,
-      h * .9,
-      const Radius.circular(8),
-    );
-    _shape(c, Path()..addRRect(body), const Color(0xffffb3c4));
-    c.drawRect(
-      Rect.fromLTRB(w * .45, h * .48, w * .55, h * .9),
-      Paint()..color = KeoBong.strawberry,
-    );
-    for (var i = 0; i < 3; i++) {
-      final rise = _span(open, .3 + i * .1, .9 + i * .03);
-      if (rise == 0 || rise == 1) continue;
-      paintHeart(
-        c,
-        Offset(w * (.4 + i * .1), h * (.5 - .4 * rise)),
-        7 + i * 2.0,
-        KeoBong.heart.withValues(alpha: 1 - rise),
-      );
-    }
-    c.save();
-    c.translate(w * .5 - w * .32 * lidT, h * .46 - h * .34 * lidT);
-    c.rotate(-.7 * lidT);
-    final lid = RRect.fromLTRBR(
-      -w * .34,
-      -h * .07,
-      w * .34,
-      h * .05,
-      const Radius.circular(7),
-    );
-    _shape(c, Path()..addRRect(lid), const Color(0xffffc6d3));
-    c.drawRect(
-      Rect.fromLTRB(-w * .05, -h * .07 + 1.3, w * .05, h * .05 - 1.3),
-      Paint()..color = KeoBong.strawberry,
-    );
-    for (final side in [-1.0, 1.0]) {
-      _shape(
-        c,
-        Path()
-          ..moveTo(0, -h * .07)
-          ..cubicTo(
-            side * w * .2,
-            -h * .22,
-            side * w * .2,
-            -h * .02,
-            0,
-            -h * .07,
-          )
-          ..close(),
-        KeoBong.heart,
-      );
-    }
-    c.drawCircle(
-      Offset(0, -h * .07),
-      w * .035,
-      Paint()..color = KeoBong.strawberry,
-    );
-    c.restore();
-  }
-
-  void _capsule(Canvas c, double w, double h) {
-    final rise = Curves.easeOutCubic.transform(_span(open, 0, .45));
-    final pop = Curves.easeOutBack.transform(_span(open, .45, .75));
-    final soil = Paint()..color = const Color(0xffa8795c);
-    final random = Random(5);
-    for (var i = 0; i < 7; i++) {
-      final fly = _span(open, .05, .55);
-      if (fly == 0 || fly == 1) continue;
-      final a = -pi / 2 + (random.nextDouble() - .5) * 2.2;
-      c.drawCircle(
-        Offset(w / 2, h * .86) +
-            Offset(cos(a), sin(a)) * w * .4 * fly +
-            Offset(0, h * .3 * fly * fly),
-        3.5,
-        soil..color = const Color(0xffa8795c).withValues(alpha: 1 - fly),
-      );
-    }
-    _glow(c, Offset(w / 2, h * .3), w * .5, _span(open, .55, .9));
-    final top = h * (.62 - .3 * rise);
-    final pill = RRect.fromLTRBR(
-      w * .32,
-      top,
-      w * .68,
-      top + h * .34,
-      Radius.circular(w * .18),
-    );
-    c.save();
-    c.clipRect(Rect.fromLTRB(0, 0, w, h * .86));
-    _shape(c, Path()..addRRect(pill), const Color(0xffffe08a));
-    c.drawRect(
-      Rect.fromLTRB(w * .32 + 1.3, top + h * .14, w * .68 - 1.3, top + h * .19),
-      Paint()..color = const Color(0xff9ccdf5),
-    );
-    c.drawCircle(
-      Offset(w / 2, top + h * .25),
-      w * .035,
-      Paint()..color = KeoBong.heart,
-    );
-    c.restore();
-    c.save();
-    c.translate(w / 2 + w * .2 * pop, top - h * .22 * pop);
-    c.rotate(.6 * pop);
-    if (rise > .02 || open == 0) {
-      final cap = Path()
-        ..addArc(Rect.fromLTRB(-w * .18, 0, w * .18, w * .36), pi, pi)
-        ..close();
-      c.save();
-      if (open == 0) c.clipRect(Rect.fromLTRB(-w, -h, w, h * .86 - top));
-      _shape(c, cap, const Color(0xffffc6d3));
-      c.restore();
-    }
-    c.restore();
-    _shape(
-      c,
-      Path()
-        ..moveTo(w * .1, h * .9)
-        ..quadraticBezierTo(w * .5, h * .74, w * .9, h * .9)
-        ..close(),
-      dark ? const Color(0xff6d4a3a) : const Color(0xffc99a76),
-    );
-    for (final x in [.24, .5, .74]) {
-      c.drawCircle(Offset(w * x, h * .885), 3, Paint()..color = KeoBong.grass);
-    }
-  }
-
-  void _cookie(Canvas c, double w, double h) {
-    final crack = Curves.easeOutBack.transform(_span(open, 0, .45));
-    final slip = Curves.easeOutCubic.transform(_span(open, .35, .9));
-    if (slip > 0) {
-      c.save();
-      c.translate(w * .5 + w * .28 * slip, h * .58 - h * .12 * slip);
-      c.rotate(-.12 * slip);
-      final note = RRect.fromLTRBR(
-        -w * .3,
-        -h * .06,
-        w * .3,
-        h * .06,
-        const Radius.circular(3),
-      );
-      _shape(c, Path()..addRRect(note), Colors.white);
-      final ink = Paint()
-        ..color = KeoBong.muted
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round;
-      c.drawLine(Offset(-w * .22, -h * .015), Offset(w * .18, -h * .015), ink);
-      c.drawLine(Offset(-w * .22, h * .02), Offset(w * .06, h * .02), ink);
-      paintHeart(c, Offset(w * .2, h * .02), 4, KeoBong.heart);
-      c.restore();
-    }
-    const dough = Color(0xfff3c46f), shade = Color(0xffdf9f45);
-    for (final side in [-1.0, 1.0]) {
-      c.save();
-      c.translate(w * .5, h * .75);
-      c.translate(side * w * .1 * crack, 0);
-      c.rotate(side * .45 * crack);
-      final half = Path()
-        ..moveTo(0, -h * .32)
-        ..cubicTo(
-          side * w * .5,
-          -h * .38,
-          side * w * .5,
-          h * .02,
-          side * w * .06,
-          h * .02,
-        )
-        ..quadraticBezierTo(side * w * .14, -h * .14, 0, -h * .14)
-        ..close();
-      _shape(c, half, dough);
-      c.drawPath(
-        Path()
-          ..moveTo(side * w * .08, -h * .27)
-          ..quadraticBezierTo(side * w * .3, -h * .25, side * w * .3, -h * .1),
-        Paint()
-          ..color = shade
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round,
-      );
-      c.restore();
-    }
-  }
-
-  void _padlock(Canvas c, Offset at, double r) {
-    _shape(
-      c,
-      Path()..addArc(
-        Rect.fromCircle(center: at - Offset(0, r * .3), radius: r * .62),
-        pi,
-        pi,
-      ),
-      Colors.transparent,
-    );
-    _shape(
-      c,
-      Path()..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: at + Offset(0, r * .4),
-            width: r * 1.8,
-            height: r * 1.4,
-          ),
-          Radius.circular(r * .35),
-        ),
-      ),
-      KeoBong.sparkle,
-    );
-    c.drawCircle(
-      at + Offset(0, r * .35),
-      r * .2,
-      Paint()..color = KeoBong.line,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TreasurePainter old) =>
-      old.open != open ||
-      old.shake != shake ||
-      old.locked != locked ||
-      old.dark != dark;
-}
-
-/// An envelope whose heart seal pops, flap lifts and letter slides up.
-class Envelope extends StatefulWidget {
-  const Envelope({
-    super.key,
-    this.color = const Color(0xffffd3dc),
-    this.opening = false,
-    this.locked = false,
-    this.onOpened,
-    this.width = 190,
-  });
-  final Color color;
-  final bool opening, locked;
-  final VoidCallback? onOpened;
-  final double width;
-  @override
-  State<Envelope> createState() => _EnvelopeState();
-}
-
-class _EnvelopeState extends State<Envelope> with TickerProviderStateMixin {
-  late final _open = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-  int _wiggle = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _open.addStatusListener((status) {
-      if (status == AnimationStatus.completed) widget.onOpened?.call();
-    });
-  }
-
-  @override
-  void didUpdateWidget(Envelope old) {
-    super.didUpdateWidget(old);
-    if (widget.opening && !old.opening) {
-      if (KeoBong.still(context)) {
-        _open.value = 1;
-        widget.onOpened?.call();
-      } else {
-        MiyoriFeedback.light(context);
-        MiyoriFeedback.sound(MiyoriSound.rustle, context);
-        _open.forward(from: 0);
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _open.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: widget.locked ? () => setState(() => _wiggle++) : null,
-    child: ExcludeSemantics(
-      child: Wiggle(
-        trigger: _wiggle,
-        child: AnimatedBuilder(
-          animation: _open,
-          builder: (context, _) => CustomPaint(
-            size: Size(widget.width, widget.width * .82),
-            painter: _EnvelopePainter(_open.value, widget.color, widget.locked),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _EnvelopePainter extends CustomPainter {
-  _EnvelopePainter(this.t, this.color, this.locked);
-  final double t;
-  final Color color;
-  final bool locked;
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final line = Paint()
-      ..color = KeoBong.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeJoin = StrokeJoin.round;
-    void shape(Path p, Color fill) {
-      c.drawPath(p, Paint()..color = fill);
-      c.drawPath(p, line);
-    }
-
-    final seal = _span(t, 0, .2);
-    final flap = Curves.easeInOutCubic.transform(_span(t, .12, .5));
-    final letter = Curves.easeOutBack.transform(_span(t, .45, 1));
-    final top = h * .36, bottom = h * .96, left = w * .06, right = w * .94;
-    final back = Color.lerp(color, KeoBong.line, .12)!;
-    shape(
-      Path()..addRRect(
-        RRect.fromLTRBR(left, top, right, bottom, const Radius.circular(10)),
-      ),
-      back,
-    );
-    final tipY = top + (h * .34) * (1 - 2 * flap);
-    final flapPath = Path()
-      ..moveTo(left, top)
-      ..lineTo(w / 2, tipY)
-      ..lineTo(right, top)
-      ..close();
-    if (flap > .5) shape(flapPath, Color.lerp(color, Colors.white, .2)!);
-    final lift = h * .42 * letter;
-    final paper = RRect.fromLTRBR(
-      w * .14,
-      top + h * .06 - lift,
-      w * .86,
-      bottom - h * .08 - lift,
-      const Radius.circular(6),
-    );
-    shape(Path()..addRRect(paper), const Color(0xfffffaf5));
-    final ink = Paint()
-      ..color = KeoBong.muted.withValues(alpha: .7)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 3; i++) {
-      final y = paper.top + 16 + i * 11;
-      if (y > paper.bottom - 6) break;
-      c.drawLine(
-        Offset(paper.left + 14, y),
-        Offset(paper.right - (i == 2 ? 44 : 14), y),
-        ink,
-      );
-    }
-    if (letter > 0) {
-      paintHeart(c, Offset(paper.right - 22, paper.top + 38), 6, KeoBong.heart);
-    }
-    shape(
-      Path()
-        ..moveTo(left, top + 4)
-        ..lineTo(w / 2, h * .72)
-        ..lineTo(right, top + 4)
-        ..lineTo(right, bottom - 8)
-        ..quadraticBezierTo(right, bottom, right - 8, bottom)
-        ..lineTo(left + 8, bottom)
-        ..quadraticBezierTo(left, bottom, left, bottom - 8)
-        ..close(),
-      color,
-    );
-    if (flap <= .5) shape(flapPath, Color.lerp(color, Colors.white, .12)!);
-    if (seal < 1) {
-      final r = w * .075;
-      final at = Offset(w / 2, tipY - 2);
-      final split = seal * r * 1.4;
-      for (final side in [-1.0, 1.0]) {
-        c.save();
-        c.clipRect(
-          side < 0
-              ? Rect.fromLTRB(0, 0, at.dx, h)
-              : Rect.fromLTRB(at.dx, 0, w, h),
-        );
-        c.translate(side * split, split * .4);
-        c.rotate(side * seal * .5);
-        paintHeart(c, at, r, KeoBong.strawberry.withValues(alpha: 1 - seal));
-        c.restore();
-      }
-    }
-    if (locked) {
-      final at = Offset(w / 2, bottom - h * .18);
-      final r = w * .075;
-      c.drawArc(
-        Rect.fromCircle(center: at - Offset(0, r * .5), radius: r * .7),
-        pi,
-        pi,
-        false,
-        line,
-      );
-      final body = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: at + Offset(0, r * .4),
-          width: r * 2,
-          height: r * 1.5,
-        ),
-        Radius.circular(r * .4),
-      );
-      c.drawRRect(body, Paint()..color = KeoBong.sparkle);
-      c.drawRRect(body, line);
-      c.drawCircle(
-        at + Offset(0, r * .35),
-        r * .22,
-        Paint()..color = KeoBong.line,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _EnvelopePainter old) =>
-      old.t != t || old.color != color || old.locked != locked;
 }
 
 /// Big 3‑2‑1 countdown for the photobooth timer; completes when it ends.

@@ -108,6 +108,12 @@ Future<World> _nameStep(WidgetTester tester, Size size) async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
   });
   await tester.pumpAndSettle();
+  // The welcome film plays first.
+  await tester.runAsync(() async {
+    await tester.tap(find.text('Skip'));
+    await Future<void>.delayed(const Duration(milliseconds: 380));
+  });
+  await tester.pumpAndSettle();
   await tester.runAsync(() async {
     await tester.tap(find.text('Create our space'));
     await Future<void>.delayed(const Duration(milliseconds: 100));

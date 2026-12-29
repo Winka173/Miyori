@@ -4,6 +4,7 @@ import '../core/diagnostics.dart';
 import '../core/domain.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 
 /// Shows [message] with an Undo action that puts [before] back.
@@ -132,51 +133,54 @@ class TrashView extends StatelessWidget {
             localize: true,
           ),
         for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Panel(
-              padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _name(context, item),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        if (item.data['date'] case final String date
-                            when date.isNotEmpty)
-                          Text(displayDate(context, date)),
-                      ],
+          Kept(
+            id: item.id,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Panel(
+                padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _name(context, item),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (item.data['date'] case final String date
+                              when date.isNotEmpty)
+                            Text(displayDate(context, date)),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (_canManage(kind, item, world.me)) ...[
-                    IconButton(
-                      tooltip: context.miyoriLabel('Restore'),
-                      icon: const Icon(Icons.restore),
-                      onPressed: () => protect(context, () async {
-                        await world.restoreFromTrash(item);
-                        if (context.mounted) note(context, 'Restored.');
-                      }),
-                    ),
-                    IconButton(
-                      tooltip: context.miyoriLabel('Delete forever'),
-                      icon: const Icon(Icons.delete_forever_outlined),
-                      onPressed: () async {
-                        final approved = await confirm(
-                          context,
-                          'Delete forever?',
-                          'This cannot be undone. Existing backups keep their copy.',
-                          'Delete forever',
-                        );
-                        if (!approved || !context.mounted) return;
-                        await protect(context, () => world.purge(item));
-                      },
-                    ),
+                    if (_canManage(kind, item, world.me)) ...[
+                      IconButton(
+                        tooltip: context.miyoriLabel('Restore'),
+                        icon: const Icon(Icons.restore),
+                        onPressed: () => protect(context, () async {
+                          await world.restoreFromTrash(item);
+                          if (context.mounted) note(context, 'Restored.');
+                        }),
+                      ),
+                      IconButton(
+                        tooltip: context.miyoriLabel('Delete forever'),
+                        icon: const Icon(Icons.delete_forever_outlined),
+                        onPressed: () async {
+                          final approved = await confirm(
+                            context,
+                            'Delete forever?',
+                            'This cannot be undone. Existing backups keep their copy.',
+                            'Delete forever',
+                          );
+                          if (!approved || !context.mounted) return;
+                          await protect(context, () => world.purge(item));
+                        },
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

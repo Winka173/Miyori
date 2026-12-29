@@ -8,8 +8,10 @@ import '../core/wishlist.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 List<PlaylistTrack> _tracks(Entry playlist) =>
     parsePlaylistTracks(playlist.data['tracks']) ?? const [];
@@ -62,22 +64,25 @@ class CouplePlaylists extends StatelessWidget {
         for (final (item, count) in items.map(
           (item) => (item, _tracks(item).length),
         ))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              item.isPrivate
-                  ? Icons.lock_outline
-                  : Icons.library_music_outlined,
-              color: scheme.primary,
+          Kept(
+            id: item.id,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                item.isPrivate
+                    ? Icons.lock_outline
+                    : Icons.library_music_outlined,
+                color: scheme.primary,
+              ),
+              title: Text(item.title),
+              subtitle: Text(
+                MiyoriStrings.of(context).vi
+                    ? '$count bài'
+                    : '$count ${count == 1 ? 'track' : 'tracks'}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => page(context, PlaylistDetail(item.id)),
             ),
-            title: Text(item.title),
-            subtitle: Text(
-              MiyoriStrings.of(context).vi
-                  ? '$count bài'
-                  : '$count ${count == 1 ? 'track' : 'tracks'}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, PlaylistDetail(item.id)),
           ),
       ],
     );
@@ -167,7 +172,7 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
             )) {
               return;
             }
-            await world.save(
+            final gone = await world.save(
               'playlist',
               {},
               id: item.id,
@@ -175,7 +180,9 @@ class _PlaylistDetailState extends State<PlaylistDetail> {
               deleted: true,
               expectedOperation: item.operation,
             );
-            if (context.mounted) Navigator.pop(context);
+            if (!context.mounted) return;
+            offerUndo(context, 'Removed.', before: item, after: gone);
+            Navigator.pop(context);
           }),
         ),
       ],

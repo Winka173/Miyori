@@ -717,30 +717,28 @@ void main() {
     );
     await tester.tap(themeRow);
     await tester.pumpAndSettle();
-    final violet = find.text('Lavender Dream');
-    await tester.runAsync(() async {
-      await tester.tap(violet);
-      for (
-        var retry = 0;
-        retry < 30 && world.preferences['palette'] != 'violet';
-        retry++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    });
+    // Swipe to the next look; the button paints the app with it.
+    await tester.fling(find.byType(PageView), const Offset(-250, 0), 900);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paint our world'));
+    await tester.pumpAndSettle();
+    // Written in the tapped page's own zone: files need the real clock, the
+    // app needs frames.
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
     final settings = await tester.runAsync(
       () => world.vault.setting('preferences', <String, dynamic>{}),
     );
     expect(settings?['palette'], 'violet');
     expect(
-      Theme.of(tester.element(violet.last)).colorScheme.primary,
+      Theme.of(tester.element(find.text('Us').last)).colorScheme.primary,
       MiyoriPalette.violet.primary,
     );
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Us').last);
     await tester.pumpAndSettle();
     // Keepsakes sit under the couple's profile on Us.

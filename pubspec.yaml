@@ -58,12 +58,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  shaders:
+    - shaders/brush_reveal.frag
   assets:
     - assets/illustrations/
     - assets/illustrations/keobong/
     - assets/illustrations/keobong/wardrobe/
     - assets/illustrations/keobong/icons/
     - assets/illustrations/keobong/parts/
+    - assets/illustrations/keobong/looks/
+    - assets/illustrations/keobong/treasure/
     - assets/illustrations/keobong/duo/
     - assets/illustrations/keobong/pet/
     - assets/illustrations/keobong/room/

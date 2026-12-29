@@ -11,6 +11,7 @@ import 'cloud_love_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'e2ee_settings.dart' show SealedSyncButton;
+import 'kept.dart';
 import 'memory_library.dart' show memoryEditor;
 import 'reminder_access.dart';
 import 'strings.dart';
@@ -351,9 +352,13 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
             localize: true,
           ),
         for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _LetterTile(item, now: now),
+          Kept(
+            id: item.id,
+            view: filter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _LetterTile(item, now: now),
+            ),
           ),
       ],
     );
@@ -954,7 +959,10 @@ class _CapsulesState extends State<Capsules> with RefreshAtUnlock {
               CapsuleState.archived => 'Archived',
             }, localize: true),
             for (final item in group.value)
-              _CapsuleTile(item, state: group.key, now: now),
+              Kept(
+                id: item.id,
+                child: _CapsuleTile(item, state: group.key, now: now),
+              ),
           ],
       ],
     );

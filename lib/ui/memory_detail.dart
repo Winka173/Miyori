@@ -353,14 +353,16 @@ class MemoryDetail extends StatelessWidget {
                     }
                     if (!context.mounted) return;
                     await protect(context, () async {
-                      await world.save(
+                      final gone = await world.save(
                         'memory',
                         item.data,
                         id: item.id,
                         deleted: true,
                         expectedOperation: item.operation,
                       );
-                      if (context.mounted) Navigator.pop(context);
+                      if (!context.mounted) return;
+                      offerUndo(context, 'Removed.', before: item, after: gone);
+                      Navigator.pop(context);
                     });
                   },
                 ),

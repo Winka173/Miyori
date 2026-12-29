@@ -25,6 +25,7 @@ import 'core/premium.dart';
 import 'core/storage.dart';
 import 'ui/app_lock.dart';
 import 'ui/booth.dart';
+import 'ui/brush.dart';
 import 'ui/cloud_booth_page.dart';
 import 'ui/cloud_space.dart';
 import 'ui/wishlist.dart';
@@ -54,6 +55,7 @@ import 'ui/home.dart';
 import 'ui/inbox.dart';
 import 'ui/incoming_share.dart';
 import 'ui/journal.dart';
+import 'ui/painted.dart';
 import 'ui/paywall.dart';
 import 'ui/plans.dart';
 import 'ui/platform_settings.dart';
@@ -72,6 +74,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isAndroid) unawaited(_requestHighRefreshRate());
   trackTaps();
+  unawaited(Painted.warm());
   // Keep a content-free trail of recent failures for "Copy diagnostic info".
   final previous = FlutterError.onError;
   FlutterError.onError = (details) {
@@ -187,7 +190,11 @@ class _BootstrapState extends State<Bootstrap> {
   @override
   Widget build(BuildContext context) {
     final model = world;
-    if (model != null) return Miyori(world: model, cloud: cloud);
+    if (model != null) {
+      return _FirstLight(
+        child: Miyori(world: model, cloud: cloud),
+      );
+    }
     return MaterialApp(
       title: 'Miyori',
       debugShowCheckedModeBanner: false,
@@ -229,6 +236,31 @@ class _BootstrapState extends State<Bootstrap> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The app fades up once as it opens, instead of cutting in. It is there and
+/// can be touched from its first frame.
+class _FirstLight extends StatelessWidget {
+  const _FirstLight({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = View.of(context).platformDispatcher;
+    if (platform.accessibilityFeatures.disableAnimations) return child;
+    return ColoredBox(
+      color: platform.platformBrightness == Brightness.dark
+          ? MiyoriPalette.rose.night
+          : MiyoriPalette.rose.surface,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOut,
+        builder: (context, t, child) => Opacity(opacity: t, child: child),
+        child: child,
       ),
     );
   }
@@ -679,7 +711,12 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                   builder: (context, child) {
                     final gate = PrivacyGate(
                       lock: lock,
-                      child: FocusRing(child: AvatarAutoShare(child: child!)),
+                      // Another palette, light or dark: painted over the
+                      // whole app with a brush.
+                      child: PaintOver(
+                        look: (palette, Theme.of(context).brightness),
+                        child: FocusRing(child: AvatarAutoShare(child: child!)),
+                      ),
                     );
                     // Effects: Off runs the app as if the OS asked for
                     // reduced motion (every KeoBong.still check follows).
@@ -692,6 +729,8 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                       child: gate,
                     );
                   },
+                  // The brush uncovers the finished look, not one on its way.
+                  themeAnimationDuration: Duration.zero,
                   theme: miyoriTheme(Brightness.light, palette: palette),
                   darkTheme: miyoriTheme(Brightness.dark, palette: palette),
                   themeMode: switch (active.preferences['theme']) {

@@ -6,7 +6,9 @@ import '../core/shared_notes.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
+import 'trash.dart';
 import 'transfer.dart';
 
 List<NoteTask> _tasks(Entry? note) =>
@@ -105,21 +107,29 @@ class _SharedNotesState extends State<SharedNotes> {
             localize: true,
           ),
         for (final item in shown)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              item.isPrivate
-                  ? Icons.lock_outline
-                  : Icons.sticky_note_2_outlined,
+          Kept(
+            id: item.id,
+            view: (_query, _archived),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                item.isPrivate
+                    ? Icons.lock_outline
+                    : Icons.sticky_note_2_outlined,
+              ),
+              title: Text(item.title),
+              subtitle: item.body.isEmpty
+                  ? null
+                  : Text(
+                      item.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+              trailing: Icon(
+                pinned(item) ? Icons.push_pin_outlined : Icons.chevron_right,
+              ),
+              onTap: () => page(context, SharedNoteDetail(item.id)),
             ),
-            title: Text(item.title),
-            subtitle: item.body.isEmpty
-                ? null
-                : Text(item.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: Icon(
-              pinned(item) ? Icons.push_pin_outlined : Icons.chevron_right,
-            ),
-            onTap: () => page(context, SharedNoteDetail(item.id)),
           ),
       ],
     );
@@ -216,8 +226,10 @@ class SharedNoteDetail extends StatelessWidget {
               'This note and its checklist will be removed.',
               'Remove',
             )) {
-              await save({}, deleted: true);
-              if (context.mounted) Navigator.pop(context);
+              final gone = await save({}, deleted: true);
+              if (!context.mounted) return;
+              offerUndo(context, 'Removed.', before: item, after: gone);
+              Navigator.pop(context);
             }
           }),
         ),

@@ -22,6 +22,7 @@ import 'forms.dart';
 import 'media_focus.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 // ---------------------------------------------------------------------------
 // Recorder backend
@@ -1588,14 +1589,16 @@ class _VoiceNoteDetailState extends State<VoiceNoteDetail> {
                     )) {
                       return;
                     }
-                    await world.save(
+                    final gone = await world.save(
                       voiceNoteKind,
                       item.data,
                       id: item.id,
                       deleted: true,
                       expectedOperation: item.operation,
                     );
-                    if (context.mounted) Navigator.pop(context);
+                    if (!context.mounted) return;
+                    offerUndo(context, 'Removed.', before: item, after: gone);
+                    Navigator.pop(context);
                   }),
           ),
       ],

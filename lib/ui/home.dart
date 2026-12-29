@@ -20,6 +20,7 @@ import 'design.dart';
 import 'firsts.dart';
 import '../core/cloud_distance.dart' show SharedDistanceSample;
 import 'couple_touch.dart';
+import 'kept.dart';
 import 'partner_sky.dart';
 import 'couple_room.dart' show CoupleRoom;
 import '../core/pet.dart' show petSetting;
@@ -1212,21 +1213,24 @@ class RelationshipTimeline extends StatelessWidget {
             localize: true,
           ),
         for (final item in world.timeline)
-          ListTile(
-            leading: Icon(switch (item.kind) {
-              'milestone' => Icons.auto_awesome_outlined,
-              'memory' => Icons.photo_outlined,
-              'goal' => Icons.flag_outlined,
-              _ => Icons.inventory_2_outlined,
-            }),
-            title: Text(context.miyoriTitle(item.title)),
-            subtitle: Text(displayDate(context, item.date)),
-            onTap: () => page(context, switch (item.kind) {
-              'memory' => MemoryDetail(item.id),
-              'goal' => GoalDetail(item.id),
-              'capsule' => CapsuleDetail(item.id),
-              _ => MilestoneDetail(item.id),
-            }),
+          Kept(
+            id: item.id,
+            child: ListTile(
+              leading: Icon(switch (item.kind) {
+                'milestone' => Icons.auto_awesome_outlined,
+                'memory' => Icons.photo_outlined,
+                'goal' => Icons.flag_outlined,
+                _ => Icons.inventory_2_outlined,
+              }),
+              title: Text(context.miyoriTitle(item.title)),
+              subtitle: Text(displayDate(context, item.date)),
+              onTap: () => page(context, switch (item.kind) {
+                'memory' => MemoryDetail(item.id),
+                'goal' => GoalDetail(item.id),
+                'capsule' => CapsuleDetail(item.id),
+                _ => MilestoneDetail(item.id),
+              }),
+            ),
           ),
       ],
     );

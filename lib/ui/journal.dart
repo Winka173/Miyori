@@ -9,6 +9,7 @@ import 'cloud_mood_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'icon_motion.dart' show MoodMotion;
+import 'kept.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'label_columns.dart';
@@ -374,36 +375,40 @@ class _CheckinsState extends State<Checkins> {
             localize: true,
           ),
         for (final item in visible)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Panel(
-              onTap: () => page(context, CheckinDetail(item.id)),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    child: Icon(
-                      item.title.isEmpty
-                          ? Icons.edit_note
-                          : moodIcons[max(0, moods.indexOf(item.title))],
+          Kept(
+            id: item.id,
+            view: (mode, author, selectedDay),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Panel(
+                onTap: () => page(context, CheckinDetail(item.id)),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      child: Icon(
+                        item.title.isEmpty
+                            ? Icons.edit_note
+                            : moodIcons[max(0, moods.indexOf(item.title))],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _checkinTitle(context, item),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        Text(
-                          '${item.owner == world.me ? world.myName : world.partnerName} · ${displayDate(context, item.date)}',
-                        ),
-                      ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _checkinTitle(context, item),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          Text(
+                            '${item.owner == world.me ? world.myName : world.partnerName} · ${displayDate(context, item.date)}',
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
               ),
             ),
           ),

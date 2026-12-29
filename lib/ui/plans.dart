@@ -11,6 +11,7 @@ import '../core/domain.dart';
 import '../core/event_reminders.dart';
 import 'design.dart';
 import 'field_dialog.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
@@ -344,13 +345,21 @@ class _GoalsState extends State<Goals> {
           for (final goal in filtered.where(
             (e) => GoalStatus.of(e) != GoalStatus.completed,
           ))
-            goalRow(context, goal, pinned(goal)),
+            Kept(
+              id: goal.id,
+              view: view,
+              child: goalRow(context, goal, pinned(goal)),
+            ),
           if (filtered.any((e) => GoalStatus.of(e) == GoalStatus.completed))
             const Section('Adventures we’ve had', localize: true),
           for (final goal in filtered.where(
             (e) => GoalStatus.of(e) == GoalStatus.completed,
           ))
-            goalRow(context, goal, pinned(goal)),
+            Kept(
+              id: goal.id,
+              view: view,
+              child: goalRow(context, goal, pinned(goal)),
+            ),
         ],
       ],
     );

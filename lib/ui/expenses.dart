@@ -10,8 +10,10 @@ import '../core/expenses.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 String _amountLabel(BuildContext context, int minor, String currency) {
   final vi = MiyoriStrings.of(context).vi;
@@ -209,18 +211,22 @@ class _CoupleExpensesState extends State<CoupleExpenses> {
             label: const LocalizedText('Export CSV'),
           ),
           for (final item in shown)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                item.isPrivate ? Icons.lock_outline : Icons.receipt_outlined,
-                color: colors.primary,
+            Kept(
+              id: item.id,
+              view: filter,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  item.isPrivate ? Icons.lock_outline : Icons.receipt_outlined,
+                  color: colors.primary,
+                ),
+                title: Text(item.title),
+                subtitle: Text(
+                  '${_amountLabel(context, expenseAmount(item.data['amount'] as String, item.data['currency'] as String)!, item.data['currency'] as String)} · ${displayDate(context, item.date)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => page(context, ExpenseDetail(item.id)),
               ),
-              title: Text(item.title),
-              subtitle: Text(
-                '${_amountLabel(context, expenseAmount(item.data['amount'] as String, item.data['currency'] as String)!, item.data['currency'] as String)} · ${displayDate(context, item.date)}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => page(context, ExpenseDetail(item.id)),
             ),
         ],
       ],
@@ -283,7 +289,7 @@ class ExpenseDetail extends StatelessWidget {
             )) {
               return;
             }
-            await world.save(
+            final gone = await world.save(
               'expense',
               {},
               id: id,
@@ -291,7 +297,9 @@ class ExpenseDetail extends StatelessWidget {
               deleted: true,
               expectedOperation: item.operation,
             );
-            if (context.mounted) Navigator.pop(context);
+            if (!context.mounted) return;
+            offerUndo(context, 'Removed.', before: item, after: gone);
+            Navigator.pop(context);
           }),
           icon: const Icon(Icons.delete_outline),
         ),

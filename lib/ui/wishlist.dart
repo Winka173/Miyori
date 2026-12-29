@@ -7,8 +7,10 @@ import '../core/wishlist.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 String _priority(Entry entry) => entry.data['priority'] as String? ?? 'Normal';
 String _status(Entry entry) => entry.data['status'] as String? ?? 'Idea';
@@ -122,32 +124,36 @@ class _WishlistViewState extends State<WishlistView> {
             localize: true,
           ),
         for (final item in visible)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: item.media.isEmpty
-                ? Icon(
-                    item.isPrivate
-                        ? Icons.lock_outline
-                        : Icons.card_giftcard_outlined,
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox.square(
-                      dimension: 48,
-                      child: MediaTile(item, item.media.first),
+          Kept(
+            id: item.id,
+            view: (_query, _statusFilter, _privateOnly),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: item.media.isEmpty
+                  ? Icon(
+                      item.isPrivate
+                          ? Icons.lock_outline
+                          : Icons.card_giftcard_outlined,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: MediaTile(item, item.media.first),
+                      ),
                     ),
-                  ),
-            title: Text(item.title),
-            subtitle: Text(
-              [
-                context.miyoriLabel(_status(item)),
-                if ((item.data['budget'] as String? ?? '').isNotEmpty)
-                  item.data['budget'] as String,
-                if (item.isPrivate) context.miyoriLabel('Private'),
-              ].join(' · '),
+              title: Text(item.title),
+              subtitle: Text(
+                [
+                  context.miyoriLabel(_status(item)),
+                  if ((item.data['budget'] as String? ?? '').isNotEmpty)
+                    item.data['budget'] as String,
+                  if (item.isPrivate) context.miyoriLabel('Private'),
+                ].join(' · '),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => page(context, WishDetail(item.id)),
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, WishDetail(item.id)),
           ),
       ],
     );
@@ -208,14 +214,16 @@ class WishDetail extends StatelessWidget {
                 !context.mounted) {
               return;
             }
-            await world.save(
+            final gone = await world.save(
               item.kind,
               item.data,
               id: item.id,
               deleted: true,
               expectedOperation: item.operation,
             );
-            if (context.mounted) Navigator.pop(context);
+            if (!context.mounted) return;
+            offerUndo(context, 'Removed.', before: item, after: gone);
+            Navigator.pop(context);
           }),
         ),
       ],

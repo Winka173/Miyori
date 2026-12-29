@@ -7,6 +7,7 @@ import '../core/reminders.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'transfer.dart';
 
@@ -159,25 +160,29 @@ class _LoveCouponsState extends State<LoveCoupons> {
             localize: true,
           ),
         for (final item in items)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.title),
-            subtitle: LocalizedText(
-              (couponStatus(
-                        item.data,
-                        ledger?.row(item.id) == null ? now : now.toUtc(),
-                      ) ??
-                      CouponStatus.draft)
-                  .label,
+          Kept(
+            id: item.id,
+            view: _archived,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(item.title),
+              subtitle: LocalizedText(
+                (couponStatus(
+                          item.data,
+                          ledger?.row(item.id) == null ? now : now.toUtc(),
+                        ) ??
+                        CouponStatus.draft)
+                    .label,
+              ),
+              leading: Icon(
+                item.owner == world.me
+                    ? Icons.local_activity_outlined
+                    : Icons.mark_email_unread_outlined,
+                color: scheme.primary,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => page(context, LoveCouponDetail(item.id)),
             ),
-            leading: Icon(
-              item.owner == world.me
-                  ? Icons.local_activity_outlined
-                  : Icons.mark_email_unread_outlined,
-              color: scheme.primary,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, LoveCouponDetail(item.id)),
           ),
       ],
     );

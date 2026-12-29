@@ -19,6 +19,7 @@ import '../core/storage.dart';
 import '../core/voice.dart';
 import 'haptics.dart';
 import 'icon_motion.dart';
+import 'kept.dart';
 import 'keobong.dart';
 import 'keobong_icons.dart';
 import 'media_focus.dart';
@@ -30,6 +31,7 @@ import '../core/cloud_avatar.dart';
 export 'keobong.dart';
 export 'keobong_icons.dart';
 export 'motion.dart';
+export 'treasure.dart';
 
 const ink = Color(0xff391c2e);
 const dusk = Color(0xff873653);
@@ -667,7 +669,7 @@ class FabDock extends StatelessWidget {
   );
 }
 
-class Content extends StatelessWidget {
+class Content extends StatefulWidget {
   const Content({super.key, required this.children, this.bottomInset = 96})
     : _slivers = null,
       _controller = null,
@@ -696,15 +698,70 @@ class Content extends StatelessWidget {
   static double _gutter(double width) => max(20.0, (width - 740) / 2);
 
   @override
+  State<Content> createState() => _ContentState();
+
+  /// Stand-alone blocks get a shared 14 px rhythm between them; text, spacers
+  /// and section headers keep the spacing their page gives them.
+  static bool _block(Widget child) =>
+      child is Kept && _block(child.child) ||
+      child is CandyCard ||
+      child is Panel ||
+      child is Empty ||
+      child is Scene ||
+      child is FeatureGrid ||
+      child is Wrap ||
+      child is ButtonStyleButton;
+}
+
+class _ContentState extends State<Content> {
+  final _kept = KeptDiff<Kept>();
+
+  /// The children, with the [Kept] one that is leaving still among them.
+  List<Widget> _withLeaving(BuildContext context) {
+    final all = widget.children;
+    final mine = [
+      for (final c in all)
+        if (c is Kept) (c.id, c),
+    ];
+    final merged = _kept.merge(
+      mine,
+      view: mine.isEmpty ? _view : (_view = mine.first.$2.view),
+      still: KeoBong.still(context),
+    );
+    if (_kept.leaving == null) return all;
+    final at = merged.indexWhere((e) => e.$1 == _kept.leaving);
+    final row = merged[at].$2;
+    // Before the row it stood before, or after the one it stood after.
+    final next = at + 1 < merged.length ? merged[at + 1].$2 : null;
+    final last = at > 0 ? merged[at - 1].$2 : null;
+    final place = next != null
+        ? all.indexOf(next)
+        : last != null
+        ? all.indexOf(last) + 1
+        : (_place ?? all.length).clamp(0, all.length);
+    return [...all]..insert(place, row);
+  }
+
+  Object? _view;
+
+  /// Where the first [Kept] stood, for when the last one leaves.
+  int? _place;
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final gutter = _gutter(constraints.maxWidth);
-      final padding = EdgeInsets.fromLTRB(gutter, 12, gutter, bottomInset);
-      if (_slivers case final slivers?) {
+      final gutter = Content._gutter(constraints.maxWidth);
+      final padding = EdgeInsets.fromLTRB(
+        gutter,
+        12,
+        gutter,
+        widget.bottomInset,
+      );
+      if (widget._slivers case final slivers?) {
         return CustomScrollView(
-          controller: _controller,
-          semanticChildCount: _semanticChildCount,
-          keyboardDismissBehavior: _keyboardDismissBehavior,
+          controller: widget._controller,
+          semanticChildCount: widget._semanticChildCount,
+          keyboardDismissBehavior: widget._keyboardDismissBehavior,
           slivers: [
             SliverPadding(
               padding: padding,
@@ -713,6 +770,9 @@ class Content extends StatelessWidget {
           ],
         );
       }
+      final children = _withLeaving(context);
+      final first = widget.children.indexWhere((c) => c is Kept);
+      if (first >= 0) _place = first;
       return ListView(
         padding: padding,
         children: [
@@ -722,28 +782,36 @@ class Content extends StatelessWidget {
                   ? null
                   : ValueKey<Key>(children[i].key!),
               index: i,
-              child: i > 0 && _block(children[i - 1]) && _block(children[i])
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: blockSpacing),
-                      child: children[i],
-                    )
-                  : children[i],
+              child: _moving(
+                children[i],
+                i > 0 &&
+                        Content._block(children[i - 1]) &&
+                        Content._block(children[i])
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: Content.blockSpacing,
+                        ),
+                        child: children[i],
+                      )
+                    : children[i],
+              ),
             ),
         ],
       );
     },
   );
 
-  /// Stand-alone blocks get a shared 14 px rhythm between them; text, spacers
-  /// and section headers keep the spacing their page gives them.
-  static bool _block(Widget child) =>
-      child is CandyCard ||
-      child is Panel ||
-      child is Empty ||
-      child is Scene ||
-      child is FeatureGrid ||
-      child is Wrap ||
-      child is ButtonStyleButton;
+  Widget _moving(Widget child, Widget row) => child is! Kept
+      ? row
+      : KeptMotion(
+          move: child.id == _kept.leaving
+              ? KeptMove.leave
+              : child.id == _kept.arriving
+              ? KeptMove.arrive
+              : KeptMove.rest,
+          onDone: () => setState(() => _kept.done(child.id)),
+          child: row,
+        );
 }
 
 class Section extends StatelessWidget {

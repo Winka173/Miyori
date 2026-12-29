@@ -15,6 +15,7 @@ import 'firsts.dart';
 import 'forms.dart';
 import 'journal.dart';
 import 'journal_book.dart';
+import 'kept.dart';
 import 'love_gestures.dart';
 import 'passport.dart';
 import 'post.dart' show withSealedSpace;
@@ -22,6 +23,7 @@ import 'relationship_book.dart';
 import 'strings.dart';
 import 'scrapbook.dart';
 import 'transfer.dart';
+import 'trash.dart';
 import 'voice.dart';
 
 const journalWritableTypes = [
@@ -209,6 +211,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
   String view = 'Timeline', search = '';
   JournalFilter filter = const JournalFilter();
   bool _filterLoaded = false;
+  final _kept = KeptDiff<Entry>();
   final _searchField = TextEditingController();
   DateTime month = DateTime.now();
   String? selectedDay;
@@ -631,6 +634,15 @@ class _CoupleJournalState extends State<CoupleJournal> {
           },
         )
         .toList();
+    // With an entry that was just deleted still in its place, on its way out.
+    final rows = [
+      for (final (_, entry) in _kept.merge(
+        [for (final entry in entries) (entry.id, entry)],
+        view: (view, query, filter, selectedDay, month),
+        still: KeoBong.still(context),
+      ))
+        entry,
+    ];
     final counts = <String, int>{};
     if (showCalendar) {
       for (final item in all) {
@@ -742,7 +754,7 @@ class _CoupleJournalState extends State<CoupleJournal> {
                 ),
               ),
             ),
-            if (entries.isEmpty)
+            if (rows.isEmpty)
               SliverToBoxAdapter(
                 child: Empty(
                   all.isEmpty && search.isEmpty && filter.isEmpty
@@ -782,79 +794,89 @@ class _CoupleJournalState extends State<CoupleJournal> {
               )
             else
               SliverList.builder(
-                itemCount: entries.length,
+                itemCount: rows.length,
                 itemBuilder: (context, index) {
-                  final item = entries[index];
+                  final item = rows[index];
                   final kind =
                       JournalType.parse(item.data['entryType']) ??
                       JournalType.diary;
                   return StaggerIn(
+                    key: ValueKey('kept-${item.id}'),
                     index: index % 12,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (!short &&
-                            (index == 0 ||
-                                entries[index - 1].date != item.date))
-                          Padding(
-                            padding: short
-                                ? const EdgeInsets.only(top: 2, bottom: 2)
-                                : const EdgeInsets.only(top: 10, bottom: 6),
-                            child: Text(
-                              displayDate(context, item.date),
-                              style: short
-                                  ? Theme.of(context).textTheme.labelLarge
-                                  : Theme.of(context).textTheme.titleMedium,
+                    child: KeptMotion(
+                      move: item.id == _kept.leaving
+                          ? KeptMove.leave
+                          : item.id == _kept.arriving
+                          ? KeptMove.arrive
+                          : KeptMove.rest,
+                      onDone: () => setState(() => _kept.done(item.id)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!short &&
+                              (index == 0 || rows[index - 1].date != item.date))
+                            Padding(
+                              padding: short
+                                  ? const EdgeInsets.only(top: 2, bottom: 2)
+                                  : const EdgeInsets.only(top: 10, bottom: 6),
+                              child: Text(
+                                displayDate(context, item.date),
+                                style: short
+                                    ? Theme.of(context).textTheme.labelLarge
+                                    : Theme.of(context).textTheme.titleMedium,
+                              ),
                             ),
-                          ),
-                        Padding(
-                          padding: EdgeInsets.only(bottom: short ? 4 : 9),
-                          child: _SwipeLove(
-                            item: item,
-                            trash: trash,
-                            child: Panel(
-                              padding: EdgeInsets.zero,
-                              child: ListTile(
-                                dense: short,
-                                visualDensity: short
-                                    ? VisualDensity.compact
-                                    : null,
-                                leading: item.media.isEmpty
-                                    ? Icon(
-                                        journalIcon(kind),
-                                        color: colors.primary,
-                                      )
-                                    : ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: SizedBox.square(
-                                          dimension: 48,
-                                          child: MediaTile(
-                                            item,
-                                            item.media.first,
+                          Padding(
+                            padding: EdgeInsets.only(bottom: short ? 4 : 9),
+                            child: _SwipeLove(
+                              item: item,
+                              trash: trash,
+                              child: Panel(
+                                padding: EdgeInsets.zero,
+                                child: ListTile(
+                                  dense: short,
+                                  visualDensity: short
+                                      ? VisualDensity.compact
+                                      : null,
+                                  leading: item.media.isEmpty
+                                      ? Icon(
+                                          journalIcon(kind),
+                                          color: colors.primary,
+                                        )
+                                      : ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          child: SizedBox.square(
+                                            dimension: 48,
+                                            child: MediaTile(
+                                              item,
+                                              item.media.first,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                title: Text(context.miyoriTitle(item.title)),
-                                subtitle: Text(
-                                  '${short ? '${displayDate(context, item.date)} · ' : ''}${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
-                                ),
-                                trailing: item.isPrivate
-                                    ? Icon(
-                                        Icons.lock_outline,
-                                        semanticLabel: context.miyoriLabel(
-                                          'Only for me',
-                                        ),
-                                      )
-                                    : const Icon(Icons.chevron_right),
-                                onTap: () => page(
-                                  context,
-                                  JournalEntryView(item.id, trash: trash),
+                                  title: Text(context.miyoriTitle(item.title)),
+                                  subtitle: Text(
+                                    '${short ? '${displayDate(context, item.date)} · ' : ''}${_kindOrLength(context, item, kind.label)} · ${item.owner == world.me ? world.myName : world.partnerName}',
+                                  ),
+                                  trailing: item.isPrivate
+                                      ? Icon(
+                                          Icons.lock_outline,
+                                          semanticLabel: context.miyoriLabel(
+                                            'Only for me',
+                                          ),
+                                        )
+                                      : const Icon(Icons.chevron_right),
+                                  onTap: () => page(
+                                    context,
+                                    JournalEntryView(item.id, trash: trash),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -907,7 +929,7 @@ class JournalEntryView extends StatelessWidget {
       bool deleted = false,
       bool close = false,
     }) => protect(context, () async {
-      await world.save(
+      final saved = await world.save(
         'journal',
         patch,
         id: id,
@@ -915,7 +937,9 @@ class JournalEntryView extends StatelessWidget {
         deleted: deleted,
         expectedOperation: item.operation,
       );
-      if (close && context.mounted) Navigator.pop(context);
+      if (!context.mounted) return;
+      if (deleted) offerUndo(context, 'Removed.', before: item, after: saved);
+      if (close) Navigator.pop(context);
     });
 
     return Frame(

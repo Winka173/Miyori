@@ -12,8 +12,10 @@ import '../core/virtual_gifts.dart';
 import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
+import 'kept.dart';
 import 'strings.dart';
 import 'transfer.dart';
+import 'trash.dart';
 
 Widget _giftEditor({Entry? gift, GiftArtwork artwork = GiftArtwork.bouquet}) =>
     EntryEditor(
@@ -121,7 +123,8 @@ class VirtualGifts extends StatelessWidget {
         const Section('My gift cards', localize: true),
         if (mine.isEmpty)
           const LocalizedText('Gift cards you make appear here.'),
-        for (final item in mine) _GiftLink(item, received: false),
+        for (final item in mine)
+          Kept(id: item.id, child: _GiftLink(item, received: false)),
         const Section('Received gifts', localize: true),
         if (received.isEmpty)
           LocalizedText(
@@ -129,7 +132,8 @@ class VirtualGifts extends StatelessWidget {
                 ? 'Gifts from your partner arrive here.'
                 : 'Open a gift from your partner to keep it here.',
           ),
-        for (final item in received) _GiftLink(item, received: true),
+        for (final item in received)
+          Kept(id: item.id, child: _GiftLink(item, received: true)),
       ],
     );
   }
@@ -247,14 +251,16 @@ class _VirtualGiftDetailState extends State<VirtualGiftDetail> {
                     )) {
                       return;
                     }
-                    await world.save(
+                    final gone = await world.save(
                       virtualGiftKind,
                       gift.data,
                       id: gift.id,
                       deleted: true,
                       expectedOperation: gift.operation,
                     );
-                    if (context.mounted) Navigator.pop(context);
+                    if (!context.mounted) return;
+                    offerUndo(context, 'Removed.', before: gift, after: gone);
+                    Navigator.pop(context);
                   }),
           ),
       ],

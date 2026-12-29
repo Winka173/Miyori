@@ -10,6 +10,7 @@ import '../core/cloud_avatar.dart' show normalizeAvatar;
 import '../core/domain.dart';
 import 'haptics.dart';
 import 'motion.dart';
+import 'painted.dart';
 import 'wardrobe.dart';
 
 /// Kẹo bông (cotton candy) visual tokens. See V2 prompt §10.
@@ -761,7 +762,7 @@ class HeartDeco extends Deco {
 
 /// Clouds, sparkles and hearts positioned as fractions of the box. In light
 /// mode the clouds are painted art (`keobong/scene/cloud-*.webp`); dark mode
-/// keeps faint vector clouds so the night palettes stay calm.
+/// keeps them faint so the night palettes stay calm.
 class SkyDecor extends StatelessWidget {
   const SkyDecor(this.items, {super.key});
   final List<Deco> items;
@@ -841,6 +842,16 @@ class _SkyPainter extends CustomPainter {
           break;
         case CloudDeco():
           final scale = item.size / 100;
+          // By night the painted clouds are faint, so the sky stays calm.
+          if (Painted.draw(
+            canvas,
+            'cloud',
+            at + Offset(50 * scale, 34 * scale),
+            90 * scale,
+            alpha: .16,
+          )) {
+            break;
+          }
           final cloud = _cloudPath(at, scale);
           canvas.drawPath(
             cloud,
@@ -859,6 +870,16 @@ class _SkyPainter extends CustomPainter {
             canvas.restore();
           }
         case SparkleDeco():
+          if (!item.white &&
+              Painted.draw(
+                canvas,
+                'sparkle',
+                at,
+                item.size * 2.7 * (1 + .3 * wave),
+                alpha: dark ? .8 : 1,
+              )) {
+            break;
+          }
           canvas.drawPath(
             sparklePath(at, item.size * (1 + .45 * wave)),
             Paint()
@@ -867,6 +888,15 @@ class _SkyPainter extends CustomPainter {
                   : KeoBong.sparkle,
           );
         case HeartDeco():
+          if (item.color == KeoBong.heart &&
+              Painted.draw(
+                canvas,
+                'heart',
+                at,
+                item.size * 2.4 * (1 + .22 * wave),
+              )) {
+            break;
+          }
           paintHeart(canvas, at, item.size * (1 + .22 * wave), item.color);
       }
     }

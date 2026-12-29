@@ -446,14 +446,16 @@ class _ChallengeDetailState extends State<ChallengeDetail> {
                 );
                 if (!ok || !context.mounted) return;
                 await protect(context, () async {
-                  await world.save(
+                  final gone = await world.save(
                     challengeKind,
                     entry.data,
                     id: entry.id,
                     deleted: true,
                     expectedOperation: entry.operation,
                   );
-                  if (context.mounted) Navigator.pop(context);
+                  if (!context.mounted) return;
+                  offerUndo(context, 'Removed.', before: entry, after: gone);
+                  Navigator.pop(context);
                 });
             }
           },
