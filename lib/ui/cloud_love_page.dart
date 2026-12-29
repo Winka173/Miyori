@@ -9,6 +9,7 @@ import '../core/cloud_love.dart';
 import '../core/cloud_presence.dart';
 import 'field_dialog.dart';
 import 'love_gestures.dart';
+import 'love_signal_art.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
@@ -345,12 +346,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
                 const LocalizedText('The pings you exchange will appear here.'),
               for (final ping in love.recent)
                 ListTile(
-                  leading: ExcludeSemantics(
-                    child: Text(
-                      ping.signal.symbol,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
+                  leading: LoveSignalArt(ping.signal, size: 48),
                   title: _PingTitle(ping.signal, ping.note),
                   subtitle: Text(
                     [
@@ -605,17 +601,12 @@ class _SignalGrid extends StatelessWidget {
                     child: Column(
                       children: [
                         AnimatedScale(
-                          scale: signal == chosen ? 1.25 : 1,
+                          scale: signal == chosen ? 1.12 : 1,
                           duration: KeoBong.still(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 260),
                           curve: Curves.easeOutBack,
-                          child: ExcludeSemantics(
-                            child: Text(
-                              signal.symbol,
-                              style: const TextStyle(fontSize: 26),
-                            ),
-                          ),
+                          child: LoveSignalArt(signal),
                         ),
                         const SizedBox(height: 4),
                         LocalizedText(

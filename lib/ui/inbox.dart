@@ -386,6 +386,7 @@ class _InboxState extends State<Inbox> {
               'Shared plans and moments appear here.',
               Icons.history,
               localize: true,
+              art: 'pet/pet-heart',
             ),
           for (final (day, group) in groupByDay(
             visible.take(limit),

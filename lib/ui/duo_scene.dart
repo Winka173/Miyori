@@ -4,7 +4,7 @@ import '../core/domain.dart' show Json;
 import 'keobong.dart';
 
 /// Scenes drawn with both chibis in one picture (assets/illustrations/
-/// keobong/duo, 900x850, four drawings each). The first is the make-up hug.
+/// keobong/duo, 900x850, up to four drawings each). The first is the make-up hug.
 const duoScenes = [
   'hug',
   'piggyback',
@@ -18,6 +18,8 @@ const duoScenes = [
   'blanket',
   'selfie',
   'dance',
+  'plane',
+  'fort',
 ];
 
 /// Today's scene, the same on both phones: one of the everyday scenes (the

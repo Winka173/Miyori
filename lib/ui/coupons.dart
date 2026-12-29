@@ -158,6 +158,7 @@ class _LoveCouponsState extends State<LoveCoupons> {
                 : 'Write a small offer or import a coupon from your partner.',
             Icons.local_activity_outlined,
             localize: true,
+            art: _archived ? 'pet/pet-nap' : 'pet/pet-box',
           ),
         for (final item in items)
           Kept(

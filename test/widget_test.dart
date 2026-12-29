@@ -513,10 +513,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 380));
     });
     await tester.pumpAndSettle();
-    expect(find.text('Our little\nworld.'), findsOneWidget);
+    expect(find.text('Our little world.'), findsOneWidget);
     await tester.runAsync(() => world.setting('language', 'vi'));
     await tester.pumpAndSettle();
-    expect(find.text('Thế giới nhỏ\ncủa hai ta.'), findsOneWidget);
+    expect(find.text('Thế giới nhỏ của hai ta.'), findsOneWidget);
     expect(find.text('Tạo không gian của hai ta'), findsOneWidget);
     await tester.runAsync(() => world.setting('language', 'en'));
     await tester.pumpAndSettle();

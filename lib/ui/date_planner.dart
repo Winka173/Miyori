@@ -234,6 +234,7 @@ class _DatePlannerPageState extends State<DatePlannerPage> {
             'Save an idea, change your filters, or add one of your own.',
             Icons.local_cafe_outlined,
             localize: true,
+            art: 'duo/duo-plane',
           ),
         for (final item in items)
           Padding(

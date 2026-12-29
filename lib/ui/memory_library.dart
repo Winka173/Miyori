@@ -393,6 +393,7 @@ class _MemoriesState extends State<Memories> {
                           'Make an album to keep related memories together.',
                           Icons.folder_open_outlined,
                           localize: true,
+                          art: 'duo/duo-fort',
                         ),
                       )
                     : SliverList.builder(

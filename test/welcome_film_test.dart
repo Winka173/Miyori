@@ -149,7 +149,25 @@ void main() {
           ? 'Tạo không gian của hai ta'
           : 'Create our space';
       expect(find.text(start), findsOneWidget);
+      // One line and the button: nothing else to read or press.
+      expect(
+        find.text(
+          language == 'vi' ? 'Thế giới nhỏ của hai ta.' : 'Our little world.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TextButton).hitTestable(), findsOneWidget);
       expect(world.exists, isFalse);
+      // Through the globe, half way and all the way.
+      await tester.runAsync(() => tester.tap(button));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 420));
+      await shot(tester, '$name-globe');
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsNothing);
+      await shot(tester, '$name-setup');
+      expect(tester.takeException(), isNull);
     });
   }
 

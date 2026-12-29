@@ -350,6 +350,7 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
             'Letters in this collection will appear here.',
             Icons.markunread_mailbox_outlined,
             localize: true,
+            art: './chibi-minh-letter',
           ),
         for (final item in items)
           Kept(

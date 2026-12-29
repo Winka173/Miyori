@@ -122,6 +122,7 @@ class _WishlistViewState extends State<WishlistView> {
                 : 'Try a different search or filter.',
             Icons.card_giftcard_outlined,
             localize: true,
+            art: all.isEmpty ? './chibi-an-teddy' : null,
           ),
         for (final item in visible)
           Kept(

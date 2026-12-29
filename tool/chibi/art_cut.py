@@ -36,7 +36,7 @@ STICKERS = {
                'ladybug'],
 }
 # Empty, state and onboarding vignettes: keobong/illus/<id>.webp.
-ILLUS = ['journal', 'nopartner', 'offline', 'error', 'meet', 'together', 'private']
+ILLUS = ['journal', 'nopartner', 'offline', 'error', 'meet', 'together']
 HOLES = {'unlinked', 'balloons', 'rainbow'}
 # Gift backdrops (Kẹo bông candy tones): the gift screens show the art as
 # an opaque square tile with BoxFit.cover.

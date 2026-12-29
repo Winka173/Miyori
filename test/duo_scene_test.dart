@@ -1,18 +1,25 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miyori/core/cloud_love.dart';
 import 'package:miyori/ui/duo_scene.dart';
+import 'package:miyori/ui/love_signal_art.dart';
 
 void main() {
-  test('every duo scene ships its four drawings', () {
+  test('every duo scene ships the drawing that is shown', () {
     for (final scene in duoScenes) {
-      for (var i = 0; i < 4; i++) {
-        expect(
-          File(DuoScene.frame(scene, i)).existsSync(),
-          isTrue,
-          reason: '$scene $i',
-        );
-      }
+      expect(
+        File(DuoScene.frame(scene, 0)).existsSync(),
+        isTrue,
+        reason: scene,
+      );
+    }
+  });
+
+  test('every Love Ping has its painting', () {
+    for (final signal in LoveSignal.values) {
+      final art = File(loveSignalPainting(signal));
+      expect(art.existsSync(), isTrue, reason: signal.name);
     }
   });
 

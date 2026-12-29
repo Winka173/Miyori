@@ -107,7 +107,7 @@ Future<void> _skipFilm(WidgetTester tester) async {
     await Future<void>.delayed(const Duration(milliseconds: 380));
   });
   await tester.pumpAndSettle();
-  expect(find.text('Our little\nworld.'), findsOneWidget);
+  expect(find.text('Our little world.'), findsOneWidget);
 }
 
 void main() {

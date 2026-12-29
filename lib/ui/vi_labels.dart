@@ -1911,6 +1911,9 @@ const miyoriViLabels = <String, String>{
   'Collar bow': 'Nơ cổ áo',
   'Bell collar': 'Vòng cổ chuông',
   // Onboarding
+  'Already have a space?': 'Bạn đã có không gian rồi?',
+  'You will enter your invite code at the end.':
+      'Bạn sẽ nhập mã mời ở bước cuối.',
   'I have an invite code': 'Mình có mã mời',
   'Hi!': 'Chào nha!',
   'What should we call you?': 'Mình gọi bạn là gì nhỉ?',
@@ -3867,8 +3870,6 @@ const miyoriViLabels = <String, String>{
   'Watch the welcome again': 'Xem lại phần giới thiệu',
   'Back to Miyori': 'Quay lại Miyori',
   'Send your heart over': 'Gửi trái tim đi nhé',
-  'One tap and your partner gets it, near or far.':
-      'Chạm một cái là người ấy nhận được, dù gần hay xa.',
   'One question a day': 'Mỗi ngày một câu hỏi',
   'Write your own answer first. Both open once you have both replied.':
       'Bạn viết câu trả lời của mình trước. Cả hai trả lời xong thì cùng mở.',
@@ -3915,7 +3916,6 @@ const miyoriViLabels = <String, String>{
   'Letters, love coupons, doodles, gifts, voice notes and your songs.': 'Thư tay, phiếu yêu thương, hình vẽ, quà tặng, lời thu âm và bài hát của hai bạn.',
   'Plan the next date': 'Lên kế hoạch hẹn hò',
   'Date ideas, your calendar, a bucket list and challenges for two.': 'Ý tưởng hẹn hò, lịch chung, danh sách ước mơ và thử thách cho hai người.',
-  'Close, even far apart': 'Xa mà vẫn gần',
   'See how they feel and how far away they are, right on your home screen.': 'Biết người ấy đang vui hay buồn, cách bạn bao xa, ngay trên màn hình chính.',
   'Watch your story grow': 'Chuyện hai mình lớn dần',
   'Memories, scrapbook, passport and time capsules, and a tree that grows with you.': 'Kỷ niệm, sổ ảnh, hộ chiếu, hộp thời gian và một cái cây lớn lên cùng hai bạn.',

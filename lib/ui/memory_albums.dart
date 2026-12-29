@@ -280,6 +280,7 @@ class _AlbumDetail extends StatelessWidget {
             'Add memories from your scrapbook.',
             Icons.folder_open_outlined,
             localize: true,
+            art: 'duo/duo-fort',
           ),
         for (final item in entries.take(40))
           ListTile(

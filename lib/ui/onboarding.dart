@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../core/cloud_avatar.dart' show onboardingAvatar;
 import '../core/domain.dart';
 import '../core/model.dart';
-import '../core/premium.dart' show privacyUrl;
 import 'cloud_space.dart';
 import 'design.dart';
 import 'focus_ring.dart';
@@ -29,7 +28,8 @@ class Welcome extends StatefulWidget {
 
 enum _Step { hero, name, look, partner, connect }
 
-class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
+class _WelcomeState extends State<Welcome>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   static const _draftKey = 'draft/onboarding';
   final name = TextEditingController(), partner = TextEditingController();
   DateTime date = DateTime.now();
@@ -41,6 +41,11 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   bool busy = false, _ready = false, _dirty = false;
   // The film was seen to its end: coming back rests on its last page.
   bool _filmSeen = false;
+  // The setup opens out of the globe on the film's last page: 0 is the film,
+  // 1 the setup. The film waits behind the first step for a way back.
+  late final AnimationController _lens;
+  Offset? _globe;
+  bool _filmUp = false, _atGlobe = false;
   // Joining with a partner's code: no connect step, the cloud page opens
   // right after the space is made so the code can be entered there.
   bool _joining = false;
@@ -56,6 +61,10 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _lens = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 760),
+    );
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -103,6 +112,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
       _filmSeen = draft['film'] == true;
       _joining = draft['joining'] == true && connect == 'cloud';
       if (_joining && step == _Step.connect) step = _Step.partner;
+      _lens.value = step == _Step.hero ? 0 : 1;
     } catch (_) {
       if (mounted) note(context, 'The setup draft could not be recovered.');
     } finally {
@@ -158,6 +168,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _flush();
+    _lens.dispose();
     name.dispose();
     partner.dispose();
     _partnerFocus.dispose();
@@ -176,8 +187,23 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
     if (busy) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final keyboard = _keyboardUser;
+    final opened = next != _Step.hero;
+    if (opened != (step != _Step.hero)) {
+      if (KeoBong.still(context)) {
+        _lens.value = opened ? 1 : 0;
+      } else {
+        unawaited(
+          (opened ? _lens.forward() : _lens.reverse()).orCancel.then(
+            (_) => mounted ? setState(() {}) : null,
+            onError: (Object _) {},
+          ),
+        );
+      }
+    }
     setState(() {
       step = next;
+      // The film is let go once the setup is on its way.
+      if (next.index > _Step.name.index) _filmUp = false;
     });
     if (keyboard) {
       final field = switch (next) {
@@ -307,60 +333,158 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         body: Content(children: [SkeletonList(avatar: false)]),
       );
     }
-    return AnimatedSwitcher(
-      duration: KeoBong.still(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 320),
-      child: step == _Step.hero
-          ? KeyedSubtree(key: const ValueKey('film'), child: _film(context))
-          : KeyedSubtree(key: const ValueKey('setup'), child: _setup(context)),
-    );
-  }
-
-  /// The film's last page keeps the other ways in: a partner's code, an
-  /// encrypted backup, and what happens to their data.
-  Widget _film(BuildContext context) {
-    final strings = MiyoriStrings.of(context);
-    void setUp({required bool joining}) {
-      _filmSeen = true;
-      if (joining) {
-        connect = 'cloud';
-      } else if (_joining) {
-        connect = 'later';
-      }
-      _joining = joining;
-      _go(_Step.name);
-    }
-
-    return WelcomeFilm(
-      atDoor: _filmSeen,
-      startLabel: strings.createSpace,
-      onStart: () => setUp(joining: false),
-      onDoor: () {
-        _filmSeen = true;
-        _changed(immediate: true);
-      },
-      doorLinks: [
-        if (CloudScope.maybeOf(context) != null)
-          TextButton.icon(
-            icon: const Icon(Icons.mark_email_unread_outlined),
-            label: const LocalizedText('I have an invite code'),
-            onPressed: () => setUp(joining: true),
+    final film = step == _Step.hero || _lens.isAnimating || _filmUp;
+    final setup = step != _Step.hero || _lens.isAnimating || _atGlobe;
+    _filmUp = _filmUp || step == _Step.hero;
+    // Only the page that is up can be touched, focused and read out.
+    Widget layer(String key, bool up, bool alive, Widget child) => KeyedSubtree(
+      key: ValueKey(key),
+      child: TickerMode(
+        enabled: alive,
+        child: ExcludeFocus(
+          excluding: !up,
+          child: ExcludeSemantics(
+            excluding: !up,
+            child: IgnorePointer(ignoring: !up, child: child),
           ),
-        TextButton.icon(
-          icon: const Icon(Icons.restore_rounded),
-          label: Text(strings.restoreBackup),
-          onPressed: () => importBackup(context),
         ),
-        TextButton(
-          onPressed: () => openLegal(context, privacyUrl, strings.privacy),
-          child: Text(strings.privacy),
-        ),
+      ),
+    );
+    final up = step != _Step.hero;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (setup)
+          layer(
+            'setup',
+            up,
+            up || _lens.isAnimating,
+            AnimatedBuilder(
+              animation: _lens,
+              builder: (context, child) => Transform.scale(
+                scale: .9 + .1 * Curves.easeOutCubic.transform(_lens.value),
+                child: child,
+              ),
+              child: _setup(context, up ? step : _Step.name),
+            ),
+          ),
+        if (film)
+          layer(
+            'film',
+            !up,
+            !up || _lens.isAnimating,
+            AnimatedBuilder(
+              animation: _lens,
+              builder: (context, child) => Offstage(
+                offstage: _lens.isCompleted,
+                child: CustomPaint(
+                  foregroundPainter: _GlobeRim(_lens.value, _globe),
+                  child: ClipPath(
+                    clipper: _ThroughGlobe(_lens.value, _globe),
+                    child: Transform.scale(
+                      scale: 1 + .7 * Curves.easeInCubic.transform(_lens.value),
+                      origin: _globe == null
+                          ? Offset.zero
+                          : _globe! -
+                                MediaQuery.sizeOf(context).center(Offset.zero),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+              child: _film(context),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _setup(BuildContext context) {
+  Widget _film(BuildContext context) => WelcomeFilm(
+    atDoor: _filmSeen,
+    covered: step != _Step.hero,
+    startLabel: MiyoriStrings.of(context).createSpace,
+    onStart: (globe) {
+      _filmSeen = true;
+      _globe = globe;
+      _go(_Step.name);
+    },
+    onDoor: () {
+      _filmSeen = true;
+      // The first step is laid out behind the globe before it opens.
+      setState(() => _atGlobe = true);
+      _changed(immediate: true);
+    },
+  );
+
+  /// For someone whose partner is already here, or who comes back with a
+  /// backup.
+  Widget _otherWays(BuildContext context) {
+    final strings = MiyoriStrings.of(context);
+    final cloud = CloudScope.maybeOf(context) != null;
+    void join(bool on) {
+      setState(() {
+        _joining = on;
+        connect = on ? 'cloud' : 'later';
+      });
+      _changed(immediate: true);
+    }
+
+    if (_joining && cloud) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const LocalizedText('You will enter your invite code at the end.'),
+            TextButton(
+              onPressed: () => join(false),
+              child: const LocalizedText('Undo'),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Center(
+        child: TextButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  if (cloud)
+                    ListTile(
+                      leading: const Icon(Icons.mark_email_unread_outlined),
+                      title: const LocalizedText('I have an invite code'),
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        join(true);
+                      },
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.restore_rounded),
+                    title: Text(strings.restoreBackup),
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      unawaited(importBackup(context));
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+          child: const LocalizedText('Already have a space?'),
+        ),
+      ),
+    );
+  }
+
+  Widget _setup(BuildContext context, _Step step) {
     final still = KeoBong.still(context);
     final strings = MiyoriStrings.of(context);
     final currentStep = step;
@@ -384,9 +508,9 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
         media.viewInsets.bottom > 0 &&
         media.size.height - media.viewInsets.bottom < 260;
     return PopScope(
-      canPop: false,
+      canPop: this.step == _Step.hero,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && step != _Step.hero) {
+        if (!popped && this.step != _Step.hero) {
           _go(_Step.values[step.index - 1]);
         }
       },
@@ -676,6 +800,7 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
               maxLength: 50,
             ),
           ),
+          _otherWays(context),
         ],
       ),
     ]);
@@ -1219,6 +1344,68 @@ class _WelcomeState extends State<Welcome> with WidgetsBindingObserver {
 }
 
 /// Back button and candy progress pills.
+/// The opening that grows out of the globe, [t] 0 to 1.
+Rect _opening(double t, Size size, Offset? globe) {
+  final at = globe ?? size.center(Offset.zero);
+  final far = [
+    Offset.zero,
+    Offset(size.width, 0),
+    Offset(0, size.height),
+    Offset(size.width, size.height),
+  ].fold(0.0, (a, corner) => max(a, (corner - at).distance));
+  return Rect.fromCircle(
+    center: at,
+    radius: Curves.easeInOutCubic.transform(t) * (far + 30),
+  );
+}
+
+class _ThroughGlobe extends CustomClipper<Path> {
+  const _ThroughGlobe(this.t, this.globe);
+  final double t;
+  final Offset? globe;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()..addRect(Offset.zero & size);
+    if (t == 0) return path;
+    return path
+      ..fillType = PathFillType.evenOdd
+      ..addOval(_opening(t, size, globe));
+  }
+
+  @override
+  bool shouldReclip(_ThroughGlobe old) => old.t != t || old.globe != globe;
+}
+
+/// The rim of the glass around the opening.
+class _GlobeRim extends CustomPainter {
+  const _GlobeRim(this.t, this.globe);
+  final double t;
+  final Offset? globe;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t == 0 || t == 1) return;
+    final hole = _opening(t, size, globe);
+    final show = sin(pi * sqrt(t));
+    for (final (out, width, color) in [
+      (9.0, 5.0, KeoBong.line),
+      (3.5, 7.0, const Color(0xffcfeeff)),
+    ]) {
+      canvas.drawOval(
+        hole.inflate(out * show),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width * show
+          ..color = color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlobeRim old) => old.t != t || old.globe != globe;
+}
+
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.step,

@@ -204,15 +204,25 @@ void main() {
     final cta = find.text('Tạo không gian của hai ta');
     final ctaRect = tester.getRect(cta);
     expect(cta.hitTestable(), findsOneWidget);
-    final privacy = find.text('Quyền riêng tư');
+    // Nothing about backups or privacy here: they wait in the setup.
+    expect(find.text('Quyền riêng tư'), findsNothing);
+    expect(tester.getRect(cta), ctaRect);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() => tester.tap(cta));
+    await tester.pumpAndSettle();
+    final other = find.text('Bạn đã có không gian rồi?');
     await tester.scrollUntilVisible(
-      privacy,
+      other,
       80,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
     await tester.pumpAndSettle();
-    expect(privacy.hitTestable(), findsOneWidget);
-    expect(tester.getRect(cta), ctaRect);
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Khôi phục bản sao lưu đã mã hóa').hitTestable(),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

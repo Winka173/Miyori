@@ -11,10 +11,17 @@ import 'strings.dart';
 import 'welcome_scenes.dart';
 
 const _pages = <(String, String)>[
-  ('Send your heart over', 'One tap and your partner gets it, near or far.'),
+  (
+    'Send your heart over',
+    'See how they feel and how far away they are, right on your home screen.',
+  ),
   (
     'One question a day',
     'Write your own answer first. Both open once you have both replied.',
+  ),
+  (
+    'Plan the next date',
+    'Date ideas, your calendar, a bucket list and challenges for two.',
   ),
   (
     'A photo booth for two',
@@ -29,14 +36,6 @@ const _pages = <(String, String)>[
     'Letters, love coupons, doodles, gifts, voice notes and your songs.',
   ),
   (
-    'Plan the next date',
-    'Date ideas, your calendar, a bucket list and challenges for two.',
-  ),
-  (
-    'Close, even far apart',
-    'See how they feel and how far away they are, right on your home screen.',
-  ),
-  (
     'Watch your story grow',
     'Memories, scrapbook, passport and time capsules, and a tree that grows with you.',
   ),
@@ -45,74 +44,67 @@ const _pages = <(String, String)>[
 /// What is heard and felt while a page plays.
 const _cues = <List<(double, MiyoriSound)>>[
   [
-    (1.05, MiyoriSound.send),
-    (2.6, MiyoriSound.twinkle),
-    (4.45, MiyoriSound.chime),
-  ],
-  [
-    (1.2, MiyoriSound.pop),
-    (2.6, MiyoriSound.rustle),
-    (3.2, MiyoriSound.rustle),
-    (4.4, MiyoriSound.pop),
-    (5.2, MiyoriSound.chime),
-  ],
-  [
-    (1.5, MiyoriSound.pop),
-    (2.35, MiyoriSound.pop),
-    (3.2, MiyoriSound.pop),
-    (4.75, MiyoriSound.rustle),
-    (6.45, MiyoriSound.thud),
-  ],
-  [
-    (.9, MiyoriSound.twinkle),
-    (2.35, MiyoriSound.pop),
-    (3.2, MiyoriSound.pop),
-    (4.05, MiyoriSound.pop),
+    (.95, MiyoriSound.pop),
+    (1.75, MiyoriSound.send),
+    (2.4, MiyoriSound.pop),
+    (3.2, MiyoriSound.chime),
+    (3.5, MiyoriSound.twinkle),
     (4.9, MiyoriSound.pop),
-    (5.75, MiyoriSound.pop),
-    (6.85, MiyoriSound.purr),
+  ],
+  [
+    (.62, MiyoriSound.pop),
+    (1.7, MiyoriSound.pop),
+    (2.5, MiyoriSound.rustle),
+    (3.75, MiyoriSound.rustle),
+    (4.6, MiyoriSound.chime),
   ],
   [
     (.1, MiyoriSound.rustle),
-    (1.4, MiyoriSound.pop),
-    (1.8, MiyoriSound.rustle),
-    (2.4, MiyoriSound.rustle),
-    (3.0, MiyoriSound.pop),
-    (3.85, MiyoriSound.pop),
-    (4.3, MiyoriSound.twinkle),
-    (5.0, MiyoriSound.chime),
+    (.6, MiyoriSound.send),
+    (1.6, MiyoriSound.pop),
+    (2.05, MiyoriSound.pop),
+    (3.6, MiyoriSound.thud),
   ],
   [
+    (.4, MiyoriSound.send),
+    (.85, MiyoriSound.pop),
+    (1.7, MiyoriSound.pop),
+    (2.55, MiyoriSound.pop),
+    (3.4, MiyoriSound.pop),
+    (4.5, MiyoriSound.rustle),
+    (5.75, MiyoriSound.thud),
+  ],
+  [
+    (.2, MiyoriSound.rustle),
+    (2.15, MiyoriSound.pop),
+    (2.75, MiyoriSound.pop),
+    (3.35, MiyoriSound.pop),
+    (3.95, MiyoriSound.pop),
+    (4.55, MiyoriSound.pop),
+    (5.45, MiyoriSound.purr),
+  ],
+  [
+    (.5, MiyoriSound.thud),
     (1.1, MiyoriSound.pop),
-    (1.6, MiyoriSound.rustle),
-    (2.95, MiyoriSound.twinkle),
-    (4.05, MiyoriSound.thud),
-    (4.4, MiyoriSound.pop),
-    (4.8, MiyoriSound.pop),
+    (1.35, MiyoriSound.rustle),
+    (2.1, MiyoriSound.chime),
+    (2.9, MiyoriSound.twinkle),
   ],
   [
-    (1.2, MiyoriSound.pop),
-    (1.75, MiyoriSound.send),
-    (3.05, MiyoriSound.chime),
-    (3.45, MiyoriSound.rustle),
-    (4.1, MiyoriSound.pop),
+    (.1, MiyoriSound.rustle),
+    (1.5, MiyoriSound.pop),
+    (2.2, MiyoriSound.twinkle),
+    (4.9, MiyoriSound.chime),
   ],
   [
-    (1.45, MiyoriSound.pop),
-    (2.45, MiyoriSound.twinkle),
-    (2.9, MiyoriSound.rustle),
-    (3.5, MiyoriSound.pop),
-    (5.1, MiyoriSound.chime),
-  ],
-  [
-    (.4, MiyoriSound.rustle),
-    (2.15, MiyoriSound.thud),
-    (2.5, MiyoriSound.chime),
+    (.3, MiyoriSound.rustle),
+    (2.35, MiyoriSound.thud),
+    (2.6, MiyoriSound.chime),
   ],
 ];
 
-/// The welcome film: one heart travels through the painted pages and ends on
-/// the couple's own globe. It turns its own pages; the person only watches,
+/// The welcome film: one heart leads two people through a day, and every page
+/// turns out to be a picture inside the next one, down to the globe they hold. It turns its own pages; the person only watches,
 /// pauses, moves on or skips. The last page holds the button that leaves. See
 /// docs/WELCOME_CONTRACT.md.
 class WelcomeFilm extends StatefulWidget {
@@ -122,25 +114,27 @@ class WelcomeFilm extends StatefulWidget {
     required this.onStart,
     this.startIcon = Icons.favorite_rounded,
     this.atDoor = false,
+    this.covered = false,
     this.onDoor,
     this.onSkip,
-    this.doorLinks = const [],
   });
   final String startLabel;
   final IconData startIcon;
-  final VoidCallback onStart;
+
+  /// Told where the middle of the globe is, for a way out through it.
+  final ValueChanged<Offset?> onStart;
 
   /// Opens on the resting last page, for coming back from the setup.
   final bool atDoor;
+
+  /// Another page stands in front: Back is not for the film.
+  final bool covered;
 
   /// The last page was reached.
   final VoidCallback? onDoor;
 
   /// Replaces Skip, which otherwise goes to the last page.
   final VoidCallback? onSkip;
-
-  /// Quiet ways in under the main button.
-  final List<Widget> doorLinks;
 
   @override
   State<WelcomeFilm> createState() => _WelcomeFilmState();
@@ -153,6 +147,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   /// How long a finished page stays before the next one comes.
   static const _rests = Duration(milliseconds: 750);
   final _cast = FilmCast();
+  final _pictureKey = GlobalKey();
   final _life = ValueNotifier<double>(0);
   late final AnimationController _play;
   late final Ticker _clock;
@@ -297,6 +292,8 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     });
     _play.duration = _length(page);
     if (play && !_still) {
+      // It lives on inside the new page the way it stands right now.
+      _cast.forget(page - 1);
       _heard = 0;
       _play.value = 0;
       _waiting = !_painted(page);
@@ -306,6 +303,18 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     }
     if (page == _door) widget.onDoor?.call();
   }
+
+  void _leave() {
+    final box = _pictureKey.currentContext?.findRenderObject();
+    widget.onStart(
+      box is RenderBox && box.hasSize
+          ? box.localToGlobal(filmGlass(box.size, _top(context)).$1)
+          : null,
+    );
+  }
+
+  /// The part of the picture under the bar with the buttons.
+  double _top(BuildContext context) => MediaQuery.paddingOf(context).top + 52;
 
   void _back() {
     if (_page > 0 && !_turning) _show(_page - 1, play: false);
@@ -325,11 +334,11 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final surface = Theme.of(context).colorScheme.surface;
     final panel = Color.lerp(surface, filmGlow(_page), dark ? .10 : .34)!;
-    final darkSky = _page == 2 || _page >= 7;
+    final darkSky = _page == 3 || _page == 6;
     return PopScope(
-      canPop: _page == 0,
+      canPop: _page == 0 || widget.covered,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _back();
+        if (!popped && !widget.covered) _back();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: darkSky ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -385,8 +394,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
                           ),
                           ConstrainedBox(
                             constraints: BoxConstraints(
-                              maxHeight:
-                                  size.height * (_page == _door ? .72 : .64),
+                              maxHeight: size.height * .64,
                             ),
                             child: _panel(context, panel, side: false),
                           ),
@@ -415,13 +423,14 @@ class _WelcomeFilmState extends State<WelcomeFilm>
               child: AnimatedBuilder(
                 animation: Listenable.merge([_play, _life]),
                 builder: (context, _) => CustomPaint(
+                  key: _pictureKey,
                   painter: FilmPainter(
                     cast: _cast,
                     page: _page,
                     time: _play.value * filmSeconds[_page],
                     life: _life.value,
                     words: strings,
-                    top: inset + 52,
+                    top: _top(context),
                     version: _loads,
                   ),
                 ),
@@ -485,7 +494,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
         if (!door) {
           unawaited(_next());
         } else if (!_fresh) {
-          widget.onStart();
+          _leave();
         }
       },
     );
@@ -493,10 +502,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
       mainAxisSize: MainAxisSize.min,
       children: [
         if (door)
-          _words(
-            strings.tagline,
-            '${strings.privateSpace} ${strings.welcomeSubtitle}',
-          )
+          _words(strings.tagline.replaceAll('\n', ' '), null)
         else
           // Every page takes the room of the longest one, so the picture
           // keeps its size.
@@ -523,17 +529,6 @@ class _WelcomeFilmState extends State<WelcomeFilm>
           ),
       ],
     );
-    final links = [
-      if (door && widget.doorLinks.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 4,
-            children: widget.doorLinks,
-          ),
-        ),
-    ];
     // An AnimatedSize with no duration breaks its own layout.
     Widget grow(Widget child) => _still
         ? child
@@ -566,11 +561,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
                   children: [
                     _Hearts(page: _page, length: length),
                     const SizedBox(height: 10),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(children: [words, ...links]),
-                      ),
-                    ),
+                    Flexible(child: SingleChildScrollView(child: words)),
                     const SizedBox(height: 14),
                     button,
                   ],
@@ -583,7 +574,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     );
   }
 
-  Widget _words(String title, String line, {bool measure = false}) {
+  Widget _words(String title, String? line, {bool measure = false}) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final roomy = MediaQuery.sizeOf(context).shortestSide >= 700;
@@ -599,7 +590,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
             );
     final still = measure || _still;
     final body = Text(
-      line,
+      line ?? '',
       textAlign: TextAlign.center,
       style: theme.textTheme.bodyLarge!.copyWith(
         fontWeight: FontWeight.w600,
@@ -628,8 +619,10 @@ class _WelcomeFilmState extends State<WelcomeFilm>
                   ),
           ),
         ),
-        const SizedBox(height: 6),
-        if (still) body else StaggerIn(index: 2, child: body),
+        if (line != null) ...[
+          const SizedBox(height: 6),
+          if (still) body else StaggerIn(index: 2, child: body),
+        ],
       ],
     );
   }
@@ -756,7 +749,7 @@ class WelcomeReplay extends StatelessWidget {
     void leave() => Navigator.of(context).pop();
     return WelcomeFilm(
       startLabel: context.miyoriLabel('Back to Miyori'),
-      onStart: leave,
+      onStart: (_) => leave(),
       onSkip: leave,
     );
   }

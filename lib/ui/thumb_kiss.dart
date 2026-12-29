@@ -132,6 +132,7 @@ class _ThumbKissPageState extends State<ThumbKissPage>
             'Connect with your partner in Our cloud, then open Thumb kiss on both phones.',
             Icons.touch_app_rounded,
             localize: true,
+            art: './chibi-minh-tincan',
           ),
         ],
       );

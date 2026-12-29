@@ -17,6 +17,7 @@ import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/storage.dart';
 import '../core/voice.dart';
+import 'duo_scene.dart';
 import 'haptics.dart';
 import 'icon_motion.dart';
 import 'kept.dart';
@@ -1089,7 +1090,9 @@ class Empty extends StatelessWidget {
   final bool localize;
 
   /// A painted vignette (`keobong/illus/<art>.webp`: journal, nopartner,
-  /// offline, error) shown instead of the user's chibi and [icon].
+  /// offline, error; or a painting by its folder, such as `pet/pet-nap` or
+  /// `./chibi-an-teddy`) shown instead of the user's chibi and [icon]. A
+  /// scene of the two (`duo/`) only when it can stand for this couple.
   final String? art;
   final double artHeight;
   @override
@@ -1154,19 +1157,29 @@ class Empty extends StatelessWidget {
         ],
       ),
     );
+    final pair = art?.startsWith('duo/') ?? false;
+    final side = pair && world != null
+        ? duoFlip(myAvatar(world), partnerAvatar(world))
+        : null;
     return Panel(
       stitched: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: Column(
           children: [
-            if (art case final art?)
+            if (art case final art? when !pair || side != null)
               ExcludeSemantics(
-                child: Image.asset(
-                  'assets/illustrations/keobong/illus/$art.webp',
-                  height: artHeight,
-                  cacheHeight: 450,
-                  errorBuilder: (_, _, _) => chibi,
+                child: Transform.flip(
+                  flipX: side ?? false,
+                  child: Image.asset(
+                    art.contains('/')
+                        ? 'assets/illustrations/keobong/'
+                              '${art.replaceFirst('./', '')}.webp'
+                        : 'assets/illustrations/keobong/illus/$art.webp',
+                    height: artHeight,
+                    cacheHeight: 450,
+                    errorBuilder: (_, _, _) => chibi,
+                  ),
                 ),
               )
             else

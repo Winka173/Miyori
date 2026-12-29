@@ -154,6 +154,7 @@ class TrashView extends StatelessWidget {
             'Deleted items wait here until you restore them or delete them forever.',
             Icons.delete_outline,
             localize: true,
+            art: 'pet/pet-nap',
           ),
         for (final item in items)
           Kept(
