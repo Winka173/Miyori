@@ -44,6 +44,9 @@ class _WelcomeState extends State<Welcome>
   // The setup opens out of the globe on the film's last page: 0 is the film,
   // 1 the setup. The film waits behind the first step for a way back.
   late final AnimationController _lens;
+  // While the globe opens the film is one still picture: painting all of it
+  // again under the growing hole took too long for a smooth way through.
+  final _held = SnapshotController();
   Offset? _globe;
   bool _filmUp = false, _atGlobe = false;
   // Joining with a partner's code: no connect step, the cloud page opens
@@ -61,10 +64,13 @@ class _WelcomeState extends State<Welcome>
   @override
   void initState() {
     super.initState();
-    _lens = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 760),
-    );
+    _lens =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 760),
+        )..addStatusListener(
+          (status) => _held.allowSnapshotting = status.isAnimating,
+        );
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -169,6 +175,7 @@ class _WelcomeState extends State<Welcome>
     WidgetsBinding.instance.removeObserver(this);
     _flush();
     _lens.dispose();
+    _held.dispose();
     name.dispose();
     partner.dispose();
     _partnerFocus.dispose();
@@ -365,14 +372,16 @@ class _WelcomeState extends State<Welcome>
                 scale: .9 + .1 * Curves.easeOutCubic.transform(_lens.value),
                 child: child,
               ),
-              child: _setup(context, up ? step : _Step.name),
+              child: RepaintBoundary(
+                child: _setup(context, up ? step : _Step.name),
+              ),
             ),
           ),
         if (film)
           layer(
             'film',
             !up,
-            !up || _lens.isAnimating,
+            !up,
             AnimatedBuilder(
               animation: _lens,
               builder: (context, child) => Offstage(
@@ -392,7 +401,11 @@ class _WelcomeState extends State<Welcome>
                   ),
                 ),
               ),
-              child: _film(context),
+              child: SnapshotWidget(
+                controller: _held,
+                mode: SnapshotMode.permissive,
+                child: _film(context),
+              ),
             ),
           ),
       ],

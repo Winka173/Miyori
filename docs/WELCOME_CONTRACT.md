@@ -14,7 +14,7 @@
   7. *Watch your story grow.* That evening shrinks into a Polaroid. They read under a blanket, the tree grows out of the light of the album and their photos hang in it.
   8. *Our little world.* The glass closes round it all and two faces look in: they hold it in their hands.
 - **Last page:** that one line and the button. Nothing about backup, restore, privacy, accounts or Plus. An invite code and a backup wait behind "Already have a space?" on the first setup step.
-- **Into the setup:** the globe opens like a lens and the first step, laid out behind it, comes through. Back closes it again. From Settings the button only returns.
+- **Into the setup:** the globe opens like a lens and the first step, laid out behind it, comes through. Back closes it again. While it opens the film is held as one still picture, so only the opening moves. From Settings the button only returns.
 - **Never shown:** counts, Plus marks, locked outfits.
 - **Actions:** pages turn by themselves 0.75 s after they end. Pause, Next, Skip, swipe and Back work everywhere; going back stays on that page. Language sits in the bar on every page.
 - **Motion:** no page swaps. Each page starts from the frame the last one rested on. Chibis follow `CHIBI_MOTION_CONTRACT.md`: they stay in place, breathe, sway and swap paintings; painted clouds hide a change of clothes. The heart, the plane, things and the cat do the travelling.
