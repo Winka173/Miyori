@@ -2408,7 +2408,7 @@ class FilmPainter extends CustomPainter {
     // The other places where memories are kept.
     const kept = [
       (Icons.collections_rounded, _amber, -1.0, 3.45),
-      (Icons.local_post_office_rounded, _sea, 1.0, 3.6),
+      (Icons.public_rounded, _sea, 1.0, 3.6),
       (Icons.auto_stories_rounded, _rose, -1.62, 3.75),
       (Icons.inventory_2_rounded, _leaf, 1.62, 3.9),
     ];
@@ -2456,7 +2456,7 @@ class FilmPainter extends CustomPainter {
     (Icons.redeem_rounded, _plum),
     (Icons.library_music_rounded, _sea),
     (Icons.park_rounded, _leaf),
-    (Icons.local_post_office_rounded, _amber),
+    (Icons.public_rounded, _amber),
   ];
 
   void _globe(double t) {

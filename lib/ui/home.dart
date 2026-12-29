@@ -1371,7 +1371,7 @@ class WorldDirectory extends StatelessWidget {
           ),
           (
             'Couple Passport',
-            Icons.local_post_office_rounded,
+            Icons.public_rounded,
             CouplePassport(),
             CandyTone.sky,
           ),

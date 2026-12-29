@@ -112,11 +112,7 @@ class CouplePassport extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CandyIcon(
-                Icons.local_post_office_outlined,
-                size: 56,
-                color: colors.primary,
-              ),
+              CandyIcon(Icons.public_outlined, size: 56, color: colors.primary),
               const SizedBox(height: 10),
               LocalizedText(
                 'Places we’ve been together',
@@ -151,7 +147,7 @@ class CouplePassport extends StatelessWidget {
           const Empty(
             'No stamps yet',
             'Add a place you visited and keep a note or photo from that day.',
-            Icons.local_post_office_outlined,
+            Icons.public_outlined,
             localize: true,
           ),
         for (final (index, item) in items.indexed)

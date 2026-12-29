@@ -1062,7 +1062,7 @@ final _emptyProps = <IconData, String>{
   Icons.photo_album_outlined: 'memories',
   Icons.auto_stories_outlined: 'journal',
   Icons.markunread_mailbox_outlined: 'letters',
-  Icons.local_post_office_outlined: 'letters',
+  Icons.public_outlined: 'letters',
   Icons.timeline_outlined: 'plans',
   Icons.event_outlined: 'plans',
   Icons.flag_rounded: 'goals',

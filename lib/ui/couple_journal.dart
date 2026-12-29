@@ -1054,7 +1054,7 @@ class JournalEntryView extends StatelessWidget {
           ),
         if (!trash)
           OutlinedButton.icon(
-            icon: const Icon(Icons.local_post_office_outlined),
+            icon: const Icon(Icons.public_outlined),
             label: const LocalizedText('Stamp in Couple Passport'),
             onPressed: () => openPassportFromSource(context, item),
           ),

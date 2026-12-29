@@ -16,7 +16,7 @@ IconData _chapterIcon(BookChapter chapter) => switch (chapter) {
   BookChapter.memories => Icons.photo_album_outlined,
   BookChapter.journal => Icons.menu_book_outlined,
   BookChapter.firsts => Icons.collections_bookmark_outlined,
-  BookChapter.passport => Icons.local_post_office_outlined,
+  BookChapter.passport => Icons.public_outlined,
   BookChapter.letters => Icons.mail_outline,
 };
 
