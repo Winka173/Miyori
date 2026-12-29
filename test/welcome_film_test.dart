@@ -131,7 +131,7 @@ void main() {
         await world.setting('theme', dark ? 'Dark' : 'Light');
       });
       await mount(tester, world);
-      for (var page = 0; page < 5; page++) {
+      for (var page = 0; page < filmSeconds.length; page++) {
         expect(tester.takeException(), isNull, reason: 'page $page');
         final box = tester.getRect(button);
         expect(
@@ -141,7 +141,7 @@ void main() {
           reason: 'button in view on page $page',
         );
         await shot(tester, '$name-$page');
-        if (page < 4) {
+        if (page < filmSeconds.length - 1) {
           await tap(tester, button);
         }
       }
@@ -175,6 +175,43 @@ void main() {
     expect(film().time, filmSeconds[0]);
   });
 
+  testWidgets('pages turn by themselves until Pause or Back', (tester) async {
+    view(tester, const Size(390, 844));
+    final world = await open(tester);
+    await tester.runAsync(() => world.setting('sounds', false));
+    await mount(tester, world);
+    FilmPainter film() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p) => p.painter)
+        .whereType<FilmPainter>()
+        .single;
+    // The pictures load in real time; after them the first page plays out.
+    for (var i = 0; i < 200 && film().page == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(film().page, 1);
+    await tester.tap(find.byIcon(Icons.pause_rounded));
+    await tester.pump();
+    final held = film().time;
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 2));
+    expect(film().page, 1);
+    expect(film().time, held);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(film().page, filmSeconds.length - 1);
+    expect(find.text('Create our space'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(film().page, filmSeconds.length - 2);
+  });
+
   testWidgets('reduced motion shows each resting page at once', (tester) async {
     view(tester, const Size(390, 844));
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -182,7 +219,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final world = await open(tester);
     await mount(tester, world);
-    for (var page = 0; page < 5; page++) {
+    for (var page = 0; page < filmSeconds.length; page++) {
       final film = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((p) => p.painter)
@@ -190,7 +227,7 @@ void main() {
           .single;
       expect(film.page, page);
       expect(film.time, filmSeconds[page]);
-      if (page < 4) {
+      if (page < filmSeconds.length - 1) {
         await tap(tester, button);
       }
     }
@@ -239,7 +276,7 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < filmSeconds.length - 1; i++) {
       await tap(tester, button);
     }
     expect(find.text('Create our space'), findsNothing);

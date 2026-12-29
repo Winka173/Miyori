@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'keobong.dart';
 
 /// Seconds each page of the welcome film plays before it rests.
-const filmSeconds = <double>[6.4, 7.4, 7.6, 8.0, 5.2];
+const filmSeconds = <double>[6.4, 7.4, 7.6, 8.0, 6.2, 5.5, 5.8, 5.9, 5.2];
+
+/// How much faster than written each page runs.
+const filmPace = <double>[1.25, 1.25, 1.25, 1.25, 1.12, 1.12, 1.12, 1.12, 1];
 
 const _art = 'assets/illustrations/keobong/';
 
@@ -52,23 +55,45 @@ Map<String, int> _castList() => {
     'duo/duo-boba-$i': 640,
   },
   for (final d in filmPhotos) 'duo/duo-$d-1': 420,
+  for (var i = 1; i <= 2; i++) ...{
+    'chibi-an-flowers-$i': 560,
+    'chibi-minh-heart-$i': 560,
+    'duo/duo-umbrella-$i': 560,
+    'duo/duo-hands-$i': 560,
+    'duo/duo-backtoback-$i': 560,
+  },
+  for (final w in const ['an', 'minh']) 'chibi-$w-hug-1': 560,
+  'duo/duo-dance-1': 420,
+  'gift-teddy': 420,
+  'film/tree-young': 500,
+  'film/tree-big': 830,
+  'looks/violet': 520,
+  for (final m in const ['missing', 'tired', 'loved']) 'moods/mood-$m': 200,
+  for (final p in const [
+    'calendar-base',
+    'calendar-part',
+    'coupon-base',
+    'coupon-part',
+    'doodle-base',
+    'doodle-part',
+  ])
+    'parts/$p': 256,
+  for (final p in const [
+    'gift-base',
+    'gift-lid',
+    'env-back',
+    'env-flap',
+    'env-pocket',
+    'letter',
+    'seal',
+  ])
+    'treasure/$p': 360,
   'room/room': 900,
   'illus/private': 900,
   for (var i = 0; i < 6; i++) 'pet/pet-walk-$i': 260,
   for (final p in const ['sit', 'happy', 'purr'])
     for (final n in const [0, 1]) 'pet/pet-$p-$n': 260,
-  for (final i in const [
-    'question',
-    'camera',
-    'letter',
-    'capsule',
-    'journal',
-    'calendar',
-    'gift',
-    'playlist',
-    'thumbkiss',
-    'passport',
-  ])
+  for (final i in const ['question', 'camera', 'playlist', 'voice'])
     'icons/icon-$i': 256,
 };
 
@@ -96,7 +121,11 @@ class FilmCast {
         k.contains('default');
     Future<void> one(String key) async {
       try {
-        final buffer = await rootBundle.loadBuffer('$_art$key.webp');
+        final buffer = await rootBundle.loadBuffer(
+          key.startsWith('gift-')
+              ? 'assets/illustrations/$key.webp'
+              : '$_art$key.webp',
+        );
         final codec = await ui.instantiateImageCodecWithSize(
           buffer,
           getTargetSize: (w, h) =>
@@ -141,6 +170,10 @@ Color filmGlow(int page) => const [
   Color(0xffffe98a),
   Color(0xffffb48f),
   Color(0xffffcfa6),
+  Color(0xffffb3cf),
+  Color(0xffffe39a),
+  Color(0xffcfc4ff),
+  Color(0xffd9b6ff),
   Color(0xffe3b8ff),
 ][page];
 
@@ -204,6 +237,26 @@ const _skies = [
   ),
 ];
 
+/// Pink morning over the presents.
+const _roseSky = _Sky(
+  Color(0xffff7fae),
+  Color(0xffffb7cf),
+  Color(0xfffff2bd),
+  Color(0xfffff3f7),
+  Color(0xffd9a9f2),
+  Color(0xffb6ec9a),
+);
+
+/// Golden day over the plans.
+const _goldSky = _Sky(
+  Color(0xffffa552),
+  Color(0xffffd680),
+  Color(0xfffff6cf),
+  Color(0xfffffaf0),
+  Color(0xff8fdfc6),
+  Color(0xffd3ee74),
+);
+
 double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0, 1);
 double _out(double t, double a, double b) =>
     Curves.easeOutCubic.transform(_seg(t, a, b));
@@ -263,6 +316,9 @@ class FilmPainter extends CustomPainter {
 
   static const _step = 620.0, _feet = -34.0;
 
+  /// From one scene to the next where the picture may be very wide.
+  double get _go => max(_step, _w + 80);
+
   @override
   bool shouldRepaint(FilmPainter old) =>
       old.page != page ||
@@ -304,6 +360,28 @@ class FilmPainter extends CustomPainter {
           _booth(filmSeconds[2], 0, heart: false);
         }
         _room(time);
+      case 4:
+        _puff(time, () => _inside(filmSeconds[3]), () {
+          _country(0, _roseSky);
+          _gifts(time, 0);
+        });
+      case 5:
+        final pan = _inOut(time, 0, 1.2);
+        _country(pan * _go, _Sky.lerp(_roseSky, _goldSky, pan));
+        if (pan < 1) _gifts(filmSeconds[4], -pan * _go, heart: false);
+        _plan(time, (1 - pan) * _go);
+      case 6:
+        final pan = _inOut(time, 0, 1.2);
+        _country((1 + pan) * _go, _goldSky);
+        _nightSide(_w * (1 - pan), (1 + pan) * _go);
+        if (pan < 1) _plan(filmSeconds[5], -pan * _go, heart: false);
+        _far(time, (1 - pan) * _go);
+      case 7:
+        final pan = _inOut(time, 0, 1.2);
+        _country((2 + pan) * _go, _goldSky);
+        _nightSide(-_w * pan, (2 + pan) * _go);
+        if (pan < 1) _far(filmSeconds[6], -pan * _go, heart: false);
+        _grow(time, (1 - pan) * _go);
       default:
         _globe(time);
     }
@@ -1009,12 +1087,12 @@ class FilmPainter extends CustomPainter {
 
   double get _boothScale => ((-_head - 162) / 310).clamp(.6, 1.2).toDouble();
 
-  void _photo(int i, Rect rect) {
+  void _photo(int i, Rect rect, [String? duo]) {
     _c.save();
     _c.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)));
     _c.drawRect(rect, Paint()..color = _backs[i % _backs.length]);
     _glow(rect.center, rect.width * .7, Colors.white, .5);
-    final k = 'duo/duo-${filmPhotos[i % filmPhotos.length]}-1';
+    final k = 'duo/duo-${duo ?? filmPhotos[i % filmPhotos.length]}-1';
     final h = min(rect.height * 1.45, rect.width * 1.25);
     _img(
       k,
@@ -1025,7 +1103,14 @@ class FilmPainter extends CustomPainter {
     _c.restore();
   }
 
-  void _print(int i, Offset at, double size, double turn, double grow) {
+  void _print(
+    int i,
+    Offset at,
+    double size,
+    double turn,
+    double grow, [
+    String? duo,
+  ]) {
     if (grow <= 0) return;
     _c.save();
     _c.translate(at.dx, at.dy);
@@ -1039,6 +1124,7 @@ class FilmPainter extends CustomPainter {
     _photo(
       i,
       Rect.fromLTWH(-size / 2 + 6, -size * .58 + 6, size - 12, size - 14),
+      duo,
     );
     _c.restore();
   }
@@ -1466,38 +1552,917 @@ class FilmPainter extends CustomPainter {
     if (!behind) comet();
   }
 
-  // ---- 5: the globe ------------------------------------------------------
+  // ---- 5 to 8: presents, plans, far apart, their tree -------------------
+
+  static const _rose = Color(0xffcf2c64), _sea = Color(0xff2470b3);
+  static const _amber = Color(0xffa66400), _leaf = Color(0xff2b8254);
+  static const _plum = Color(0xff7049cf);
+
+  static final _glyphs = <(IconData, Color), TextPainter>{};
+
+  /// A feature's own mark, as on its tile in the app: a flat glyph on a
+  /// white disc.
+  void _disc(IconData icon, Offset at, double d, Color ink, {double turn = 0}) {
+    if (d <= 1) return;
+    _c.save();
+    _c.translate(at.dx, at.dy);
+    _c.rotate(turn);
+    _c.scale(d / 48);
+    _c.drawCircle(
+      const Offset(0, 3),
+      24,
+      Paint()
+        ..color = KeoBong.line.withValues(alpha: .2)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    _c.drawCircle(Offset.zero, 24, Paint()..color = Colors.white);
+    final glyph = _glyphs[(icon, ink)] ??= TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontSize: 29,
+          height: 1,
+          color: ink,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    glyph.paint(_c, Offset(-glyph.width / 2, -glyph.height / 2));
+    _c.restore();
+  }
+
+  /// The country in one light, the camera at [cam].
+  void _country(double cam, _Sky sky, {bool alive = true}) {
+    _paintSky(sky);
+    _clouds(cam, sky.cloud, const [
+      (.05, .06, 'cloud-2', 34.0, .12),
+      (.42, .30, 'cloud-6', 40.0, .12),
+      (.78, .13, 'cloud-9', 52.0, .2),
+      (.20, .40, 'cloud-5', 56.0, .2),
+      (.93, .46, 'cloud-8', 62.0, .3),
+    ]);
+    if (alive) _balloons(cam);
+    _hills(cam * .55 + 150, 170, 10, sky.far);
+    _hills(cam, 176, 66, sky.near);
+    _garden(cam, sky.near);
+    if (alive) {
+      _butterflies(cam);
+      _petals(cam);
+    }
+  }
+
+  /// Stars all over the upper sky.
+  void _stars(double on) {
+    for (var i = 0; i < 34; i++) {
+      _sticker(
+        i % 4 == 0 ? 'star' : 'sparkle',
+        Offset((_hash(i, 71) - .5) * _w * 1.05, -_h + _hash(i, 73) * _h * .82),
+        (7 + 12 * _hash(i, 77)) * on * (.72 + .28 * sin(life * 2.2 + i * 1.7)),
+        turn: i * .5,
+      );
+    }
+  }
+
+  /// It is night right of [edge]; clouds hide where day and night meet.
+  void _nightSide(double edge, double cam) {
+    if (edge > _w * .75) return;
+    const lean = 26.0;
+    _c.save();
+    _c.clipPath(
+      Path()
+        ..moveTo(edge + lean, -_h - 4)
+        ..lineTo(_w, -_h - 4)
+        ..lineTo(_w, 4)
+        ..lineTo(edge - lean, 4)
+        ..close(),
+    );
+    _country(cam, _skies[4], alive: false);
+    _stars(1);
+    _c.restore();
+    if (edge < -_w * .75) return;
+    for (var i = 0; i < 12; i++) {
+      final down = i / 11;
+      _img(
+        'scene/cloud-${const [1, 5, 8, 9][i % 4]}',
+        Offset(
+          edge + lean * (1 - 2 * down) + sin(life * .8 + i * 2) * 5,
+          -_h + down * (_h - 70),
+        ),
+        44 + 22 * _hash(i, 91),
+        tint: Color.lerp(_goldSky.cloud, _skies[4].cloud, .3 + .4 * (i % 2)),
+      );
+    }
+  }
+
+  /// Clouds roll in from both sides and part on the next scene.
+  void _puff(double t, VoidCallback before, VoidCallback after) {
+    const shut = .5, parts = .62, clear = 1.25;
+    if (t < shut) {
+      before();
+    } else {
+      after();
+    }
+    if (t >= clear) return;
+    final cover = t < shut
+        ? _out(t, 0, shut)
+        : 1 - Curves.easeInCubic.transform(_seg(t, parts, clear));
+    _c.drawRect(
+      _all,
+      Paint()
+        ..color = const Color(0xfffff1f6)
+            .withValues(alpha: _seg(cover, .55, .95)),
+    );
+    const rows = 6;
+    final columns = max(4, (_w / 110).ceil());
+    for (var i = 0; i < rows * columns; i++) {
+      final column = i % columns, row = i ~/ columns;
+      final to = Offset(
+        ((column + .5 + (row.isEven ? .2 : -.2)) / columns - .5) * _w,
+        -_h * (row + .4) / rows,
+      );
+      final side = to.dx < 0 ? -1 : 1;
+      _img(
+        'scene/cloud-${const [1, 5, 8, 9][(i * 3 + row) % 4]}',
+        to + Offset(side * (1 - cover) * (_w * .75 + 40 * _hash(i, 93)), 0),
+        max(_h / rows * 1.25, 110),
+        tint: Color.lerp(Colors.white, _backs[i % 5], .22),
+      );
+    }
+  }
+
+  /// How tall the two stand when something happens above them.
+  double get _low => min(_tall, (-_head - 34) * .46);
+
+  /// The free sky above their heads.
+  double get _roof => _head + 12;
+  double get _floor => _feet - _low - 6;
+
+  static const _presents = [
+    (Icons.mail_rounded, _rose),
+    (Icons.local_activity_rounded, _amber),
+    (Icons.draw_rounded, _sea),
+    (Icons.redeem_rounded, _rose),
+    (Icons.mic_rounded, _plum),
+    (Icons.library_music_rounded, _leaf),
+  ];
+  static const _firstPresent = 1.55, _eachPresent = .66;
+
+  Offset get _giftHeart => Offset(0, _feet - _low * .66);
+
+  void _gifts(double t, double dx, {bool heart = true}) {
+    final h = _low, apart = min(_w * .33, 160.0);
+    final box = Offset(dx, -20);
+    const size = 156.0, opens = 1.4;
+    const last = _firstPresent + 6 * _eachPresent;
+
+    _figure(
+      t < opens
+          ? 'chibi-an-stand-1'
+          : t < 3.4
+          ? 'chibi-an-hug-1'
+          : 'chibi-an-flowers-${life % 3.3 < .16 ? 2 : 1}',
+      dx - apart,
+      h,
+      boop: _seg(t, opens, opens + .3) + _seg(t, 3.4, 3.7),
+    );
+    _figure(
+      t < opens + .1
+          ? 'chibi-minh-stand-1'
+          : t < 2.6
+          ? 'chibi-minh-hug-1'
+          : 'chibi-minh-heart-${life % 3.9 < .16 ? 2 : 1}',
+      dx + apart,
+      h,
+      boop: _seg(t, opens + .1, opens + .4) + _seg(t, 2.6, 2.9),
+      seed: 1,
+    );
+
+    // The lid jumps off and hangs over the box.
+    final shake = t < opens ? sin(t * 34) * .05 * _seg(t, 1.1, 1.3) : 0.0;
+    final off = _back(t, opens, opens + .4);
+    final glow = _seg(t, opens, opens + .3);
+    _glow(box - const Offset(0, 74), 120, const Color(0xfffff3b0), .8 * glow);
+    final land = sin(_seg(t, 1.12, 1.4) * pi);
+    final hop = [
+      for (var i = 0; i < 6; i++)
+        sin(
+          _seg(
+                t,
+                _firstPresent + i * _eachPresent - .04,
+                _firstPresent + i * _eachPresent + .2,
+              ) *
+              pi,
+        ),
+    ].reduce(max);
+    void part(String name, {Offset by = Offset.zero, double turn = 0}) => _img(
+      'treasure/$name',
+      box + by,
+      size,
+      anchor: const Offset(.5, .955),
+      turn: turn + shake,
+      sx: 1 + land * .06 + hop * .03,
+      sy: 1 - land * .1 - hop * .05,
+    );
+
+    // What is inside comes up one at a time, shows what it does and takes
+    // its place in the arch.
+    final roof = _roof, floor = _floor;
+    final stage = Offset(dx, floor - (floor - roof) * .34);
+    final big = min((floor - roof) * .66, 210.0);
+    final small = min(54.0, (floor - roof) * .27);
+    Offset slot(int i) {
+      final u = i / 5 * 2 - 1;
+      return Offset(
+        dx + u * min(_w / 2 - 34, 230),
+        roof + small * .55 + u * u * small * 1.05,
+      );
+    }
+
+    part('gift-base');
+    for (var i = 0; i < 6; i++) {
+      final from = _firstPresent + i * _eachPresent;
+      final x = _seg(t, from, from + _eachPresent + .1);
+      if (x <= 0) continue;
+      final (icon, ink) = _presents[i];
+      final settle = _back(t, from + _eachPresent - .06, from + .98);
+      if (settle > 0) {
+        _disc(
+          icon,
+          slot(i) + Offset(0, sin(life * 1.5 + i) * 2.5),
+          small * settle,
+          ink,
+          turn: sin(life * 1.1 + i) * .06,
+        );
+        _burst(
+          slot(i),
+          from + _eachPresent,
+          t,
+          count: 7,
+          radius: 46,
+          length: .6,
+          size: 15,
+        );
+      }
+      if (x >= 1) continue;
+      final up = _back(t, from, from + .24);
+      final gone = Curves.easeInCubic.transform(
+        _seg(t, from + _eachPresent - .12, from + _eachPresent + .1),
+      );
+      final at = Offset.lerp(
+        Offset.lerp(box - const Offset(0, 60), stage, up)!,
+        slot(i),
+        gone,
+      )!;
+      _present(
+        i,
+        at,
+        big * (.25 + .75 * up) * (1 - .8 * gone),
+        _seg(t, from + .16, from + _eachPresent - .1),
+      );
+    }
+    part(
+      'gift-lid',
+      by: Offset(26 * off, -30 * off - sin(life * 1.6) * 3 * off),
+      turn: .34 * off,
+    );
+    _burst(box - const Offset(0, 80), opens, t, count: 18, radius: 140);
+
+    if (!heart) return;
+    if (t > .55 && t < 1.2) {
+      // Down out of the clouds and into the box.
+      final route = [
+        Offset(-_w * .3, _head - 30),
+        Offset(_w * .22, _head + 90),
+        Offset(-_w * .1, floor - 10),
+        box - const Offset(0, 70),
+      ];
+      Offset path(double at) => _spline(route, _inOut(at, .55, 1.2));
+      _trail(path, .55, 1.2, t);
+      _heart(path(t), 54 - 20 * _seg(t, 1, 1.2), turn: sin(t * 8) * .2);
+    } else if (t >= last + .1) {
+      final up = _back(t, last + .1, last + .55);
+      _heart(Offset.lerp(box - const Offset(0, 60), _giftHeart, up)!, 50 * up);
+    }
+  }
+
+  /// Present [i] at work; [x] is how far.
+  void _present(int i, Offset at, double size, double x) {
+    void piece(
+      String key, {
+      Offset by = Offset.zero,
+      double turn = 0,
+      double grow = 1,
+    }) => _img(key, at + by * size, size * grow, turn: turn);
+    final soft = Curves.easeOutBack.transform(x);
+    _glow(at, size * .8, Colors.white, .6);
+    switch (i) {
+      case 0:
+        // The flap folds up and the letter slides out.
+        const ratio = 640 / 448;
+        final w = size * 1.12, h = w / ratio;
+        final open = Curves.easeInOut.transform(_seg(x, 0, .5));
+        final up = Curves.easeOutBack.transform(_seg(x, .4, 1));
+        final top = at - Offset(0, h * .32);
+        void flap() {
+          _c.save();
+          _c.translate(top.dx, top.dy);
+          _c.scale(
+            1,
+            cos(open * pi) >= 0 ? max(.02, cos(open * pi)) : cos(open * pi),
+          );
+          _img(
+            'treasure/env-flap',
+            Offset.zero,
+            h,
+            anchor: const Offset(.5, .01),
+          );
+          _c.restore();
+        }
+
+        _img('treasure/env-back', top, h, anchor: const Offset(.5, 0));
+        if (open > .5) flap();
+        if (x > .3) {
+          _img(
+            'treasure/letter',
+            top + Offset(0, h * .1 - h * .62 * up),
+            h * .9,
+            anchor: const Offset(.5, 0),
+          );
+        }
+        _img('treasure/env-pocket', top, h, anchor: const Offset(.5, 0));
+        if (open <= .5) flap();
+        _img(
+          'treasure/seal',
+          top + Offset(0, h * (.52 + .5 * open * open)),
+          w * .2,
+          alpha: 1 - _seg(open, .4, .9),
+          turn: open * 1.6,
+        );
+      case 1:
+        // Torn off, ready to use.
+        piece(
+          'parts/coupon-base',
+          turn: -.05 * soft,
+          by: Offset(-.03 * soft, 0),
+        );
+        piece(
+          'parts/coupon-part',
+          by: Offset(.12 * soft, .05 * soft),
+          turn: .3 * soft,
+        );
+      case 2:
+        // The crayon writes the heart it leaves behind.
+        _c.save();
+        _c.clipRect(
+          Rect.fromLTWH(
+            at.dx - size,
+            at.dy - size,
+            size * (.55 + .5 * x),
+            size * 2,
+          ),
+        );
+        piece('parts/doodle-base');
+        _c.restore();
+        piece(
+          'parts/doodle-part',
+          by: Offset(-.36 + .4 * x, .05 * sin(x * 22) * (1 - x)),
+          turn: .12 * sin(x * 22) * (1 - x),
+        );
+      case 3:
+        // A teddy to send, on its card.
+        _c.save();
+        _c.translate(at.dx, at.dy);
+        _c.rotate(sin(x * 14) * .08);
+        final card = Rect.fromCenter(
+          center: Offset.zero,
+          width: size * .92,
+          height: size * .92,
+        );
+        _paper(card, 16);
+        _c.clipRRect(
+          RRect.fromRectAndRadius(card.deflate(7), const Radius.circular(11)),
+        );
+        _img('gift-teddy', Offset.zero, size * (.86 + .05 * sin(x * 14).abs()));
+        _c.restore();
+      default:
+        final song = i == 5;
+        piece(
+          song ? 'icons/icon-playlist' : 'icons/icon-voice',
+          turn: song ? x * 7 : sin(x * 20) * .07,
+          grow: song ? .9 : .9 + .08 * sin(x * 18).abs(),
+        );
+        for (var n = 0; n < 5; n++) {
+          final y = (x * 1.5 - n * .16) % 1;
+          if (x * 1.5 < n * .16) continue;
+          final side = n.isEven ? 1 : -1;
+          _sticker(
+            song ? const ['star', 'heart', 'sparkle'][n % 3] : 'heart',
+            at + Offset(side * (.36 + .3 * y), -.1 - .5 * y) * size,
+            size * .17 * sin(y * pi),
+            turn: side * y,
+          );
+        }
+    }
+  }
+
+  static const _dates = ['boba', 'umbrella', 'dance'];
+
+  Offset get _planHeart =>
+      Offset(-min(_w * .24, 150.0), _floor - _planSize * .42);
+  double get _planSize => min((_floor - _roof) * .92, 176.0);
+
+  void _plan(double t, double dx, {bool heart = true}) {
+    final h = _low * 1.08;
+    final size = _planSize;
+    final sheet = Offset(dx - min(_w * .24, 150.0), _floor - size * .5);
+    final deck = Offset(dx + min(_w * .23, 150.0), _floor - size * .46);
+    const picks = 2.95, stamps = 3.95;
+    final card = size * .5;
+
+    // The two of them, then the two of them on the date they chose.
+    final date = t >= stamps + .3;
+    _figure(
+      date
+          ? 'duo/duo-umbrella-${life % 3.6 < .16 ? 2 : 1}'
+          : 'duo/duo-hands-${t > 2 && t < 2.16 ? 2 : 1}',
+      dx,
+      h,
+      boop: _seg(t, stamps + .3, stamps + .6),
+      feet: .985,
+    );
+    if (date) _cloudlets(Offset(dx, _feet - h * .4), t, stamps + .1, h);
+
+    // The calendar both of them write in.
+    final up = _elastic(t, 1.05, 1.8);
+    final hit = sin(_seg(t, stamps, stamps + .3) * pi);
+    final swing = sin(life * .9) * .015;
+    _glow(sheet, size * .75, Colors.white, .5 * min(1, up));
+    _img(
+      'parts/calendar-base',
+      sheet,
+      size,
+      sx: up * (1 + hit * .06),
+      sy: up * (1 - hit * .08),
+      turn: swing,
+    );
+    if (t >= stamps) {
+      final slap = Curves.easeInCubic.transform(
+        _seg(t, stamps - .02, stamps + .16),
+      );
+      _img(
+        'parts/calendar-part',
+        sheet,
+        size * (1.5 - .5 * slap),
+        alpha: slap,
+        turn: swing,
+      );
+    }
+    _burst(sheet, stamps + .1, t, count: 18, radius: size * .8);
+
+    // Three ideas are dealt; the heart picks one.
+    for (final i in const [0, 2, 1]) {
+      final come = _back(t, 1.45 + i * .16, 2.0 + i * .16);
+      if (come <= 0) continue;
+      final chosen = i == 1;
+      final touched = sin(_seg(t, 2.25 + i * .22, 2.6 + i * .22) * pi);
+      final lean = (i - 1) * .2;
+      final fan =
+          deck + Offset((i - 1) * card * .62, (i - 1).abs() * 9 - 14 * touched);
+      final from = Offset(dx, _feet - h * .5);
+      if (!chosen) {
+        final leave = Curves.easeInBack.transform(_seg(t, 3.5, 3.95));
+        _print(
+          i,
+          Offset.lerp(from, fan, come)!,
+          card,
+          lean + (1 - come) * 3,
+          min(1, come) * (1 - leave),
+          _dates[i],
+        );
+      } else if (t < stamps + .1) {
+        final show = _out(t, picks, picks + .3);
+        final fly = Curves.easeInOutCubic.transform(_seg(t, 3.4, stamps));
+        final at = Offset.lerp(
+          Offset.lerp(Offset.lerp(from, fan, come)!, deck, show)!,
+          sheet,
+          fly,
+        )!;
+        _glow(at, card * 1.3, const Color(0xfffff3b0), show * (1 - fly));
+        _print(
+          i,
+          at - Offset(0, sin(fly * pi) * 50),
+          card * (1 + .34 * show * (1 - fly)),
+          (1 - come) * 3 + fly * 6.283,
+          min(1, come) * (1 - .72 * fly),
+          _dates[i],
+        );
+      }
+    }
+
+    // And everything else worth planning takes the free places.
+    const more = [
+      (Icons.local_cafe_rounded, _amber),
+      (Icons.flag_rounded, _rose),
+      (Icons.explore_rounded, _leaf),
+    ];
+    final d = min(56.0, size * .38);
+    for (var i = 0; i < more.length; i++) {
+      final from = 4.25 + i * .2;
+      final x = _back(t, from, from + .4);
+      if (x <= 0) continue;
+      final at = deck + Offset((i - 1) * d * 1.16, i == 1 ? -d * .62 : d * .3);
+      _disc(
+        more[i].$1,
+        at + Offset(0, sin(life * 1.5 + i) * 3),
+        d * x,
+        more[i].$2,
+        turn: sin(life + i) * .07,
+      );
+      _burst(at, from + .2, t, count: 7, radius: 48, length: .6, size: 15);
+    }
+    // Blossoms come down on the date.
+    if (t > stamps + .3) {
+      for (var i = 0; i < 16; i++) {
+        final x = (t - stamps - .3 - _hash(i, 61) * .8) / 1.5;
+        if (x <= 0 || x >= 1) continue;
+        _sticker(
+          const ['blossom', 'heart', 'daisy'][i % 3],
+          Offset(dx + (_hash(i, 63) - .5) * _w, _head - 30 + (_h + 60) * x),
+          16 + 12 * _hash(i, 65),
+          turn: (x * 4 + i) * (i.isEven ? 1 : -1),
+        );
+      }
+    }
+
+    if (!heart) return;
+    final route = [
+      _giftHeart,
+      Offset(_w * .3, _roof + 30),
+      deck + Offset(-card * .62, -card * .75),
+      deck + Offset(0, -card * .9),
+      deck + Offset(card * .62, -card * .75),
+      deck + Offset(0, -card * .95),
+    ];
+    if (t < picks) {
+      Offset path(double at) => _spline(route, _inOut(at, 0, picks));
+      _trail(path, 0, picks, t);
+      _heart(path(t), 44, turn: sin(t * 6) * .16);
+    } else if (t < stamps) {
+      final x = _inOut(t, picks + .3, stamps);
+      final at = Offset.lerp(route.last, _planHeart, x)!;
+      _heart(at - Offset(0, sin(x * pi) * 74), 44 + 26 * sin(x * pi));
+    }
+  }
+
+  /// Small clouds that hide a change of clothes or place.
+  void _cloudlets(Offset at, double t, double from, double h) {
+    final x = _seg(t, from, from + .6);
+    if (x <= 0 || x >= 1) return;
+    for (var i = 0; i < 9; i++) {
+      final a = i * 1.9, r = 14 + h * .42 * Curves.easeOut.transform(x);
+      _img(
+        'scene/cloud-${const [1, 5, 8, 9][i % 4]}',
+        at + Offset(cos(a) * r, sin(a) * r * .9),
+        h * .42 * sin(pow(x, .6) * pi),
+        tint: Color.lerp(Colors.white, _backs[i % 5], .28),
+      );
+    }
+  }
+
+  double get _phoneTall => min((-_head - 34) * .5, 226.0);
+  Offset get _farHeart => Offset(0, -26 - _phoneTall - 12);
+
+  void _far(double t, double dx, {bool heart = true}) {
+    final h = _low, apart = min(_w * .34, 190.0);
+    const leaves = 1.75, lands = 3.05, rings = 3.35;
+    final an = Offset(dx - apart, _feet - h), minh = Offset(dx + apart, an.dy);
+    final loved = t >= lands;
+
+    _sticker(
+      'sun',
+      Offset(dx - _w * .32, _roof + 34),
+      78,
+      turn: sin(life * .6) * .12,
+    );
+    _sticker(
+      'moon',
+      Offset(dx + _w * .32, _roof + 34),
+      66,
+      turn: sin(life * .5) * .08,
+    );
+    _figure(
+      t < 1.4
+          ? 'chibi-an-stand-1'
+          : t < lands + .3
+          ? 'chibi-an-default-wave-1'
+          : 'chibi-an-default-heart-hands-${life % 3 < .3 ? 2 : 1}',
+      an.dx,
+      h,
+      boop: _seg(t, 1.4, 1.7) + _seg(t, lands + .3, lands + .6),
+    );
+    _figure(
+      !loved
+          ? 'chibi-minh-stand-1'
+          : 'chibi-minh-heart-${life % 3.9 < .16 ? 2 : 1}',
+      minh.dx,
+      h,
+      boop: _seg(t, lands, lands + .3),
+      seed: 1,
+    );
+
+    // How each of them feels, above their heads.
+    final face = min(62.0, (_floor - _roof) * .36);
+    void mood(Offset head, String before, double from, double change) {
+      final x = _elastic(t, from, from + .7);
+      if (x <= 0) return;
+      final turn = _seg(t, change, change + .3);
+      _img(
+        'moods/mood-${turn < .5 ? before : 'loved'}',
+        head - Offset(0, face * .62 + sin(life * 1.7 + head.dx) * 2.5),
+        face,
+        sx: x * max(.04, (1 - 2 * turn).abs()),
+        sy: x,
+      );
+    }
+
+    mood(an, 'missing', 1.15, lands + .3);
+    mood(minh, 'tired', 1.35, lands);
+
+    // The heart sews the two skies together.
+    final start = an - Offset(0, face * 1.3),
+        end = minh - Offset(0, face * 1.3);
+    final high = Offset(dx, max(_roof + 6, start.dy - 96));
+    Offset arc(double u) => _spline([start, high, end], u);
+    double way(double at) => _inOut(at, leaves, lands);
+    if (t > leaves) {
+      const stitches = 13;
+      for (var i = 0; i <= stitches; i++) {
+        final u = i / stitches;
+        if (u > way(t)) break;
+        _sticker(
+          'heart',
+          arc(u) + Offset(0, sin(life * 2 + i * .8) * 2),
+          i.isEven ? 21 : 15,
+        );
+      }
+    }
+    _burst(minh + Offset(0, h * .3), lands, t, count: 16, radius: 110);
+
+    // And onto the home screen, where they can always see it.
+    final rise = _back(t, rings, rings + .55);
+    if (rise > 0) {
+      final tall = _phoneTall, wide = tall * .53;
+      _c.save();
+      _c.translate(dx, -26 + (1 - rise) * (tall + 60));
+      _c.rotate(sin(life * 1.1) * .012);
+      final body = Rect.fromLTWH(-wide / 2, -tall, wide, tall);
+      _paper(body, 18, color: const Color(0xfffff6fa), line: 3, shade: .3);
+      final screen = body.deflate(6);
+      _c.save();
+      _c.clipRRect(RRect.fromRectAndRadius(screen, const Radius.circular(13)));
+      _img('looks/violet', screen.center, max(tall, wide * 1.3));
+      _c.restore();
+      double tile(double from) => _back(t, from, from + .4);
+      void widget(Rect r, double from, void Function(Rect r) inside) {
+        final x = tile(from);
+        if (x <= 0) return;
+        _c.save();
+        _c.translate(r.center.dx, r.center.dy);
+        _c.scale(x);
+        _c.translate(-r.center.dx, -r.center.dy);
+        _paper(r, 11, line: 0, shade: .22);
+        inside(r.deflate(4));
+        _c.restore();
+      }
+
+      final m = wide * .11, gap = wide * .05;
+      final left = body.left + m, top = body.top + tall * .1;
+      final full = wide - 2 * m, half = (full - gap) / 2;
+      final photo = Rect.fromLTWH(left, top, full, tall * .4);
+      widget(photo, rings + .45, (r) => _photo(1, r, 'selfie'));
+      final low = photo.bottom + gap;
+      widget(
+        Rect.fromLTWH(left, low, half, half),
+        rings + .65,
+        (r) => _img('moods/mood-loved', r.center, r.height * .92),
+      );
+      widget(
+        Rect.fromLTWH(left + half + gap, low, half, half),
+        rings + .85,
+        (r) => _heart(r.center, r.height * .72),
+      );
+      _c.restore();
+      _burst(
+        Offset(dx, -26 - tall),
+        rings + .4,
+        t,
+        count: 14,
+        radius: 110,
+        length: 1.1,
+      );
+    }
+
+    if (!heart) return;
+    if (t < leaves) {
+      final route = [
+        _planHeart,
+        Offset(-_w * .1, _roof + 40),
+        Offset(-_w * .36, _roof + 70),
+        start - Offset(dx, 0),
+      ];
+      Offset path(double at) => _spline(route, _inOut(at, .1, leaves));
+      _trail(path, .1, leaves, t);
+      _heart(path(t), 44);
+    } else if (t < lands) {
+      Offset path(double at) => arc(way(at));
+      _trail(path, leaves, lands, t);
+      _heart(path(t), 46 + 12 * sin(way(t) * pi));
+    } else {
+      final x = _inOut(t, lands + .25, lands + 1.2);
+      final at = Offset.lerp(end, _farHeart, x)!;
+      _heart(at - Offset(0, sin(x * pi) * 60), 46);
+    }
+  }
+
+  double get _treeTall => min((-_head - 88) * .7, _w * .7 / 723 * 830);
+  double get _outline => min(_treeTall * .57, _w * .46);
+  Offset get _crown => Offset(0, -88 - _treeTall * .71);
+
+  /// Point [u] (0-1) of a heart outline round the crown, from its notch.
+  Offset _round(double u) {
+    final a = u * 2 * pi;
+    final r = _outline / 16.5;
+    return _crown +
+        Offset(
+          16 * sin(a) * sin(a) * sin(a) * r,
+          -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) * r,
+        );
+  }
+
+  Offset get _growHeart => _round(0);
+
+  void _grow(double t, double dx, {bool heart = true}) {
+    final tall = _treeTall;
+    const plants = 1.45, blooms = 2.45, lights = 3.8, whole = 5.1;
+    final root = Offset(dx, -84);
+    final shift = Offset(dx, 0);
+
+    // A heart of stars lights up round the crown.
+    const points = 22;
+    final lit = _inOut(t, lights, whole);
+    if (lit > 0) {
+      _glow(_crown + shift, _outline * 1.5, const Color(0xffffb7e0), .5 * lit);
+      final line = Path();
+      for (var i = 0; i <= 80; i++) {
+        final u = i / 80;
+        if (u > lit) break;
+        final p = _round(u) + shift;
+        i == 0 ? line.moveTo(p.dx, p.dy) : line.lineTo(p.dx, p.dy);
+      }
+      _c.drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xccfff3c4),
+      );
+    }
+
+    final young = t < blooms;
+    final sprout = _elastic(t, plants, plants + .7);
+    final bloom = _elastic(t, blooms, blooms + .8);
+    if (sprout > 0) {
+      final sway = sin(life * .9) * .008;
+      _img(
+        young ? 'film/tree-young' : 'film/tree-big',
+        root,
+        young ? tall * .62 : tall * (.62 + .38 * bloom),
+        anchor: const Offset(.5, .985),
+        sx: young ? sprout : 1,
+        sy: young ? sprout : 1 + .006 * sin(life * 1.3),
+        turn: sway,
+      );
+    }
+    _burst(root - Offset(0, tall * .3), plants, t, count: 14, radius: 100);
+    _burst(
+      _crown + shift,
+      blooms,
+      t,
+      count: 26,
+      radius: tall * .5,
+      length: 1.3,
+      size: 30,
+      of: const ['blossom', 'heart', 'leaf', 'sparkle'],
+    );
+
+    // Their photos hang in it.
+    const hangs = [
+      (0, Offset(-.26, -.64), -.1, 2.75),
+      (3, Offset(.26, -.62), .1, 3.0),
+      (2, Offset(0, -.55), .03, 3.25),
+    ];
+    final print = tall * .22;
+    for (final (i, at, lean, from) in hangs) {
+      final x = _back(t, from, from + .5);
+      if (x <= 0) continue;
+      final to = root + at * tall;
+      _print(
+        i,
+        Offset.lerp(Offset(dx, -60), to, x)!,
+        print,
+        lean + sin(life * 1.3 + i) * .04 + (1 - x) * 3,
+        min(1, x),
+      );
+    }
+
+    for (var i = 0; i < points; i++) {
+      final u = i / points;
+      final on = _back(
+        t,
+        lights + (whole - lights) * u,
+        lights + (whole - lights) * u + .35,
+      );
+      if (lit < u || on <= 0) continue;
+      _sticker(
+        i.isEven ? 'star' : 'sparkle',
+        _round(u) + shift,
+        (i.isEven ? 21 : 15) * on * (.85 + .15 * sin(life * 2.4 + i)),
+        turn: i * .4,
+      );
+    }
+
+    // They sit under it.
+    final h = min(_low * .8, tall * .46);
+    _figure(
+      'duo/duo-backtoback-${life % 4.2 < .16 ? 2 : 1}',
+      dx,
+      h,
+      y: -30,
+      feet: .99,
+      boop: _seg(t, blooms, blooms + .3),
+    );
+
+    // The other places where memories are kept.
+    const kept = [
+      (Icons.collections_rounded, _amber, -1.0, 3.45),
+      (Icons.local_post_office_rounded, _sea, 1.0, 3.6),
+      (Icons.auto_stories_rounded, _rose, -1.62, 3.75),
+      (Icons.inventory_2_rounded, _leaf, 1.62, 3.9),
+    ];
+    final d = min(50.0, tall * .16);
+    for (final (icon, ink, side, from) in kept) {
+      final x = _back(t, from, from + .4);
+      final at = Offset(
+        dx + side * min(_w * .26, 128),
+        -60 - (side.abs() > 1 ? 40 : 0) + sin(life * 1.4 + side) * 2.5,
+      );
+      _disc(icon, at, d * x, ink, turn: sin(life + side) * .06);
+      _burst(at, from + .2, t, count: 6, radius: 40, length: .6, size: 14);
+    }
+
+    if (!heart) return;
+    if (t < lights) {
+      final route = [
+        _farHeart,
+        Offset(-_w * .2, _roof + 60),
+        Offset(-20, -90),
+        const Offset(0, -40),
+        Offset(_w * .3, -tall * .35),
+        Offset(-_w * .32, -tall * .5),
+        Offset(_w * .2, -tall * .95),
+        _growHeart,
+      ];
+      Offset path(double at) => _spline(route, _inOut(at, .1, lights));
+      _trail(path, .1, lights, t);
+      _heart(path(t), 44, turn: sin(t * 6) * .16);
+    } else {
+      Offset path(double at) => _round(_inOut(at, lights, whole));
+      if (t < whole) _trail(path, lights, whole, t);
+      _heart(path(t), 46);
+    }
+    _burst(_growHeart, whole, t, count: 18, radius: 110);
+  }
+
+  // ---- 9: the globe ------------------------------------------------------
 
   static const _planets = [
-    'letter',
-    'capsule',
-    'journal',
-    'calendar',
-    'gift',
-    'playlist',
-    'thumbkiss',
-    'passport',
+    (Icons.mail_rounded, _rose),
+    (Icons.inventory_2_rounded, _sea),
+    (Icons.photo_album_rounded, _amber),
+    (Icons.event_rounded, _rose),
+    (Icons.redeem_rounded, _plum),
+    (Icons.library_music_rounded, _sea),
+    (Icons.park_rounded, _leaf),
+    (Icons.local_post_office_rounded, _amber),
   ];
 
   void _globe(double t) {
     const night = 4;
     _paintSky(_skies[night]);
-    // Stars twinkle in from the middle outwards.
-    for (var i = 0; i < 34; i++) {
-      final p = Offset(
-        (_hash(i, 71) - .5) * _w * 1.05,
-        -_h + _hash(i, 73) * _h * .82,
-      );
-      final on = _seg(t, .5 + _hash(i, 75) * 1.4, 1.3 + _hash(i, 75) * 1.4);
-      _sticker(
-        i % 4 == 0 ? 'star' : 'sparkle',
-        p,
-        (7 + 12 * _hash(i, 77)) *
-            on *
-            (.72 + .28 * sin(life * 2.2 + t * 2 + i * 1.7)),
-        turn: i * .5,
-      );
-    }
+    _stars(1);
     final rise = _out(t, .4, 2.0);
     _sticker(
       'moon',
@@ -1532,16 +2497,17 @@ class FilmPainter extends CustomPainter {
         final a = i / _planets.length * 2 * pi + life * .16 + t * .12;
         if ((sin(a) > 0) != front) continue;
         final deep = .5 + .5 * sin(a);
-        _img(
-          'icons/icon-${_planets[i]}',
+        final (icon, ink) = _planets[i];
+        _disc(
+          icon,
           inner +
               Offset(
                 cos(a) * min(wide * .68, _w / 2 - 30) * x,
                 sin(a) * g * .3 * x - g * .06 + g * .1 * deep,
               ),
-          (30 + 20 * deep) * x,
-          turn: sin(life + i) * .12,
-          alpha: front ? 1 : .86,
+          (32 + 18 * deep) * x,
+          ink,
+          turn: sin(life + i) * .1,
         );
       }
     }
@@ -1559,18 +2525,21 @@ class FilmPainter extends CustomPainter {
       sy: 1 + .004 * sin(life * 1.7) - land * .035,
     );
     if (made < 1) {
-      // The room shrinks until it fits inside the glass.
+      // Their night shrinks until it fits inside the glass.
       final far = sqrt(_w * _w + _h * _h) * .55;
       final close = _inOut(t, 0, .4), shrink = _inOut(t, .3, 1.2);
-      final z = ui.lerpDouble(1, radius * 2 / _h, shrink)!;
-      final r = ui.lerpDouble(far, _h * .5, close)! * z;
+      final whole = min(_w, _h);
+      final z = ui.lerpDouble(1, radius * 2 / whole, shrink)!;
+      final r = ui.lerpDouble(far, whole * .5, close)! * z;
       final to = Offset.lerp(Offset(0, -_h / 2), inner, shrink)!;
       _c.saveLayer(_all, Paint()..color = Color.fromRGBO(0, 0, 0, 1 - made));
       _c.clipPath(Path()..addOval(Rect.fromCircle(center: to, radius: r)));
       _c.translate(to.dx, to.dy);
       _c.scale(z);
       _c.translate(0, _h / 2);
-      _inside(filmSeconds[3], heart: false);
+      _country(3 * _go, _skies[night]);
+      _stars(1);
+      _grow(filmSeconds[7], 0, heart: false);
       _c.restore();
     }
     // Petals drift inside and around the glass like snow.
@@ -1580,9 +2549,8 @@ class FilmPainter extends CustomPainter {
     // The heart comes home: it is the lock.
     final lock = Offset(0, base - g * .108);
     const lands = 2.15;
-    if (t < 2.7) {
-      final h = (_h * .47).clamp(200.0, 300.0).toDouble();
-      final from = Offset(0, (800 - 900) * max(_h / 900, _w / 1200) - h - 30);
+    {
+      final from = _growHeart;
       final route = [
         from,
         Offset(_w * .3, _head + 90),
@@ -1596,9 +2564,9 @@ class FilmPainter extends CustomPainter {
       final x = _seg(t, 1.7, lands);
       _heart(
         path(t),
-        ui.lerpDouble(56, g * .15, x)! * (1 + .5 * sin(x * pi)),
+        // It stays: a plain heart holds their world shut.
+        ui.lerpDouble(46, g * .21, x)! * (1 + .4 * sin(x * pi)),
         turn: (1 - _seg(t, 0, lands)) * sin(t * 6) * .3,
-        alpha: 1 - _seg(t, 2.3, 2.7),
       );
     }
     _burst(lock, lands, t, count: 26, radius: g * .72, length: 1.6, size: 30);

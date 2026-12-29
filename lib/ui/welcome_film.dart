@@ -24,6 +24,22 @@ const _pages = <(String, String)>[
     'A room, a cat, so many outfits',
     'Change your chibis’ clothes and hang your photos on the wall.',
   ),
+  (
+    'Little surprises',
+    'Letters, love coupons, doodles, gifts, voice notes and your songs.',
+  ),
+  (
+    'Plan the next date',
+    'Date ideas, your calendar, a bucket list and challenges for two.',
+  ),
+  (
+    'Close, even far apart',
+    'See how they feel and how far away they are, right on your home screen.',
+  ),
+  (
+    'Watch your story grow',
+    'Memories, scrapbook, passport and time capsules, and a tree that grows with you.',
+  ),
 ];
 
 /// What is heard and felt while a page plays.
@@ -57,15 +73,48 @@ const _cues = <List<(double, MiyoriSound)>>[
     (6.85, MiyoriSound.purr),
   ],
   [
+    (.1, MiyoriSound.rustle),
+    (1.4, MiyoriSound.pop),
+    (1.8, MiyoriSound.rustle),
+    (2.4, MiyoriSound.rustle),
+    (3.0, MiyoriSound.pop),
+    (3.85, MiyoriSound.pop),
+    (4.3, MiyoriSound.twinkle),
+    (5.0, MiyoriSound.chime),
+  ],
+  [
+    (1.1, MiyoriSound.pop),
+    (1.6, MiyoriSound.rustle),
+    (2.95, MiyoriSound.twinkle),
+    (4.05, MiyoriSound.thud),
+    (4.4, MiyoriSound.pop),
+    (4.8, MiyoriSound.pop),
+  ],
+  [
+    (1.2, MiyoriSound.pop),
+    (1.75, MiyoriSound.send),
+    (3.05, MiyoriSound.chime),
+    (3.45, MiyoriSound.rustle),
+    (4.1, MiyoriSound.pop),
+  ],
+  [
+    (1.45, MiyoriSound.pop),
+    (2.45, MiyoriSound.twinkle),
+    (2.9, MiyoriSound.rustle),
+    (3.5, MiyoriSound.pop),
+    (5.1, MiyoriSound.chime),
+  ],
+  [
     (.4, MiyoriSound.rustle),
     (2.15, MiyoriSound.thud),
     (2.5, MiyoriSound.chime),
   ],
 ];
 
-/// The welcome film: one heart travels through five painted pages and ends as
-/// the lock of the couple's own globe. The person only watches; the last page
-/// holds the button that leaves. See docs/WELCOME_CONTRACT.md.
+/// The welcome film: one heart travels through the painted pages and ends on
+/// the couple's own globe. It turns its own pages; the person only watches,
+/// pauses, moves on or skips. The last page holds the button that leaves. See
+/// docs/WELCOME_CONTRACT.md.
 class WelcomeFilm extends StatefulWidget {
   const WelcomeFilm({
     super.key,
@@ -99,7 +148,10 @@ class WelcomeFilm extends StatefulWidget {
 
 class _WelcomeFilmState extends State<WelcomeFilm>
     with TickerProviderStateMixin {
-  static const _door = 4;
+  static final _door = filmSeconds.length - 1;
+
+  /// How long a finished page stays before the next one comes.
+  static const _rests = Duration(milliseconds: 750);
   final _cast = FilmCast();
   final _life = ValueNotifier<double>(0);
   late final AnimationController _play;
@@ -107,7 +159,15 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   late int _page = widget.atDoor ? _door : 0;
   int _loads = 0;
   double _heard = 0, _drag = 0;
-  bool _turning = false, _waiting = false;
+  bool _turning = false, _waiting = false, _paused = false;
+  Timer? _onward;
+
+  /// Words that are spoken or need scrolling get all the time they need.
+  bool get _hurried =>
+      !_still &&
+      !_paused &&
+      !MediaQuery.accessibleNavigationOf(context) &&
+      MediaQuery.textScalerOf(context).scale(10) < 15;
 
   bool get _still => KeoBong.still(context);
 
@@ -115,7 +175,10 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   void initState() {
     super.initState();
     _play = AnimationController(vsync: this, duration: _length(_page))
-      ..addListener(_cue);
+      ..addListener(_cue)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _turnSoon();
+      });
     if (widget.atDoor) {
       _rest();
     } else {
@@ -130,7 +193,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
         setState(() => _loads++);
         if (!_waiting || !_painted(_page)) return;
         _waiting = false;
-        unawaited(_play.forward());
+        if (!_paused) unawaited(_play.forward());
       }),
     );
   }
@@ -147,6 +210,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   @override
   void dispose() {
     _guard?.cancel();
+    _onward?.cancel();
     _clock.dispose();
     _play.dispose();
     _life.dispose();
@@ -160,8 +224,32 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     _play.value = 1;
   }
 
-  Duration _length(int page) =>
-      Duration(milliseconds: (filmSeconds[page] * 1000).round());
+  Duration _length(int page) => Duration(
+    milliseconds: (filmSeconds[page] / filmPace[page] * 1000).round(),
+  );
+
+  /// The page has played to its end: the next one comes by itself.
+  void _turnSoon() {
+    _onward?.cancel();
+    if (_turning || _page == _door || !mounted || !_hurried) return;
+    if (_heard == double.infinity) return;
+    _onward = Timer(_rests, () {
+      if (mounted && _hurried && ModalRoute.isCurrentOf(context) != false) {
+        unawaited(_next());
+      }
+    });
+  }
+
+  void _toggle() {
+    setState(() => _paused = !_paused);
+    _onward?.cancel();
+    if (_paused) return _play.stop();
+    if (_play.value < 1) {
+      if (!_waiting) unawaited(_play.forward());
+    } else {
+      unawaited(_next());
+    }
+  }
 
   /// The first page needs the first paintings, the others all of them. Until
   /// then a page holds its first frame, which is where the last one rested.
@@ -187,6 +275,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
 
   Future<void> _next() async {
     if (_page == _door || _turning || _fresh) return;
+    _onward?.cancel();
     if (!_still && !_waiting && _play.value < 1) {
       // Run out the page quickly so the next one starts where it rested.
       _turning = true;
@@ -199,8 +288,13 @@ class _WelcomeFilmState extends State<WelcomeFilm>
 
   void _show(int page, {required bool play}) {
     _guard?.cancel();
+    _onward?.cancel();
     _guard = Timer(const Duration(milliseconds: 350), () {});
-    setState(() => _page = page);
+    setState(() {
+      _page = page;
+      // Going on plays; going back stays there to be looked at.
+      _paused = !play && !_still && page != _door;
+    });
     _play.duration = _length(page);
     if (play && !_still) {
       _heard = 0;
@@ -231,7 +325,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final surface = Theme.of(context).colorScheme.surface;
     final panel = Color.lerp(surface, filmGlow(_page), dark ? .10 : .34)!;
-    final darkSky = _page == 2 || _page == _door;
+    final darkSky = _page == 2 || _page >= 7;
     return PopScope(
       canPop: _page == 0,
       onPopInvokedWithResult: (popped, _) {
@@ -348,6 +442,22 @@ class _WelcomeFilmState extends State<WelcomeFilm>
                 ),
               ),
               const SizedBox(width: 8),
+              if (_page != _door && !_still) ...[
+                Tooltip(
+                  message: context.miyoriLabel(_paused ? 'Resume' : 'Pause'),
+                  child: _Pill(
+                    onPressed: _toggle,
+                    child: Icon(
+                      _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                      size: 22,
+                      semanticLabel: context.miyoriLabel(
+                        _paused ? 'Resume' : 'Pause',
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               if (_page != _door)
                 _Pill(
                   onPressed: _skip,
@@ -525,7 +635,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
   }
 }
 
-/// Five painted hearts: how far the film is.
+/// A heart for each page: how far the film is.
 class _Hearts extends StatelessWidget {
   const _Hearts({required this.page, required this.length});
   final int page;
@@ -540,7 +650,7 @@ class _Hearts extends StatelessWidget {
       children: [
         for (var i = 0; i < filmSeconds.length; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             child: AnimatedScale(
               duration: length,
               curve: Curves.easeOutBack,
@@ -550,11 +660,11 @@ class _Hearts extends StatelessWidget {
                 opacity: i <= page ? 1 : .32,
                 child: Image.asset(
                   'assets/illustrations/keobong/stickers/sticker-heart.webp',
-                  width: 24,
-                  height: 24,
+                  width: 22,
+                  height: 22,
                   cacheWidth: 96,
                   errorBuilder: (_, _, _) =>
-                      const SizedBox.square(dimension: 24),
+                      const SizedBox.square(dimension: 22),
                 ),
               ),
             ),

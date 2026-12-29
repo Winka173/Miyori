@@ -4085,6 +4085,14 @@ const miyoriViLabels = <String, String>{
   'A room, a cat, so many outfits': 'Một căn phòng, một chú mèo',
   'Change your chibis’ clothes and hang your photos on the wall.':
       'Thay đồ cho hai chibi và treo ảnh của hai bạn lên tường.',
+  'Little surprises': 'Những bất ngờ nho nhỏ',
+  'Letters, love coupons, doodles, gifts, voice notes and your songs.': 'Thư tay, phiếu yêu thương, hình vẽ, quà tặng, lời thu âm và bài hát của hai bạn.',
+  'Plan the next date': 'Lên kế hoạch hẹn hò',
+  'Date ideas, your calendar, a bucket list and challenges for two.': 'Ý tưởng hẹn hò, lịch chung, danh sách ước mơ và thử thách cho hai người.',
+  'Close, even far apart': 'Xa mà vẫn gần',
+  'See how they feel and how far away they are, right on your home screen.': 'Biết người ấy đang vui hay buồn, cách bạn bao xa, ngay trên màn hình chính.',
+  'Watch your story grow': 'Chuyện hai mình lớn dần',
+  'Memories, scrapbook, passport and time capsules, and a tree that grows with you.': 'Kỷ niệm, sổ ảnh, hộ chiếu, hộp thời gian và một cái cây lớn lên cùng hai bạn.',
   'Which drink do you order when you cannot decide?':
       'Khi phân vân không biết gọi gì, bạn thường chọn món uống nào?',
 };

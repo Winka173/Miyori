@@ -927,39 +927,31 @@ class FeatureGrid extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (featureArt.containsKey(icon))
-                      Hero(
+                    Container(
+                      width: 52,
+                      height: 52,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Color.alphaBlend(
+                                c.edge.withValues(alpha: .3),
+                                c.top,
+                              )
+                            : Colors.white.withValues(alpha: .82),
+                      ),
+                      child: Hero(
                         tag: pop.tag,
                         child: PopIcon(
                           icon,
-                          size: 52,
+                          size: 42,
+                          color: candyInk(context, tone),
                           trigger: pop.trigger,
                           pressed: pop.pressed,
                           tilt: pop.tilt,
                         ),
-                      )
-                    else
-                      Container(
-                        width: 52,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Color.alphaBlend(
-                            c.edge.withValues(alpha: .3),
-                            c.top,
-                          ),
-                          borderRadius: const BorderRadius.all(
-                            Radius.elliptical(26, 23),
-                          ),
-                        ),
-                        child: Icon(
-                          icon,
-                          size: 26,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? c.onTone
-                              : KeoBong.line,
-                        ),
                       ),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       context.miyoriLabel(title),

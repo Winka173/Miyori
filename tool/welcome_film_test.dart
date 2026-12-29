@@ -19,8 +19,15 @@ void main() {
         double.parse(env['WIDTH'] ?? '390'),
         double.parse(env['HEIGHT'] ?? '590'),
       );
+      final glyphs = FontLoader('MaterialIcons')
+        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+      await tester.runAsync(glyphs.load);
       final fps = double.parse(env['FPS'] ?? '3');
-      final pages = (env['PAGES'] ?? '0,1,2,3,4').split(',').map(int.parse);
+      final pages =
+          (env['PAGES'] ??
+                  [for (var i = 0; i < filmSeconds.length; i++) i].join(','))
+              .split(',')
+              .map(int.parse);
       await tester.runAsync(() async {
         final font = FontLoader('Baloo2')
           ..addFont(rootBundle.load('assets/fonts/Baloo2-700.ttf'));
