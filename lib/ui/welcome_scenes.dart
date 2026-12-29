@@ -2542,6 +2542,8 @@ class FilmPainter extends CustomPainter {
       _grow(filmSeconds[7], 0, heart: false);
       _c.restore();
     }
+    // The base wears a heart from the start; no padlock is ever seen.
+    _sticker('heart', Offset(0, base - g * .108), g * .2, alpha: made);
     // Petals drift inside and around the glass like snow.
     _petals(0, of: const ['blossom', 'heart']);
     planets(front: true);
