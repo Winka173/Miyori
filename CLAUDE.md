@@ -19,7 +19,7 @@ flutter test test/expenses_test.dart                 # single file
 flutter test test/core_test.dart --plain-name "..."  # single test by name
 flutter run --dart-define-from-file=miyori.v3.local.json
 flutter build apk --debug --target-platform android-x64
-flutter build appbundle --release --dart-define-from-file=miyori.v3.local.json
+flutter build appbundle --release --split-debug-info=build/symbols --dart-define-from-file=miyori.v3.local.json
 ```
 
 - With no dart-defines the app builds in **guest mode** (no cloud). For cloud, copy `miyori.v3.example.json` to `miyori.v3.local.json` (gitignored) and fill in the public values only. Never put service keys there.

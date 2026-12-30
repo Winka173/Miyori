@@ -11,7 +11,7 @@ Use Flutter 3.50.2, Android SDK Platform 37 and JDK 21. A clean debug APK is sui
 ```sh
 flutter build apk --debug --target-platform android-x64
 flutter build apk --release --target-platform android-arm,android-arm64,android-x64
-flutter build appbundle --release --dart-define-from-file=miyori.v3.local.json
+flutter build appbundle --release --split-debug-info=build/symbols --dart-define-from-file=miyori.v3.local.json
 ```
 
 The release package includes ARMv7, ARM64 and x86-64. Verify that each packaged ABI has both `libapp.so` and `libflutter.so` alongside any libraries contributed by Android plugins.
@@ -24,7 +24,7 @@ On macOS, run `flutter pub get`, then build in Xcode or use the commands below. 
 
 ```sh
 flutter build ios --simulator
-flutter build ipa --release --dart-define-from-file=miyori.local.json
+flutter build ipa --release --split-debug-info=build/symbols --dart-define-from-file=miyori.local.json
 ```
 
 ## Optional native store setup
