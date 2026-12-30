@@ -2,6 +2,8 @@
 
 These scripts turn Codex CLI image generations into the chibi sprites in `assets/illustrations/keobong/`, along with the generated Dart tables `lib/ui/chibi_anchors.dart` and `lib/ui/wardrobe_data.dart`.
 
+Only frames the app draws belong there: the others live in `art/keobong/unshipped/` (30/12/2026), so move new unused frames there too.
+
 The art rules are in [docs/art-direction-keobong.md](../../docs/art-direction-keobong.md) §4.2a–4.2b.
 
 ## Requirements
