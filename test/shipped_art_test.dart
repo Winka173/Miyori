@@ -74,7 +74,7 @@ void main() {
         .listSync(recursive: true)
         .whereType<File>()
         .fold(0, (sum, f) => sum + f.lengthSync());
-    // 53 MB on 30/12/2026, after 106 MB of unused frames moved out.
-    expect(bytes / 1e6, lessThan(65));
+    // 42 MB on 30/12/2026, after 106 MB of unused frames moved out.
+    expect(bytes / 1e6, lessThan(55));
   });
 }
