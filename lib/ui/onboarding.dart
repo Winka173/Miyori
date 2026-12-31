@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_avatar.dart' show onboardingAvatar;
@@ -11,6 +12,7 @@ import 'design.dart';
 import 'focus_ring.dart';
 import 'forms.dart';
 import 'paywall.dart';
+import 'pc_window.dart';
 import 'strings.dart';
 import 'transfer.dart';
 import 'wardrobe.dart';
@@ -373,7 +375,20 @@ class _WelcomeState extends State<Welcome>
                 child: child,
               ),
               child: RepaintBoundary(
-                child: _setup(context, up ? step : _Step.name),
+                child: CallbackShortcuts(
+                  // At a PC Esc is the way back, as the arrow at the top.
+                  bindings: {
+                    if (atPc && up && !busy)
+                      const SingleActivator(LogicalKeyboardKey.escape): () =>
+                          _go(_Step.values[step.index - 1]),
+                  },
+                  child: PcGrown(
+                    child: Builder(
+                      builder: (context) =>
+                          _setup(context, up ? step : _Step.name),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

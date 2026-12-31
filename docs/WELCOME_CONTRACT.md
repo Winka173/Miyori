@@ -21,6 +21,7 @@
 - **Pictures:** painted art only. New paintings are cut by `tool/chibi/cut_story.py`.
 - **States:** reduced motion or Effects Off shows each page's resting frame at once with no ticker and no page turning. A screen reader or text from 150% also stops the page turning. While pictures load the sky is already there. A picture that fails is left out.
 - **Layout:** picture above, words below; side by side when the window is short or wide. The main button is always in view, words scroll at large text. Checked at 320, 390, 840 and 1280 px, and at 2x text.
+- **On a PC (31/12):** the words' panel and the four setup steps are laid out as in a 1280 x 720 window and drawn up to 1.6 times as large in a larger one (`lib/ui/pc_window.dart`). Enter and Space press the button, Page Up and Down and the arrows turn pages, Esc goes to the last page, and one step back in the setup.
 - **Rejected:** taps on the picture, choosing or typing anything, slides without a shared object, jumping or walking chibis, shape-drawn art, icon discs, the padlock, links on the last page.
 
 ## Where the new paintings live in the app

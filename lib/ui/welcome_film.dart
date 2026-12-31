@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
 import 'haptics.dart';
+import 'pc_window.dart';
 import 'strings.dart';
 import 'welcome_scenes.dart';
 
@@ -346,6 +347,15 @@ class _WelcomeFilmState extends State<WelcomeFilm>
           bindings: {
             const SingleActivator(LogicalKeyboardKey.arrowRight): _next,
             const SingleActivator(LogicalKeyboardKey.arrowLeft): _back,
+            // At a PC the usual keys: on, back, and out to the last page.
+            if (atPc) ...{
+              const SingleActivator(LogicalKeyboardKey.enter): _press,
+              const SingleActivator(LogicalKeyboardKey.space): _press,
+              const SingleActivator(LogicalKeyboardKey.pageDown): _next,
+              const SingleActivator(LogicalKeyboardKey.pageUp): _back,
+              if (_page != _door || widget.onSkip != null)
+                const SingleActivator(LogicalKeyboardKey.escape): _skip,
+            },
           },
           child: Focus(
             autofocus: true,
@@ -370,8 +380,17 @@ class _WelcomeFilmState extends State<WelcomeFilm>
                         children: [
                           Expanded(child: _picture(media, media.padding.top)),
                           SizedBox(
-                            width: (size.width * .42).clamp(280.0, 460.0),
-                            child: _panel(context, panel, side: true),
+                            width: (size.width * .42).clamp(
+                              280.0,
+                              460.0 * pcGrow(size),
+                            ),
+                            child: PcGrown(
+                              window: size,
+                              child: Builder(
+                                builder: (context) =>
+                                    _panel(context, panel, side: true),
+                              ),
+                            ),
                           ),
                         ],
                       )
@@ -479,6 +498,15 @@ class _WelcomeFilmState extends State<WelcomeFilm>
     );
   }
 
+  /// The page's button.
+  void _press() {
+    if (_page != _door) {
+      unawaited(_next());
+    } else if (!_fresh) {
+      _leave();
+    }
+  }
+
   Widget _panel(BuildContext context, Color color, {required bool side}) {
     final strings = MiyoriStrings.of(context);
     final door = _page == _door;
@@ -490,13 +518,7 @@ class _WelcomeFilmState extends State<WelcomeFilm>
         textAlign: TextAlign.center,
       ),
       icon: Icon(door ? widget.startIcon : Icons.arrow_forward_rounded),
-      onPressed: () {
-        if (!door) {
-          unawaited(_next());
-        } else if (!_fresh) {
-          _leave();
-        }
-      },
+      onPressed: _press,
     );
     final words = Column(
       mainAxisSize: MainAxisSize.min,
