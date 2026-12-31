@@ -39,6 +39,15 @@ class CloudQuestionDay {
   /// The bundled question for this day, or null for an unknown catalog.
   Question? get question => catalogQuestion(catalog, prompt);
   final bool partnerSubmitted;
+
+  CloudQuestionDay answered(String body) => CloudQuestionDay(
+    date: date,
+    prompt: prompt,
+    catalog: catalog,
+    mine: body,
+    partner: partner,
+    partnerSubmitted: partnerSubmitted,
+  );
 }
 
 class QuestionDraft {
@@ -256,6 +265,13 @@ class CloudQuestions extends ChangeNotifier {
       if (!_current(generation)) return;
       final status = result['status'];
       if (status == 'submitted') {
+        // The day shows the answer before its draft goes, or the page would
+        // ask for it again until the next refresh.
+        if (today?.date == day) today = today!.answered(draft.body.trim());
+        history = [
+          for (final item in history)
+            item.date == day ? item.answered(draft.body.trim()) : item,
+        ];
         await _write(day, null, generation);
       } else {
         await _write(

@@ -38,6 +38,26 @@ class _CloudLovePageState extends State<CloudLovePage> {
   bool _busy = false;
   String? _felt;
   final _note = TextEditingController();
+  final _sendRow = GlobalKey();
+
+  /// A signal only selects; its Send button sits under the grid and is often
+  /// below the screen, so choosing one brings the button into view.
+  void _choose(LoveSignal? signal) {
+    setState(() => _chosen = signal);
+    if (signal == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _sendRow.currentContext;
+      if (!mounted || row == null) return;
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
 
   @override
   void initState() {
@@ -229,9 +249,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
                 chosen: chosen,
                 onChoose: _busy
                     ? null
-                    : (signal) => setState(
-                        () => _chosen = signal == chosen ? null : signal,
-                      ),
+                    : (signal) => _choose(signal == chosen ? null : signal),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -249,6 +267,7 @@ class _CloudLovePageState extends State<CloudLovePage> {
               ),
               const SizedBox(height: 6),
               Wrap(
+                key: _sendRow,
                 spacing: 8,
                 runSpacing: 8,
                 children: [

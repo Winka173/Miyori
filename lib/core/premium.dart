@@ -111,6 +111,8 @@ class Premium extends ChangeNotifier {
     this.sixMonthProductId = plusSixMonthProduct,
     this.yearlyProductId = plusYearlyProduct,
     this.windowsProduct = windowsPlusProduct,
+    this.deviceCheck,
+    this.hintInterval = const Duration(seconds: 20),
     BillingBackend? billing,
   }) {
     _attachListener(billing);
@@ -128,6 +130,13 @@ class Premium extends ChangeNotifier {
   /// Lifetime's Store ID on Windows, where only Lifetime is sold.
   final String windowsProduct;
 
+  /// Whether this build can check Lifetime with the store on the device; null
+  /// reads it from the platform and the build's settings.
+  final bool? deviceCheck;
+
+  /// The shortest time between two entitlement checks caused by cloud hints.
+  final Duration hintInterval;
+
   /// Longer subscription periods. The server treats every subscription as
   /// the `monthly` plan (a renewing subscription); only the period differs.
   final String sixMonthProductId, yearlyProductId;
@@ -138,11 +147,24 @@ class Premium extends ChangeNotifier {
   static const _windowsStore = MethodChannel('miyori/store');
   InAppPurchase get _store => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
-  Timer? _pendingTimeout;
+  Timer? _pendingTimeout, _hint;
   Future<void>? _refresh;
   Future<void>? _cloudRefresh;
   Future<void> _events = Future.value();
   ProductDetails? lifetime, monthly, sixMonths, yearly;
+
+  /// The subscription this phone's store account holds. The server only knows
+  /// that there is one, not its period; null when it was bought elsewhere.
+  String? _heldSubscription;
+
+  /// Whether [period] is the plan this person pays for. A plan the partner
+  /// bought is not theirs.
+  bool holds(ProductDetails period) {
+    if (!active || source == PremiumSource.partner) return false;
+    return period.id == product
+        ? plan == PremiumPlan.lifetime
+        : plan == PremiumPlan.monthly && period.id == _heldSubscription;
+  }
 
   /// Subscription offers the store returned, shortest period first.
   List<ProductDetails> get subscriptions =>
@@ -204,9 +226,11 @@ class Premium extends ChangeNotifier {
   /// Guests verify Lifetime on the device: iOS via StoreKit 2, Android with
   /// the Play licence key, Windows with the Store licence kept on the PC.
   bool get _deviceVerification =>
-      onPc && windowsProduct.isNotEmpty ||
-      product.isNotEmpty &&
-          (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
+      deviceCheck ??
+      (onPc && windowsProduct.isNotEmpty ||
+          product.isNotEmpty &&
+              (Platform.isIOS ||
+                  Platform.isAndroid && playLicenseKey.isNotEmpty));
 
   /// Monthly is sold only to signed-in accounts (it needs the server).
   bool get canBuyMonthly => signedIn && subscriptions.isNotEmpty && ready;
@@ -235,9 +259,18 @@ class Premium extends ChangeNotifier {
     }
     // Pairing, unpairing and realtime hints arrive as cloud refreshes.
     final last = _cloudFetched;
-    if (last == null ||
-        DateTime.now().difference(last) > const Duration(seconds: 20)) {
+    final wait = last == null
+        ? Duration.zero
+        : hintInterval - DateTime.now().difference(last);
+    if (wait <= Duration.zero) {
       unawaited(refreshCloud());
+    } else {
+      // A hint can bring a renewal or refund seconds after the last check:
+      // it waits, it is never dropped.
+      _hint ??= Timer(wait, () {
+        _hint = null;
+        unawaited(refreshCloud());
+      });
     }
   }
 
@@ -463,22 +496,36 @@ class Premium extends ChangeNotifier {
   }
 
   /// Play purchases that were never acknowledged (the app closed before the
-  /// server answered) are sent to the server again.
+  /// server answered) are sent to the server again. So is a subscription Play
+  /// still holds while the server says Free: its renewal notice is late.
   Future<void> _syncPending() async {
     final android = _store
         .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
     final past = await android.queryPastPurchases();
     if (past.error != null) return;
+    await _cloudRefresh;
+    final behind = cloudFresh && !_cloudActive;
+    _heldSubscription = past.pastPurchases
+        .where(
+          (e) =>
+              _subscriptionIds.contains(e.productID) &&
+              e.status == PurchaseStatus.purchased,
+        )
+        .firstOrNull
+        ?.productID;
     for (final order in past.pastPurchases.where(
       (e) =>
           _ours(e.productID) &&
           e.status == PurchaseStatus.purchased &&
-          e.pendingCompletePurchase,
+          (e.pendingCompletePurchase ||
+              behind && _subscriptionIds.contains(e.productID)),
     )) {
       final proof = _proof(order);
       if (proof == null) continue;
       final result = await verifyProof(proof);
-      if (result == VerifyStatus.verified || result == VerifyStatus.inactive) {
+      if (order.pendingCompletePurchase &&
+          (result == VerifyStatus.verified ||
+              result == VerifyStatus.inactive)) {
         await _store.completePurchase(order);
       }
     }
@@ -528,6 +575,11 @@ class Premium extends ChangeNotifier {
     if (store == null) return;
     try {
       _cached = await store.read(product);
+      if (_cached && !_deviceVerification) {
+        // Kept by an older version, which could never take it back.
+        _cached = false;
+        await store.write(product, false);
+      }
     } catch (error) {
       Diagnostics.record(error, where: 'premium/cache-read');
     }
@@ -688,6 +740,10 @@ class Premium extends ChangeNotifier {
     final result = proof == null
         ? VerifyStatus.rejected
         : await verifyProof(proof);
+    if (result == VerifyStatus.verified &&
+        _subscriptionIds.contains(order.productID)) {
+      _heldSubscription = order.productID;
+    }
     final finish = switch (result) {
       VerifyStatus.verified ||
       VerifyStatus.inactive ||
@@ -702,7 +758,11 @@ class Premium extends ChangeNotifier {
     } catch (error) {
       Diagnostics.record(error, where: 'premium/complete');
     }
-    if (result == VerifyStatus.verified && order.productID == product) {
+    // Without a device check nothing could take this back after a refund; the
+    // server's answer (cached for offline use) opens Plus then.
+    if (result == VerifyStatus.verified &&
+        order.productID == product &&
+        _deviceVerification) {
       await _remember(true);
     }
     if (result == VerifyStatus.unavailable &&
@@ -851,6 +911,7 @@ class Premium extends ChangeNotifier {
     _disposed = true;
     _billing?.changes?.removeListener(_onCloudChanged);
     _pendingTimeout?.cancel();
+    _hint?.cancel();
     _subscription?.cancel();
     super.dispose();
   }

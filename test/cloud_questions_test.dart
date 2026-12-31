@@ -91,4 +91,47 @@ void main() {
     recovered.scope(null, null);
     expect(recovered.today, isNull);
   });
+
+  test('a sent answer never looks unsent while the day reloads', () async {
+    final directory = await Directory.systemTemp.createTemp('miyori-answer');
+    final vault = await Vault.open(
+      databaseFactoryFfi,
+      directory.path,
+      SecretKey(newKey()),
+    );
+    var lists = 0;
+    final questions = CloudQuestions(
+      vault: vault,
+      request: (name, params) async {
+        if (name == 'question_submit') return {'status': 'submitted'};
+        if (lists++ > 0) throw const SocketException('Offline');
+        return {
+          'today': _today,
+          'timezone': 'UTC',
+          'prompt_id': 7,
+          'days': [
+            {'day': _today, 'prompt_id': 7, 'partner_submitted': true},
+          ],
+        };
+      },
+      wake: (_) {},
+    )..viewers = 1;
+    addTearDown(() async {
+      questions.dispose();
+      await vault.db.close();
+      await directory.delete(recursive: true);
+    });
+    questions.scope(_account, _room);
+    await questions.refresh();
+    var unsent = false;
+    await questions.save(_today, 'Our picnic', submit: true);
+    questions.addListener(() {
+      unsent |=
+          questions.draft(_today) == null && questions.today?.mine == null;
+    });
+    await questions.refresh();
+    expect(unsent, isFalse);
+    expect(questions.today?.mine, 'Our picnic');
+    expect(questions.today?.partnerSubmitted, isTrue);
+  });
 }

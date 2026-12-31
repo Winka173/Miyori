@@ -318,7 +318,11 @@ void main() {
       () async {
         final cache = VaultEntitlementCache(world.vault);
         await cache.write('plus.lifetime', true);
-        final premium = Premium(cache: cache, product: 'plus.lifetime');
+        final premium = Premium(
+          cache: cache,
+          product: 'plus.lifetime',
+          deviceCheck: true,
+        );
         await premium.initialize();
         expect(premium.active, isTrue);
         expect(premium.source, PremiumSource.device);
@@ -333,6 +337,50 @@ void main() {
         premium.dispose();
       },
     );
+
+    test('a change right after a check is asked for again', () async {
+      final billing = FakeBilling(
+        answers: [
+          answer(),
+          answer(
+            plan: 'monthly',
+            source: 'mine',
+            state: 'active',
+            expires: '2099-01-01T00:00:00Z',
+          ),
+        ],
+      );
+      final premium = Premium(
+        product: '',
+        billing: billing,
+        hintInterval: const Duration(milliseconds: 60),
+      );
+      await premium.initialize();
+      expect(premium.active, isFalse);
+      billing.notifier.notifyListeners();
+      billing.notifier.notifyListeners();
+      expect(billing.calls, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(billing.calls, 2);
+      expect(premium.active, isTrue);
+      premium.dispose();
+    });
+
+    test('a refunded Lifetime does not stay open on the device', () async {
+      // Written by a version that had no way to check it again.
+      final cache = VaultEntitlementCache(world.vault);
+      await cache.write('plus.lifetime', true);
+      final premium = Premium(
+        cache: cache,
+        product: 'plus.lifetime',
+        deviceCheck: false,
+        billing: FakeBilling(answers: [answer(ownState: 'revoked')]),
+      );
+      await premium.initialize();
+      expect(premium.active, isFalse);
+      expect(await cache.read('plus.lifetime'), isFalse);
+      premium.dispose();
+    });
   });
 
   group('Paywall', () {

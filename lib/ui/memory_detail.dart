@@ -93,6 +93,18 @@ Entry? localMemoryMedia(World world, Entry item) {
       .firstOrNull;
 }
 
+/// Who can see a memory. In a paired cloud space one that was never sent is
+/// still only here, so it does not say Shared.
+String _reach(BuildContext context, Entry item) {
+  if (item.isPrivate) return 'Only for me';
+  final account = CloudScope.maybeOf(context);
+  return account != null &&
+          account.paired &&
+          account.plans?.row(item.id) == null
+      ? 'On this device'
+      : 'Shared';
+}
+
 class MemoryDetail extends StatelessWidget {
   const MemoryDetail(
     this.id, {
@@ -195,7 +207,7 @@ class MemoryDetail extends StatelessWidget {
           leading: const Icon(Icons.bookmark_outline),
           title: Text(displayDate(context, item.date)),
           subtitle: Text(
-            '${item.owner == world.me ? world.myName : world.partnerName} · ${context.miyoriLabel(item.isPrivate ? 'Only for me' : 'Shared')}',
+            '${item.owner == world.me ? world.myName : world.partnerName} · ${context.miyoriLabel(_reach(context, item))}',
           ),
         ),
         if ((item.data['location'] as String? ?? '').isNotEmpty)

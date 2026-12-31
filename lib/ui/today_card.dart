@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_questions.dart' show CloudQuestions;
 import '../core/domain.dart';
 import '../core/model.dart';
 import 'couple_journal.dart';
@@ -51,10 +52,12 @@ class TodayTogether extends StatefulWidget {
 
 class _TodayTogetherState extends State<TodayTogether> {
   bool _fetched = false;
+  CloudQuestions? _questions;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _watchQuestions();
     // Love Pings are fetched only while someone looks at them; fetch once so
     // today's pings from both of you count here.
     final cloud = CloudScope.maybeOf(context);
@@ -65,6 +68,25 @@ class _TodayTogetherState extends State<TodayTogether> {
     unawaited(love.refresh().whenComplete(() => love.viewers--));
   }
 
+  /// The shared question is fetched while someone looks at it, and this card
+  /// says who has answered, so it counts as looking.
+  void _watchQuestions() {
+    final cloud = CloudScope.maybeOf(context);
+    final next = cloud?.paired == true ? cloud!.questions : null;
+    if (identical(next, _questions)) return;
+    _questions?.viewers--;
+    _questions = next;
+    if (next == null) return;
+    next.viewers++;
+    unawaited(next.refresh());
+  }
+
+  @override
+  void dispose() {
+    _questions?.viewers--;
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final love = CloudScope.maybeOf(context)?.love;
@@ -72,7 +94,7 @@ class _TodayTogetherState extends State<TodayTogether> {
     return love == null
         ? const _TodayCard()
         : ListenableBuilder(
-            listenable: Listenable.merge([love, ?moods]),
+            listenable: Listenable.merge([love, ?_questions, ?moods]),
             builder: (context, _) => const _TodayCard(),
           );
   }

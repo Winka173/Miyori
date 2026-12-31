@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_account.dart' show CloudAccount;
+import '../core/cloud_memories.dart' show CloudMemoryHub, memoryKind;
 import '../core/desk.dart';
 import '../core/domain.dart';
 import '../core/letters_capsules.dart' show timeZoneLabel;
@@ -9,6 +11,7 @@ import '../core/model.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'field_dialog.dart';
+import 'memory_comments.dart' show shareMemoryBody, shareMemoryTitle;
 import 'photo_picker.dart';
 import 'strings.dart';
 
@@ -938,10 +941,53 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
   );
 }
 
+/// The same offer for a memory, whose photos upload along with it.
+Future<void> _offerMemoryShare(
+  BuildContext context,
+  CloudAccount account,
+  Entry entry,
+) async {
+  if (!account.paired || account.plans?.row(entry.id) != null) return;
+  final me = WorldScope.of(context).me;
+  try {
+    await CloudMemoryHub.prepare();
+  } catch (_) {
+    return;
+  }
+  final hub = CloudMemoryHub.of(account);
+  if (!context.mounted ||
+      hub == null ||
+      !hub.media.available ||
+      entry.owner != me ||
+      hub.memories.pending(entry.id) != null) {
+    return;
+  }
+  if (!await confirm(context, shareMemoryTitle, shareMemoryBody, 'Share')) {
+    return;
+  }
+  try {
+    await hub.memories.publish(entry, me: me);
+  } on FormatException catch (issue) {
+    if (context.mounted) note(context, context.miyoriLabel(issue.message));
+  } catch (_) {
+    if (context.mounted) {
+      note(
+        context,
+        context.miyoriLabel(
+          'Could not share it now. You can share it from the memory.',
+        ),
+      );
+    }
+  }
+}
+
 /// After a save, offers to send a shareable entry to the partner right away
 /// instead of making the person find it in the cloud space later.
 Future<void> offerCloudShare(BuildContext context, Entry entry) async {
   final account = CloudScope.maybeOf(context);
+  if (account != null && entry.kind == memoryKind) {
+    return _offerMemoryShare(context, account, entry);
+  }
   if (account == null ||
       !account.publishable.any((candidate) => candidate.id == entry.id)) {
     return;

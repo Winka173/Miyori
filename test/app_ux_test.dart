@@ -221,18 +221,30 @@ void main() {
     addTearDown(() => _close(world, dir));
     final cache = VaultEntitlementCache(world.vault);
 
-    final fresh = Premium(cache: cache, product: 'plus.lifetime');
+    final fresh = Premium(
+      cache: cache,
+      product: 'plus.lifetime',
+      deviceCheck: true,
+    );
     await fresh.initialize();
     expect(fresh.active, false);
     fresh.dispose();
 
     await cache.write('plus.lifetime', true);
-    final offline = Premium(cache: cache, product: 'plus.lifetime');
+    final offline = Premium(
+      cache: cache,
+      product: 'plus.lifetime',
+      deviceCheck: true,
+    );
     await offline.initialize();
     expect(offline.active, true);
     offline.dispose();
 
-    final other = Premium(cache: cache, product: 'another.product');
+    final other = Premium(
+      cache: cache,
+      product: 'another.product',
+      deviceCheck: true,
+    );
     await other.initialize();
     expect(other.active, false);
     other.dispose();

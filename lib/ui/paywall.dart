@@ -171,11 +171,7 @@ class _PaywallState extends State<Paywall> {
               product: period.product(premium)!,
               monthly: premium.monthly,
               selected: period == picked,
-              current:
-                  premium.active &&
-                  (period == PlusPeriod.lifetime
-                      ? premium.plan == PremiumPlan.lifetime
-                      : premium.plan == PremiumPlan.monthly),
+              current: premium.holds(period.product(premium)!),
               storage:
                   limits[period == PlusPeriod.lifetime
                       ? PremiumPlan.lifetime
@@ -186,7 +182,7 @@ class _PaywallState extends State<Paywall> {
                 setState(() => _picked = period);
               },
             ),
-          if (!premium.configured || !legal || offered.isEmpty)
+          if (!premium.configured || !legal)
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: LocalizedText('Purchases are unavailable in this build.'),

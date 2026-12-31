@@ -64,6 +64,10 @@ class _HubState extends State<_Hub> {
   }
 }
 
+const shareMemoryTitle = 'Share this memory?';
+const shareMemoryBody =
+    'The caption, story, date, place, tags and attachments upload to your couple cloud space. Photos are resized and their location data is removed. Your partner can see it until one of you removes it or you unpair.';
+
 /// Cloud section of a memory: share to the couple space, upload progress,
 /// cloud media, reactions and comments. Private memories never upload.
 class SharedMemoryPanel extends StatelessWidget {
@@ -135,8 +139,8 @@ class SharedMemoryPanel extends StatelessWidget {
               onPressed: () => protect(context, () async {
                 if (!await confirm(
                   context,
-                  'Share this memory?',
-                  'The caption, story, date, place, tags and attachments upload to your couple cloud space. Photos are resized and their location data is removed. Your partner can see it until one of you removes it or you unpair.',
+                  shareMemoryTitle,
+                  shareMemoryBody,
                   'Share',
                 )) {
                   return;
