@@ -38,26 +38,6 @@ class _CloudLovePageState extends State<CloudLovePage> {
   bool _busy = false;
   String? _felt;
   final _note = TextEditingController();
-  final _sendRow = GlobalKey();
-
-  /// A signal only selects; its Send button sits under the grid and is often
-  /// below the screen, so choosing one brings the button into view.
-  void _choose(LoveSignal? signal) {
-    setState(() => _chosen = signal);
-    if (signal == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final row = _sendRow.currentContext;
-      if (!mounted || row == null) return;
-      Scrollable.ensureVisible(
-        row,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
 
   @override
   void initState() {
@@ -187,6 +167,13 @@ class _CloudLovePageState extends State<CloudLovePage> {
         },
         child: Frame(
           title: 'Love Ping',
+          fab: !love.available || chosen == null
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _busy ? null : () => _run(() => _send(chosen)),
+                  icon: const Icon(Icons.send_outlined),
+                  label: const LocalizedText('Send ping'),
+                ),
           localizeTitle: true,
           actions: [
             // Thumb kiss is a kind of ping now (it had its own tile before).
@@ -249,7 +236,9 @@ class _CloudLovePageState extends State<CloudLovePage> {
                 chosen: chosen,
                 onChoose: _busy
                     ? null
-                    : (signal) => _choose(signal == chosen ? null : signal),
+                    : (signal) => setState(
+                        () => _chosen = signal == chosen ? null : signal,
+                      ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -267,17 +256,17 @@ class _CloudLovePageState extends State<CloudLovePage> {
               ),
               const SizedBox(height: 6),
               Wrap(
-                key: _sendRow,
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton.icon(
-                    onPressed: chosen == null || _busy
-                        ? null
-                        : () => _run(() => _send(chosen)),
-                    icon: const Icon(Icons.send_outlined),
-                    label: const LocalizedText('Send ping'),
-                  ),
+                  // Once a signal is chosen, Send waits at the foot of the
+                  // screen instead: this row is often out of sight.
+                  if (chosen == null)
+                    FilledButton.icon(
+                      onPressed: null,
+                      icon: const Icon(Icons.send_outlined),
+                      label: const LocalizedText('Send ping'),
+                    ),
                   OutlinedButton.icon(
                     onPressed: chosen == null || _busy
                         ? null
