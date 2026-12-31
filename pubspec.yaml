@@ -67,7 +67,7 @@ msix_config:
   publisher_display_name: Winka Studio
   identity_name: WinkaStudio.Miyori
   publisher: CN=3724097E-8CC0-4570-9FAD-49C603AB8F98
-  msix_version: 1.0.16.0
+  msix_version: 1.0.17.0
   logo_path: windows/icon-1024.png
   capabilities: internetClient,microphone,webcam,location
   languages: en-us, vi-vn
