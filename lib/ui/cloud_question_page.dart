@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/review_prompt.dart';
 import '../core/cloud_account.dart';
 import '../core/cloud_questions.dart';
 import '../core/question_bank.dart';
@@ -49,10 +50,11 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
       builder: (_) => QuestionAnswerDialog(questions.draft(day)?.body ?? ''),
     );
     if (choice == null || !mounted || questions.coupleId != couple) return;
-    await protect(
-      context,
-      () => questions.save(day, choice.answer, submit: choice.submit),
-    );
+    final vault = WorldScope.of(context).vault;
+    await protect(context, () async {
+      await questions.save(day, choice.answer, submit: choice.submit);
+      if (choice.submit) unawaited(ReviewPrompt.moment(vault));
+    });
   }
 
   Future<void> _changeZone() async {

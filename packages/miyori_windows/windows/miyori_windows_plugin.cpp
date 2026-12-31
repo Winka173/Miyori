@@ -154,6 +154,11 @@ class Plugin : public flutter::Plugin {
                         std::shared_ptr<Result>(std::move(result)));
         return;
       }
+      if (name == "review") {
+        miyori::AskReview(GetAncestor(view_, GA_ROOT),
+                          std::shared_ptr<Result>(std::move(result)));
+        return;
+      }
       if (name != "read" && name != "buy" && name != "restore") {
         result->NotImplemented();
         return;

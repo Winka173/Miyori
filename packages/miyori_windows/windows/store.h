@@ -23,6 +23,12 @@ void MakeKey(
     HWND window, const std::string& ticket, const std::string& account,
     std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> reply);
 
+// The Store's own rating dialog over the app's window (Windows 10 1809 and
+// later). Answers "done", "canceled", "offline" or "unavailable".
+void AskReview(
+    HWND window,
+    std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> reply);
+
 }  // namespace miyori
 
 #endif  // MIYORI_STORE_H_

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../core/review_prompt.dart';
 import '../core/cloud_account.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
@@ -53,6 +56,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
         'date': day,
         'body': answer,
       }, id: world.singleton('daily_answer', '${world.me}/$day'));
+      unawaited(ReviewPrompt.moment(world.vault));
     });
   }
 
@@ -72,6 +76,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
         'partnerBody': answers.partner,
         'sameDevice': true,
       }, id: world.singleton('daily_answer', '${world.me}/$day'));
+      unawaited(ReviewPrompt.moment(world.vault));
     });
   }
 

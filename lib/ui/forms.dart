@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/review_prompt.dart';
 import '../core/cloud_account.dart' show CloudAccount;
 import '../core/cloud_memories.dart' show CloudMemoryHub, memoryKind;
 import '../core/desk.dart';
@@ -485,6 +486,9 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
         // A little shower of hearts as the saved page closes.
         flyHearts(context, count: 5);
         Navigator.pop(context, entry);
+        if (widget.existing == null) {
+          unawaited(ReviewPrompt.moment(world.vault));
+        }
       }
     } on FormatException catch (issue) {
       if (mounted) setState(() => error = issue.message);

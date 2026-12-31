@@ -96,7 +96,44 @@ winrt::fire_and_forget Key(HWND window, std::string ticket, std::string account,
   }
 }
 
+winrt::fire_and_forget Review(HWND window, Reply reply) {
+  std::string answer = "unavailable";
+  try {
+    auto store = StoreContext::GetDefault();
+    winrt::check_hresult(store.as<IInitializeWithWindow>()->Initialize(window));
+    // A copy that did not come from the Store has no page to rate.
+    auto license = co_await store.GetAppLicenseAsync();
+    if (license && license.IsActive()) {
+      auto rated = co_await store.RequestRateAndReviewAppAsync();
+      switch (rated.Status()) {
+        case StoreRateAndReviewStatus::Succeeded:
+          answer = "done";
+          break;
+        case StoreRateAndReviewStatus::CanceledByUser:
+          answer = "canceled";
+          break;
+        case StoreRateAndReviewStatus::NetworkError:
+          answer = "offline";
+          break;
+        default:
+          break;
+      }
+    }
+  } catch (...) {
+    answer = "unavailable";
+  }
+  reply->Success(EncodableValue(answer));
+}
+
 }  // namespace
+
+void AskReview(HWND window, Reply reply) {
+  if (!window) {
+    reply->Success(EncodableValue("unavailable"));
+    return;
+  }
+  Review(window, std::move(reply));
+}
 
 void MakeKey(HWND window, const std::string& ticket, const std::string& account,
              Reply reply) {
