@@ -155,6 +155,10 @@ try {
   assert.equal((await push(room, 1, 8, 2, 'event', plan)).status, 'conflict');
   assert.equal((await rpc('pull_plans', [room, second.cursor, 50])).records[0].deleted, true);
 
+  // One of the two notices was read above, so it no longer waits for a push
+  // (0054); a new plan makes the second.
+  await identity(b);
+  assert.equal((await push(room, 90, 91, 0, 'goal', { title: 'Plant a tree', date: '' })).status, 'applied');
   await sql.exec('set role service_role');
   const jobs = await rpc('claim_push');
   assert.equal(jobs.length, 2);

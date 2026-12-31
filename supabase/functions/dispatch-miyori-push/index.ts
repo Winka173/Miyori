@@ -1,3 +1,5 @@
+import { pushDelivery } from "../_shared/push_delivery.ts";
+
 type PushLease = {
   notification_id: string;
   device_id: string;
@@ -32,11 +34,16 @@ const recordTexts: Record<string, Text> = {
   event: { en: "Your partner updated the calendar", vi: "Người ấy đã cập nhật lịch" },
   counter: { en: "Your relationship date was updated", vi: "Ngày bắt đầu yêu đã được cập nhật" },
   first_moment: { en: "Your partner saved a first moment", vi: "Người ấy đã lưu một lần đầu tiên" },
+  memory: { en: "Your partner updated a memory", vi: "Người ấy đã cập nhật một kỷ niệm" },
+  album: { en: "Your partner updated an album", vi: "Người ấy đã cập nhật một album" },
+  avatar: { en: "Your partner has a new look", vi: "Người ấy có diện mạo mới" },
   passport: { en: "Your partner added a passport stamp", vi: "Người ấy đã thêm một con dấu hộ chiếu" },
 };
 // A plan the partner has just shared names what it is.
 const addedTexts: Record<string, Text> = {
   event: { en: "Your partner added to the calendar", vi: "Người ấy đã thêm một mục vào lịch" },
+  memory: { en: "Your partner shared a memory", vi: "Người ấy đã chia sẻ một kỷ niệm" },
+  album: { en: "Your partner shared an album", vi: "Người ấy đã chia sẻ một album" },
   goal: { en: "Your partner shared a goal", vi: "Người ấy đã chia sẻ một mục tiêu" },
   milestone: { en: "Your partner shared a milestone", vi: "Người ấy đã chia sẻ một cột mốc" },
   wishlist: { en: "Your partner shared a wish", vi: "Người ấy đã chia sẻ một điều ước" },
@@ -190,6 +197,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 
 async function send(job: PushPayload, project: string, token: string): Promise<Outcome> {
   const badge = Number.isInteger(job.badge) && job.badge >= 0 ? Math.min(job.badge, 999) : undefined;
+  const delivery = pushDelivery(job.category);
   const result = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
     method: "POST",
     headers: { "authorization": `Bearer ${token}`, "content-type": "application/json" },
@@ -200,11 +208,9 @@ async function send(job: PushPayload, project: string, token: string): Promise<O
         // No identifiers or content: the app reloads the inbox through the API.
         data: { miyori: "partner_updates" },
         android: {
-          priority: job.category === "security" ? "HIGH" : "NORMAL",
-          // Short lifetimes: a briefly offline or dozing device still gets the notice,
-          // a stale one is dropped. Ordinary updates must not replace a security alert.
-          collapse_key: job.category === "security" ? "security" : "partner_updates",
-          ttl: job.category === "security" ? "86400s" : "600s",
+          priority: delivery.priority,
+          collapse_key: delivery.collapseKey,
+          ttl: `${delivery.lifetime}s`,
           notification: {
             channel_id: "miyori_partner_updates",
             tag: job.notification_id,
@@ -215,7 +221,7 @@ async function send(job: PushPayload, project: string, token: string): Promise<O
         apns: {
           headers: {
             "apns-collapse-id": job.notification_id,
-            "apns-expiration": String(Math.floor(Date.now() / 1000) + (job.category === "security" ? 86400 : 600)),
+            "apns-expiration": String(Math.floor(Date.now() / 1000) + delivery.lifetime),
           },
           payload: { aps: { "thread-id": "miyori", ...(badge === undefined ? {} : { badge }) } },
         },

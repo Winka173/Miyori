@@ -73,6 +73,26 @@ export default async function ({ sql, assert, rpc, push, identity, key, newUser,
   assert.equal(deferred.attempts, 0);
   assert.ok(deferred.next_attempt.getTime() > now + 30 * 60_000, 'deferred past quiet hours');
 
+  // Quiet hours that change release what waits; the gate decides again.
+  const waiting = async (id) => (await db(
+    'select state, next_attempt from miyori_cloud.notification_outbox where notification_id = $1', [id]))[0];
+  await identity(x);
+  await settings('{}', 'safe', clock(new Date(now - 3600_000)), clock(new Date(now + 7200_000)), 'UTC');
+  assert.ok((await waiting(quietNotice.id)).next_attempt.getTime() <= Date.now() + 1000, 'claimable at once');
+  assert.deepEqual(await service('claim_push', [32], ['int']), []);
+  assert.ok((await waiting(quietNotice.id)).next_attempt.getTime() > now + 90 * 60_000, 'deferred to the new end');
+  // A notice read in the meantime no longer rings when quiet hours end.
+  await identity(y);
+  assert.equal((await push(room, 3005, 3006, 0, 'goal', { title: 'Read already', date: '' })).status, 'applied');
+  const readNotice = (await db('select id from miyori_cloud.notifications where account_id = $1 and record_id = $2',
+    [x, key(3005)]))[0];
+  assert.deepEqual(await service('claim_push', [32], ['int']), []);
+  assert.equal((await waiting(readNotice.id)).state, 'queued');
+  await identity(x);
+  await rpc('read_notices', [room, [readNotice.id], null]);
+  assert.equal((await waiting(readNotice.id)).state, 'cancelled');
+  assert.equal((await waiting(quietNotice.id)).state, 'queued', 'only the notice that was read');
+
   // Security notices bypass ordinary job backlog, push throttling, quiet hours and dedupe.
   await db(`with ordinary as (
       insert into miyori_cloud.notifications(account_id, couple_id, kind, event_key)
