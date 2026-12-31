@@ -375,20 +375,28 @@ class _WelcomeState extends State<Welcome>
                 child: child,
               ),
               child: RepaintBoundary(
-                child: CallbackShortcuts(
-                  // At a PC Esc is the way back, as the arrow at the top.
-                  bindings: {
-                    if (atPc && up && !busy)
-                      const SingleActivator(LogicalKeyboardKey.escape): () =>
-                          _go(_Step.values[step.index - 1]),
-                  },
-                  child: PcGrown(
-                    child: Builder(
-                      builder: (context) =>
-                          _setup(context, up ? step : _Step.name),
-                    ),
-                  ),
-                ),
+                child: !atPc
+                    ? _setup(context, up ? step : _Step.name)
+                    : CallbackShortcuts(
+                        // At a PC Esc is the way back, as the arrow at the top.
+                        bindings: {
+                          if (up && !busy)
+                            const SingleActivator(
+                              LogicalKeyboardKey.escape,
+                            ): () =>
+                                _go(_Step.values[step.index - 1]),
+                        },
+                        // The shortcuts' own node would take in the button.
+                        child: Semantics(
+                          explicitChildNodes: true,
+                          child: PcGrown(
+                            child: Builder(
+                              builder: (context) =>
+                                  _setup(context, up ? step : _Step.name),
+                            ),
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),

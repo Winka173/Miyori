@@ -195,6 +195,44 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
     super.dispose();
   }
 
+  static final _fullCode = RegExp(r'^[a-f0-9]{32}$');
+  String get _typedInvite => _inviteCode.text.trim().toLowerCase();
+
+  Future<void> _join(CloudAccount account) async {
+    final code = _typedInvite;
+    if (!_fullCode.hasMatch(code)) {
+      throw const FormatException('Enter the full invite code.');
+    }
+    if (!await confirm(
+      context,
+      'Accept this invitation?',
+      'You and your partner will be able to share plans in this space.',
+      'Join partner',
+    )) {
+      return;
+    }
+    switch (await account.join(code)) {
+      case 'paired':
+        if (mounted) _inviteCode.clear();
+        if (mounted) {
+          await celebratePairing(context, room: account.room);
+        }
+        if (mounted) {
+          await offerGuestMigration(context, account);
+        }
+      case 'rate_limited':
+        throw const FormatException(
+          'Too many attempts. Try again in 15 minutes.',
+        );
+      case 'already_member':
+        throw const FormatException('This account already has a couple space.');
+      default:
+        throw const FormatException(
+          'This invite has expired or is unavailable.',
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = CloudScope.maybeOf(context);
@@ -302,72 +340,55 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
               title: Text(email),
               subtitle: const LocalizedText('Signed in'),
             ),
-          if (!account.hasRoom) ...[
-            FilledButton.icon(
-              onPressed: _busy ? null : () => _run(account.startCouple),
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const LocalizedText('Create a couple space'),
-            ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: _inviteCode,
-              enabled: !_busy,
-              autocorrect: false,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: labels('Partner’s invite code'),
-              ),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                        final code = _inviteCode.text.trim().toLowerCase();
-                        if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(code)) {
-                          throw const FormatException(
-                            'Enter the full invite code.',
-                          );
-                        }
-                        if (!await confirm(
-                          context,
-                          'Accept this invitation?',
-                          'You and your partner will be able to share plans in this space.',
-                          'Join partner',
-                        )) {
-                          return;
-                        }
-                        switch (await account.join(code)) {
-                          case 'paired':
-                            if (mounted) _inviteCode.clear();
-                            if (context.mounted) {
-                              await celebratePairing(
-                                context,
-                                room: account.room,
-                              );
-                            }
-                            if (context.mounted) {
-                              await offerGuestMigration(context, account);
-                            }
-                          case 'rate_limited':
-                            throw const FormatException(
-                              'Too many attempts. Try again in 15 minutes.',
-                            );
-                          case 'already_member':
-                            throw const FormatException(
-                              'This account already has a couple space.',
-                            );
-                          default:
-                            throw const FormatException(
-                              'This invite has expired or is unavailable.',
-                            );
-                        }
-                      }),
-                child: const LocalizedText('Join partner'),
-              ),
-            ),
-          ] else if (!paired) ...[
+          if (!account.hasRoom)
+            ValueListenableBuilder(
+              valueListenable: _inviteCode,
+              builder: (context, value, _) {
+                // With an invite in hand, joining is the step that counts.
+                final invited = _fullCode.hasMatch(_typedInvite);
+                final create = _busy ? null : () => _run(account.startCouple);
+                final join = _busy ? null : () => _run(() => _join(account));
+                const createIcon = Icon(Icons.person_add_alt_1_outlined);
+                const createLabel = LocalizedText('Create a couple space');
+                const joinLabel = LocalizedText('Join partner');
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (invited)
+                      OutlinedButton.icon(
+                        onPressed: create,
+                        icon: createIcon,
+                        label: createLabel,
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: create,
+                        icon: createIcon,
+                        label: createLabel,
+                      ),
+                    const SizedBox(height: 18),
+                    TextField(
+                      controller: _inviteCode,
+                      enabled: !_busy,
+                      autocorrect: false,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: labels('Partner’s invite code'),
+                      ),
+                    ),
+                    if (invited) ...[
+                      const SizedBox(height: 10),
+                      FilledButton(onPressed: join, child: joinLabel),
+                    ] else
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(onPressed: join, child: joinLabel),
+                      ),
+                  ],
+                );
+              },
+            )
+          else if (!paired) ...[
             const SizedBox(height: 10),
             if (invite == null)
               FilledButton.icon(

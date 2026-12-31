@@ -27,9 +27,10 @@ void main() {
     WidgetTester t,
     Size size,
     String language,
-    Future<void> Function(World world) body,
-  ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    Future<void> Function(World world) body, {
+    TargetPlatform platform = TargetPlatform.windows,
+  }) async {
+    debugDefaultTargetPlatformOverride = platform;
     t.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -93,6 +94,24 @@ void main() {
         });
       });
     }
+  }
+
+  for (final platform in const [
+    TargetPlatform.windows,
+    TargetPlatform.android,
+  ]) {
+    testWidgets('a screen reader finds Continue on its own, $platform', (
+      t,
+    ) async {
+      final semantics = t.ensureSemantics();
+      await windows(t, const Size(800, 900), 'en', (world) async {
+        await start(t, world, 1);
+        final node = t.getSemantics(find.text('Continue'));
+        expect(node.label, 'Continue');
+        expect(node.rect.height, lessThan(200));
+      }, platform: platform);
+      semantics.dispose();
+    });
   }
 
   testWidgets('goes on and back from the keyboard', (t) async {
