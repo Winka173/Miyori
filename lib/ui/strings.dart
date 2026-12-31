@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/desk.dart';
 import '../core/app_lock.dart';
 import '../core/voice.dart' show voiceDiaryTitle, voiceNoteTitle;
+import 'pc_words.dart';
 import 'vi_labels.dart';
 
 class MiyoriStrings {
@@ -12,8 +14,10 @@ class MiyoriStrings {
       MiyoriStrings(Localizations.maybeLocaleOf(context)?.languageCode ?? 'en');
 
   bool get vi => language == 'vi';
-  String label(String english) =>
-      vi ? miyoriViLabels[english] ?? english : english;
+  String label(String english) {
+    final said = onPc ? miyoriPcLabels[english] ?? english : english;
+    return vi ? miyoriViLabels[said] ?? said : said;
+  }
 
   /// A day someone is free on; [label] says "Free" as in costs nothing.
   String availability(String value) =>
@@ -198,11 +202,15 @@ class MiyoriStrings {
   String get appLock => vi ? 'Khóa ứng dụng' : 'App lock';
   String get lockSetting => vi
       ? 'Dùng phương thức mở khóa của thiết bị khi quay lại Miyori.'
+      : onPc
+      ? 'Ask for Windows Hello when you open or restore Miyori.'
       : 'Ask for your device screen lock when you return to Miyori.';
   String get lockedSpace =>
       vi ? 'Không gian của hai ta đang khóa' : 'Your space is locked';
   String get unlockInstruction => vi
       ? 'Dùng phương thức mở khóa của thiết bị để tiếp tục.'
+      : onPc
+      ? 'Unlock with Windows Hello.'
       : 'Unlock with your phone’s screen lock.';
   String get authenticating => vi ? 'Đang xác thực…' : 'Authenticating…';
   String get unlock => vi ? 'Mở khóa Miyori' : 'Unlock Miyori';
@@ -216,7 +224,11 @@ class MiyoriStrings {
           ? 'Phiên xác thực đã bị hủy hoặc không thành công.'
           : 'Authentication was cancelled or unsuccessful.',
     AppLockFailure.unavailable =>
-      vi ? 'Hãy kiểm tra phương thức mở khóa trong phần cài đặt thiết bị.' : 'Use your phone’s screen lock to authenticate. Check device settings if authentication is unavailable.',
+      vi
+          ? 'Hãy kiểm tra phương thức mở khóa trong phần cài đặt thiết bị.'
+          : onPc
+          ? 'Set up Windows Hello in Windows Settings › Accounts › Sign-in options, then try again.'
+          : 'Use your phone’s screen lock to authenticate. Check device settings if authentication is unavailable.',
     AppLockFailure.unexpected =>
       vi
           ? 'Miyori chưa thể xác thực. Hãy thử lại.'

@@ -47,14 +47,44 @@ dependencies:
   record: ^7.2.0
   audioplayers: ^6.8.1
   sensors_plus: ^7.1.1
+  miyori_windows:
+    path: packages/miyori_windows
+  camera_windows: ^0.3.1
+  sqflite_common_ffi: ^2.4.8
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
   flutter_lints: ^6.0.0
-  sqflite_common_ffi: ^2.4.7
+  msix: ^3.18.0
 
+# The Microsoft Store package: docs/windows.md. The toast clsid is the guid in
+# lib/core/device.dart; the last part of the version stays 0.
+msix_config:
+  display_name: Miyori
+  publisher_display_name: Winka Studio
+  identity_name: WinkaStudio.Miyori
+  publisher: CN=3724097E-8CC0-4570-9FAD-49C603AB8F98
+  msix_version: 1.0.13.0
+  logo_path: windows/icon-1024.png
+  capabilities: internetClient,microphone,webcam,location
+  languages: en-us, vi-vn
+  protocol_activation: miyori
+  toast_activator:
+    clsid: 8c2f5b0e-3a94-4d1b-9d57-6f0b1ae4c7d3
+    arguments: -ToastActivated
+    display_name: Miyori
+  store: true
+
+# Only Windows (and the tests) use the sqlite3 package's own library. Phones
+# have the system's through sqflite, so nothing is added to their builds.
+hooks:
+  user_defines:
+    sqlite3:
+      source:
+        android: system
+        ios: system
 
 flutter:
   uses-material-design: true

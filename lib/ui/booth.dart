@@ -6,9 +6,12 @@ import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/composition.dart';
+import '../core/desk.dart';
 import '../core/domain.dart';
 import 'camera_chibis.dart';
 import 'design.dart';
@@ -82,6 +85,122 @@ class _BoothState extends State<Booth> {
           onPressed: () =>
               page(context, const Memories(initialCategory: 'Photobooth')),
         ),
+      ],
+      beside: [
+        const Section(
+          'Pose ideas',
+          subtitle: 'Try one today, or plan a shoot for later.',
+          localize: true,
+        ),
+        ListTile(
+          leading: const Icon(Icons.wb_sunny_outlined),
+          title: Text(daily),
+          subtitle: const LocalizedText('Daily challenge'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = daily;
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.date_range_outlined),
+          title: Text(weekly),
+          subtitle: const LocalizedText('Weekly challenge'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = weekly;
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.casino_outlined),
+          title: const LocalizedText('Surprise me with a pose'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = strings.label(
+              photoChallenges[Random().nextInt(photoChallenges.length)],
+            );
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.theaters_outlined),
+          title: const LocalizedText('Anniversary photobooth'),
+          onTap: () => setState(() {
+            mode = 'Custom Pose';
+            custom.text = strings.label(
+              'Recreate a pose from the year you met.',
+            );
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.collections_outlined),
+          title: const LocalizedText('Pose collections'),
+          onTap: () => page(
+            context,
+            Frame(
+              title: 'Pose collections',
+              localizeTitle: true,
+              children: [
+                for (final collection in boothModes.entries)
+                  ExpansionTile(
+                    title: LocalizedText(collection.key),
+                    children: collection.value
+                        .map(
+                          (pose) => ListTile(
+                            title: LocalizedText(pose),
+                            onTap: () {
+                              setState(() {
+                                mode = 'Custom Pose';
+                                custom.text = strings.label(pose);
+                              });
+                              Navigator.pop(context);
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.history_outlined),
+          title: const LocalizedText('Recreate an old photo'),
+          onTap: () => page(
+            context,
+            Frame(
+              title: 'Find a reference photo',
+              localizeTitle: true,
+              children: [
+                for (final memory
+                    in world.list('memory').where((e) => e.media.isNotEmpty))
+                  ListTile(
+                    title: Text(memory.title),
+                    onTap: () =>
+                        page(context, Recreate(memory, memory.media.first)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const Section('Your sessions', localize: true),
+        if (sessions.isEmpty)
+          const Empty(
+            'The booth is ready',
+            'Take the first frame whenever you’re ready.',
+            Icons.camera_outlined,
+            localize: true,
+          ),
+        for (final item in sessions)
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: LocalizedText(item.title),
+            subtitle: LocalizedText(
+              phaseLabel(
+                SessionPhase.values.byName(item.data['phase'] as String),
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => page(context, BoothSession(item.id)),
+          ),
       ],
       children: [
         Scene(
@@ -285,120 +404,6 @@ class _BoothState extends State<Booth> {
             label: const LocalizedText('Open a shoot package'),
           ),
         ],
-        const Section(
-          'Pose ideas',
-          subtitle: 'Try one today, or plan a shoot for later.',
-          localize: true,
-        ),
-        ListTile(
-          leading: const Icon(Icons.wb_sunny_outlined),
-          title: Text(daily),
-          subtitle: const LocalizedText('Daily challenge'),
-          onTap: () => setState(() {
-            mode = 'Custom Pose';
-            custom.text = daily;
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.date_range_outlined),
-          title: Text(weekly),
-          subtitle: const LocalizedText('Weekly challenge'),
-          onTap: () => setState(() {
-            mode = 'Custom Pose';
-            custom.text = weekly;
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.casino_outlined),
-          title: const LocalizedText('Surprise me with a pose'),
-          onTap: () => setState(() {
-            mode = 'Custom Pose';
-            custom.text = strings.label(
-              photoChallenges[Random().nextInt(photoChallenges.length)],
-            );
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.theaters_outlined),
-          title: const LocalizedText('Anniversary photobooth'),
-          onTap: () => setState(() {
-            mode = 'Custom Pose';
-            custom.text = strings.label(
-              'Recreate a pose from the year you met.',
-            );
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.collections_outlined),
-          title: const LocalizedText('Pose collections'),
-          onTap: () => page(
-            context,
-            Frame(
-              title: 'Pose collections',
-              localizeTitle: true,
-              children: [
-                for (final collection in boothModes.entries)
-                  ExpansionTile(
-                    title: LocalizedText(collection.key),
-                    children: collection.value
-                        .map(
-                          (pose) => ListTile(
-                            title: LocalizedText(pose),
-                            onTap: () {
-                              setState(() {
-                                mode = 'Custom Pose';
-                                custom.text = strings.label(pose);
-                              });
-                              Navigator.pop(context);
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.history_outlined),
-          title: const LocalizedText('Recreate an old photo'),
-          onTap: () => page(
-            context,
-            Frame(
-              title: 'Find a reference photo',
-              localizeTitle: true,
-              children: [
-                for (final memory
-                    in world.list('memory').where((e) => e.media.isNotEmpty))
-                  ListTile(
-                    title: Text(memory.title),
-                    onTap: () =>
-                        page(context, Recreate(memory, memory.media.first)),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const Section('Your sessions', localize: true),
-        if (sessions.isEmpty)
-          const Empty(
-            'The booth is ready',
-            'Take the first frame whenever you’re ready.',
-            Icons.camera_outlined,
-            localize: true,
-          ),
-        for (final item in sessions)
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: LocalizedText(item.title),
-            subtitle: LocalizedText(
-              phaseLabel(
-                SessionPhase.values.byName(item.data['phase'] as String),
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => page(context, BoothSession(item.id)),
-          ),
       ],
     );
   }
@@ -794,6 +799,7 @@ String cameraIssueMessage(CameraIssue issue) => switch (issue) {
 /// Opens this app's system settings page (Android app details, iOS
 /// Settings). Returns false when the platform cannot open it.
 Future<bool> openAppSettings() async {
+  if (onPc) return launchUrl(Uri.parse('ms-settings:privacy-webcam'));
   try {
     return await _boothChannel.invokeMethod<bool>('openSettings') == true;
   } on MissingPluginException {
@@ -817,8 +823,15 @@ Future<bool?> _cameraRationale() async {
 
 /// Saves a finished print to the photo gallery (Android: Pictures/Miyori).
 /// Where that is unavailable (iOS, Android 9 and older) it opens the share
-/// sheet, which offers "Save image" instead.
+/// sheet, which offers "Save image" instead. A PC keeps it in Pictures.
 Future<void> savePrintToGallery(BuildContext context, String path) async {
+  if (onPc) {
+    await saveToPictures(path);
+    if (context.mounted) {
+      note(context, 'Saved to your gallery in Pictures/Miyori.');
+    }
+    return;
+  }
   bool saved;
   try {
     saved =
@@ -902,6 +915,8 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final previous = camera;
+    // On a PC another window in front does not take the camera away.
+    if (onPc && state == AppLifecycleState.inactive) return;
     if ((state == AppLifecycleState.inactive ||
             state == AppLifecycleState.paused) &&
         previous != null) {
@@ -1065,6 +1080,16 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
       setState(() => remaining = 0);
       cameraFlash(context);
       var capture = await controller.takePicture();
+      if (onPc) {
+        // Windows' camera writes into Pictures; the raw shot is not a photo
+        // the person asked to keep there.
+        final raw = File(capture.path);
+        final own = await raw.copy(
+          p.join((await getTemporaryDirectory()).path, '${uuid.v4()}.jpg'),
+        );
+        await raw.delete();
+        capture = XFile(own.path);
+      }
       final standing = chibis;
       if (standing != null) {
         // The couple joins the photo where they stood in the viewfinder.
@@ -1085,6 +1110,9 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
         return;
       }
       final image = await world.vault.importFile(capture.path, compress: true);
+      if (onPc) {
+        unawaited(File(capture.path).delete().then((_) {}, onError: (_) {}));
+      }
       if (mounted) Navigator.pop(context, image);
     } catch (_) {
       if (mounted) {

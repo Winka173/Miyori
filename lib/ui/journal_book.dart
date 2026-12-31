@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/couple_journal.dart';
+import '../core/desk.dart';
 import '../core/domain.dart';
 import '../core/journal_export.dart';
 import '../core/model.dart';
@@ -37,6 +38,11 @@ Future<void> savePdf(
   try {
     await file.writeAsBytes(bytes, flush: true);
     if (!context.mounted) return;
+    if (onPc) {
+      final saved = await saveCopyAs(file.path);
+      if (context.mounted && saved) note(context, 'PDF saved.');
+      return;
+    }
     if (Platform.isAndroid) {
       try {
         final saved = await const MethodChannel('miyori/documents')

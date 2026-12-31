@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/desk.dart';
 import '../core/device.dart';
 import '../core/coupons.dart';
 import '../core/domain.dart';
@@ -1157,23 +1158,25 @@ class NotificationSettings extends StatelessWidget {
           title: const LocalizedText('Notification settings'),
           onTap: () => page(context, const cloud_notify.NotificationSettings()),
         ),
-        FutureBuilder<bool>(
-          future: device.permissionGranted(),
-          builder: (_, state) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.lock_outline),
-            title: LocalizedText(
-              state.data == true
-                  ? 'Device permission granted'
-                  : 'Device permission needed',
+        // Windows does not tell an app whether its notices are off.
+        if (!onPc)
+          FutureBuilder<bool>(
+            future: device.permissionGranted(),
+            builder: (_, state) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.lock_outline),
+              title: LocalizedText(
+                state.data == true
+                    ? 'Device permission granted'
+                    : 'Device permission needed',
+              ),
+              subtitle: state.data == true
+                  ? null
+                  : const LocalizedText(
+                      'You can make changes in your phone’s notification settings.',
+                    ),
             ),
-            subtitle: state.data == true
-                ? null
-                : const LocalizedText(
-                    'You can make changes in your phone’s notification settings.',
-                  ),
           ),
-        ),
         SwitchListTile(
           title: const LocalizedText('Enable local reminders'),
           value: prefs.enabled,

@@ -5,12 +5,12 @@
 export type Plan = "monthly" | "lifetime";
 export type State = "pending" | "active" | "grace" | "on_hold" | "paused" | "expired" | "revoked";
 export type Environment = "production" | "sandbox";
-export type Platform = "google" | "apple";
+export type Platform = "google" | "apple" | "microsoft";
 
 /** A store answer normalized for the database. */
 export type StoreRecord = {
   platform: Platform;
-  reference: string; // Play purchase token, or Apple originalTransactionId
+  reference: string; // Play purchase token, Apple originalTransactionId, or Microsoft transactionId
   product: string;
   plan: Plan;
   state: State;
@@ -624,6 +624,72 @@ export function mapAppleTransaction(
       expiresAt,
       renewing: plan === "monthly" && renewal?.autoRenewStatus === 1 && state !== "revoked" && state !== "expired",
       account: tx.appAccountToken ?? null,
+      acknowledged: true,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Microsoft
+
+const microsoftClaims = "http://schemas.microsoft.com/marketplace/2015/08/claims/key/";
+const guid = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+
+/**
+ * Reads whom a Microsoft Store ID key was made for. The signature is not
+ * checked here: the key only counts once Microsoft's collections service has
+ * accepted it, and this must run together with that call.
+ */
+export function microsoftKeyOwner(key: string, clientId: string, now: number): string | null {
+  const parts = key.split(".");
+  if (parts.length !== 3 || key.length > 16_384) return null;
+  try {
+    const claims = object(JSON.parse(decoder.decode(base64UrlDecode(parts[1]))));
+    const bare = (value: unknown) => typeof value === "string" ? value.replaceAll("-", "").toLowerCase() : "";
+    if (!claims || bare(claims[`${microsoftClaims}clientId`]) !== bare(clientId) ||
+      claims.aud !== "https://collections.mp.microsoft.com/v6.0/keys" ||
+      typeof claims.exp !== "number" || claims.exp * 1000 <= now) return null;
+    return accountId(claims[`${microsoftClaims}userId`]);
+  } catch {
+    return null;
+  }
+}
+
+export type MicrosoftItem = {
+  productId?: string;
+  productType?: string;
+  skuType?: string;
+  ownershipType?: string;
+  status?: string;
+  transactionId?: string;
+};
+
+/** Maps the Durable the person owns; an active one wins over a revoked one. */
+export function mapMicrosoftItems(items: unknown, account: string, products: Map<string, Plan>): Mapped {
+  if (!Array.isArray(items)) return { ok: false, reason: "malformed" };
+  const ours = (items as MicrosoftItem[]).filter((item) =>
+    typeof item?.productId === "string" && products.get(item.productId) === "lifetime" &&
+    item.productType === "Durable" && item.skuType === "Full"
+  );
+  const item = ours.find((one) => one.status === "Active") ?? ours[0];
+  if (!item) return { ok: false, reason: "product" };
+  if (item.ownershipType !== undefined && item.ownershipType !== "OwnedByBeneficiary") {
+    return { ok: false, reason: "ownership" };
+  }
+  const states: Record<string, State> = { Active: "active", Expired: "expired", Revoked: "revoked", Banned: "revoked" };
+  const state = states[item.status ?? ""];
+  if (!state || !guid.test(item.transactionId ?? "")) return { ok: false, reason: "malformed" };
+  return {
+    ok: true,
+    record: {
+      platform: "microsoft",
+      reference: item.transactionId!.replaceAll("-", "").toLowerCase(),
+      product: item.productId!,
+      plan: "lifetime",
+      state,
+      environment: "production",
+      expiresAt: null,
+      renewing: false,
+      account,
       acknowledged: true,
     },
   };

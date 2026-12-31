@@ -27,6 +27,10 @@ flutter build ios --simulator
 flutter build ipa --release --split-debug-info=build/symbols --dart-define-from-file=miyori.local.json
 ```
 
+## Windows
+
+The Microsoft Store build, its package and what it needs on the server are in [windows.md](windows.md).
+
 ## Optional native store setup
 
 Miyori runs offline without billing settings. The current Plus Lifetime product uses the existing non-consumable flow. The V3 Monthly and Lifetime cloud entitlement rollout requires server verification and Play sandbox acceptance.
@@ -38,6 +42,7 @@ Miyori runs offline without billing settings. The current Plus Lifetime product 
 | `MIYORI_E2EE_SYNC` | `off` by default and for release 1.0. The exact value `on` enables encrypted sync in the app. Cloud writes also require the server's `e2ee_sync` flag from migration `202612120049`. |
 | `MIYORI_MONTHLY_PRODUCT`, `MIYORI_SIXMONTH_PRODUCT`, `MIYORI_YEARLY_PRODUCT` | Subscription product IDs (1 month, 6 months, 1 year); see `docs/RELEASE_STATE.md` |
 | `MIYORI_PLAY_LICENSE_KEY` | Google Play app's RSA public license key for device-side receipt signature checks |
+| `MIYORI_WINDOWS_LIFETIME_ID` | Store ID of the Microsoft Store add-on for Plus Lifetime; empty sells nothing on Windows ([windows.md](windows.md)) |
 | `MIYORI_PRIVACY_URL`, `MIYORI_TERMS_URL` | HTTPS privacy and terms documents for the release listing and paywall |
 | `MIYORI_LINK_HOST` | Optional release domain allowed by the Dart parser |
 

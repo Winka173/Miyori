@@ -14,6 +14,7 @@ import '../core/scrapbook.dart';
 import '../core/storage.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
+import 'desk.dart';
 import 'field_dialog.dart';
 import 'forms.dart' show confirm;
 import 'scrapbook_crop.dart';
@@ -1263,240 +1264,237 @@ class _ScrapbookEditorState extends State<ScrapbookEditor>
                 alignment: Alignment.topCenter,
                 child: LinearProgressIndicator(),
               )
-            : Column(
-                children: [
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: min(MediaQuery.sizeOf(context).height * .45, 520),
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio: scrapbookPage.aspectRatio,
-                        child: LayoutBuilder(
-                          builder: (context, bounds) {
-                            final viewport = Size(
-                              bounds.maxWidth,
-                              bounds.maxHeight,
-                            );
-                            return ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: GestureDetector(
-                                key: const ValueKey('scrapbook-canvas'),
-                                behavior: HitTestBehavior.opaque,
-                                onTapUp: (details) => _tap(details, viewport),
-                                onScaleStart: (details) =>
-                                    _gestureBegin(details, viewport),
-                                onScaleUpdate: (details) =>
-                                    _gestureUpdate(details, viewport),
-                                onScaleEnd: (_) => _gestureStart = null,
-                                child: Semantics(
-                                  label: context.miyoriLabel('Scrapbook page'),
-                                  value: [
-                                    for (final layer in doc.layers)
-                                      _layerName(layer),
-                                  ].join(', '),
-                                  child: CustomPaint(
-                                    size: viewport,
-                                    painter: _PagePainter(
-                                      doc,
-                                      Map.of(photos),
-                                      art,
-                                      index,
-                                      theme.colorScheme.primary,
-                                    ),
+            : DeskEditor(
+                top: 8,
+                height: min(MediaQuery.sizeOf(context).height * .45, 520),
+                page: Center(
+                  child: AspectRatio(
+                    aspectRatio: scrapbookPage.aspectRatio,
+                    child: LayoutBuilder(
+                      builder: (context, bounds) {
+                        final viewport = Size(
+                          bounds.maxWidth,
+                          bounds.maxHeight,
+                        );
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: WheelPinch(
+                            onScaleStart: (details) =>
+                                _gestureBegin(details, viewport),
+                            onScaleUpdate: (details) =>
+                                _gestureUpdate(details, viewport),
+                            onScaleEnd: (_) => _gestureStart = null,
+                            child: GestureDetector(
+                              key: const ValueKey('scrapbook-canvas'),
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: (details) => _tap(details, viewport),
+                              onScaleStart: (details) =>
+                                  _gestureBegin(details, viewport),
+                              onScaleUpdate: (details) =>
+                                  _gestureUpdate(details, viewport),
+                              onScaleEnd: (_) => _gestureStart = null,
+                              child: Semantics(
+                                label: context.miyoriLabel('Scrapbook page'),
+                                value: [
+                                  for (final layer in doc.layers)
+                                    _layerName(layer),
+                                ].join(', '),
+                                child: CustomPaint(
+                                  size: viewport,
+                                  painter: _PagePainter(
+                                    doc,
+                                    Map.of(photos),
+                                    art,
+                                    index,
+                                    theme.colorScheme.primary,
                                   ),
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        10,
-                        20,
-                        24 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                tools: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    10,
+                    20,
+                    24 + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  children: [
+                    TextField(
+                      controller: title,
+                      maxLength: 170,
+                      enabled: !busy,
+                      onChanged: (_) => changed(),
+                      decoration: InputDecoration(
+                        labelText: context.miyoriLabel('Title'),
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
                       children: [
-                        TextField(
-                          controller: title,
-                          maxLength: 170,
-                          enabled: !busy,
-                          onChanged: (_) => changed(),
-                          decoration: InputDecoration(
-                            labelText: context.miyoriLabel('Title'),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            ActionChip(
-                              avatar: const Icon(Icons.photo_library_outlined),
-                              label: const LocalizedText('Photo'),
-                              onPressed: busy || _full
-                                  ? null
-                                  : () => _addPhoto(memory: false),
-                            ),
-                            ActionChip(
-                              avatar: const Icon(Icons.photo_album_outlined),
-                              label: const LocalizedText('From Memories'),
-                              onPressed: busy || _full
-                                  ? null
-                                  : () => _addPhoto(memory: true),
-                            ),
-                            ActionChip(
-                              avatar: const Icon(Icons.text_fields),
-                              label: const LocalizedText('Text'),
-                              onPressed: busy || _full ? null : _addText,
-                            ),
-                            ActionChip(
-                              avatar: const Icon(Icons.emoji_emotions_outlined),
-                              label: const LocalizedText('Sticker'),
-                              onPressed: busy || _full ? null : _addSticker,
-                            ),
-                            ActionChip(
-                              avatar: const Icon(Icons.event_outlined),
-                              label: const LocalizedText('Date stamp'),
-                              onPressed: busy || _full
-                                  ? null
-                                  : () => _append(
-                                      ScrapLayer.print(
-                                        textLayer(dayKey(DateTime.now()))
-                                            .copyWith(y: .9, scale: .045),
-                                      ),
-                                    ),
-                            ),
-                            ActionChip(
-                              avatar: const Icon(Icons.horizontal_rule),
-                              label: const LocalizedText('Washi tape'),
-                              onPressed: busy || _full
-                                  ? null
-                                  : () => _append(
-                                      ScrapLayer.tape(
-                                        doc.layers
-                                                .where(
-                                                  (l) =>
-                                                      l.kind ==
-                                                      ScrapLayerKind.tape,
-                                                )
-                                                .length %
-                                            scrapbookTapes.length,
-                                        y: .2,
-                                      ),
-                                    ),
-                            ),
-                          ],
-                        ),
-                        if (doc.layers.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              context.miyoriLabel(
-                                'Add photos, text, stickers or washi tape. Drag to move, pinch to resize and twist to rotate.',
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                        else ...[
-                          const Section('Layers', localize: true),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              for (final i in List.generate(
-                                doc.layers.length,
-                                (i) => i,
-                              ).reversed)
-                                ChoiceChip(
-                                  selected: index == i,
-                                  showCheckmark: !doc.layers[i].locked,
-                                  avatar: doc.layers[i].locked
-                                      ? const Icon(Icons.lock_outline, size: 18)
-                                      : null,
-                                  label: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 140,
-                                    ),
-                                    child: Text(
-                                      _layerName(doc.layers[i]),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  onSelected: (_) =>
-                                      setState(() => selected = i),
-                                ),
-                            ],
-                          ),
-                        ],
-                        if (layer != null) ..._layerControls(layer, index!),
-                        const Section('Background', localize: true),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (
-                              var paper = 0;
-                              paper < scrapbookPapers.length;
-                              paper++
-                            )
-                              ChoiceChip(
-                                showCheckmark: false,
-                                avatar: ChipMark(
-                                  selected: doc.paper == paper,
-                                  color: scrapbookPapers[paper].$1,
-                                ),
-                                label: LocalizedText(scrapbookPapers[paper].$2),
-                                selected: doc.paper == paper,
-                                onSelected: busy
-                                    ? null
-                                    : (_) =>
-                                          _commit(doc.copyWith(paper: paper)),
-                              ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final MapEntry(key: pattern, value: label)
-                                in scrapbookPatterns.entries)
-                              ChoiceChip(
-                                label: LocalizedText(label),
-                                selected: doc.pattern == pattern,
-                                onSelected: busy
-                                    ? null
-                                    : (_) => _commit(
-                                        doc.copyWith(pattern: pattern),
-                                      ),
-                              ),
-                          ],
-                        ),
-                        SwitchListTile(
-                          title: const LocalizedText('Only for me'),
-                          value: personal,
-                          onChanged: busy
+                        ActionChip(
+                          avatar: const Icon(Icons.photo_library_outlined),
+                          label: const LocalizedText('Photo'),
+                          onPressed: busy || _full
                               ? null
-                              : (value) {
-                                  setState(() => personal = value);
-                                  changed();
-                                },
+                              : () => _addPhoto(memory: false),
                         ),
-                        CandyButton(
-                          onPressed: busy ? null : _save,
-                          icon: const Icon(Icons.check),
-                          label: LocalizedText(
-                            busy ? 'Rendering page…' : 'Save page',
-                          ),
+                        ActionChip(
+                          avatar: const Icon(Icons.photo_album_outlined),
+                          label: const LocalizedText('From Memories'),
+                          onPressed: busy || _full
+                              ? null
+                              : () => _addPhoto(memory: true),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.text_fields),
+                          label: const LocalizedText('Text'),
+                          onPressed: busy || _full ? null : _addText,
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.emoji_emotions_outlined),
+                          label: const LocalizedText('Sticker'),
+                          onPressed: busy || _full ? null : _addSticker,
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.event_outlined),
+                          label: const LocalizedText('Date stamp'),
+                          onPressed: busy || _full
+                              ? null
+                              : () => _append(
+                                  ScrapLayer.print(
+                                    textLayer(dayKey(DateTime.now()))
+                                        .copyWith(y: .9, scale: .045),
+                                  ),
+                                ),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.horizontal_rule),
+                          label: const LocalizedText('Washi tape'),
+                          onPressed: busy || _full
+                              ? null
+                              : () => _append(
+                                  ScrapLayer.tape(
+                                    doc.layers
+                                            .where(
+                                              (l) =>
+                                                  l.kind == ScrapLayerKind.tape,
+                                            )
+                                            .length %
+                                        scrapbookTapes.length,
+                                    y: .2,
+                                  ),
+                                ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    if (doc.layers.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          context.miyoriLabel(
+                            'Add photos, text, stickers or washi tape. Drag to move, pinch to resize and twist to rotate.',
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    else ...[
+                      const Section('Layers', localize: true),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final i in List.generate(
+                            doc.layers.length,
+                            (i) => i,
+                          ).reversed)
+                            ChoiceChip(
+                              selected: index == i,
+                              showCheckmark: !doc.layers[i].locked,
+                              avatar: doc.layers[i].locked
+                                  ? const Icon(Icons.lock_outline, size: 18)
+                                  : null,
+                              label: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 140,
+                                ),
+                                child: Text(
+                                  _layerName(doc.layers[i]),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onSelected: (_) => setState(() => selected = i),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (layer != null) ..._layerControls(layer, index!),
+                    const Section('Background', localize: true),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (
+                          var paper = 0;
+                          paper < scrapbookPapers.length;
+                          paper++
+                        )
+                          ChoiceChip(
+                            showCheckmark: false,
+                            avatar: ChipMark(
+                              selected: doc.paper == paper,
+                              color: scrapbookPapers[paper].$1,
+                            ),
+                            label: LocalizedText(scrapbookPapers[paper].$2),
+                            selected: doc.paper == paper,
+                            onSelected: busy
+                                ? null
+                                : (_) => _commit(doc.copyWith(paper: paper)),
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final MapEntry(key: pattern, value: label)
+                            in scrapbookPatterns.entries)
+                          ChoiceChip(
+                            label: LocalizedText(label),
+                            selected: doc.pattern == pattern,
+                            onSelected: busy
+                                ? null
+                                : (_) =>
+                                      _commit(doc.copyWith(pattern: pattern)),
+                          ),
+                      ],
+                    ),
+                    SwitchListTile(
+                      title: const LocalizedText('Only for me'),
+                      value: personal,
+                      onChanged: busy
+                          ? null
+                          : (value) {
+                              setState(() => personal = value);
+                              changed();
+                            },
+                    ),
+                    CandyButton(
+                      onPressed: busy ? null : _save,
+                      icon: const Icon(Icons.check),
+                      label: LocalizedText(
+                        busy ? 'Rendering page…' : 'Save page',
+                      ),
+                    ),
+                  ],
+                ),
               ),
       ),
     );

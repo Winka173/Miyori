@@ -9,8 +9,10 @@ import {
   buffer,
   linkedKey,
   mapAppleTransaction,
+  mapMicrosoftItems,
   mapPlayProduct,
   mapPlaySubscription,
+  microsoftKeyOwner,
   parseEnvironments,
   parseProducts,
   purchaseKey,
@@ -41,15 +43,23 @@ export type AppleConfig = {
   keyId: string;
   privateKey: string;
 };
+export type MicrosoftConfig = {
+  tenant: string;
+  clientId: string;
+  clientSecret: string;
+  products: Map<string, Plan>;
+};
 export type BillingConfig = {
   sealKey: string;
   environments: Set<Environment>;
   unboundLifetime: boolean;
   google: GoogleConfig | null;
   apple: AppleConfig | null;
+  microsoft: MicrosoftConfig | null;
 };
 
 const encoder = new TextEncoder();
+const guidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const oauthEndpoint = "https://oauth2.googleapis.com/token";
 const playApi = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const appleApi = {
@@ -94,6 +104,14 @@ export function billingConfig(): BillingConfig | null {
         privateKey,
       };
     }
+    let microsoft: MicrosoftConfig | null = null;
+    const clientId = env("MIYORI_MICROSOFT_CLIENT_ID");
+    if (clientId) {
+      const tenant = env("MIYORI_MICROSOFT_TENANT_ID");
+      const clientSecret = env("MIYORI_MICROSOFT_CLIENT_SECRET");
+      if (!guidPattern.test(clientId) || !guidPattern.test(tenant) || !clientSecret) return null;
+      microsoft = { tenant, clientId, clientSecret, products: parseProducts(env("MIYORI_MICROSOFT_PRODUCTS")) };
+    }
     return {
       sealKey,
       environments: parseEnvironments(env("MIYORI_BILLING_ENVIRONMENTS")),
@@ -102,6 +120,7 @@ export function billingConfig(): BillingConfig | null {
       unboundLifetime: env("MIYORI_BILLING_UNBOUND_LIFETIME") === "allow",
       google,
       apple,
+      microsoft,
     };
   } catch {
     return null;
@@ -435,4 +454,69 @@ export async function googleOidcKeys(): Promise<{ kid: string; kty: string; n: s
   ) : [];
   googleKeys = { keys, until: Date.now() + 60 * 60 * 1000 };
   return keys;
+}
+
+// ---------------------------------------------------------------- Microsoft
+// https://learn.microsoft.com/windows/uwp/monetize/view-and-grant-products-from-a-service
+
+const microsoftService = "https://onestore.microsoft.com";
+const microsoftKeys = `${microsoftService}/b2b/keys/create/collections`;
+const microsoftAccess = new Map<string, { value: string; until: number }>();
+
+async function microsoftToken(config: MicrosoftConfig, resource: string): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const known = microsoftAccess.get(resource);
+  if (known && known.until > now + 300) return known.value;
+  const response = await fetch(`https://login.microsoftonline.com/${config.tenant}/oauth2/token`, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      resource,
+    }),
+    signal: AbortSignal.timeout(7_000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new StoreError("store", response.status);
+  }
+  const token = await response.json();
+  const life = Number(token.expires_in);
+  if (typeof token.access_token !== "string" || !Number.isFinite(life)) throw new StoreError("store");
+  microsoftAccess.set(resource, { value: token.access_token, until: now + life });
+  return token.access_token;
+}
+
+/**
+ * The service ticket the app hands to Windows to get a Store ID key. This
+ * audience is made to leave the server; the one used below never does.
+ */
+export const microsoftTicket = (config: MicrosoftConfig): Promise<string> => microsoftToken(config, microsoftKeys);
+
+/** Asks Microsoft what the person behind a Store ID key owns. */
+export async function verifyMicrosoft(config: MicrosoftConfig, key: string): Promise<Mapped> {
+  const account = microsoftKeyOwner(key, config.clientId, Date.now());
+  if (!account) return { ok: false, reason: "malformed" };
+  const response = await fetch("https://collections.mp.microsoft.com/v6.0/collections/query", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${await microsoftToken(config, microsoftService)}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      maxPageSize: 100,
+      beneficiaries: [{ identityType: "b2b", identityValue: key, localTicketReference: account }],
+      productTypes: ["Durable"],
+      validityType: "All",
+    }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (response.status === 401) microsoftAccess.delete(microsoftService);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new StoreError(response.status === 400 ? "invalid" : "store", response.status);
+  }
+  const answer = await response.json();
+  return mapMicrosoftItems(answer?.items, account, config.products);
 }

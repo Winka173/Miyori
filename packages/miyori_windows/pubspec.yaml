@@ -1,0 +1,21 @@
+name: miyori_windows
+description: What Miyori needs from Windows itself (Media Foundation videos, photos Flutter cannot read, the Microsoft Store, keeping the window out of screenshots).
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.12.0
+  # Without this Flutter leaves dartPluginClass out on Windows.
+  flutter: '>=3.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  video_player_platform_interface: ^6.9.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: MiyoriWindowsPluginCApi
+        dartPluginClass: WindowsVideoPlayer

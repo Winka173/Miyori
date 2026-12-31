@@ -113,6 +113,7 @@ const _unseen = {
   'HttpException',
   'RegExp',
   'MethodChannel',
+  'WindowsInitializationSettings',
   'Expando',
   'TextStyle',
   'rootBundle.load',

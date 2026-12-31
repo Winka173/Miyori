@@ -6,17 +6,19 @@ import 'package:app_links/app_links.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/cloud_avatar.dart' show myAvatar;
+import 'core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quick_actions/quick_actions.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite/sqflite.dart' as mobile show databaseFactory;
 
 import 'core/app_lock.dart';
 import 'core/cloud_account.dart';
 import 'core/cloud_link.dart';
+import 'core/desk.dart';
 import 'core/device.dart';
 import 'core/destination.dart';
 import 'core/model.dart';
@@ -46,6 +48,7 @@ import 'ui/connect.dart';
 import 'ui/couple_journal.dart';
 import 'ui/daily_question.dart';
 import 'ui/design.dart';
+import 'ui/desk.dart';
 import 'ui/focus_ring.dart';
 import 'ui/haptics.dart' show effectsSetting;
 import 'ui/home.dart';
@@ -134,7 +137,8 @@ class _BootstrapState extends State<Bootstrap> {
       }
       final support = await getApplicationSupportDirectory();
       final vault = await Vault.open(
-        databaseFactory,
+        // sqflite itself has no Windows side.
+        onPc ? databaseFactoryFfi : mobile.databaseFactory,
         support.path,
         SecretKey(base64Decode(encoded)),
       );
@@ -356,10 +360,12 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
         if (uri != null) openDestination(uri);
       } catch (_) {}
     }
-    try {
-      await shortcuts.initialize(openDestination);
-      await updateShortcuts();
-    } catch (_) {}
+    if (!onPc) {
+      try {
+        await shortcuts.initialize(openDestination);
+        await updateShortcuts();
+      } catch (_) {}
+    }
     try {
       final initial = await device.initialize(
         (route) => openDestination(route, trusted: true),
@@ -406,7 +412,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   }
 
   Future<void> _updateShield() async {
-    if (!widget.platform || (!Platform.isAndroid && !Platform.isIOS)) return;
+    if (!widget.platform || (!Platform.isAndroid && !Platform.isIOS && !onPc)) {
+      return;
+    }
     final enabled = lock.enabled;
     if (enabled == _nativeShield) return;
     _nativeShield = enabled;
@@ -434,6 +442,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   }
 
   Future<void> updateShortcuts() async {
+    if (onPc) return;
     final available = world.exists;
     final language =
         world.language ??
@@ -507,7 +516,11 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     lock.visibility(state);
-    widget.cloud?.foreground(state == AppLifecycleState.resumed);
+    // A PC window that lost the focus is still on the screen.
+    widget.cloud?.foreground(
+      state == AppLifecycleState.resumed ||
+          onPc && state == AppLifecycleState.inactive,
+    );
     if (widget.platform && state == AppLifecycleState.resumed) {
       world.refreshDate();
       unawaited(premium.refresh());
@@ -605,7 +618,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           Destination.together => const TogetherDirectory(),
           Destination.questions => const DailyQuestion(),
           Destination.dates => const DatePlannerPage(),
-          Destination.widgets => const WidgetSettings(),
+          // Widgets live on a phone's home screen.
+          Destination.widgets =>
+            onPc ? SettingsView(device) : const WidgetSettings(),
           Destination.us => WorldDirectory(device: device),
           Destination.memory => MemoryDetail(item!.id),
           Destination.calendar => const CalendarView(),
@@ -689,6 +704,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                 access: device.reminderAccess,
                 child: MaterialApp(
                   title: 'Miyori',
+                  scrollBehavior: onPc ? const DeskScroll() : null,
                   navigatorKey: navigator,
                   restorationScopeId: 'miyori',
                   debugShowCheckedModeBanner: false,
@@ -700,7 +716,7 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                     _ => null,
                   },
                   builder: (context, child) {
-                    final gate = PrivacyGate(
+                    Widget gate = PrivacyGate(
                       lock: lock,
                       // Another palette, light or dark: painted over the
                       // whole app with a brush.
@@ -709,6 +725,9 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
                         child: FocusRing(child: AvatarAutoShare(child: child!)),
                       ),
                     );
+                    if (onPc) {
+                      gate = DeskBack(navigator: navigator, child: gate);
+                    }
                     // Effects: Off runs the app as if the OS asked for
                     // reduced motion (every KeoBong.still check follows).
                     if (active.preferences[effectsSetting] != 'off') {
@@ -788,8 +807,11 @@ class _ShellState extends State<Shell>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Stack(
+  Widget build(BuildContext context) {
+    final world = WorldScope.of(context);
+    final items = _items(context);
+    final wide = deskWide(context);
+    final tabs = Stack(
       children: [
         Positioned.fill(
           child: FadeTransition(
@@ -819,37 +841,78 @@ class _ShellState extends State<Shell>
           ),
         ),
       ],
-    ),
-    bottomNavigationBar: FloatingNavBar(
-      selected: selected.value.clamp(0, 3),
-      onSelected: _select,
-      mascot: Chibi.of(
-        myAvatar(WorldScope.of(context)),
-        mood: ChibiMood.happy,
-        size: 34,
+    );
+    if (!wide) {
+      return Scaffold(
+        body: tabs,
+        bottomNavigationBar: FloatingNavBar(
+          selected: selected.value.clamp(0, 3),
+          onSelected: _select,
+          mascot: Chibi.of(myAvatar(world), mood: ChibiMood.happy, size: 34),
+          items: items,
+        ),
+      );
+    }
+    return CallbackShortcuts(
+      bindings: {
+        for (final (i, key) in const [
+          LogicalKeyboardKey.digit1,
+          LogicalKeyboardKey.digit2,
+          LogicalKeyboardKey.digit3,
+          LogicalKeyboardKey.digit4,
+        ].indexed)
+          SingleActivator(key, control: true): () => _select(i),
+      },
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: Scaffold(
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CandyRail(
+                items: items,
+                selected: selected.value.clamp(0, 3),
+                onSelected: _select,
+                names: '${world.myName} & ${world.partnerName}',
+                couple: [
+                  Chibi.of(myAvatar(world), mood: ChibiMood.happy, size: 68),
+                  Chibi.of(
+                    partnerAvatar(world),
+                    partner: true,
+                    mood: ChibiMood.happy,
+                    size: 68,
+                  ),
+                ],
+              ),
+              Expanded(child: tabs),
+            ],
+          ),
+        ),
       ),
-      items: [
-        FloatingNavItem(
-          MiyoriStrings.of(context).home,
-          Icons.home_outlined,
-          Icons.home_rounded,
-        ),
-        FloatingNavItem(
-          context.miyoriLabel('Journal'),
-          Icons.menu_book_outlined,
-          Icons.menu_book_rounded,
-        ),
-        FloatingNavItem(
-          context.miyoriLabel('Together'),
-          Icons.favorite_border_rounded,
-          Icons.favorite_rounded,
-        ),
-        FloatingNavItem(
-          context.miyoriLabel('Us'),
-          Icons.people_outline_rounded,
-          Icons.people_alt_rounded,
-        ),
-      ],
+    );
+  }
+
+  List<FloatingNavItem> _items(BuildContext context) => [
+    FloatingNavItem(
+      MiyoriStrings.of(context).home,
+      Icons.home_outlined,
+      Icons.home_rounded,
     ),
-  );
+    FloatingNavItem(
+      context.miyoriLabel('Journal'),
+      Icons.menu_book_outlined,
+      Icons.menu_book_rounded,
+    ),
+    FloatingNavItem(
+      context.miyoriLabel('Together'),
+      Icons.favorite_border_rounded,
+      Icons.favorite_rounded,
+    ),
+    FloatingNavItem(
+      context.miyoriLabel('Us'),
+      Icons.people_outline_rounded,
+      Icons.people_alt_rounded,
+    ),
+  ];
 }

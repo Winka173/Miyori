@@ -11,6 +11,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../core/cloud_avatar.dart';
 import '../core/cloud_sky.dart';
+import '../core/desk.dart';
 import '../core/domain.dart';
 import '../core/galaxy.dart';
 import '../core/model.dart' show World;
@@ -880,40 +881,8 @@ class _AvatarsState extends State<Avatars> {
     final partnerShared = partnerAvatarEntry(world) != null;
     return Frame(
       title: 'Couple avatars',
-      children: [
-        Panel(
-          child: SizedBox(
-            height: 236,
-            child: LayoutBuilder(
-              builder: (context, box) {
-                // Side by side on a 360 dp phone, too.
-                final size = min(150.0, box.maxWidth / 2);
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    LivelyChibi(Chibi.of(config, full: true, size: size)),
-                    LivelyChibi(
-                      Chibi.of(other, partner: true, full: true, size: size),
-                      delay: const Duration(milliseconds: 900),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(
-              onPressed: profile == null
-                  ? null
-                  : () => protect(context, () => _save(world, config)),
-              child: const LocalizedText('Save avatar'),
-            ),
-          ],
-        ),
+      pinned: true,
+      beside: [
         WardrobeEditor(
           config: config,
           premium: premium.active,
@@ -1039,6 +1008,41 @@ class _AvatarsState extends State<Avatars> {
           ],
         ),
         if (exporting) const LinearProgressIndicator(),
+      ],
+      children: [
+        Panel(
+          child: SizedBox(
+            height: 236,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Side by side on a 360 dp phone, too.
+                final size = min(150.0, box.maxWidth / 2);
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    LivelyChibi(Chibi.of(config, full: true, size: size)),
+                    LivelyChibi(
+                      Chibi.of(other, partner: true, full: true, size: size),
+                      delay: const Duration(milliseconds: 900),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilledButton(
+              onPressed: profile == null
+                  ? null
+                  : () => protect(context, () => _save(world, config)),
+              child: const LocalizedText('Save avatar'),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1197,16 +1201,17 @@ class DistanceView extends StatelessWidget {
           onChanged: (value) => world.setting('miles', value),
           title: const LocalizedText('Show miles'),
         ),
-        SwitchListTile(
-          value: world.preferences['widgetDistance'] == true,
-          onChanged: (value) => world.setting('widgetDistance', value),
-          title: const LocalizedText(
-            'Show distance on the Love Counter widget',
+        if (!onPc)
+          SwitchListTile(
+            value: world.preferences['widgetDistance'] == true,
+            onChanged: (value) => world.setting('widgetDistance', value),
+            title: const LocalizedText(
+              'Show distance on the Love Counter widget',
+            ),
+            secondary: const HelpButton(
+              'Only when widget details are on, app lock is off and both places were updated in the last 14 days.',
+            ),
           ),
-          secondary: const HelpButton(
-            'Only when widget details are on, app lock is off and both places were updated in the last 14 days.',
-          ),
-        ),
         if (cloud?.paired == true)
           CloudDistanceCard(cloud!.distance, localPlace: mine, miles: miles),
         ListTile(

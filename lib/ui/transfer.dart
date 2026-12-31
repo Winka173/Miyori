@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/backup.dart';
 import '../core/backup_crypto.dart';
 import '../core/cloud_account.dart';
+import '../core/desk.dart';
 import '../core/domain.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
@@ -63,7 +64,7 @@ class TransferView extends StatelessWidget {
           ),
           onTap: () => importBackup(context),
         ),
-        if (Platform.isAndroid && cloud?.plans != null)
+        if ((Platform.isAndroid || onPc) && cloud?.plans != null)
           ListTile(
             leading: const Icon(Icons.cloud_download_outlined),
             title: const LocalizedText('Export cloud data'),
@@ -140,8 +141,10 @@ class _CloudExportViewState extends State<_CloudExportView> {
           canContinue: () => mounted,
         );
         if (!mounted || !identical(account.plans, scope)) return;
-        final saved = await const MethodChannel('miyori/documents')
-            .invokeMethod<bool>('saveCloudExport', {'path': file.path});
+        final saved = onPc
+            ? await saveCopyAs(file.path)
+            : await const MethodChannel('miyori/documents')
+                  .invokeMethod<bool>('saveCloudExport', {'path': file.path});
         if (mounted && saved == true) {
           note(context, 'Encrypted package saved to your chosen location.');
         }
@@ -333,8 +336,10 @@ class _ExportPackageState extends State<_ExportPackage> {
               );
         if (!mounted) return;
         if (toFiles) {
-          final saved = await const MethodChannel('miyori/documents')
-              .invokeMethod<bool>('save', {'path': file.path});
+          final saved = onPc
+              ? await saveCopyAs(file.path)
+              : await const MethodChannel('miyori/documents')
+                    .invokeMethod<bool>('save', {'path': file.path});
           if (mounted && saved == true) {
             note(context, 'Encrypted package saved to your chosen location.');
           }

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/backup_preferences.dart' show looseMedia;
+import '../core/desk.dart';
 import '../core/device.dart';
 import '../core/diagnostics.dart';
 import '../core/domain.dart';
@@ -93,6 +94,103 @@ class SettingsView extends StatelessWidget {
     MiyoriFeedback.attach(world.preferences);
     return Frame(
       title: strings.settings,
+      beside: [
+        const Section('Your data', localize: true),
+        ListTile(
+          leading: const Icon(Icons.storage_outlined),
+          title: const LocalizedText('Device storage'),
+          onTap: () => page(context, const _DeviceStorage()),
+        ),
+        if (world.conflicts.isNotEmpty)
+          for (final conflict in world.conflicts.values)
+            ListTile(
+              title: Text(
+                conflict.title.isEmpty
+                    ? context.miyoriLabel('Two versions of one entry')
+                    : conflict.title,
+              ),
+              subtitle: const LocalizedText('Both devices changed this entry.'),
+              trailing: PopupMenuButton<bool>(
+                onSelected: (keep) => protect(
+                  context,
+                  () => world.resolve(conflict, useIncoming: keep),
+                ),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: false,
+                    child: LocalizedText('Keep this device’s version'),
+                  ),
+                  PopupMenuItem(
+                    value: true,
+                    child: LocalizedText('Use imported version'),
+                  ),
+                ],
+              ),
+            ),
+        ListTile(
+          leading: const Icon(Icons.cleaning_services_outlined),
+          title: const LocalizedText('Clear unused attachments'),
+          onTap: () => protect(context, () async {
+            final records = await world.vault.readAll();
+            final drafts = await world.vault.editorDrafts();
+            final names = {
+              for (final e in [...records, ...world.conflicts.values])
+                ...e.media,
+              for (final draft in drafts)
+                ...List<String>.from(draft['media'] as List? ?? const []),
+              ...looseMedia(world.preferences, const {}),
+            };
+            await world.vault.cleanMedia(names);
+            if (context.mounted) note(context, 'Unused attachments cleared.');
+          }),
+        ),
+        ListTile(
+          leading: const Icon(Icons.delete_outline),
+          title: const LocalizedText('Erase device data'),
+          onTap: () => protect(context, () async {
+            if (!await confirm(
+              context,
+              'Erase your data?',
+              'This removes your space and saved entries on this device. Copies already exported remain wherever they were saved.',
+              'Erase data',
+            )) {
+              return;
+            }
+            if (!context.mounted) return;
+            final cloud = CloudScope.maybeOf(context);
+            if (cloud?.signedIn == true) await cloud!.signOut();
+            await world.eraseLocal();
+            if (context.mounted) Navigator.pop(context);
+          }),
+        ),
+        const Section('Help', localize: true),
+        ListTile(
+          leading: const Icon(Icons.play_circle_outline_rounded),
+          title: const LocalizedText('Watch the welcome again'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => page(context, const WelcomeReplay()),
+        ),
+        ListTile(
+          leading: const Icon(Icons.help_outline),
+          title: const LocalizedText('Help & About'),
+          subtitle: const Text('Miyori $appVersion'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => page(context, const HelpAbout()),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton(
+              onPressed: () => openLegal(context, privacyUrl, 'Privacy policy'),
+              child: const LocalizedText('Privacy'),
+            ),
+            TextButton(
+              onPressed: () => openLegal(context, termsUrl, 'Terms of use'),
+              child: const LocalizedText('Terms'),
+            ),
+          ],
+        ),
+      ],
       children: [
         if (profile != null)
           Panel(
@@ -230,14 +328,15 @@ class SettingsView extends StatelessWidget {
         ),
         const SizedBox(height: Content.blockSpacing),
         const LanguagePicker(),
-        SwitchListTile(
-          secondary: const Icon(Icons.vibration),
-          title: const LocalizedText('Haptics'),
-          subtitle: const LocalizedText('Gentle vibrations when you tap.'),
-          value: world.preferences[hapticsSetting] != false,
-          onChanged: (value) =>
-              protect(context, () => world.setting(hapticsSetting, value)),
-        ),
+        if (!onPc)
+          SwitchListTile(
+            secondary: const Icon(Icons.vibration),
+            title: const LocalizedText('Haptics'),
+            subtitle: const LocalizedText('Gentle vibrations when you tap.'),
+            value: world.preferences[hapticsSetting] != false,
+            onChanged: (value) =>
+                protect(context, () => world.setting(hapticsSetting, value)),
+          ),
         SwitchListTile(
           secondary: const Icon(Icons.volume_up_outlined),
           title: const LocalizedText('Sounds'),
@@ -286,7 +385,7 @@ class SettingsView extends StatelessWidget {
           onChanged: (value) =>
               protect(context, () => world.setting(togetherSetting, value)),
         ),
-        if (Platform.isAndroid || Platform.isIOS) ...[
+        if (Platform.isAndroid || Platform.isIOS || onPc) ...[
           if (lock != null)
             SwitchListTile(
               secondary: const Icon(Icons.lock_outline),
@@ -311,107 +410,13 @@ class SettingsView extends StatelessWidget {
             title: const LocalizedText('Reminders'),
             onTap: () => page(context, NotificationSettings(device)),
           ),
-          ListTile(
-            leading: const Icon(Icons.widgets_outlined),
-            title: const LocalizedText('Home-screen widgets'),
-            onTap: () => page(context, const WidgetSettings()),
-          ),
-        ],
-        const Section('Your data', localize: true),
-        ListTile(
-          leading: const Icon(Icons.storage_outlined),
-          title: const LocalizedText('Device storage'),
-          onTap: () => page(context, const _DeviceStorage()),
-        ),
-        if (world.conflicts.isNotEmpty)
-          for (final conflict in world.conflicts.values)
+          if (!onPc)
             ListTile(
-              title: Text(
-                conflict.title.isEmpty
-                    ? context.miyoriLabel('Two versions of one entry')
-                    : conflict.title,
-              ),
-              subtitle: const LocalizedText('Both devices changed this entry.'),
-              trailing: PopupMenuButton<bool>(
-                onSelected: (keep) => protect(
-                  context,
-                  () => world.resolve(conflict, useIncoming: keep),
-                ),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: false,
-                    child: LocalizedText('Keep this device’s version'),
-                  ),
-                  PopupMenuItem(
-                    value: true,
-                    child: LocalizedText('Use imported version'),
-                  ),
-                ],
-              ),
+              leading: const Icon(Icons.widgets_outlined),
+              title: const LocalizedText('Home-screen widgets'),
+              onTap: () => page(context, const WidgetSettings()),
             ),
-        ListTile(
-          leading: const Icon(Icons.cleaning_services_outlined),
-          title: const LocalizedText('Clear unused attachments'),
-          onTap: () => protect(context, () async {
-            final records = await world.vault.readAll();
-            final drafts = await world.vault.editorDrafts();
-            final names = {
-              for (final e in [...records, ...world.conflicts.values])
-                ...e.media,
-              for (final draft in drafts)
-                ...List<String>.from(draft['media'] as List? ?? const []),
-              ...looseMedia(world.preferences, const {}),
-            };
-            await world.vault.cleanMedia(names);
-            if (context.mounted) note(context, 'Unused attachments cleared.');
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_outline),
-          title: const LocalizedText('Erase device data'),
-          onTap: () => protect(context, () async {
-            if (!await confirm(
-              context,
-              'Erase your data?',
-              'This removes your space and saved entries on this device. Copies already exported remain wherever they were saved.',
-              'Erase data',
-            )) {
-              return;
-            }
-            if (!context.mounted) return;
-            final cloud = CloudScope.maybeOf(context);
-            if (cloud?.signedIn == true) await cloud!.signOut();
-            await world.eraseLocal();
-            if (context.mounted) Navigator.pop(context);
-          }),
-        ),
-        const Section('Help', localize: true),
-        ListTile(
-          leading: const Icon(Icons.play_circle_outline_rounded),
-          title: const LocalizedText('Watch the welcome again'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => page(context, const WelcomeReplay()),
-        ),
-        ListTile(
-          leading: const Icon(Icons.help_outline),
-          title: const LocalizedText('Help & About'),
-          subtitle: const Text('Miyori $appVersion'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => page(context, const HelpAbout()),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton(
-              onPressed: () => openLegal(context, privacyUrl, 'Privacy policy'),
-              child: const LocalizedText('Privacy'),
-            ),
-            TextButton(
-              onPressed: () => openLegal(context, termsUrl, 'Terms of use'),
-              child: const LocalizedText('Terms'),
-            ),
-          ],
-        ),
+        ],
       ],
     );
   }

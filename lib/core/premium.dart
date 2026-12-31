@@ -7,6 +7,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'cloud_billing.dart';
+import 'desk.dart';
 import 'diagnostics.dart';
 import 'storage.dart';
 
@@ -14,6 +15,7 @@ export 'cloud_billing.dart'
     show
         BillingBackend,
         CloudEntitlement,
+        MicrosoftTickets,
         PremiumPlan,
         PremiumSource,
         PremiumState,
@@ -29,6 +31,10 @@ const plusProduct = String.fromEnvironment('MIYORI_LIFETIME_PRODUCT');
 const plusMonthlyProduct = String.fromEnvironment('MIYORI_MONTHLY_PRODUCT');
 const plusSixMonthProduct = String.fromEnvironment('MIYORI_SIXMONTH_PRODUCT');
 const plusYearlyProduct = String.fromEnvironment('MIYORI_YEARLY_PRODUCT');
+
+/// The add-on's own 12-letter ID in the Microsoft Store. Without it a Windows
+/// build sells nothing; Plus bought on a phone still works there.
+const windowsPlusProduct = String.fromEnvironment('MIYORI_WINDOWS_LIFETIME_ID');
 const playLicenseKey = String.fromEnvironment('MIYORI_PLAY_LICENSE_KEY');
 const termsUrl = String.fromEnvironment('MIYORI_TERMS_URL');
 const privacyUrl = String.fromEnvironment('MIYORI_PRIVACY_URL');
@@ -104,6 +110,7 @@ class Premium extends ChangeNotifier {
     this.monthlyProductId = plusMonthlyProduct,
     this.sixMonthProductId = plusSixMonthProduct,
     this.yearlyProductId = plusYearlyProduct,
+    this.windowsProduct = windowsPlusProduct,
     BillingBackend? billing,
   }) {
     _attachListener(billing);
@@ -118,6 +125,9 @@ class Premium extends ChangeNotifier {
   final String product;
   final String monthlyProductId;
 
+  /// Lifetime's Store ID on Windows, where only Lifetime is sold.
+  final String windowsProduct;
+
   /// Longer subscription periods. The server treats every subscription as
   /// the `monthly` plan (a renewing subscription); only the period differs.
   final String sixMonthProductId, yearlyProductId;
@@ -125,6 +135,7 @@ class Premium extends ChangeNotifier {
   Set<String> get _subscriptionIds =>
       {monthlyProductId, sixMonthProductId, yearlyProductId}..remove('');
   static const _native = MethodChannel('miyori/billing');
+  static const _windowsStore = MethodChannel('miyori/store');
   InAppPurchase get _store => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   Timer? _pendingTimeout;
@@ -185,15 +196,17 @@ class Premium extends ChangeNotifier {
   String? get account => _billing?.account;
   bool get signedIn => account != null;
 
-  bool get configured =>
-      (product.isNotEmpty || _subscriptionIds.isNotEmpty) &&
-      (Platform.isIOS || Platform.isAndroid);
+  bool get configured => onPc
+      ? windowsProduct.isNotEmpty
+      : (product.isNotEmpty || _subscriptionIds.isNotEmpty) &&
+            (Platform.isIOS || Platform.isAndroid);
 
   /// Guests verify Lifetime on the device: iOS via StoreKit 2, Android with
-  /// the Play licence key.
+  /// the Play licence key, Windows with the Store licence kept on the PC.
   bool get _deviceVerification =>
+      onPc && windowsProduct.isNotEmpty ||
       product.isNotEmpty &&
-      (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
+          (Platform.isIOS || Platform.isAndroid && playLicenseKey.isNotEmpty);
 
   /// Monthly is sold only to signed-in accounts (it needs the server).
   bool get canBuyMonthly => signedIn && subscriptions.isNotEmpty && ready;
@@ -233,9 +246,16 @@ class Premium extends ChangeNotifier {
     _cloud = null;
     _cloudFresh = false;
     _cloudFetched = null;
+    _toldServer = null;
     _notify();
     if (!_initialized) return;
-    unawaited(_loadCloudCache().then((_) => refreshCloud()));
+    unawaited(
+      _loadCloudCache().then((_) async {
+        await refreshCloud();
+        // A purchase made before signing in.
+        if (onPc && _localActive) await _tellServer();
+      }),
+    );
   }
 
   Future<void> initialize() async {
@@ -246,6 +266,7 @@ class Premium extends ChangeNotifier {
     await _loadCloudCache();
     await refreshCloud();
     if (!configured || _disposed) return;
+    if (onPc) return refresh();
     _subscription ??= _store.purchaseStream.listen(
       (orders) => _events = _events.then((_) => _receive(orders)),
       onError: (Object _) {
@@ -318,6 +339,10 @@ class Premium extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    if (onPc) {
+      await _askWindows('read');
+      return;
+    }
     try {
       ready = await _store.isAvailable();
       if (!ready) {
@@ -342,6 +367,78 @@ class Premium extends ChangeNotifier {
       status = 'Could not refresh store access. Try again shortly.';
     } finally {
       _notify();
+    }
+  }
+
+  /// Talks to the Microsoft Store. Lifetime is a Durable add-on; Windows keeps
+  /// its licence for the Microsoft account, so it is right offline too.
+  Future<String> _askWindows(String method) async {
+    var answer = 'unavailable';
+    try {
+      final state = await _windowsStore.invokeMapMethod<String, Object?>(
+        method,
+        {'product': windowsProduct},
+      );
+      answer = state?['status'] as String? ?? answer;
+      final price = state?['price'] as String? ?? '';
+      if (price.isNotEmpty) {
+        lifetime = ProductDetails(
+          id: product,
+          title: state?['title'] as String? ?? '',
+          description: '',
+          price: price,
+          // The Store gives the price as text only.
+          rawPrice: 0,
+          currencyCode: '',
+        );
+      }
+      ready = lifetime != null;
+      status = ready || answer == 'owned'
+          ? ''
+          : 'The app store is temporarily unavailable.';
+      if (answer == 'owned') {
+        await _remember(true);
+      } else if (answer == 'ready') {
+        await _remember(false);
+      }
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/windows');
+      status = 'Could not refresh store access. Try again shortly.';
+    } finally {
+      _notify();
+    }
+    if (answer == 'owned') await _tellServer(always: method != 'read');
+    return answer;
+  }
+
+  DateTime? _toldServer;
+
+  /// Records a Microsoft Store purchase with the signed-in account, so the
+  /// partner and the cloud space get Plus too. Again once a day, which is how
+  /// a refund reaches the server.
+  Future<void> _tellServer({bool always = false}) async {
+    final backend = _billing;
+    final id = account;
+    final last = _toldServer;
+    if (id == null ||
+        backend is! MicrosoftTickets ||
+        !always &&
+            last != null &&
+            DateTime.now().difference(last) < const Duration(days: 1)) {
+      return;
+    }
+    try {
+      final ticket = await (backend as MicrosoftTickets).microsoftTicket();
+      if (ticket == null || _disposed || account != id) return;
+      final key = await _windowsStore.invokeMethod<String>('key', {
+        'ticket': ticket,
+        'account': id,
+      });
+      if (key == null || key.isEmpty || account != id) return;
+      final result = await verifyProof(StoreProof.microsoft(key: key));
+      if (result != VerifyStatus.unavailable) _toldServer = DateTime.now();
+    } catch (error) {
+      Diagnostics.record(error, where: 'premium/windows-proof');
     }
   }
 
@@ -481,6 +578,15 @@ class Premium extends ChangeNotifier {
     waiting = true;
     status = '';
     _notify();
+    if (onPc) {
+      final answer = await _askWindows('buy');
+      _setStatus(switch (answer) {
+        'owned' => 'Miyori Plus is active.',
+        'canceled' => 'Purchase cancelled.',
+        _ => 'Purchase failed. You can try again or restore purchases.',
+      });
+      return;
+    }
     try {
       final started = await _store.buyNonConsumable(
         purchaseParam: PurchaseParam(
@@ -664,6 +770,16 @@ class Premium extends ChangeNotifier {
     }
     waiting = true;
     _notify();
+    if (onPc) {
+      await _askWindows('restore');
+      if (signedIn) await refreshCloud();
+      _setStatus(
+        active
+            ? 'Your Lifetime access has been restored.'
+            : 'The store did not find a Lifetime purchase.',
+      );
+      return;
+    }
     try {
       if (!signedIn) {
         await _checkOwned(restore: true);

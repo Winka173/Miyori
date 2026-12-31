@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/desk.dart';
 import '../core/domain.dart';
 import '../core/letters_capsules.dart' show timeZoneLabel;
 import '../core/model.dart';
@@ -908,7 +909,8 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
                   icon: const Icon(Icons.video_library_outlined),
                   label: const LocalizedText('Add a video'),
                 ),
-              if (_libraryMedia && widget.video)
+              // Windows' camera app records videos; Add a video takes them.
+              if (_libraryMedia && widget.video && !onPc)
                 OutlinedButton.icon(
                   onPressed: busy || images.length >= _attachmentLimit
                       ? null

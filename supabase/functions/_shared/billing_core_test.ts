@@ -11,8 +11,10 @@ import {
   grants,
   linkedKey,
   mapAppleTransaction,
+  mapMicrosoftItems,
   mapPlayProduct,
   mapPlaySubscription,
+  microsoftKeyOwner,
   ownership,
   parseEnvironments,
   parseProducts,
@@ -243,4 +245,36 @@ test("Pub/Sub OIDC tokens: signature, audience, service account and expiry", asy
   const token = await make(good);
   assert.equal(await verifyGoogleOidc(token.slice(0, -4) + "AAAA", keys, expected), false);
   assert.equal(await verifyGoogleOidc("not-a-token", keys, expected), false);
+});
+
+test("Microsoft: the Store ID key names the account and our app", () => {
+  const client = "1d577369-5a3b-4492-8227-393bfef1e13d";
+  const claim = "http://schemas.microsoft.com/marketplace/2015/08/claims/key/";
+  const good: Record<string, unknown> = {
+    [`${claim}clientId`]: client.replaceAll("-", ""), [`${claim}userId`]: actor,
+    aud: "https://collections.mp.microsoft.com/v6.0/keys", exp: now / 1000 + 60,
+  };
+  const make = (claims: object) => `aaa.${base64UrlEncode(encoder.encode(JSON.stringify(claims)))}.bbb`;
+  assert.equal(microsoftKeyOwner(make(good), client, now), actor);
+  assert.equal(microsoftKeyOwner(make({ ...good, exp: now / 1000 }), client, now), null);
+  assert.equal(microsoftKeyOwner(make({ ...good, [`${claim}clientId`]: "other" }), client, now), null);
+  assert.equal(microsoftKeyOwner(make({ ...good, [`${claim}userId`]: "me" }), client, now), null);
+  assert.equal(microsoftKeyOwner(make({ ...good, aud: "https://purchase.mp.microsoft.com/v6.0/keys" }), client, now), null);
+  assert.equal(microsoftKeyOwner("nonsense", client, now), null);
+});
+
+test("Microsoft: the owned Lifetime add-on, revoked ones and strangers", () => {
+  const sold = parseProducts("lifetime:9NBLGGH5WVP6");
+  const item = { productId: "9NBLGGH5WVP6", productType: "Durable", skuType: "Full", status: "Active",
+    ownershipType: "OwnedByBeneficiary", transactionId: "4BA5960D-4ec6-4a81-ac20-aafce02ddf31" };
+  const owned = mapMicrosoftItems([{ ...item, status: "Revoked" }, item], actor, sold);
+  assert(owned.ok && grants(owned.record, now) && owned.record.account === actor &&
+    owned.record.reference === "4ba5960d4ec64a81ac20aafce02ddf31" && owned.record.expiresAt === null);
+  const refunded = mapMicrosoftItems([{ ...item, status: "Revoked" }], actor, sold);
+  assert(refunded.ok && refunded.record.state === "revoked" && !grants(refunded.record, now));
+  assert.deepEqual(mapMicrosoftItems([], actor, sold), { ok: false, reason: "product" });
+  assert.deepEqual(mapMicrosoftItems([{ ...item, productId: "9NBLGGH42CFD" }], actor, sold), { ok: false, reason: "product" });
+  assert.deepEqual(mapMicrosoftItems([{ ...item, skuType: "Trial" }], actor, sold), { ok: false, reason: "product" });
+  assert.deepEqual(mapMicrosoftItems([{ ...item, transactionId: "x" }], actor, sold), { ok: false, reason: "malformed" });
+  assert.deepEqual(mapMicrosoftItems(undefined, actor, sold), { ok: false, reason: "malformed" });
 });

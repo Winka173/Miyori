@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../core/desk.dart';
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart';
@@ -202,7 +203,7 @@ class _TiltParallaxState extends State<TiltParallax> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KeoBong.still(context)) {
+    if (KeoBong.still(context) || onPc) {
       _sub?.cancel();
       _sub = null;
       _tilt = Offset.zero;

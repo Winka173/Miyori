@@ -235,6 +235,12 @@ class StoreProof {
       product = null,
       secret = transaction;
 
+  /// A Store ID key Windows made for this account (see [MicrosoftTickets]).
+  const StoreProof.microsoft({required String key})
+    : platform = 'microsoft',
+      product = null,
+      secret = key;
+
   final String platform;
   final String? product;
   final String secret;
@@ -248,6 +254,8 @@ class StoreProof {
 
   Json toJson() => platform == 'google'
       ? {'platform': 'google', 'product': product, 'token': secret}
+      : platform == 'microsoft'
+      ? {'platform': 'microsoft', 'key': secret}
       : {'platform': 'apple', 'transaction': secret};
 }
 
@@ -303,7 +311,15 @@ abstract interface class BillingBackend {
   Future<VerifyResult> verify(StoreProof proof);
 }
 
-class SupabaseBilling implements BillingBackend {
+/// A backend that can check Microsoft Store purchases. Windows makes a key for
+/// the person's purchases from the server's ticket; the server asks Microsoft
+/// with that key.
+abstract interface class MicrosoftTickets {
+  /// Null while the server has no Microsoft Store access.
+  Future<String?> microsoftTicket();
+}
+
+class SupabaseBilling implements BillingBackend, MicrosoftTickets {
   SupabaseBilling(this.client, {this.changes});
 
   /// Uses the client `CloudAccount.open` initialized. Pass the
@@ -330,6 +346,23 @@ class SupabaseBilling implements BillingBackend {
         .timeout(const Duration(seconds: 15));
     return CloudEntitlement.parse(id, data) ??
         (throw const FormatException('Invalid entitlement'));
+  }
+
+  @override
+  Future<String?> microsoftTicket() async {
+    if (account == null) return null;
+    try {
+      final response = await client.functions
+          .invoke(
+            'verify-miyori-purchase',
+            body: {'platform': 'microsoft', 'ticket': true},
+          )
+          .timeout(const Duration(seconds: 20));
+      final data = response.data;
+      return data is Map ? data['ticket'] as String? : null;
+    } on FunctionException {
+      return null;
+    }
   }
 
   @override

@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/desk.dart';
 import '../core/diagnostics.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
@@ -25,6 +26,8 @@ import 'keobong.dart';
 import 'keobong_icons.dart';
 import 'media_focus.dart';
 import 'motion.dart';
+import 'booth.dart' show CameraFrame;
+import 'desk.dart' show deskWide;
 import 'photo_picker.dart';
 import 'strings.dart';
 import '../core/cloud_avatar.dart';
@@ -531,7 +534,14 @@ class _RevealClip extends CustomClipper<Path> {
 
 void note(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: LocalizedText(message)));
+  ..showSnackBar(
+    SnackBar(
+      content: LocalizedText(message),
+      // Not a bar across a whole PC window.
+      behavior: deskWide(context) ? SnackBarBehavior.floating : null,
+      width: deskWide(context) ? 480 : null,
+    ),
+  );
 
 Future<void> protect(
   BuildContext context,
@@ -581,6 +591,8 @@ class Frame extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
+    this.beside = const [],
+    this.pinned = false,
     this.actions = const [],
     this.fab,
     this.localizeTitle = true,
@@ -590,6 +602,12 @@ class Frame extends StatelessWidget {
   final bool localizeTitle;
   final Widget? leading;
   final List<Widget> children;
+
+  /// The second column of a wide PC window; below [children] elsewhere.
+  final List<Widget> beside;
+
+  /// The first column stays in view while [beside] scrolls.
+  final bool pinned;
   final List<Widget> actions;
   final Widget? fab;
   @override
@@ -622,9 +640,14 @@ class Frame extends StatelessWidget {
     ),
     bottomNavigationBar: FabDock.of(fab),
     body: fab == null
-        ? Content(children: children)
+        ? Content(beside: beside, pinned: pinned, children: children)
         : FabDock.fade(
-            Content(bottomInset: FabDock.contentInset, children: children),
+            Content(
+              bottomInset: FabDock.contentInset,
+              beside: beside,
+              pinned: pinned,
+              children: children,
+            ),
           ),
   );
 }
@@ -670,12 +693,20 @@ class FabDock extends StatelessWidget {
   );
 }
 
+/// How wide the page itself must be for two columns.
+const deskColumnsWidth = 820.0;
+
 class Content extends StatefulWidget {
-  const Content({super.key, required this.children, this.bottomInset = 96})
-    : _slivers = null,
-      _controller = null,
-      _semanticChildCount = null,
-      _keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual;
+  const Content({
+    super.key,
+    required this.children,
+    this.beside = const [],
+    this.pinned = false,
+    this.bottomInset = 96,
+  }) : _slivers = null,
+       _controller = null,
+       _semanticChildCount = null,
+       _keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual;
 
   /// Gives lazy lists and grids the same outer padding as regular content.
   const Content.slivers({
@@ -685,9 +716,17 @@ class Content extends StatefulWidget {
     this._semanticChildCount,
     this._keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
     this.bottomInset = 96,
-  }) : children = const [];
+  }) : children = const [],
+       beside = const [],
+       pinned = false;
 
   final List<Widget> children;
+
+  /// The second column of a wide PC window; below [children] elsewhere.
+  final List<Widget> beside;
+
+  /// The first column stays in view while [beside] scrolls.
+  final bool pinned;
   final double bottomInset;
   final List<Widget>? _slivers;
   final ScrollController? _controller;
@@ -696,7 +735,8 @@ class Content extends StatefulWidget {
 
   static const blockSpacing = 14.0;
 
-  static double _gutter(double width) => max(20.0, (width - 740) / 2);
+  static double _gutter(double width, [double most = 740]) =>
+      max(20.0, (width - most) / 2);
 
   @override
   State<Content> createState() => _ContentState();
@@ -719,7 +759,7 @@ class _ContentState extends State<Content> {
 
   /// The children, with the [Kept] one that is leaving still among them.
   List<Widget> _withLeaving(BuildContext context) {
-    final all = widget.children;
+    final all = [...widget.children, ...widget.beside];
     final mine = [
       for (final c in all)
         if (c is Kept) (c.id, c),
@@ -751,7 +791,14 @@ class _ContentState extends State<Content> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final gutter = Content._gutter(constraints.maxWidth);
+      final columns =
+          widget.beside.isNotEmpty &&
+          onPc &&
+          constraints.maxWidth >= deskColumnsWidth;
+      final gutter = Content._gutter(
+        constraints.maxWidth,
+        columns ? 1160 : 740,
+      );
       final padding = EdgeInsets.fromLTRB(
         gutter,
         12,
@@ -771,36 +818,76 @@ class _ContentState extends State<Content> {
           ],
         );
       }
+      if (columns && widget.pinned) {
+        Widget column(List<Widget> children) => Expanded(
+          child: ListView(
+            primary: false,
+            padding: EdgeInsets.fromLTRB(0, 12, 0, widget.bottomInset),
+            children: _rows(children),
+          ),
+        );
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              column(widget.children),
+              const SizedBox(width: 32),
+              column(widget.beside),
+            ],
+          ),
+        );
+      }
+      if (columns) {
+        return SingleChildScrollView(
+          padding: padding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, column) in [
+                widget.children,
+                widget.beside,
+              ].indexed) ...[
+                if (i > 0) const SizedBox(width: 32),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _rows(column),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }
       final children = _withLeaving(context);
-      final first = widget.children.indexWhere((c) => c is Kept);
+      final first = [
+        ...widget.children,
+        ...widget.beside,
+      ].indexWhere((c) => c is Kept);
       if (first >= 0) _place = first;
-      return ListView(
-        padding: padding,
-        children: [
-          for (var i = 0; i < children.length; i++)
-            StaggerIn(
-              key: children[i].key == null
-                  ? null
-                  : ValueKey<Key>(children[i].key!),
-              index: i,
-              child: _moving(
-                children[i],
-                i > 0 &&
-                        Content._block(children[i - 1]) &&
-                        Content._block(children[i])
-                    ? Padding(
-                        padding: const EdgeInsets.only(
-                          top: Content.blockSpacing,
-                        ),
-                        child: children[i],
-                      )
-                    : children[i],
-              ),
-            ),
-        ],
-      );
+      return ListView(padding: padding, children: _rows(children));
     },
   );
+
+  List<Widget> _rows(List<Widget> children) => [
+    for (var i = 0; i < children.length; i++)
+      StaggerIn(
+        key: children[i].key == null ? null : ValueKey<Key>(children[i].key!),
+        index: i,
+        child: _moving(
+          children[i],
+          i > 0 &&
+                  Content._block(children[i - 1]) &&
+                  Content._block(children[i])
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Content.blockSpacing),
+                  child: children[i],
+                )
+              : children[i],
+        ),
+      ),
+  ];
 
   Widget _moving(Widget child, Widget row) => child is! Kept
       ? row
@@ -1647,6 +1734,21 @@ Future<String?> pickMedia(
   bool compress = false,
 }) async {
   final vault = WorldScope.of(context).vault;
+  if (camera && onPc) {
+    // Windows has no camera sheet to borrow; the booth's viewfinder does it.
+    final shot = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            const CameraFrame(instruction: 'Take photo', returnTemporary: true),
+      ),
+    );
+    if (shot == null) return null;
+    try {
+      return await vault.importFile(shot, compress: compress);
+    } finally {
+      await File(shot).delete().catchError((Object _) => File(shot));
+    }
+  }
   final picker = photoPicker();
   final file = video
       ? await picker.pickVideo(

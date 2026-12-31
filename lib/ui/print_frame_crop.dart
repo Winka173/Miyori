@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/composition.dart';
 import 'design.dart';
+import 'desk.dart';
 import 'strings.dart';
 
 class PrintFrameCrop extends StatefulWidget {
@@ -95,9 +96,7 @@ class _PrintFrameCropState extends State<PrintFrameCrop> {
                     child: AspectRatio(
                       aspectRatio: widget.frameSize.aspectRatio,
                       child: LayoutBuilder(
-                        builder: (context, bounds) => GestureDetector(
-                          key: const ValueKey('frame-crop-gesture'),
-                          behavior: HitTestBehavior.opaque,
+                        builder: (context, bounds) => WheelPinch(
                           onScaleStart: (details) {
                             origin = edit;
                             focal = details.localFocalPoint;
@@ -133,13 +132,56 @@ class _PrintFrameCropState extends State<PrintFrameCrop> {
                             origin = null;
                             focal = null;
                           },
-                          child: CustomPaint(
-                            painter: _FrameCropPainter(
-                              frame!,
-                              edit,
-                              widget.mirrored,
+                          child: GestureDetector(
+                            key: const ValueKey('frame-crop-gesture'),
+                            behavior: HitTestBehavior.opaque,
+                            onScaleStart: (details) {
+                              origin = edit;
+                              focal = details.localFocalPoint;
+                            },
+                            onScaleUpdate: (details) {
+                              final first = origin;
+                              final anchor = focal;
+                              if (first == null || anchor == null) return;
+                              final delta = details.localFocalPoint - anchor;
+                              final reflected = first.flip != widget.mirrored
+                                  ? -1
+                                  : 1;
+                              setState(
+                                () => edit = first.copyWith(
+                                  zoom: (first.zoom * details.scale).clamp(
+                                    1,
+                                    3,
+                                  ),
+                                  turns:
+                                      (first.turns +
+                                          (details.rotation / (pi / 2))
+                                              .round()) %
+                                      4,
+                                  x:
+                                      (first.x -
+                                              reflected *
+                                                  2 *
+                                                  delta.dx /
+                                                  bounds.maxWidth)
+                                          .clamp(-1, 1),
+                                  y: (first.y - 2 * delta.dy / bounds.maxHeight)
+                                      .clamp(-1, 1),
+                                ),
+                              );
+                            },
+                            onScaleEnd: (_) {
+                              origin = null;
+                              focal = null;
+                            },
+                            child: CustomPaint(
+                              painter: _FrameCropPainter(
+                                frame!,
+                                edit,
+                                widget.mirrored,
+                              ),
+                              child: const SizedBox.expand(),
                             ),
-                            child: const SizedBox.expand(),
                           ),
                         ),
                       ),

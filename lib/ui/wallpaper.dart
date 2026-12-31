@@ -14,6 +14,7 @@ import '../core/model.dart';
 import '../core/wallpaper.dart';
 import 'booth.dart' show savePrintToGallery;
 import 'design.dart';
+import 'desk.dart';
 import 'field_dialog.dart';
 import 'forms.dart';
 import 'photo_picker.dart';
@@ -767,269 +768,302 @@ class _CoupleWallpapersState extends State<CoupleWallpapers>
       body: SafeArea(
         top: false,
         // Not a lazy list: the canvas must stay built while exporting.
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const HelpLine(
-                'Make a wallpaper from your days together.',
-                'Make a wallpaper for your phone from your days together, your chibis or a photo. Everything is made on this phone.',
-              ),
-              Section(context.miyoriLabel('Template')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in WallpaperTemplate.values)
-                    ChoiceChip(
-                      label: LocalizedText(item.label),
-                      selected: template == item,
-                      onSelected: (_) => setState(() => template = item),
-                    ),
-                ],
-              ),
-              Section(context.miyoriLabel('Colours')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in MiyoriPalette.values)
-                    ChoiceChip(
-                      showCheckmark: false,
-                      avatar: ChipMark(
-                        selected: palette == item,
-                        color: item.accent,
-                      ),
-                      label: LocalizedText(item.label),
+        child: _WallpaperColumns(
+          choices: [
+            const HelpLine(
+              'Make a wallpaper from your days together.',
+              'Make a wallpaper for your phone from your days together, your chibis or a photo. Everything is made on this phone.',
+            ),
+            Section(context.miyoriLabel('Template')),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in WallpaperTemplate.values)
+                  ChoiceChip(
+                    label: LocalizedText(item.label),
+                    selected: template == item,
+                    onSelected: (_) => setState(() => template = item),
+                  ),
+              ],
+            ),
+            Section(context.miyoriLabel('Colours')),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in MiyoriPalette.values)
+                  ChoiceChip(
+                    showCheckmark: false,
+                    avatar: ChipMark(
                       selected: palette == item,
-                      onSelected: (_) => setState(() => palette = item),
+                      color: item.accent,
+                    ),
+                    label: LocalizedText(item.label),
+                    selected: palette == item,
+                    onSelected: (_) => setState(() => palette = item),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<WallpaperTarget>(
+              isExpanded: true,
+              initialValue: size,
+              decoration: InputDecoration(
+                labelText: context.miyoriLabel('Screen size'),
+              ),
+              items: [
+                for (final item in {screen, ...commonWallpaperTargets})
+                  DropdownMenuItem(
+                    value: item,
+                    child: Text(
+                      item == screen
+                          ? '${context.miyoriLabel('This phone')} · ${item.width} × ${item.height}'
+                          : item.label,
+                    ),
+                  ),
+              ],
+              onChanged: (value) =>
+                  setState(() => target = value == screen ? null : value),
+            ),
+            if (template == WallpaperTemplate.photo) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const LocalizedText('From our memories'),
+                    onPressed: () => _pickMemoryPhoto(world),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const LocalizedText('From this phone'),
+                    onPressed: _pickDevicePhoto,
+                  ),
+                  if (photoPath != null)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text(
+                        photoDate == null
+                            ? context.miyoriLabel('Date stamp')
+                            : displayDate(context, photoDate!),
+                      ),
+                      onPressed: _pickDate,
                     ),
                 ],
               ),
+            ],
+            if (template == WallpaperTemplate.quote) ...[
               const SizedBox(height: 12),
-              DropdownButtonFormField<WallpaperTarget>(
+              DropdownButtonFormField<int>(
                 isExpanded: true,
-                initialValue: size,
+                initialValue: customQuote == null ? quote : -1,
                 decoration: InputDecoration(
-                  labelText: context.miyoriLabel('Screen size'),
+                  labelText: context.miyoriLabel('Quote'),
                 ),
                 items: [
-                  for (final item in {screen, ...commonWallpaperTargets})
+                  for (final (index, text) in wallpaperQuotes.indexed)
                     DropdownMenuItem(
-                      value: item,
+                      value: index,
                       child: Text(
-                        item == screen
-                            ? '${context.miyoriLabel('This phone')} · ${item.width} × ${item.height}'
-                            : item.label,
+                        context.miyoriLabel(text),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                  const DropdownMenuItem(
+                    value: -1,
+                    child: LocalizedText('Your own words…'),
+                  ),
                 ],
-                onChanged: (value) =>
-                    setState(() => target = value == screen ? null : value),
+                onChanged: (value) {
+                  if (value == -1) {
+                    _customQuote();
+                  } else if (value != null) {
+                    setState(() {
+                      quote = value;
+                      customQuote = null;
+                    });
+                  }
+                },
               ),
-              if (template == WallpaperTemplate.photo) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const LocalizedText('From our memories'),
-                      onPressed: () => _pickMemoryPhoto(world),
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const LocalizedText('From this phone'),
-                      onPressed: _pickDevicePhoto,
-                    ),
-                    if (photoPath != null)
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.event_outlined),
-                        label: Text(
-                          photoDate == null
-                              ? context.miyoriLabel('Date stamp')
-                              : displayDate(context, photoDate!),
-                        ),
-                        onPressed: _pickDate,
-                      ),
-                  ],
-                ),
-              ],
-              if (template == WallpaperTemplate.quote) ...[
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  isExpanded: true,
-                  initialValue: customQuote == null ? quote : -1,
-                  decoration: InputDecoration(
-                    labelText: context.miyoriLabel('Quote'),
-                  ),
-                  items: [
-                    for (final (index, text) in wallpaperQuotes.indexed)
-                      DropdownMenuItem(
-                        value: index,
-                        child: Text(
-                          context.miyoriLabel(text),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    const DropdownMenuItem(
-                      value: -1,
-                      child: LocalizedText('Your own words…'),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value == -1) {
-                      _customQuote();
-                    } else if (value != null) {
-                      setState(() {
-                        quote = value;
-                        customQuote = null;
-                      });
-                    }
-                  },
-                ),
-              ],
-              if (template == WallpaperTemplate.pair) ...[
-                const SizedBox(height: 12),
-                const LocalizedText(
-                  'A matching pair is one picture split in two. Set the left half on one phone and send the right half to your partner.',
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<WallpaperSide>(
-                  segments: const [
-                    ButtonSegment(
-                      value: WallpaperSide.left,
-                      label: LocalizedText('Left half'),
-                    ),
-                    ButtonSegment(
-                      value: WallpaperSide.right,
-                      label: LocalizedText('Right half'),
-                    ),
-                  ],
-                  selected: {side},
-                  onSelectionChanged: (value) =>
-                      setState(() => side = value.first),
-                ),
-              ],
-              Section(context.miyoriLabel('Preview')),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const LocalizedText('Show the clock area'),
-                subtitle: const LocalizedText(
-                  'A guide for where the lock-screen clock usually sits. It is not saved in the image.',
-                ),
-                value: clockGuide,
-                onChanged: (value) => setState(() => clockGuide = value),
-              ),
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: 460,
-                    maxWidth: template == WallpaperTemplate.pair ? 440 : 240,
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: logical.width / logical.height,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: FittedBox(
-                        child: Stack(
-                          children: [
-                            RepaintBoundary(
-                              key: _canvas,
-                              child: WallpaperArt(
-                                template: template,
-                                palette: palette,
-                                target: size,
-                                content: content,
-                              ),
-                            ),
-                            if (clockGuide)
-                              for (
-                                var phone = 0;
-                                phone < wallpaperPhones(template);
-                                phone++
-                              )
-                                Positioned(
-                                  left: phone * wallpaperDesignWidth + 40,
-                                  width: wallpaperDesignWidth - 80,
-                                  top: logical.height * .08,
-                                  height: logical.height * .18,
-                                  child: _ClockGuide(),
-                                ),
-                            if (template == WallpaperTemplate.pair)
-                              Positioned(
-                                left: wallpaperDesignWidth - 1,
-                                top: 0,
-                                bottom: 0,
-                                width: 2,
-                                child: const ColoredBox(
-                                  color: Color(0x88ffffff),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+            ],
+            if (template == WallpaperTemplate.pair) ...[
+              const SizedBox(height: 12),
+              const LocalizedText(
+                'A matching pair is one picture split in two. Set the left half on one phone and send the right half to your partner.',
               ),
               const SizedBox(height: 8),
-              Text(
-                [
-                  if (template == WallpaperTemplate.pair)
-                    '2 × ${size.width} × ${size.height}'
-                  else
-                    '${pixels.width} × ${pixels.height}',
-                  'PNG',
-                ].join(' · '),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+              SegmentedButton<WallpaperSide>(
+                segments: const [
+                  ButtonSegment(
+                    value: WallpaperSide.left,
+                    label: LocalizedText('Left half'),
+                  ),
+                  ButtonSegment(
+                    value: WallpaperSide.right,
+                    label: LocalizedText('Right half'),
+                  ),
+                ],
+                selected: {side},
+                onSelectionChanged: (value) =>
+                    setState(() => side = value.first),
               ),
-              const SizedBox(height: 16),
-              CandyButton(
-                icon: const Icon(Icons.ios_share),
-                label: LocalizedText(
-                  template == WallpaperTemplate.pair
-                      ? 'Share both halves'
-                      : 'Share image',
+            ],
+          ],
+          preview: [
+            Section(context.miyoriLabel('Preview')),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const LocalizedText('Show the clock area'),
+              subtitle: const LocalizedText(
+                'A guide for where the lock-screen clock usually sits. It is not saved in the image.',
+              ),
+              value: clockGuide,
+              onChanged: (value) => setState(() => clockGuide = value),
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 460,
+                  maxWidth: template == WallpaperTemplate.pair ? 440 : 240,
                 ),
-                onPressed: busy || !canExport ? null : _share,
+                child: AspectRatio(
+                  aspectRatio: logical.width / logical.height,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: FittedBox(
+                      child: Stack(
+                        children: [
+                          RepaintBoundary(
+                            key: _canvas,
+                            child: WallpaperArt(
+                              template: template,
+                              palette: palette,
+                              target: size,
+                              content: content,
+                            ),
+                          ),
+                          if (clockGuide)
+                            for (
+                              var phone = 0;
+                              phone < wallpaperPhones(template);
+                              phone++
+                            )
+                              Positioned(
+                                left: phone * wallpaperDesignWidth + 40,
+                                width: wallpaperDesignWidth - 80,
+                                top: logical.height * .08,
+                                height: logical.height * .18,
+                                child: _ClockGuide(),
+                              ),
+                          if (template == WallpaperTemplate.pair)
+                            Positioned(
+                              left: wallpaperDesignWidth - 1,
+                              top: 0,
+                              bottom: 0,
+                              width: 2,
+                              child: const ColoredBox(color: Color(0x88ffffff)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              [
+                if (template == WallpaperTemplate.pair)
+                  '2 × ${size.width} × ${size.height}'
+                else
+                  '${pixels.width} × ${pixels.height}',
+                'PNG',
+              ].join(' · '),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+            CandyButton(
+              icon: const Icon(Icons.ios_share),
+              label: LocalizedText(
+                template == WallpaperTemplate.pair
+                    ? 'Share both halves'
+                    : 'Share image',
+              ),
+              onPressed: busy || !canExport ? null : _share,
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.download_outlined),
+              label: const LocalizedText('Save to gallery'),
+              onPressed: busy || !canExport ? null : _save,
+            ),
+            if (android) ...[
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                icon: const Icon(Icons.download_outlined),
-                label: const LocalizedText('Save to gallery'),
-                onPressed: busy || !canExport ? null : _save,
-              ),
-              if (android) ...[
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.wallpaper_outlined),
-                  label: LocalizedText(
-                    template == WallpaperTemplate.pair
-                        ? side == WallpaperSide.left
-                              ? 'Set the left half as wallpaper'
-                              : 'Set the right half as wallpaper'
-                        : 'Set as wallpaper',
-                  ),
-                  onPressed: busy || !canExport ? null : _setWallpaper,
+                icon: const Icon(Icons.wallpaper_outlined),
+                label: LocalizedText(
+                  template == WallpaperTemplate.pair
+                      ? side == WallpaperSide.left
+                            ? 'Set the left half as wallpaper'
+                            : 'Set the right half as wallpaper'
+                      : 'Set as wallpaper',
                 ),
-              ],
-              const SizedBox(height: 14),
-              LocalizedText(
-                android
-                    ? 'You can also open the saved image in your gallery and choose Set as wallpaper. Some launchers crop or zoom wallpapers a little.'
-                    : 'To use it, save the image, open Photos, tap Share and choose Use as Wallpaper.',
-                style: Theme.of(context).textTheme.bodySmall,
+                onPressed: busy || !canExport ? null : _setWallpaper,
               ),
-              if (!canExport) ...[
-                const SizedBox(height: 8),
-                const LocalizedText('Choose a photo to make this wallpaper.'),
-              ],
             ],
+            const SizedBox(height: 14),
+            LocalizedText(
+              android
+                  ? 'You can also open the saved image in your gallery and choose Set as wallpaper. Some launchers crop or zoom wallpapers a little.'
+                  : 'To use it, save the image, open Photos, tap Share and choose Use as Wallpaper.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (!canExport) ...[
+              const SizedBox(height: 8),
+              const LocalizedText('Choose a photo to make this wallpaper.'),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The choices, then the picture they make; side by side in a wide PC window.
+class _WallpaperColumns extends StatelessWidget {
+  const _WallpaperColumns({required this.choices, required this.preview});
+  final List<Widget> choices, preview;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget column(List<Widget> children, EdgeInsets padding) =>
+        SingleChildScrollView(
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
           ),
+        );
+    if (!deskWide(context)) {
+      return column([
+        ...choices,
+        ...preview,
+      ], const EdgeInsets.fromLTRB(20, 12, 20, 40));
+    }
+    const padding = EdgeInsets.fromLTRB(20, 12, 20, 40);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1180),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: column(choices, padding)),
+            Expanded(child: column(preview, padding)),
+          ],
         ),
       ),
     );

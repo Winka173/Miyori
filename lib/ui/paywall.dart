@@ -786,13 +786,15 @@ class _PlanOption extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.people_alt_outlined, size: 16),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text('≈ $perPerson')),
-                    ],
-                  ),
+                  // The Microsoft Store gives prices as text only.
+                  if (product.rawPrice > 0)
+                    Row(
+                      children: [
+                        const Icon(Icons.people_alt_outlined, size: 16),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text('≈ $perPerson')),
+                      ],
+                    ),
                   const SizedBox(height: 4),
                   if (bytes != null)
                     Text(

@@ -3,21 +3,26 @@
 // Request (POST, Authorization: Bearer <user access token>):
 //   { "platform": "google", "product": "<product id>", "token": "<purchase token>" }
 //   { "platform": "apple", "transaction": "<signed transaction JWS>" }
+//   { "platform": "microsoft", "ticket": true } answers { status: "ticket", ticket },
+//     which Windows turns into a Store ID key for this account, then
+//   { "platform": "microsoft", "key": "<Store ID key>" }
 // Response: { status, plan?, state?, entitlement? } where status is
 //   verified | pending | inactive | mismatch | owned_elsewhere | rejected |
-//   throttled | unavailable.
+//   throttled | unavailable | ticket.
 //
 // The store is always asked directly (Play Developer API, App Store Server
-// API); nothing the client says about state, expiry or ownership is trusted.
+// API, Microsoft Store collections API); nothing the client says about state, expiry or ownership is trusted.
 import { grants, linkedKey, ownership, purchaseKey, seal } from "../_shared/billing_core.ts";
 import type { StoreRecord } from "../_shared/billing_core.ts";
 import {
   acknowledgePlay,
   billingConfig,
+  microsoftTicket,
   readLimited,
   rpc,
   StoreError,
   verifyAppleTransaction,
+  verifyMicrosoft,
   verifyPlay,
 } from "../_shared/billing_store.ts";
 
@@ -68,9 +73,13 @@ Deno.serve(async (request) => {
     } else if (input.platform === "apple" && config.apple && typeof input.transaction === "string" &&
       input.transaction.length <= 32_768) {
       mapped = await verifyAppleTransaction(config.apple, config.environments, input.transaction);
+    } else if (input.platform === "microsoft" && config.microsoft && input.ticket === true) {
+      return reply("ticket", 200, { ticket: await microsoftTicket(config.microsoft) });
+    } else if (input.platform === "microsoft" && config.microsoft && typeof input.key === "string") {
+      mapped = await verifyMicrosoft(config.microsoft, input.key);
     } else {
-      return reply(input.platform === "google" || input.platform === "apple" ? "unavailable" : "rejected",
-        input.platform === "google" || input.platform === "apple" ? 503 : 400);
+      const known = ["google", "apple", "microsoft"].includes(String(input.platform));
+      return reply(known ? "unavailable" : "rejected", known ? 503 : 400);
     }
     if (!mapped.ok) {
       return reply(mapped.reason === "ownership" ? "mismatch" : "rejected", 422, { reason: mapped.reason });

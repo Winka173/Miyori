@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_sealed.dart';
+import '../core/desk.dart';
 import '../core/domain.dart';
 import '../core/e2ee.dart';
 import 'design.dart';
@@ -105,6 +106,8 @@ String _deviceLabel() => Platform.isAndroid
     ? 'Android device'
     : Platform.isIOS
     ? 'Apple device'
+    : onPc
+    ? 'Windows PC'
     : 'Other device';
 
 Future<void> _guard(BuildContext context, Future<void> Function() action) =>

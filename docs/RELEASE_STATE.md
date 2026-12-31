@@ -30,6 +30,8 @@ Follows [RELEASE_PLAYBOOK_FOR_AGENTS.md](RELEASE_PLAYBOOK_FOR_AGENTS.md). Keep t
   - It still has [CONFIRM] items: Supabase region, email provider, log retention, backup retention, minimum age, shutdown notice, and the email-deletion response time.
 - §5 Play Console: app Miyori created (com.apps.winka.miyori). versionCode 1 is a draft on `alpha`. Products created and active: miyori_plus_monthly, miyori_plus_6months, miyori_plus_yearly, miyori_plus_lifetime. Listing texts, contact email and website set.
 
+- Windows (2026-12-31): the app builds and runs on Windows for the Microsoft Store; MSIX 1.0.13.0. Contract, checks and open steps in [windows.md](windows.md). Migration 0053 and the changed `verify-miyori-purchase` are NOT deployed; they are needed only to sell Plus in the Microsoft Store.
+
 ## Next
 - Owner: Publishing overview → "Gửi 16 nội dung thay đổi để được xem xét" → confirm. (Claude was blocked from this final click.)
 - After approval: record the opt-in link (https://play.google.com/apps/testing/com.apps.winka.miyori) and run 12 testers × 14 days.

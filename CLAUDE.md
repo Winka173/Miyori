@@ -8,7 +8,7 @@ Miyori ("Our little world") is a Flutter couples app. It is **local-first**: a g
 
 ## Commands
 
-Toolchain: Flutter 3.50.2 (bundled Dart), JDK 21, Android SDK Platform 37, NDK 28.2.13676358. Android minSdk 24, iOS 15.
+Toolchain: Flutter 3.50.2 (bundled Dart), JDK 21, Android SDK Platform 37, NDK 28.2.13676358. Android minSdk 24, iOS 15. Windows (Microsoft Store) is built with Flutter 3.50.3: read [docs/windows.md](docs/windows.md); a feature a PC cannot do is hidden with `onPc`, and new text that speaks of a phone needs a line in `lib/ui/pc_words.dart`.
 
 ```sh
 flutter pub get

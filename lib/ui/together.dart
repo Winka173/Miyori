@@ -23,28 +23,7 @@ class TogetherDirectory extends StatelessWidget {
     return const Frame(
       title: 'Together',
       localizeTitle: true,
-      children: [
-        Section('Every day', localize: true),
-        FeatureGrid([
-          (
-            'Question of the day',
-            Icons.chat_bubble_rounded,
-            DailyQuestion(),
-            CandyTone.lavender,
-          ),
-          ('Today’s mood', Icons.mood_rounded, MoodPage(), CandyTone.mint),
-          ('Love Ping', Icons.favorite_rounded, LovePing(), CandyTone.rose),
-        ]),
-        Section('Plan together', localize: true),
-        FeatureGrid([
-          (
-            'Date Planner',
-            Icons.local_cafe_rounded,
-            DatePlannerPage(),
-            CandyTone.butter,
-          ),
-          ('Bucket list', Icons.flag_rounded, Goals(), CandyTone.rose),
-        ]),
+      beside: [
         Section('Gifts and play', localize: true),
         FeatureGrid([
           ('Love letters', Icons.mail_rounded, Letters(), CandyTone.rose),
@@ -79,6 +58,29 @@ class TogetherDirectory extends StatelessWidget {
             Challenges(),
             CandyTone.mint,
           ),
+        ]),
+      ],
+      children: [
+        Section('Every day', localize: true),
+        FeatureGrid([
+          (
+            'Question of the day',
+            Icons.chat_bubble_rounded,
+            DailyQuestion(),
+            CandyTone.lavender,
+          ),
+          ('Today’s mood', Icons.mood_rounded, MoodPage(), CandyTone.mint),
+          ('Love Ping', Icons.favorite_rounded, LovePing(), CandyTone.rose),
+        ]),
+        Section('Plan together', localize: true),
+        FeatureGrid([
+          (
+            'Date Planner',
+            Icons.local_cafe_rounded,
+            DatePlannerPage(),
+            CandyTone.butter,
+          ),
+          ('Bucket list', Icons.flag_rounded, Goals(), CandyTone.rose),
         ]),
       ],
     );

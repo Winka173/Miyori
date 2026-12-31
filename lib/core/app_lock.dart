@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:local_auth/local_auth.dart';
 
+import 'desk.dart';
 import 'model.dart';
 
 typedef DeviceAuthentication = Future<bool> Function(String reason);
@@ -42,7 +43,10 @@ class AppLock extends ChangeNotifier {
   }
 
   void visibility(AppLifecycleState state) {
-    _active = state == AppLifecycleState.resumed;
+    // On a PC another window in front changes nothing; minimised locks.
+    _active =
+        state == AppLifecycleState.resumed ||
+        onPc && state == AppLifecycleState.inactive;
     if (_enabled &&
         (state == AppLifecycleState.hidden ||
             state == AppLifecycleState.paused ||

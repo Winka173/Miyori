@@ -9,6 +9,7 @@ import '../core/domain.dart';
 import '../core/model.dart' show World;
 import 'avatar_art.dart' show AvatarArt, renderAvatarImage;
 import 'design.dart';
+import 'desk.dart';
 import 'haptics.dart';
 import 'strings.dart';
 
@@ -80,14 +81,7 @@ class _CameraChibisState extends State<CameraChibis> {
               child: Semantics(
                 button: true,
                 label: context.miyoriLabel('Change the chibis’ pose'),
-                child: GestureDetector(
-                  onTap: () {
-                    MiyoriFeedback.selection(context);
-                    final next =
-                        (cameraChibiPoses.indexOf(p.pose) + 1) %
-                        cameraChibiPoses.length;
-                    widget.onChanged(p.copyWith(pose: cameraChibiPoses[next]));
-                  },
+                child: WheelPinch(
                   onScaleStart: (_) => _startWidth = p.width,
                   onScaleUpdate: (d) {
                     final c =
@@ -103,10 +97,36 @@ class _CameraChibisState extends State<CameraChibis> {
                       ),
                     );
                   },
-                  child: AvatarArt(
-                    config: myAvatar(world) ?? const {},
-                    other: partnerAvatar(world),
-                    pose: p.pose,
+                  child: GestureDetector(
+                    onTap: () {
+                      MiyoriFeedback.selection(context);
+                      final next =
+                          (cameraChibiPoses.indexOf(p.pose) + 1) %
+                          cameraChibiPoses.length;
+                      widget.onChanged(
+                        p.copyWith(pose: cameraChibiPoses[next]),
+                      );
+                    },
+                    onScaleStart: (_) => _startWidth = p.width,
+                    onScaleUpdate: (d) {
+                      final c =
+                          p.center +
+                          Offset(
+                            d.focalPointDelta.dx / size.width,
+                            d.focalPointDelta.dy / size.height,
+                          );
+                      widget.onChanged(
+                        p.copyWith(
+                          center: Offset(c.dx.clamp(0, 1), c.dy.clamp(0, 1)),
+                          width: (_startWidth * d.scale).clamp(.18, .9),
+                        ),
+                      );
+                    },
+                    child: AvatarArt(
+                      config: myAvatar(world) ?? const {},
+                      other: partnerAvatar(world),
+                      pose: p.pose,
+                    ),
                   ),
                 ),
               ),

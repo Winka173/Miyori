@@ -275,4 +275,20 @@ export default async function ({ sql, assert, rpc, identity, newUser, pair }) {
   await sql.exec('reset role');
   assert(Number((await sql.query("select count(*) as n from realtime.messages where topic = $1",
     [`miyori-v3:${y}`])).rows[0].n) > 0);
+
+  // The Microsoft Store sells Lifetime only; it opens Plus like the others,
+  // is never reconciled without a key from the PC, and a refund closes it.
+  await service();
+  const pc = (state, plan = 'lifetime', actor = y) =>
+    claim(actor, 90, plan, state, null, true, '9NBLGGH5WVP6', 'microsoft');
+  await assert.rejects(pc('active', 'monthly'), { code: '22023' });
+  assert.equal((await pc('active')).entitlement.plan, 'lifetime');
+  assert.equal((await pc('active', 'lifetime', x)).status, 'owned_elsewhere');
+  await sql.exec('reset role');
+  await sql.exec("update miyori_cloud.store_purchases set verified_at = now() - interval '8 days', reconcile_lease = null");
+  await service();
+  assert(!(await rpc('billing_due', [50])).some((item) => item.platform === 'microsoft'));
+  await pc('revoked');
+  await identity(y);
+  assert.notEqual((await entitlement(y)).own_state, 'active');
 }

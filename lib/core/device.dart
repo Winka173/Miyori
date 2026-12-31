@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../ui/avatar_art.dart';
 import 'calendar.dart';
+import 'desk.dart';
 import 'destination.dart';
 import 'domain.dart';
 import 'inbox.dart';
@@ -45,7 +46,7 @@ class DeviceServices {
   String? _avatarArtKey, _avatarArt, _avatarHugKey, _avatarHug;
 
   Future<String?> initialize(void Function(String) callback) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return null;
+    if (!Platform.isAndroid && !Platform.isIOS && !onPc) return null;
     initializeCalendarZones();
     await reloadTimezone();
     final vietnamese = Platform.localeName.startsWith('vi');
@@ -77,6 +78,13 @@ class DeviceServices {
             category(checkinCategoryId, ReminderCategory.checkin),
           ],
         ),
+        // The GUID is in the Store package too (msix_config) and never
+        // changes: Windows finds the app of an old notice by it.
+        windows: const WindowsInitializationSettings(
+          appName: 'Miyori',
+          appUserModelId: 'WinkaStudio.Miyori',
+          guid: '8c2f5b0e-3a94-4d1b-9d57-6f0b1ae4c7d3',
+        ),
       ),
       onDidReceiveNotificationResponse: (response) {
         final value = notificationLink(response.payload, response.actionId);
@@ -92,7 +100,7 @@ class DeviceServices {
   }
 
   Future<void> reloadTimezone() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (!Platform.isAndroid && !Platform.isIOS && !onPc) return;
     try {
       final info = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(info.identifier));
@@ -102,6 +110,9 @@ class DeviceServices {
 
   Future<bool> permissionGranted() async {
     if (!initialized) return false;
+    // Windows asks nobody: notices are on until they are turned off in its
+    // own Settings, which an app cannot read.
+    if (onPc) return true;
     if (Platform.isAndroid) {
       final android = notifications
           .resolvePlatformSpecificImplementation<
@@ -120,6 +131,7 @@ class DeviceServices {
 
   Future<bool> requestPermission() async {
     if (!initialized) return false;
+    if (onPc) return true;
     if (Platform.isAndroid) {
       return await notifications
               .resolvePlatformSpecificImplementation<
@@ -137,7 +149,7 @@ class DeviceServices {
   }
 
   Future<void> update(World world) {
-    if (!Platform.isIOS && !Platform.isAndroid) return Future.value();
+    if (!Platform.isIOS && !Platform.isAndroid && !onPc) return Future.value();
     _needsRefresh = true;
     return _updating ??= _refresh(world).whenComplete(() => _updating = null);
   }
@@ -146,7 +158,7 @@ class DeviceServices {
     while (_needsRefresh) {
       _needsRefresh = false;
       final now = DateTime.now();
-      await _widgets(world, now);
+      if (!onPc) await _widgets(world, now);
       if (!initialized) continue;
       try {
         final enabled = await permissionGranted();
@@ -331,7 +343,13 @@ class _PluginNotifier implements ReminderNotifier {
   final FlutterLocalNotificationsPlugin notifications;
 
   @override
-  Future<void> cancelPending() => notifications.cancelAllPendingNotifications();
+  Future<void> cancelPending() async {
+    if (!onPc) return notifications.cancelAllPendingNotifications();
+    // Windows' side of the plugin has no such call.
+    for (final item in await notifications.pendingNotificationRequests()) {
+      await notifications.cancel(id: item.id);
+    }
+  }
 
   @override
   Future<void> cancelDelivered() => notifications.cancelAll();
@@ -364,6 +382,12 @@ class _PluginNotifier implements ReminderNotifier {
         categoryIdentifier: item.actionId == reminderCheckinAction
             ? checkinCategoryId
             : reminderCategoryId,
+      ),
+      windows: WindowsNotificationDetails(
+        audio: plan.sounds ? null : WindowsNotificationAudio.silent(),
+        actions: [
+          WindowsAction(content: item.actionLabel, arguments: item.payload),
+        ],
       ),
     ),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

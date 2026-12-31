@@ -1033,7 +1033,8 @@ class _WelcomeState extends State<Welcome>
               height: _short
                   ? 176
                   : landscape
-                  ? pair + 26
+                  // A chibi is taller than it is wide.
+                  ? pair * 1.42 + 20
                   : 240,
               children: [
                 const Positioned.fill(

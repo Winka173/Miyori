@@ -3921,4 +3921,82 @@ const miyoriViLabels = <String, String>{
   'Memories, scrapbook, passport and time capsules, and a tree that grows with you.': 'Kỷ niệm, sổ ảnh, hộ chiếu, hộp thời gian và một cái cây lớn lên cùng hai bạn.',
   'Which drink do you order when you cannot decide?':
       'Khi phân vân không biết gọi gì, bạn thường chọn món uống nào?',
+  // Windows (pc_words.dart).
+  'Windows cannot read this photo. HEIC photos need HEIF Image Extensions from the Microsoft Store.': 'Windows không đọc được ảnh này. Ảnh HEIC cần HEIF Image Extensions từ Microsoft Store.',
+  'Drag to move. Turn the mouse wheel to zoom, with Shift to turn.':
+      'Kéo để dịch chuyển. Lăn chuột để thu phóng, giữ Shift và lăn để xoay.',
+  'Double-click us for a heart, or hold for a shower of them':
+      'Nhấp đúp vào tụi mình để thả tim, giữ chuột để tim bay',
+  'It leaves this PC. Your partner still has their copy.':
+      'Phiếu sẽ biến mất khỏi máy tính này. Người ấy vẫn giữ bản của mình.',
+  'You can make changes in Windows Settings › System › Notifications.':
+      'Bạn có thể thay đổi trong Cài đặt Windows › Hệ thống › Thông báo.',
+  'Allow notifications in Windows Settings to use reminders.':
+      'Cho phép thông báo trong Cài đặt Windows để nhận lời nhắc.',
+  'Miyori stores your data on this PC. When you choose to export, the selected file can be saved to a folder or shared with a recipient. Miyori uses your camera, photos and approximate location only when you request those features. Manage reminders, exports and erasure in Settings.': 'Miyori lưu dữ liệu trên máy tính này. Khi bạn xuất tệp, bạn có thể lưu vào một thư mục hoặc gửi cho người nhận. Miyori dùng máy ảnh, ảnh và vị trí gần đúng khi bạn chọn tính năng cần đến quyền đó. Bạn có thể quản lý lời nhắc, bản xuất và xóa dữ liệu trong Cài đặt.',
+  'The letter will be removed from this PC. A copy already shared in a transfer stays on the other device unless it imports this deletion.': 'Lá thư sẽ bị xóa khỏi máy tính này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên máy kia, trừ khi máy đó nhập lệnh xóa này.',
+  'Sealing hides the capsule in Miyori until its opening time on this PC’s clock. It’s a promise to each other, not a tamper-proof lock.': 'Niêm phong sẽ ẩn hộp trong Miyori cho đến giờ mở theo đồng hồ của máy tính này. Đây là lời hẹn với nhau, không phải ổ khóa chống can thiệp.',
+  'The capsule and its contents will be deleted from this PC. A copy already shared in a transfer stays on the other device unless it imports this deletion.': 'Hộp và nội dung bên trong sẽ bị xóa khỏi máy tính này. Bản đã chia sẻ qua gói chuyển dữ liệu vẫn còn trên máy kia, trừ khi máy đó nhập lệnh xóa này.',
+  'Open Windows Settings and allow camera access for desktop apps.':
+      'Hãy mở Cài đặt Windows và cho phép ứng dụng máy tính dùng máy ảnh.',
+  'Saved to the Miyori folder in Pictures.':
+      'Đã lưu vào thư mục Miyori trong Pictures.',
+  'Draw on the print. Your strokes form a doodle layer you can move, resize and rotate later.': 'Vẽ lên ảnh in. Các nét vẽ tạo thành một lớp vẽ tay mà bạn có thể di chuyển, đổi cỡ và xoay sau.',
+  'Turn on location in Windows Settings, or choose a city manually.':
+      'Hãy bật vị trí trong Cài đặt Windows, hoặc tự chọn thành phố.',
+  'Answer together on this PC': 'Cùng trả lời trên máy này',
+  'Each answer on your own device': 'Mỗi người trả lời trên máy mình',
+  'Answer side by side on this PC': 'Trả lời chung trên máy này',
+  'Write privately, then swap seats.': 'Viết riêng, rồi đổi chỗ cho người kia.',
+  'Answer hidden. Let your partner sit down.':
+      'Đã ẩn câu trả lời. Nhường chỗ cho người ấy nhé.',
+  'Take turns on this PC. Each answer is hidden once it is saved, and both open together at the end.': 'Lần lượt trả lời trên máy này. Mỗi câu trả lời sẽ được ẩn sau khi lưu, và cả hai cùng mở ở cuối.',
+  'Hidden answers are a courtesy, not a lock: anyone at the unlocked PC could still look.': 'Ẩn câu trả lời chỉ là phép lịch sự, không phải khóa bảo mật: ai ngồi trước máy đang mở khóa vẫn có thể xem.',
+  'Changing the start date recalculates your time together and next anniversary. Who can see it: you, and your partner once you share a transfer package with them or publish the counter in Cloud space. Encrypted backups include this date.': 'Đổi ngày bắt đầu sẽ tính lại thời gian bên nhau và ngày kỷ niệm tiếp theo. Ai có thể xem: bạn, và người ấy khi bạn gửi gói chuyển dữ liệu hoặc đăng bộ đếm lên Không gian đám mây. Bản sao lưu mã hóa có chứa ngày này.',
+  'Miyori uses the camera, microphone or location only when you use a feature that needs them. You can turn them off for desktop apps in Windows Settings › Privacy.': 'Miyori chỉ dùng máy ảnh, micro hay vị trí khi bạn dùng tính năng cần đến. Bạn có thể tắt quyền của ứng dụng máy tính trong Cài đặt Windows › Quyền riêng tư.',
+  'Home-screen widgets, sharing into Miyori and notices while Miyori is closed about your partner’s updates are on the phone apps. Reminders you set arrive on this PC even when Miyori is closed. Ctrl+1 to Ctrl+4 open the tabs and Esc goes back.': 'Tiện ích màn hình chính, chia sẻ vào Miyori và thông báo về người ấy khi Miyori đã đóng có trên app điện thoại. Lời nhắc bạn đặt vẫn đến trên máy tính này kể cả khi Miyori đã đóng. Ctrl+1 đến Ctrl+4 mở các tab, Esc để quay lại.',
+  'Click to record, or hold and let go to stop.':
+      'Nhấp để ghi âm, hoặc giữ rồi thả chuột để dừng.',
+  'Click to stop, or let go if you are holding.':
+      'Nhấp để dừng, hoặc thả chuột nếu bạn đang giữ.',
+  'Upload paused. Choose Retry to continue.':
+      'Đã tạm dừng gửi. Chọn Thử lại để tiếp tục.',
+  'Make a phone wallpaper from your days together, your chibis or a photo. Everything is made on this PC.': 'Tạo hình nền điện thoại từ số ngày bên nhau, chibi của hai bạn hoặc một tấm ảnh. Mọi thứ được tạo ngay trên máy tính này.',
+  'To use it, save the image and send it to your phone.':
+      'Để dùng ảnh, hãy lưu ảnh rồi gửi sang điện thoại.',
+  'No memory photos yet. Choose one from this PC.':
+      'Chưa có ảnh kỷ niệm nào. Hãy chọn ảnh từ máy tính.',
+  'Uses this PC’s time zone. Notifications wait until quiet hours end. Security notices still arrive.': 'Theo múi giờ của máy tính này. Thông báo sẽ chờ đến khi hết giờ yên tĩnh. Thông báo bảo mật vẫn được gửi.',
+  'Journal entries you sync, love letters, time capsules, capsule notes and their attachments are encrypted on this PC before upload. Only your approved devices and your partner’s can open them.': 'Nhật ký bạn đồng bộ, thư tình, hộp thời gian, lời góp vào hộp và tệp đính kèm đều được mã hóa ngay trên máy tính trước khi tải lên. Chỉ các thiết bị đã duyệt của bạn và của người ấy mới mở được.',
+  'Turn on encrypted sync to share letters, capsules and Journal entries through your cloud space. Your private keys stay on this PC.': 'Bật đồng bộ mã hóa để chia sẻ thư, hộp thời gian và nhật ký qua không gian đám mây. Khóa bí mật của bạn chỉ nằm trên máy tính này.',
+  'Compare this number with the one on your partner’s device. If they match, nobody is in between.': 'Hãy so số này với số trên máy của người ấy. Nếu trùng khớp, không ai đứng giữa hai bạn.',
+  'No recovery secret yet. Without one, losing this PC means losing your encrypted entries.': 'Chưa có mã khôi phục. Nếu không có, mất máy tính này đồng nghĩa với mất nội dung mã hóa.',
+  'It lets a new device open your encrypted entries if this one is lost.':
+      'Mã này giúp máy mới mở được nội dung mã hóa nếu bạn mất máy này.',
+  'Notifications for Miyori are off on this PC. To get a notice, allow them in Windows Settings › System › Notifications.': 'Thông báo của Miyori đang tắt trên máy tính này. Để nhận thông báo, hãy cho phép trong Cài đặt Windows › Hệ thống › Thông báo.',
+  'Connect with your partner in Our cloud, then open Thumb kiss on both sides.': 'Kết nối với người ấy trong Đám mây của hai ta, rồi cùng mở Chạm ngón trên hai máy.',
+  'Hold the mouse on the pad and find each other.':
+      'Giữ chuột trên khung và tìm nhau nhé.',
+  'Touch pad. Hold the mouse here; your partner sees where it is.':
+      'Khung chạm. Giữ chuột ở đây; người ấy thấy bạn ở đâu.',
+  'Click a frame to hang a photo. Click your chibis to say hi.':
+      'Nhấp vào khung để treo ảnh. Nhấp vào chibi để chào nhau.',
+  'Click a head, a cheek or a tummy. They watch the pointer.':
+      'Nhấp vào đầu, má hoặc bụng. Hai bạn sẽ nhìn theo con trỏ.',
+  'See how they feel, how far away they are, and send a heart back.': 'Biết người ấy đang vui hay buồn, cách bạn bao xa, và gửi lại một trái tim.',
+  'Plus is bought in the phone app. Sign in here with the same Miyori account and it opens on this PC too.': 'Mua Plus trong app điện thoại. Đăng nhập cùng tài khoản Miyori ở đây là máy tính này cũng có Plus.',
+  'Sign in to Miyori to share Plus with your partner.':
+      'Đăng nhập Miyori để chia sẻ Plus với người ấy.',
+  'Plus bought in the phone app opens here when you sign in to the same Miyori account. Restore finds what this Microsoft account bought.': 'Plus mua trong app điện thoại sẽ mở ở đây khi bạn đăng nhập cùng tài khoản Miyori. Khôi phục tìm giao dịch của tài khoản Microsoft này.',
+  'On any device, with your Miyori account.':
+      'Trên máy nào cũng được, bằng tài khoản Miyori của bạn.',
+  'Yes. Plus follows your Miyori accounts, on phones and on this PC.': 'Vẫn được. Plus đi theo tài khoản Miyori, trên điện thoại và trên máy tính này.',
+  'Add photos, text, stickers or washi tape. Drag to move. Turn the mouse wheel to resize, with Shift to rotate.': 'Thêm ảnh, chữ, nhãn dán hoặc băng dính washi. Kéo để di chuyển. Lăn chuột để đổi cỡ, giữ Shift và lăn để xoay.',
+  'Click a text or sticker to move it. Its size and turn are below.': 'Nhấp vào chữ hoặc nhãn dán để di chuyển. Cỡ và góc xoay ở ngay bên dưới.',
+  'Windows PC': 'Máy tính Windows',
+  'No Pictures folder.': 'Không tìm thấy thư mục Pictures.',
+  'Save to Pictures': 'Lưu vào Pictures',
+  'I’m here': 'Mình ngồi đây rồi',
+  'Phone size': 'Cỡ điện thoại',
+  'From this PC': 'Từ máy tính này',
 };

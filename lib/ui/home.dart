@@ -4,6 +4,7 @@ import 'dart:math' show pi, sin;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/desk.dart';
 import '../core/device.dart';
 import '../core/calendar.dart';
 import '../core/domain.dart';
@@ -16,6 +17,7 @@ import 'cloud_counter_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'connect.dart';
 import '../core/cloud_touch.dart';
+import 'desk.dart';
 import 'design.dart';
 import 'firsts.dart';
 import '../core/cloud_distance.dart' show SharedDistanceSample;
@@ -144,6 +146,9 @@ Widget _counterSettings(Entry space) => EntryEditor(
   },
 );
 
+/// Home cards that stand under the two of you in a wide PC window.
+const _underCouple = {'Upcoming', 'Latest memories'};
+
 class Home extends StatelessWidget {
   const Home({super.key, required this.device, this.openLink});
   final DeviceServices device;
@@ -253,6 +258,41 @@ class Home extends StatelessWidget {
         }
       });
     }
+    final shown = cards.where((e) => !hidden.contains(e));
+    List<Widget> shelf(String card) => switch (card) {
+      'Today’s mood' => [const TodayMoodCard()],
+      'Daily ritual' => [
+        const Section('A moment for you', localize: true),
+        const TodayTogether(),
+      ],
+      'Upcoming' => [
+        Section(
+          'Coming up',
+          localize: true,
+          action: TextButton(
+            onPressed: () => page(context, const CalendarView()),
+            child: const LocalizedText('Calendar'),
+          ),
+        ),
+        _NextUp(event: upcoming.firstOrNull, milestone: nextMilestone),
+      ],
+      'Latest memories' => [
+        if (onThisDay(world, now).isNotEmpty || memories.isNotEmpty)
+          Section(
+            'Latest memories',
+            localize: true,
+            action: TextButton(
+              onPressed: () => page(context, const Memories()),
+              child: const LocalizedText('Scrapbook'),
+            ),
+          ),
+        if (onThisDay(world, now).isNotEmpty)
+          const OnThisDay()
+        else if (memories.isNotEmpty)
+          _LatestMemory(memories.first),
+      ],
+      _ => <Widget>[],
+    };
     return Scaffold(
       appBar: AppBar(
         title: customSpaceTitle(world.space)
@@ -306,6 +346,32 @@ class Home extends StatelessWidget {
           }
         },
         child: Content(
+          beside: [
+            // The gap to the hero on a phone; a second column starts level.
+            if (!deskWide(context))
+              const SizedBox(height: Content.blockSpacing),
+            // Home answers one question: what is there for us today? The
+            // rest lives in the tabs (Journal, Together, Us) and the bell.
+            if (active != null)
+              Panel(
+                onTap: () => page(context, BoothSession(active.id)),
+                child: Row(
+                  children: [
+                    const Icon(Icons.camera_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${context.miyoriLabel('In the booth')} · ${active.title}',
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            for (final card in shown)
+              if (!deskWide(context) || !_underCouple.contains(card))
+                ...shelf(card),
+          ],
           children: [
             Text(
               strings.hello(world.myName),
@@ -394,63 +460,9 @@ class Home extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: Content.blockSpacing),
-            // Home answers one question: what is there for us today? The
-            // rest lives in the tabs (Journal, Together, Us) and the bell.
-            if (active != null)
-              Panel(
-                onTap: () => page(context, BoothSession(active.id)),
-                child: Row(
-                  children: [
-                    const Icon(Icons.camera_outlined),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${context.miyoriLabel('In the booth')} · ${active.title}',
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-              ),
-            for (final card in cards.where((e) => !hidden.contains(e)))
-              ...switch (card) {
-                'Today’s mood' => [const TodayMoodCard()],
-                'Daily ritual' => [
-                  const Section('A moment for you', localize: true),
-                  const TodayTogether(),
-                ],
-                'Upcoming' => [
-                  Section(
-                    'Coming up',
-                    localize: true,
-                    action: TextButton(
-                      onPressed: () => page(context, const CalendarView()),
-                      child: const LocalizedText('Calendar'),
-                    ),
-                  ),
-                  _NextUp(
-                    event: upcoming.firstOrNull,
-                    milestone: nextMilestone,
-                  ),
-                ],
-                'Latest memories' => [
-                  if (onThisDay(world, now).isNotEmpty || memories.isNotEmpty)
-                    Section(
-                      'Latest memories',
-                      localize: true,
-                      action: TextButton(
-                        onPressed: () => page(context, const Memories()),
-                        child: const LocalizedText('Scrapbook'),
-                      ),
-                    ),
-                  if (onThisDay(world, now).isNotEmpty)
-                    const OnThisDay()
-                  else if (memories.isNotEmpty)
-                    _LatestMemory(memories.first),
-                ],
-                _ => <Widget>[],
-              },
+            if (deskWide(context))
+              for (final card in shown)
+                if (_underCouple.contains(card)) ...shelf(card),
           ],
         ),
       ),
@@ -1243,6 +1255,57 @@ class WorldDirectory extends StatelessWidget {
     return Frame(
       localizeTitle: true,
       title: 'Us',
+      beside: const [
+        Section('Keepsakes', localize: true),
+        FeatureGrid([
+          ('Photo booth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
+          ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
+          ('Our room', Icons.weekend_rounded, CoupleRoom(), CandyTone.lavender),
+          (
+            'Photo Scrapbook',
+            Icons.collections_rounded,
+            ScrapbookLibrary(),
+            CandyTone.butter,
+          ),
+          (
+            'Relationship Book',
+            Icons.auto_stories_rounded,
+            RelationshipBookPage(),
+            CandyTone.rose,
+          ),
+          (
+            'Couple Passport',
+            Icons.public_rounded,
+            CouplePassport(),
+            CandyTone.sky,
+          ),
+          (
+            'Time capsules',
+            Icons.inventory_2_rounded,
+            Capsules(),
+            CandyTone.sky,
+          ),
+          ('Relationship tree', Icons.park_rounded, TreeView(), CandyTone.mint),
+          (
+            'Relationship timeline',
+            Icons.timeline_rounded,
+            RelationshipTimeline(),
+            CandyTone.primary,
+          ),
+          (
+            'Love Wrapped',
+            Icons.celebration_rounded,
+            LoveWrapped(),
+            CandyTone.lavender,
+          ),
+          (
+            'Couple Wallpapers',
+            Icons.wallpaper_rounded,
+            CoupleWallpapers(),
+            CandyTone.sky,
+          ),
+        ], largeTextColumns: 2),
+      ],
       children: [
         SizedBox(
           height: 200,
@@ -1339,12 +1402,13 @@ class WorldDirectory extends StatelessWidget {
             const DistanceView(),
             CandyTone.sky,
           ),
-          (
-            'Widget Studio',
-            Icons.widgets_rounded,
-            const WidgetSettings(),
-            CandyTone.sky,
-          ),
+          if (!onPc)
+            (
+              'Widget Studio',
+              Icons.widgets_rounded,
+              const WidgetSettings(),
+              CandyTone.sky,
+            ),
           (
             MiyoriStrings.of(context).settings,
             Icons.settings_rounded,
@@ -1352,55 +1416,6 @@ class WorldDirectory extends StatelessWidget {
             CandyTone.primary,
           ),
         ]),
-        const Section('Keepsakes', localize: true),
-        const FeatureGrid([
-          ('Photo booth', Icons.camera_alt_rounded, Booth(), CandyTone.rose),
-          ('Memories', Icons.photo_album_rounded, Memories(), CandyTone.butter),
-          ('Our room', Icons.weekend_rounded, CoupleRoom(), CandyTone.lavender),
-          (
-            'Photo Scrapbook',
-            Icons.collections_rounded,
-            ScrapbookLibrary(),
-            CandyTone.butter,
-          ),
-          (
-            'Relationship Book',
-            Icons.auto_stories_rounded,
-            RelationshipBookPage(),
-            CandyTone.rose,
-          ),
-          (
-            'Couple Passport',
-            Icons.public_rounded,
-            CouplePassport(),
-            CandyTone.sky,
-          ),
-          (
-            'Time capsules',
-            Icons.inventory_2_rounded,
-            Capsules(),
-            CandyTone.sky,
-          ),
-          ('Relationship tree', Icons.park_rounded, TreeView(), CandyTone.mint),
-          (
-            'Relationship timeline',
-            Icons.timeline_rounded,
-            RelationshipTimeline(),
-            CandyTone.primary,
-          ),
-          (
-            'Love Wrapped',
-            Icons.celebration_rounded,
-            LoveWrapped(),
-            CandyTone.lavender,
-          ),
-          (
-            'Couple Wallpapers',
-            Icons.wallpaper_rounded,
-            CoupleWallpapers(),
-            CandyTone.sky,
-          ),
-        ], largeTextColumns: 2),
       ],
     );
   }
