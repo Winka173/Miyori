@@ -9,14 +9,18 @@ import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 import '../core/cloud_avatar.dart'
     show
         avatarShareOffKey,
+        avatarKind,
         myAvatar,
         myAvatarEntry,
         partnerAvatar,
-        saveMyAvatar;
+        saveMyAvatar,
+        wholeAvatar;
 import '../core/cloud_account.dart';
 import '../core/cloud_link.dart';
+import '../core/cloud_memories.dart' show albumKind, memoryKind;
 import '../core/cloud_plans.dart';
 import '../core/cloud_sealed.dart';
+import '../core/cloud_sky.dart' show skyMomentKind, skyStarKind;
 import '../core/domain.dart';
 import 'date_planner.dart';
 import 'cloud_account_deletion.dart';
@@ -35,6 +39,7 @@ import 'virtual_gifts.dart' show VirtualGiftDetail;
 import 'playlist.dart' show PlaylistDetail;
 import 'strings.dart';
 import 'notification_settings.dart';
+import 'memory_library.dart' show Memories, MemoryDetail;
 import 'pairing_moment.dart';
 import 'cloud_quota.dart';
 import 'guest_migration.dart';
@@ -52,6 +57,9 @@ class CloudScope extends InheritedNotifier<CloudAccount> {
   static CloudAccount? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CloudScope>()?.notifier;
 }
+
+/// Records that travel through the cloud but are no plan to open or share here.
+const _notPlans = {...retiredKinds, avatarKind, skyMomentKind, skyStarKind};
 
 /// Shares the person's avatar with their partner once a cloud space is
 /// synced, so each sees the other's chibi without hunting for a button.
@@ -84,14 +92,17 @@ class _AvatarAutoShareState extends State<AvatarAutoShare> {
     final world = WorldScope.of(context);
     if (world.preferences[avatarShareOffKey] == true) return;
     final own = myAvatarEntry(world);
-    if (own != null && plans.row(own.id) != null) return;
+    if (own != null && plans.row(own.id) != null && wholeAvatar(own)) return;
     final look = myAvatar(world);
     if (look == null || world.profile == null) return;
     _tried.add(room);
     unawaited(() async {
       try {
         final saved = await saveMyAvatar(world, look);
-        await account.publish(saved.id, saved.operation);
+        // Saving a published avatar stages it for the cloud by itself.
+        if (plans.row(saved.id) == null) {
+          await account.publish(saved.id, saved.operation);
+        }
       } catch (_) {
         // Sharing the look is a convenience; the editor still offers it.
       }
@@ -202,7 +213,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
     final ledger = account?.plans;
     final entries = [
       for (final entry in account?.publishable ?? <Entry>[])
-        if (!retiredKinds.contains(entry.kind)) entry,
+        if (!_notPlans.contains(entry.kind)) entry,
     ];
     final pending =
         ledger?.rows.where((row) => row.queue.isNotEmpty).toList() ?? [];
@@ -213,7 +224,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                         row.queue.isEmpty &&
                         !row.entry.deleted &&
                         cloudPlanKinds.contains(row.entry.kind) &&
-                        !retiredKinds.contains(row.entry.kind),
+                        !_notPlans.contains(row.entry.kind),
                   )
                   .map((row) => row.entry)
                   .toList() ??
@@ -462,6 +473,8 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
                 subtitle: const LocalizedText('Synced with your partner'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => page(context, switch (plan.kind) {
+                  memoryKind => MemoryDetail(plan.id),
+                  albumKind => const Memories(),
                   'event' => EventDetail(plan.id, plan.date),
                   'goal' => GoalDetail(plan.id),
                   'wishlist' => WishDetail(plan.id),

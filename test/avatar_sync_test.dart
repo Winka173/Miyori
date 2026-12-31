@@ -238,6 +238,24 @@ void main() {
       });
       expect(myAvatar(reopened), isNot(contains('wearNeck')));
     });
+
+    test('an avatar shared in parts is completed on its next sync', () async {
+      final world = await _world();
+      await world.localSpace('An', 'Minh', DateTime(2025, 2, 1));
+      Entry shared(Json data) => Entry(
+        id: uuid.v4(),
+        kind: avatarKind,
+        owner: world.me,
+        data: {'title': avatarTitle, ...data},
+        updated: DateTime.utc(2026, 12, 1),
+        operation: uuid.v4(),
+      );
+      expect(wholeAvatar(shared({'costume': 'x'})), isFalse);
+      expect(wholeAvatar(shared({'hair': 0, 'skin': 2})), isFalse);
+      // What auto-share stores from then on is whole, whatever was chosen.
+      final saved = await saveMyAvatar(world, myAvatar(world)!);
+      expect(wholeAvatar(saved), isTrue);
+    });
   });
 
   group('one renderer', () {

@@ -222,6 +222,11 @@ Json? avatarOf(World world, {bool partner = false}) {
   return base;
 }
 
+/// Whether an avatar entry says the whole look. Early versions shared only what
+/// had been picked, and each phone filled the rest in its own way.
+bool wholeAvatar(Entry entry) =>
+    const {'hair', 'skin', 'clothes'}.every(entry.data.containsKey);
+
 /// Preference set when the person chose "Stop sharing" for their avatar.
 const avatarShareOffKey = 'avatarShareOff';
 
