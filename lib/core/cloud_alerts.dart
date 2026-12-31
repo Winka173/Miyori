@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'cloud_push.dart';
@@ -39,7 +40,9 @@ class CloudAlerts {
     required this.request,
     required this.changed,
     required void Function() onPush,
-    required void Function() onOpen,
+    required void Function(String? notice) onOpen,
+    this.withdraw = CloudPush.withdraw,
+    this.deviceZone = _phoneZone,
   }) {
     _device = CloudPush(
       onMessage: onPush,
@@ -50,17 +53,25 @@ class CloudAlerts {
         }
       },
     );
+    world.addListener(_followLanguage);
   }
 
   final World world;
   final Future<dynamic> Function(String, Json) request;
   final void Function() changed;
+
+  /// Removes one notice from the notification shade.
+  final Future<void> Function(String notice) withdraw;
+
+  /// This phone's IANA time zone, null when it cannot be read.
+  final Future<String?> Function() deviceZone;
   late final CloudPush _device;
   List<CloudNotice> notices = const [];
   Json preferences = {};
   bool enabled = false;
   bool busy = false;
   bool _restored = false;
+  String? _token, _registeredLanguage;
   String? _account;
   String? _couple;
   int _generation = 0;
@@ -74,6 +85,9 @@ class CloudAlerts {
   NotificationPrefs? settings;
   bool get available => CloudPush.available;
   bool get signedIn => _account != null;
+
+  /// Whether [enabled] is this phone's real state yet, not the start value.
+  bool get known => _restored && !busy;
   bool get paired => _couple != null;
   int get unread => unreadCount;
 
@@ -82,6 +96,11 @@ class CloudAlerts {
     if (!accountChanged && couple == _couple) return;
     _account = account;
     _couple = couple;
+    // Nothing from a space or account this phone has left stays in the shade.
+    _withdraw([
+      for (final notice in notices)
+        if (accountChanged || !notice.security) notice.id,
+    ]);
     notices = const [];
     hasOlder = false;
     unreadCount = 0;
@@ -92,6 +111,13 @@ class CloudAlerts {
       _restored = false;
       preferences = {};
       settings = null;
+      _registeredLanguage = _token = null;
+    }
+  }
+
+  void _withdraw(Iterable<String> notices) {
+    for (final notice in notices) {
+      unawaited(withdraw(notice).catchError((Object _) {}));
     }
   }
 
@@ -100,8 +126,11 @@ class CloudAlerts {
     final account = _account;
     final generation = _generation;
     if (account != null) {
-      final result = await request('notices', {'room': couple}) as List;
-      final summary = await request('notice_summary', {'room': couple}) as Map;
+      final [list, counts] = await Future.wait([
+        request('notices', {'room': couple}),
+        request('notice_summary', {'room': couple}),
+      ]);
+      final result = list as List, summary = counts as Map;
       if (generation != _generation) return;
       unreadCount = (summary['unread'] as num? ?? 0).toInt();
       unreadEvents = {
@@ -115,7 +144,17 @@ class CloudAlerts {
         (item) =>
             latest.isNotEmpty && item.created.isBefore(latest.last.created),
       );
+      final unreadBefore = {
+        for (final item in notices)
+          if (!item.read) item.id,
+      };
+      final first = notices.isEmpty;
       notices = [...latest, ...older];
+      // Read here or on another device: the shade forgets it too.
+      _withdraw([
+        for (final item in latest)
+          if (item.read && (first || unreadBefore.contains(item.id))) item.id,
+      ]);
       hasOlder =
           latest.length == 30 && (notices.length == latest.length || hasOlder);
       changed();
@@ -123,7 +162,33 @@ class CloudAlerts {
     }
     if (available && account != null && !_restored && !busy) {
       unawaited(_restore(account, generation));
+    } else if (_restored && account != null) {
+      _followLanguage();
+      unawaited(followZone().catchError((Object _) {}));
     }
+  }
+
+  /// The notice with [id], reloading until it arrives or [limit] has passed.
+  /// A tap reaches a sleeping app before the app counts as [open] again, and
+  /// nothing can be loaded until it does.
+  Future<CloudNotice?> find(
+    String id, {
+    required bool Function() open,
+    required Future<void> Function() reload,
+    Duration limit = const Duration(seconds: 12),
+  }) async {
+    CloudNotice? loaded() =>
+        notices.where((notice) => notice.id == id).firstOrNull;
+    final clock = Stopwatch()..start();
+    while (loaded() == null && clock.elapsed < limit) {
+      if (open()) {
+        await reload().timeout(limit - clock.elapsed, onTimeout: () {});
+      }
+      if (loaded() == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+    }
+    return loaded();
   }
 
   Future<void> read(CloudNotice notice) async {
@@ -188,16 +253,42 @@ class CloudAlerts {
     if (response['saved'] != true) {
       await saveSettings(
         NotificationPrefs.fromSettings(world.preferences),
-        zone ?? _zone(),
+        zone ?? await deviceZone() ?? _zone(),
       );
       return settings;
     }
     final loaded = NotificationPrefs.fromServer(Json.from(response));
     settings = loaded;
+    _savedZone = response['quiet_zone'] as String?;
     await _mirror(loaded);
     changed();
     return loaded;
   }
+
+  String? _savedZone;
+
+  static Future<String?> _phoneZone() async {
+    try {
+      return (await FlutterTimezone.getLocalTimezone()).identifier;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Quiet hours and the anniversary notice follow the phone when it moves to
+  /// another time zone.
+  Future<void> followZone() async {
+    final prefs = settings, saved = _savedZone, generation = _generation;
+    if (prefs == null || saved == null || busy) return;
+    final zone = await deviceZone();
+    if (zone == null || zone == saved || generation != _generation) return;
+    // One try per zone, even when the server does not know its name.
+    _savedZone = zone;
+    await saveSettings(prefs, zone);
+  }
+
+  /// The zone to save when the phone does not tell its own.
+  String get zone => _savedZone ?? _zone();
 
   static String _zone() {
     try {
@@ -220,6 +311,7 @@ class CloudAlerts {
     settings = response == null
         ? prefs
         : NotificationPrefs.fromServer(Json.from(response));
+    _savedZone = zone;
     preferences = {
       ...preferences,
       if (response != null) ...{
@@ -282,13 +374,34 @@ class CloudAlerts {
     }
   }
 
+  String get _language =>
+      (world.language ?? PlatformDispatcher.instance.locale.languageCode) ==
+          'vi'
+      ? 'vi'
+      : 'en';
+
   Future<void> _register(String token) async {
-    final language =
-        world.language ?? PlatformDispatcher.instance.locale.languageCode;
-    await request('register_push', {
-      'device_token': token,
-      'language_tag': language == 'vi' ? 'vi' : 'en',
-    });
+    final language = _language;
+    _token = token;
+    _registeredLanguage = language;
+    try {
+      await request('register_push', {
+        'device_token': token,
+        'language_tag': language,
+      });
+    } catch (_) {
+      _registeredLanguage = null;
+      rethrow;
+    }
+  }
+
+  /// The server writes the push text, so it learns a new app language at once.
+  void _followLanguage() {
+    final token = _token;
+    if (!enabled || busy || token == null || _registeredLanguage == _language) {
+      return;
+    }
+    unawaited(_register(token).catchError((Object _) {}));
   }
 
   Future<void> disable(String account, {bool signedOut = false}) async {
@@ -309,6 +422,7 @@ class CloudAlerts {
         } catch (_) {
           // The worker rejects revoked sessions and removes provider-rejected tokens.
         }
+        _token = _registeredLanguage = null;
         await world.vault.commit(deleteSettings: [_key(account)]);
       }
     }
@@ -371,6 +485,9 @@ class CloudAlerts {
   }
 
   void dispose() {
+    world.removeListener(_followLanguage);
+    // Closing the app is not leaving the space: the shade stays as it is.
+    notices = const [];
     scope(null, null);
     unawaited(_device.stop().catchError((Object _) {}));
   }

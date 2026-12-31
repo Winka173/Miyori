@@ -62,6 +62,7 @@ import 'ui/platform_settings.dart';
 import 'ui/post.dart';
 import 'ui/reminder_access.dart';
 import 'ui/transfer.dart';
+import 'ui/thumb_kiss.dart';
 import 'ui/together.dart';
 import 'ui/today_mood.dart';
 import 'ui/world_views.dart';
@@ -338,10 +339,38 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
   }
 
   void _cloudChanged() {
-    if (widget.cloud?.takePushOpen() == true) {
-      openDestination(const AppDestination(Destination.activity).link);
+    if (widget.cloud?.takePushOpen() case (:final notice)?) {
+      unawaited(_openPush(notice));
     }
     refreshDevice();
+  }
+
+  /// A tapped push opens what it is about; Activity when that is not known.
+  Future<void> _openPush(String? id) async {
+    final cloud = widget.cloud;
+    // On a slow connection the page takes a moment; say that the tap counted.
+    var said = false;
+    final slow = Timer(const Duration(milliseconds: 900), () {
+      final context = navigator.currentContext;
+      if (context == null || lock.locked || !lock.active) return;
+      said = true;
+      note(context, 'Opening your partner’s update…');
+    });
+    final notice = id == null || cloud == null
+        ? null
+        : await cloud.pushedNotice(id);
+    slow.cancel();
+    if (!mounted) return;
+    if (said && navigator.currentContext != null) {
+      ScaffoldMessenger.of(navigator.currentContext!).hideCurrentSnackBar();
+    }
+    if (notice != null) {
+      unawaited(cloud!.alerts.read(notice).catchError((Object _) {}));
+    }
+    final target = notice == null ? null : noticeDestination(notice, cloud);
+    openDestination(
+      (target ?? const AppDestination(Destination.activity)).link,
+    );
   }
 
   Future<void> launch() async {
@@ -606,6 +635,10 @@ class _MiyoriState extends State<Miyori> with WidgetsBindingObserver {
           ),
           Destination.counter => const RelationshipTimeline(),
           Destination.ping => LovePing(sendHeartbeat: destination.heartbeat),
+          Destination.thumbKiss =>
+            widget.cloud?.paired == true
+                ? const ThumbKissPage()
+                : const LovePing(),
           Destination.booth =>
             item == null ? const Booth() : BoothSession(item.id),
           Destination.cloudBooth => CloudBoothLinkPage(selection!),

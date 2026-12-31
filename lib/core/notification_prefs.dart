@@ -25,9 +25,9 @@ const mutedCategoriesKey = 'notificationMuted';
 const remoteAnniversaryKey = 'remoteAnniversary';
 
 String noticeCategoryLabel(String category) => switch (category) {
-  'love' => 'Love & pings',
+  'love' => 'Love, pings & moods',
   'shared' => 'Journal, memories & reactions',
-  'questions' => 'Questions & moods',
+  'questions' => 'Shared questions',
   'gifts' => 'Letters, capsules, gifts & coupons',
   'photobooth' => 'Photobooth',
   'plans' => 'Plans & calendar',
@@ -37,7 +37,7 @@ String noticeCategoryLabel(String category) => switch (category) {
 };
 
 String noticeCategoryHint(String category) => switch (category) {
-  'love' => 'Love Pings and Live Love.',
+  'love' => 'Love Pings, Live Love, shared moods and making up.',
   'shared' => 'Shared memories, comments, reactions and first moments.',
   'questions' => 'Your partner answered a question. Answers stay in the app.',
   'gifts' => 'Letters and capsules ready to open, gifts and coupons.',
@@ -53,7 +53,7 @@ String noticeCategoryHint(String category) => switch (category) {
 String noticeCategoryOf(String kind, [String? recordKind]) {
   if (kind.startsWith('plan_')) {
     return switch (recordKind) {
-      'first_moment' || 'passport' => 'shared',
+      'first_moment' || 'passport' || 'memory' || 'album' => 'shared',
       'coupon' || 'virtual_gift' => 'gifts',
       _ => 'plans',
     };
@@ -97,6 +97,10 @@ String noticeTitle(
       'coupon' => 'Your partner updated a love coupon',
       'date_idea' => 'Your partner added a date idea',
       'date_jar' => 'Your partner updated the Date Jar',
+      'memory' when kind == 'plan_added' => 'Your partner shared a memory',
+      'memory' => 'Your partner updated a memory',
+      'album' => 'Your partner updated an album',
+      'avatar' => 'Your partner has a new look',
       'event' => 'Your partner updated the calendar',
       'first_moment' => 'Your partner saved a first moment',
       'passport' => 'Your partner added a passport stamp',

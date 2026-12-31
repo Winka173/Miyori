@@ -36,10 +36,17 @@ class _CloudAccountDeletionState extends State<CloudAccountDeletion> {
   }
 
   Future<void> _restore() async {
-    _receipt = await _account.deletionReceipt().catchError((Object _) => null);
+    // The stored receipt is an earlier account's: this phone is signed in
+    // again, and a request ends the sign-in. Sending it once more would be
+    // answered with that old deletion, and this account would stay.
+    if (!_account.signedIn) {
+      _receipt = await _account.deletionReceipt().catchError(
+        (Object _) => null,
+      );
+    }
     if (!mounted) return;
     setState(() => _working = false);
-    if (_receipt != null && !_account.signedIn) await _refreshStatus();
+    if (_receipt != null) await _refreshStatus();
   }
 
   @override

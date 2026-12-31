@@ -148,6 +148,12 @@ class DeviceServices {
         false;
   }
 
+  /// Android's own page for this app's notifications: after two refusals the
+  /// system never shows its question again.
+  Future<void> openNotificationSettings() =>
+      const MethodChannel('miyori/launcher')
+          .invokeMethod<void>('notificationSettings');
+
   Future<void> update(World world) {
     if (!Platform.isIOS && !Platform.isAndroid && !onPc) return Future.value();
     _needsRefresh = true;
@@ -355,44 +361,63 @@ class _PluginNotifier implements ReminderNotifier {
   Future<void> cancelDelivered() => notifications.cancelAll();
 
   @override
-  Future<void> schedule(
+  Future<Set<int>> waiting() async => {
+    for (final item in await notifications.pendingNotificationRequests())
+      item.id,
+  };
+
+  @override
+  Future<void> show(PlannedReminder item, ReminderPlan plan) =>
+      notifications.show(
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        payload: item.payload,
+        notificationDetails: _details(item, plan),
+      );
+
+  @override
+  Future<void> schedule(PlannedReminder item, ReminderPlan plan) =>
+      notifications.zonedSchedule(
+        id: item.id,
+        scheduledDate: reminderTime(item.reminder.at, tz.local),
+        notificationDetails: _details(item, plan),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: item.title,
+        body: item.body,
+        payload: item.payload,
+      );
+
+  NotificationDetails _details(
     PlannedReminder item,
     ReminderPlan plan,
-  ) => notifications.zonedSchedule(
-    id: item.id,
-    scheduledDate: reminderTime(item.reminder.at, tz.local),
-    notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails(
-        'miyori_local_${plan.sounds ? 'sound' : 'quiet'}_${plan.vibrate ? 'vibrate' : 'still'}',
-        plan.vietnamese ? 'Lời nhắc Miyori' : 'Miyori reminders',
-        playSound: plan.sounds,
-        enableVibration: plan.vibrate,
-        channelShowBadge: false,
-        visibility: NotificationVisibility.private,
-        actions: [
-          AndroidNotificationAction(
-            item.actionId,
-            item.actionLabel,
-            showsUserInterface: true,
-          ),
-        ],
-      ),
-      iOS: DarwinNotificationDetails(
-        presentSound: plan.sounds,
-        categoryIdentifier: item.actionId == reminderCheckinAction
-            ? checkinCategoryId
-            : reminderCategoryId,
-      ),
-      windows: WindowsNotificationDetails(
-        audio: plan.sounds ? null : WindowsNotificationAudio.silent(),
-        actions: [
-          WindowsAction(content: item.actionLabel, arguments: item.payload),
-        ],
-      ),
+  ) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      'miyori_local_${plan.sounds ? 'sound' : 'quiet'}_${plan.vibrate ? 'vibrate' : 'still'}',
+      plan.vietnamese ? 'Lời nhắc Miyori' : 'Miyori reminders',
+      playSound: plan.sounds,
+      enableVibration: plan.vibrate,
+      channelShowBadge: false,
+      visibility: NotificationVisibility.private,
+      actions: [
+        AndroidNotificationAction(
+          item.actionId,
+          item.actionLabel,
+          showsUserInterface: true,
+        ),
+      ],
     ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    title: item.title,
-    body: item.body,
-    payload: item.payload,
+    iOS: DarwinNotificationDetails(
+      presentSound: plan.sounds,
+      categoryIdentifier: item.actionId == reminderCheckinAction
+          ? checkinCategoryId
+          : reminderCategoryId,
+    ),
+    windows: WindowsNotificationDetails(
+      audio: plan.sounds ? null : WindowsNotificationAudio.silent(),
+      actions: [
+        WindowsAction(content: item.actionLabel, arguments: item.payload),
+      ],
+    ),
   );
 }

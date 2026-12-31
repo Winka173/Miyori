@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/cloud_account.dart';
+import '../core/cloud_alerts.dart';
+import '../core/cloud_avatar.dart' show avatarKind;
+import '../core/cloud_memories.dart' show albumKind, memoryKind;
 import '../core/destination.dart';
 import '../core/domain.dart';
 import '../core/inbox.dart';
@@ -7,8 +11,6 @@ import '../core/model.dart';
 import '../core/notification_prefs.dart';
 import '../core/tree_growth.dart';
 import 'cloud_space.dart';
-import 'daily_question.dart' show sharedQuestion;
-import 'thumb_kiss.dart';
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
@@ -172,6 +174,60 @@ class RecentActivityTile extends StatelessWidget {
   }
 }
 
+/// Where a notice leads, from the inbox or straight from a tapped push. Null
+/// when there is nothing more to show than the notice itself.
+AppDestination? noticeDestination(CloudNotice notice, CloudAccount? cloud) {
+  if (notice.security) return null;
+  final paired = cloud?.paired == true;
+  final simple = switch (notice.kind) {
+    'content_released' when notice.recordKind == 'capsule' =>
+      Destination.capsules,
+    'content_released' => Destination.letters,
+    'anniversary' => Destination.counter,
+    'memory_comment' || 'memory_reaction' => Destination.memories,
+    'mood_shared' || 'mood_soothed' || 'mood_answered' => Destination.checkin,
+    'love_ping' when paired && notice.recordKind == 'thumbkiss' =>
+      Destination.thumbKiss,
+    'love_ping' when paired => Destination.ping,
+    'question_answered' when paired => Destination.questions,
+    _ => null,
+  };
+  if (simple != null) return AppDestination(simple);
+  final id = notice.record;
+  if (id == null) return null;
+  if (notice.kind.startsWith('booth_')) {
+    return AppDestination(Destination.cloudBooth, target: id);
+  }
+  final record = cloud?.plans?.row(id)?.entry;
+  if (record == null || record.deleted) return null;
+  final kind = switch (record.kind) {
+    'event' => Destination.event,
+    'goal' => Destination.goal,
+    'milestone' => Destination.milestone,
+    'counter' => Destination.counter,
+    'wishlist' => Destination.wishlistItem,
+    'playlist' => Destination.playlist,
+    'first_moment' => Destination.firstMoment,
+    memoryKind => Destination.memory,
+    albumKind => Destination.memories,
+    'coupon' => Destination.coupon,
+    'partner_care' => Destination.careDetails,
+    'passport' => Destination.passportEntry,
+    'virtual_gift' => Destination.gift,
+    'date_idea' || 'date_jar' => Destination.dates,
+    avatarKind => Destination.avatar,
+    _ => null,
+  };
+  if (kind == null) return null;
+  final whole = const {
+    Destination.counter,
+    Destination.dates,
+    Destination.avatar,
+    Destination.memories,
+  }.contains(kind);
+  return AppDestination(kind, target: whole ? null : id);
+}
+
 class Inbox extends StatefulWidget {
   const Inbox({super.key, required this.open, this.showImported = false});
   final void Function(String) open;
@@ -274,73 +330,9 @@ class _InboxState extends State<Inbox> {
                 ),
                 onTap: () => protect(context, () async {
                   await alerts.read(notice);
-                  if (!context.mounted || notice.security) return;
-                  final simple = switch (notice.kind) {
-                    'content_released' when notice.recordKind == 'capsule' =>
-                      Destination.capsules,
-                    'content_released' => Destination.letters,
-                    'anniversary' => Destination.counter,
-                    'memory_comment' ||
-                    'memory_reaction' => Destination.memories,
-                    'mood_shared' ||
-                    'mood_soothed' ||
-                    'mood_answered' => Destination.checkin,
-                    _ => null,
-                  };
-                  if (simple != null) {
-                    widget.open(AppDestination(simple).link);
-                    return;
-                  }
-                  if (notice.kind == 'love_ping' &&
-                      notice.recordKind == 'thumbkiss' &&
-                      cloud?.paired == true) {
-                    await page(context, const ThumbKissPage());
-                    return;
-                  }
-                  if (notice.kind == 'love_ping' && cloud?.paired == true) {
-                    widget.open(const AppDestination(Destination.ping).link);
-                    return;
-                  }
-                  if (notice.kind == 'question_answered' &&
-                      cloud?.paired == true) {
-                    await page(context, sharedQuestion(cloud!));
-                    return;
-                  }
-                  final id = notice.record;
-                  if (id != null && notice.kind.startsWith('booth_')) {
-                    widget.open(
-                      AppDestination(Destination.cloudBooth, target: id).link,
-                    );
-                    return;
-                  }
-                  final record = id == null
-                      ? null
-                      : cloud?.plans?.row(id)?.entry;
-                  final destination = switch (record?.kind) {
-                    'event' => Destination.event,
-                    'goal' => Destination.goal,
-                    'milestone' => Destination.milestone,
-                    'counter' => Destination.counter,
-                    'wishlist' => Destination.wishlistItem,
-                    'playlist' => Destination.playlist,
-                    'first_moment' => Destination.firstMoment,
-                    'coupon' => Destination.coupon,
-                    'partner_care' => Destination.careDetails,
-                    'passport' => Destination.passportEntry,
-                    'virtual_gift' => Destination.gift,
-                    'date_idea' || 'date_jar' => Destination.dates,
-                    _ => null,
-                  };
-                  if (destination != null &&
-                      record != null &&
-                      !record.deleted) {
-                    widget.open(
-                      AppDestination(
-                        destination,
-                        target: destination == Destination.counter ? null : id,
-                      ).link,
-                    );
-                  }
+                  if (!context.mounted) return;
+                  final target = noticeDestination(notice, cloud);
+                  if (target != null) widget.open(target.link);
                 }),
               ),
           ],

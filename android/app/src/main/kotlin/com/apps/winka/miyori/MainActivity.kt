@@ -206,6 +206,13 @@ class MainActivity : FlutterFragmentActivity() {
                 if (call.method == "shortcutLimit") {
                     result.success(if (Build.VERSION.SDK_INT >= 25)
                         getSystemService(ShortcutManager::class.java)?.maxShortcutCountPerActivity ?: 0 else 0)
+                } else if (call.method == "notificationSettings") {
+                    val page = if (Build.VERSION.SDK_INT >= 26)
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    startActivity(page)
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }

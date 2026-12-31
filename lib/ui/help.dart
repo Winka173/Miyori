@@ -29,7 +29,7 @@ const helpTopics = <(String, IconData, String)>[
   (
     'Scheduled items and the device clock',
     Icons.schedule,
-    'Reminders, sealed letters and time capsules on this device follow its clock and time zone. Reminders are saved on each device, so your partner sets their own. If the device clock is wrong, items can remind or open at the wrong time.',
+    'Reminders, sealed letters and time capsules on this device follow its clock and time zone. A shared plan takes its first reminder to your partner; each phone follows its own reminder settings. If the device clock is wrong, items can remind or open at the wrong time.',
   ),
   (
     'Purchases',

@@ -2254,7 +2254,7 @@ const miyoriViLabels = <String, String>{
   '30 days before': 'Trước 30 ngày',
   'Choose reminder times from the list.':
       'Hãy chọn thời điểm nhắc trong danh sách.',
-  'Reminders are saved on this device only, so your partner sets their own. They follow your reminder settings and quiet hours.': 'Lời nhắc chỉ lưu trên thiết bị này, nên người ấy tự đặt lời nhắc riêng. Lời nhắc tuân theo cài đặt nhắc và giờ yên tĩnh của bạn.',
+  'A shared plan takes its first reminder to your partner too. More reminders stay on this device. Each phone follows its own reminder settings and quiet hours.': 'Kế hoạch đã chia sẻ mang theo lời nhắc đầu tiên sang máy người ấy. Các lời nhắc thêm chỉ ở trên thiết bị này. Mỗi máy theo cài đặt nhắc và giờ yên lặng của riêng mình.',
   'Linked goal or memory': 'Mục tiêu hoặc kỷ niệm liên kết',
   'Link a goal or memory': 'Liên kết mục tiêu hoặc kỷ niệm',
   'Add a goal or memory first.': 'Hãy thêm một mục tiêu hoặc kỷ niệm trước.',
@@ -2301,7 +2301,7 @@ const miyoriViLabels = <String, String>{
   'Permissions': 'Quyền truy cập',
   'Miyori asks for photos, camera, notifications or location only when you use a feature that needs them. You can change these at any time in your device settings.': 'Miyori chỉ xin quyền ảnh, máy ảnh, thông báo hay vị trí khi bạn dùng tính năng cần đến. Bạn có thể đổi bất cứ lúc nào trong cài đặt thiết bị.',
   'Scheduled items and the device clock': 'Mục hẹn giờ và đồng hồ thiết bị',
-  'Reminders, sealed letters and time capsules on this device follow its clock and time zone. Reminders are saved on each device, so your partner sets their own. If the device clock is wrong, items can remind or open at the wrong time.': 'Lời nhắc, thư niêm phong và hộp thời gian trên thiết bị này theo đồng hồ và múi giờ của máy. Lời nhắc lưu riêng trên từng thiết bị, nên người ấy tự đặt lời nhắc của mình. Nếu đồng hồ máy sai, các mục có thể nhắc hoặc mở sai giờ.',
+  'Reminders, sealed letters and time capsules on this device follow its clock and time zone. A shared plan takes its first reminder to your partner; each phone follows its own reminder settings. If the device clock is wrong, items can remind or open at the wrong time.': 'Lời nhắc, thư niêm phong và hộp thời gian trên thiết bị này theo đồng hồ và múi giờ của máy. Kế hoạch đã chia sẻ mang theo lời nhắc đầu tiên sang máy người ấy; mỗi máy theo cài đặt nhắc của riêng mình. Nếu đồng hồ của máy sai, mục có thể nhắc hoặc mở sai lúc.',
   'Purchases': 'Mua hàng',
   'Miyori Plus is a one-time Lifetime purchase through your app store. Use Restore purchases on a new device. Plus stays unlocked offline based on the last purchase this device verified.': 'Miyori Plus là gói Trọn đời mua một lần qua kho ứng dụng. Trên thiết bị mới, hãy dùng Khôi phục giao dịch. Plus vẫn mở khi ngoại tuyến dựa trên lần mua gần nhất mà thiết bị này đã xác minh.',
   'Export and deletion': 'Xuất và xóa dữ liệu',
@@ -2861,20 +2861,30 @@ const miyoriViLabels = <String, String>{
   'Lock-screen previews': 'Xem trước trên màn hình khóa',
   'Generic': 'Chung chung',
   'Safe preview': 'Xem trước an toàn',
-  'Names the kind of update, such as a Love Ping. Never shows messages, answers, moods, places or private entries.': 'Chỉ cho biết loại cập nhật, ví dụ Love Ping. Không bao giờ hiện tin nhắn, câu trả lời, tâm trạng, địa điểm hay mục riêng tư.',
+  'Names the kind of update, such as a Love Ping. A shared mood is named too. Never shows messages, answers, places or private entries.': 'Chỉ cho biết loại cập nhật, ví dụ Love Ping. Tâm trạng đã chia sẻ cũng được nêu tên. Không bao giờ hiện tin nhắn, câu trả lời, địa điểm hay mục riêng tư.',
   'Shows only that your shared space has an update.':
       'Chỉ cho biết không gian chung có cập nhật.',
   'Pause notifications at night': 'Tạm dừng thông báo vào ban đêm',
   'Uses this phone’s time zone. Notifications wait until quiet hours end. Security notices still arrive.': 'Theo múi giờ của điện thoại này. Thông báo sẽ chờ đến khi hết giờ yên tĩnh. Thông báo bảo mật vẫn được gửi.',
   'Saved on this device. Sign in to use the same choices on every device.': 'Đã lưu trên thiết bị này. Đăng nhập để dùng cùng lựa chọn trên mọi thiết bị.',
   'Synced with your account. Partner notifications follow these choices on every device.': 'Đã đồng bộ với tài khoản. Thông báo từ người ấy theo các lựa chọn này trên mọi thiết bị.',
-  'Love & pings': 'Yêu thương & Love Ping',
+  'Love, pings & moods': 'Yêu thương, Love Ping & tâm trạng',
   'Journal, memories & reactions': 'Nhật ký, kỷ niệm & cảm xúc',
   'Letters, capsules, gifts & coupons': 'Thư, hộp thời gian, quà & phiếu',
   'Plans & calendar': 'Kế hoạch & lịch',
   'Anniversaries & birthdays': 'Kỷ niệm & sinh nhật',
   'Security': 'Bảo mật',
-  'Love Pings and Live Love.': 'Love Ping và Live Love.',
+  'Love Pings, Live Love, shared moods and making up.':
+      'Love Ping, Live Love, tâm trạng đã chia sẻ và lời dỗ dành.',
+  'Hear from your partner': 'Nhận tin từ người ấy',
+  'Notifications are off on this phone. Turn them on to get Love Pings, moods and answers while Miyori is closed.': 'Thông báo đang tắt trên điện thoại này. Bật lên để nhận Love Ping, tâm trạng và câu trả lời cả khi Miyori đang đóng.',
+  'Turn on notifications': 'Bật thông báo',
+  'Shared questions': 'Câu hỏi chung',
+  'Opening your partner’s update…': 'Đang mở tin từ người ấy…',
+  'Your partner has a new look': 'Người ấy có diện mạo mới',
+  'Your partner shared a memory': 'Người ấy đã chia sẻ một kỷ niệm',
+  'Your partner updated a memory': 'Người ấy đã cập nhật một kỷ niệm',
+  'Your partner updated an album': 'Người ấy đã cập nhật một album',
   'Shared memories, comments, reactions and first moments.':
       'Kỷ niệm chung, bình luận, cảm xúc và những lần đầu tiên.',
   'Your partner answered a question. Answers stay in the app.':
@@ -3898,7 +3908,6 @@ const miyoriViLabels = <String, String>{
   'Items from earlier versions': 'Mục từ các phiên bản trước',
   'Add a shared memory, plan or another shared item.':
       'Thêm một kỷ niệm, kế hoạch hoặc mục chung khác.',
-  'Questions & moods': 'Câu hỏi & tâm trạng',
   'Mood and On This Day reminders on this device.':
       'Lời nhắc tâm trạng và Ngày này năm xưa trên máy này.',
   'Calendar, bucket list, date ideas and shared lists.':

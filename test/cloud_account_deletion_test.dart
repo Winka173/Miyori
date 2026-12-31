@@ -118,6 +118,28 @@ void main() {
     );
   });
 
+  testWidgets('a second account on the phone is really deleted', (
+    tester,
+  ) async {
+    final account = _FakeCloudAccount(OAuthProvider.google)
+      ..oldReceipt = 'the-first-account'
+      ..sent = [];
+    await _pumpDeletion(tester, account);
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm with Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Delete account'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(account.sent, hasLength(1));
+    expect(account.sent, isNot(contains('the-first-account')));
+  });
+
   testWidgets('email accounts request and verify an email code', (
     tester,
   ) async {
@@ -177,8 +199,14 @@ class _FakeCloudAccount extends ChangeNotifier implements CloudAccount {
   @override
   bool get needsFactor => false;
 
+  /// What an earlier account's deletion left on this phone.
+  String? oldReceipt;
+
+  /// The receipts sent, once requests succeed.
+  List<String>? sent;
+
   @override
-  Future<String?> deletionReceipt() async => null;
+  Future<String?> deletionReceipt() async => oldReceipt;
 
   @override
   Future<bool> signInWith(OAuthProvider provider) async {
@@ -187,8 +215,12 @@ class _FakeCloudAccount extends ChangeNotifier implements CloudAccount {
   }
 
   @override
-  Future<String> deleteAccount(String receipt) async =>
-      throw StateError('Deletion request failed');
+  Future<String> deleteAccount(String receipt) async {
+    final sent = this.sent;
+    if (sent == null) throw StateError('Deletion request failed');
+    sent.add(receipt);
+    return 'queued';
+  }
 
   @override
   Future<void> requestDeletionCode() async {}

@@ -4,6 +4,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:miyori/core/cloud_alerts.dart';
+import 'package:miyori/core/destination.dart';
 import 'package:miyori/core/domain.dart';
 import 'package:miyori/core/inbox.dart';
 import 'package:miyori/core/model.dart';
@@ -11,6 +12,7 @@ import 'package:miyori/core/notification_prefs.dart';
 import 'package:miyori/core/reminders.dart';
 import 'package:miyori/core/storage.dart';
 import 'package:miyori/ui/design.dart';
+import 'package:miyori/ui/inbox.dart';
 import 'package:miyori/ui/notification_settings.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -225,7 +227,7 @@ void main() {
       world: world,
       changed: () {},
       onPush: () {},
-      onOpen: () {},
+      onOpen: (_) {},
       request: (name, params) async {
         calls.add((name, params));
         return switch (name) {
@@ -303,6 +305,164 @@ void main() {
     alerts.scope(null, null);
     expect(alerts.signedIn, isFalse);
     expect(alerts.unread, 0);
+  });
+
+  group('partner pushes', () {
+    late World world;
+    late Directory root;
+    late List<String> withdrawn;
+    late List<Json> notices, settings;
+    late String? zone;
+    late CloudAlerts alerts;
+    setUp(() async {
+      (world, root) = await _world();
+      withdrawn = [];
+      settings = [];
+      zone = 'Asia/Ho_Chi_Minh';
+      // Newest first, as the server sends them.
+      notices = [
+        _notice('n333', 'mood_shared'),
+        _notice('n22', 'love_ping'),
+        _notice('n1', 'security_sign_in'),
+      ];
+      alerts = CloudAlerts(
+        world: world,
+        changed: () {},
+        onPush: () {},
+        onOpen: (_) {},
+        withdraw: (notice) async => withdrawn.add(notice),
+        deviceZone: () async => zone,
+        request: (name, params) async {
+          if (name == 'set_notification_settings') settings.add(params);
+          return switch (name) {
+            'notices' => notices,
+            'notice_summary' => {'unread': 0, 'events': <String>[]},
+            'notification_settings' || 'set_notification_settings' => {
+              'saved': true,
+              'muted': ['plans'],
+              'preview': 'safe',
+              'quiet_start': '22:00:00',
+              'quiet_end': '07:00:00',
+              'quiet_zone': settings.lastOrNull?['zone'] ?? 'Asia/Ho_Chi_Minh',
+            },
+            _ => null,
+          };
+        },
+      );
+      alerts.scope(account, room);
+      await alerts.refresh();
+    });
+    tearDown(() async {
+      alerts.dispose();
+      await _close(world, root);
+    });
+
+    test('a notice read anywhere leaves the notification shade', () async {
+      expect(withdrawn, isEmpty);
+      notices = [
+        _notice('n333', 'mood_shared'),
+        _notice('n22', 'love_ping', read: true),
+        _notice('n1', 'security_sign_in'),
+      ];
+      await alerts.refresh();
+      expect(withdrawn, ['n22']);
+      await alerts.refresh();
+      expect(withdrawn, ['n22'], reason: 'once is enough');
+    });
+
+    test('unpairing clears the shared space, signing out everything', () {
+      alerts.scope(account, null);
+      expect(withdrawn, ['n333', 'n22']);
+      withdrawn.clear();
+      alerts.scope(null, null);
+      expect(withdrawn, isEmpty);
+    });
+
+    test('signing out clears security notices too', () {
+      alerts.scope(null, null);
+      expect(withdrawn, ['n333', 'n22', 'n1']);
+    });
+
+    test('a tapped push waits for the app to be open, not for ever', () async {
+      notices = [_notice('n4444', 'mood_shared'), ...notices];
+      var open = false, loads = 0;
+      Future<void> reload() {
+        loads++;
+        return alerts.refresh();
+      }
+
+      final found = alerts.find('n4444', open: () => open, reload: reload);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(loads, 0, reason: 'still in the background');
+      open = true;
+      expect((await found)!.kind, 'mood_shared');
+      expect(
+        await alerts.find(
+          'gone',
+          open: () => true,
+          reload: reload,
+          limit: const Duration(milliseconds: 400),
+        ),
+        isNull,
+      );
+    });
+
+    test('closing the app leaves the shade alone', () {
+      final other = CloudAlerts(
+        world: world,
+        changed: () {},
+        onPush: () {},
+        onOpen: (_) {},
+        withdraw: (notice) async => withdrawn.add(notice),
+        request: (_, _) async => null,
+      );
+      other
+        ..scope(account, room)
+        ..notices = alerts.notices
+        ..dispose();
+      expect(withdrawn, isEmpty);
+    });
+
+    test('quiet hours follow the phone to another time zone', () async {
+      await alerts.loadSettings();
+      await alerts.followZone();
+      expect(settings, isEmpty);
+      zone = null;
+      await alerts.followZone();
+      expect(settings, isEmpty, reason: 'an unknown zone changes nothing');
+      zone = 'Europe/Paris';
+      await alerts.followZone();
+      await alerts.followZone();
+      expect(settings.single['zone'], 'Europe/Paris');
+      expect(settings.single['start_at'], '22:00');
+      expect(settings.single['muted_categories'], ['plans']);
+    });
+  });
+
+  test('a push opens the screen it is about', () {
+    AppDestination? open(String kind, {String? record}) => noticeDestination(
+      CloudNotice(_notice('n1', kind, record: record)),
+      null,
+    );
+    expect(open('mood_shared')!.kind, Destination.checkin);
+    expect(open('mood_soothed')!.kind, Destination.checkin);
+    expect(open('memory_comment')!.kind, Destination.memories);
+    expect(open('anniversary')!.kind, Destination.counter);
+    expect(
+      open('content_released', record: 'capsule')!.kind,
+      Destination.capsules,
+    );
+    expect(
+      open('content_released', record: 'letter')!.kind,
+      Destination.letters,
+    );
+    // Without a space there is no ping to open, and security says it all.
+    expect(open('love_ping'), isNull);
+    expect(open('security_sign_in'), isNull);
+    expect(
+      noticeTitle('plan_added', recordKind: 'avatar'),
+      'Your partner has a new look',
+    );
   });
 
   testWidgets('guests choose categories, previews and quiet hours', (

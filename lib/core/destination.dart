@@ -8,6 +8,7 @@ enum Destination {
   counter,
   checkin,
   ping,
+  thumbKiss,
   booth,
   cloudBooth,
   memories,

@@ -138,9 +138,9 @@ class CloudAccount extends ChangeNotifier {
         if (!_disposed) notifyListeners();
       },
       onPush: () => unawaited(refresh()),
-      onOpen: () {
+      onOpen: (notice) {
         if (_disposed || !signedIn) return;
-        _openInbox = true;
+        _openInbox = (notice: notice);
         unawaited(refresh());
         notifyListeners();
       },
@@ -226,7 +226,7 @@ class CloudAccount extends ChangeNotifier {
   bool _foreground = true;
   bool _paired = false;
   bool _reconcileAgain = false;
-  bool _openInbox = false;
+  ({String? notice})? _openInbox;
   bool _signingOut = false;
   bool _serverNeedsFactor = false;
   int _generation = 0;
@@ -307,11 +307,20 @@ class CloudAccount extends ChangeNotifier {
     if (!_disposed) await refresh();
   }
 
-  bool takePushOpen() {
+  /// The push that was just tapped, once. Its notice id may be unknown.
+  ({String? notice})? takePushOpen() {
     final opened = _openInbox;
-    _openInbox = false;
+    _openInbox = null;
     return opened;
   }
+
+  /// The notice behind a tapped push, reloading the inbox when it is newer
+  /// than the loaded one. Null when it cannot be read in time.
+  Future<CloudNotice?> pushedNotice(String id) => alerts.find(
+    id,
+    open: () => _foreground && signedIn && !_disposed,
+    reload: refresh,
+  );
 
   Future<dynamic> _request(String name, [Json params = const {}]) async {
     final token = _client.auth.currentSession?.accessToken;
@@ -397,7 +406,7 @@ class CloudAccount extends ChangeNotifier {
     invite = null;
     _attempt = 0;
     _reconcileAgain = false;
-    _openInbox = false;
+    _openInbox = null;
     alerts.scope(_account, null);
     photos.scope(_account, null);
     booth.scope(_account, null);
@@ -531,7 +540,24 @@ class CloudAccount extends ChangeNotifier {
       unawaited(refresh());
     } else {
       _stopWatching();
+      unawaited(_sendWaiting());
     }
+  }
+
+  /// Something shared just before the phone was put away still goes out now;
+  /// waiting for the next opening would keep it, and its notice, from the
+  /// partner for hours.
+  Future<void> _sendWaiting() async {
+    await _refreshing;
+    final account = _account;
+    if (account == null ||
+        _disposed ||
+        _foreground ||
+        needsFactor ||
+        plans?.pending != true) {
+      return;
+    }
+    await _send();
   }
 
   void _schedule(Duration delay) {
@@ -558,6 +584,12 @@ class CloudAccount extends ChangeNotifier {
     if (account == null || _disposed || !_foreground || needsFactor) {
       return Future.value();
     }
+    return _send();
+  }
+
+  Future<void> _send() {
+    final account = _account;
+    if (account == null) return Future.value();
     if (_refreshing != null) return _refreshing!;
     final generation = _generation;
     _scheduled?.cancel();

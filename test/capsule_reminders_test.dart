@@ -39,6 +39,15 @@ class FakeNotifier implements ReminderNotifier {
   Future<void> schedule(PlannedReminder item, ReminderPlan plan) async =>
       scheduled.add(item);
 
+  final shown = <PlannedReminder>[];
+
+  @override
+  Future<Set<int>> waiting() async => {for (final e in scheduled) e.id};
+
+  @override
+  Future<void> show(PlannedReminder item, ReminderPlan plan) async =>
+      shown.add(item);
+
   List<PlannedReminder> of(ReminderCategory category) =>
       scheduled.where((e) => e.reminder.category == category).toList();
 }
@@ -127,6 +136,53 @@ void main() {
       expect(await scheduler.apply(_plan(world, now)), isTrue);
       expect(notifier.of(ReminderCategory.capsule), isEmpty);
     });
+
+    test('a new plan never reuses the id of a delivered notice', () async {
+      final first = await world.save('capsule', {
+        'title': 'First',
+      }, releaseAt: DateTime.utc(2030, 2, 1));
+      final second = await world.save('capsule', {
+        'title': 'Second',
+      }, releaseAt: DateTime.utc(2030, 2, 2));
+      int id(ReminderPlan plan, String key) =>
+          plan.items.singleWhere((e) => e.reminder.key == key).id;
+      final before = _plan(world, now);
+      final delivered = id(before, first.id);
+      final waiting = id(before, second.id);
+      expect({for (final item in before.items) item.id}, hasLength(2 + 1));
+      // The first opened and still sits in the shade.
+      final after = _plan(world, DateTime.utc(2030, 2, 1, 1));
+      expect(after.items.map((e) => e.id), isNot(contains(delivered)));
+      expect(id(after, second.id), waiting);
+      expect(delivered, greaterThan(1200));
+    });
+
+    test(
+      'opening the app never loses a reminder Android is late with',
+      () async {
+        final notifier = FakeNotifier();
+        final scheduler = ReminderScheduler(notifier);
+        final capsule = await world.save('capsule', {
+          'title': 'Soon',
+        }, releaseAt: now.add(const Duration(minutes: 5)));
+        await scheduler.apply(_plan(world, now));
+        // Two minutes after the time, still not posted: the app is opened.
+        final late = now.add(const Duration(minutes: 7));
+        await scheduler.apply(_plan(world, late));
+        expect(notifier.shown.map((e) => e.reminder.key), [capsule.id]);
+        expect(notifier.of(ReminderCategory.capsule), isEmpty);
+        // Posted once: no further opening repeats it.
+        scheduler.reset();
+        await scheduler.apply(
+          _plan(world, late.add(const Duration(minutes: 1))),
+        );
+        expect(notifier.shown, hasLength(1));
+        // A reminder Android did post in time is not posted again.
+        final other = FakeNotifier();
+        await ReminderScheduler(other).apply(_plan(world, late));
+        expect(other.shown, isEmpty);
+      },
+    );
 
     test('past-due capsules show as ready without a late notice', () async {
       final due = await world.save('capsule', {

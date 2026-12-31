@@ -17,7 +17,8 @@ class PlannedReminder {
     required this.actionLabel,
   });
 
-  /// Platform notification id, stable for one plan.
+  /// Platform notification id. It belongs to the reminder, not to its place
+  /// in the plan: a later reminder must never replace a delivered one.
   final int id;
   final DeviceReminder reminder;
   final String body, actionId, actionLabel;
@@ -38,12 +39,17 @@ class ReminderPlan {
     required this.sounds,
     required this.vibrate,
     required this.items,
+    this.due = const [],
   });
   final bool permitted, vietnamese, privatePreview, sounds, vibrate;
 
   /// The device time zone name, so a zone change reschedules.
   final String zone;
   final List<PlannedReminder> items;
+
+  /// Reminders whose time has just come. Android may post them up to an hour
+  /// late, so one that is still waiting must not be lost in a new schedule.
+  final List<PlannedReminder> due;
 
   /// Two plans with the same signature need no rescheduling. Times are UTC
   /// instants, so a daylight-saving change alone never reposts a notice.
@@ -63,6 +69,16 @@ class ReminderPlan {
   ]);
 }
 
+/// A 31-bit id from a reminder's [key], the same on every start and clear of
+/// the ids below 4096 (the app's own fixed notices).
+int reminderId(String key) {
+  var hash = 0x811c9dc5;
+  for (final unit in utf8.encode(key)) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  return 4096 + hash % (0x7fffffff - 4096);
+}
+
 /// Computes the plan for [world] at [now]. Without permission nothing is
 /// scheduled. With app lock on or generic previews chosen, every notice uses
 /// the same generic text so the lock screen never names a category.
@@ -79,6 +95,32 @@ ReminderPlan planReminders(
   final reminders = permitted
       ? deviceReminders(world, now)
       : const <DeviceReminder>[];
+  final late = permitted
+      ? deviceReminders(
+          world,
+          now,
+          since: now.subtract(reminderGrace),
+        ).where((reminder) => !reminder.at.isAfter(now))
+      : const <DeviceReminder>[];
+  PlannedReminder planned(DeviceReminder reminder) {
+    final action = reminderAction(
+      reminder.category,
+      vietnamese: vietnamese,
+      showCategory: visible,
+    );
+    return PlannedReminder(
+      id: reminderId(reminder.key),
+      reminder: reminder,
+      body: visible
+          ? reminder.message(vietnamese: vietnamese)
+          : vietnamese
+          ? 'Có một lời nhắc mới.'
+          : 'You have a reminder.',
+      actionId: action.id,
+      actionLabel: action.label,
+    );
+  }
+
   return ReminderPlan(
     permitted: permitted,
     zone: zone,
@@ -86,28 +128,8 @@ ReminderPlan planReminders(
     privatePreview: !visible,
     sounds: world.preferences['notificationSound'] == true,
     vibrate: world.preferences['notificationVibrate'] == true,
-    items: [
-      for (var index = 0; index < reminders.length; index++)
-        () {
-          final reminder = reminders[index];
-          final action = reminderAction(
-            reminder.category,
-            vietnamese: vietnamese,
-            showCategory: visible,
-          );
-          return PlannedReminder(
-            id: index + 1,
-            reminder: reminder,
-            body: visible
-                ? reminder.message(vietnamese: vietnamese)
-                : vietnamese
-                ? 'Có một lời nhắc mới.'
-                : 'You have a reminder.',
-            actionId: action.id,
-            actionLabel: action.label,
-          );
-        }(),
-    ],
+    items: [for (final reminder in reminders) planned(reminder)],
+    due: [for (final reminder in late) planned(reminder)],
   );
 }
 
@@ -125,6 +147,12 @@ abstract interface class ReminderNotifier {
   Future<void> cancelDelivered();
 
   Future<void> schedule(PlannedReminder item, ReminderPlan plan);
+
+  /// Ids of the notices that are scheduled and have not been posted.
+  Future<Set<int>> waiting();
+
+  /// Posts a notice at once.
+  Future<void> show(PlannedReminder item, ReminderPlan plan);
 }
 
 /// Keeps the device's scheduled notices equal to the latest plan. Creating,
@@ -144,7 +172,11 @@ class ReminderScheduler {
     final signature = plan.signature;
     if (signature == _applied) return false;
     _applied = null;
+    final waiting = plan.due.isEmpty ? const <int>{} : await notifier.waiting();
     await notifier.cancelPending();
+    for (final item in plan.due) {
+      if (waiting.contains(item.id)) await notifier.show(item, plan);
+    }
     if (!plan.permitted) await notifier.cancelDelivered();
     for (final item in plan.items) {
       await notifier.schedule(item, plan);

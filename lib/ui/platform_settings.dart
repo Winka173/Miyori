@@ -5,10 +5,12 @@ import '../core/device.dart';
 import '../core/coupons.dart';
 import '../core/domain.dart';
 import '../core/model.dart';
+import '../core/notification_prefs.dart';
 import '../core/reminders.dart';
 import '../core/widget_presets.dart';
 import '../core/widget_snapshot.dart';
 import 'avatar_art.dart';
+import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'field_dialog.dart';
 import 'strings.dart';
@@ -16,6 +18,7 @@ import 'forms.dart';
 import 'quick_actions_help.dart';
 import '../core/cloud_avatar.dart';
 import 'notification_settings.dart' as cloud_notify;
+import 'reminder_access.dart';
 
 class WidgetSettings extends StatelessWidget {
   const WidgetSettings({super.key});
@@ -1132,6 +1135,36 @@ class NotificationSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
     final prefs = ReminderPreferences(world.preferences);
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    // Quiet hours and previews belong to the account once there is one: saved
+    // here only, the next sync would put the old ones back.
+    final cloud = CloudScope.maybeOf(context)?.alerts;
+    final alerts = cloud != null && cloud.signedIn ? cloud : null;
+    Future<void> shared(String key, Object value) => protect(context, () async {
+      if (alerts == null) return world.setting(key, value);
+      final next = NotificationPrefs.fromSettings({
+        ...world.preferences,
+        'quietStart': prefs.quietStart,
+        'quietEnd': prefs.quietEnd,
+        key: value,
+      });
+      await alerts.saveSettings(next, await alerts.deviceZone() ?? alerts.zone);
+    });
+    Future<void> quietTime(String key, int minutes) async {
+      final result = await showTimePicker(
+        context: context,
+        builder: pickerRoom,
+        initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      );
+      if (result == null || !context.mounted) return;
+      final value = result.hour * 60 + result.minute;
+      if (value == (key == 'quietStart' ? prefs.quietEnd : prefs.quietStart)) {
+        note(context, 'Choose different start and end times.');
+        return;
+      }
+      await shared(key, value);
+    }
+
     Future<void> time(String key, int minutes) async {
       final result = await showTimePicker(
         context: context,
@@ -1161,6 +1194,8 @@ class NotificationSettings extends StatelessWidget {
         // Windows does not tell an app whether its notices are off.
         if (!onPc)
           FutureBuilder<bool>(
+            // Asked again when the app comes back from the phone's settings.
+            key: ValueKey(ReminderAccessScope.of(context)),
             future: device.permissionGranted(),
             builder: (_, state) => ListTile(
               contentPadding: EdgeInsets.zero,
@@ -1175,6 +1210,12 @@ class NotificationSettings extends StatelessWidget {
                   : const LocalizedText(
                       'You can make changes in your phone’s notification settings.',
                     ),
+              trailing: state.data == false && android
+                  ? const Icon(Icons.open_in_new)
+                  : null,
+              onTap: state.data == false && android
+                  ? () => protect(context, device.openNotificationSettings)
+                  : null,
             ),
           ),
         SwitchListTile(
@@ -1246,18 +1287,18 @@ class NotificationSettings extends StatelessWidget {
             'A reminder due during quiet hours is moved to the end of the quiet period.',
           ),
           value: prefs.quiet,
-          onChanged: (value) => world.setting('quietHours', value),
+          onChanged: (value) => shared('quietHours', value),
         ),
         if (prefs.quiet) ...[
           ListTile(
             title: const LocalizedText('Quiet hours start'),
             trailing: Text(formatted(prefs.quietStart)),
-            onTap: () => time('quietStart', prefs.quietStart),
+            onTap: () => quietTime('quietStart', prefs.quietStart),
           ),
           ListTile(
             title: const LocalizedText('Quiet hours end'),
             trailing: Text(formatted(prefs.quietEnd)),
-            onTap: () => time('quietEnd', prefs.quietEnd),
+            onTap: () => quietTime('quietEnd', prefs.quietEnd),
           ),
         ],
         SwitchListTile(
@@ -1266,10 +1307,8 @@ class NotificationSettings extends StatelessWidget {
             'Personal content stays inside Miyori.',
           ),
           value: prefs.showCategory,
-          onChanged: (value) => world.setting(
-            'notificationPreview',
-            value ? 'category' : 'generic',
-          ),
+          onChanged: (value) =>
+              shared('notificationPreview', value ? 'category' : 'generic'),
         ),
         SwitchListTile(
           title: const LocalizedText('Reminder sound'),

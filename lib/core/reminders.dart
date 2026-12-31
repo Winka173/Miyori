@@ -106,7 +106,17 @@ int? milestoneReminderLead(World world, Entry milestone) {
 DateTime _morningBefore(DateTime date, int lead) =>
     DateTime(date.year, date.month, date.day - lead, 9);
 
-List<DeviceReminder> deviceReminders(World world, DateTime now) {
+/// How late Android may post an inexact alarm, with some room.
+const reminderGrace = Duration(minutes: 75);
+
+/// The reminders after [now], or after [since] when that is given: a reminder
+/// that is due but not posted yet still counts then.
+List<DeviceReminder> deviceReminders(
+  World world,
+  DateTime now, {
+  DateTime? since,
+}) {
+  final after = since ?? now;
   final prefs = ReminderPreferences(world.preferences);
   final space = world.space;
   if (!prefs.enabled || space == null) return [];
@@ -125,7 +135,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       return;
     }
     final scheduled = prefs.nextAllowed(at);
-    if (!scheduled.isAfter(now)) return;
+    if (!scheduled.isAfter(after)) return;
     items.add(
       DeviceReminder(
         key,
@@ -153,7 +163,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       365,
     );
     var date = Together(start, now).anniversary;
-    if (!prefs.nextAllowed(_morningBefore(date, lead)).isAfter(now)) {
+    if (!prefs.nextAllowed(_morningBefore(date, lead)).isAfter(after)) {
       date = inYear(start, date.year + 1);
     }
     add(
@@ -206,7 +216,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
     }
     final upcoming = dates.map((date) => _morningBefore(date, 0)).where((date) {
       final scheduled = prefs.nextAllowed(date);
-      return scheduled.isAfter(now) && dayKey(scheduled) == dayKey(date);
+      return scheduled.isAfter(after) && dayKey(scheduled) == dayKey(date);
     }).toList()..sort();
     if (upcoming.isNotEmpty) {
       final day = upcoming.first;
@@ -281,7 +291,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
     // Past-due records already show as ready in the app, so no late notice
     // is posted for them; only the opening person is notified.
     if (at == null ||
-        !at.isAfter(now.toUtc()) ||
+        !at.isAfter(after.toUtc()) ||
         entry.data['sealed'] == true ||
         !releaseNotifiesMe(entry, world.me)) {
       continue;
@@ -306,7 +316,7 @@ List<DeviceReminder> deviceReminders(World world, DateTime now) {
       todayMood['day'] as String,
   };
   if (prefs.allowed.contains(ReminderCategory.checkin.name)) {
-    for (var offset = 0; offset < 14; offset++) {
+    for (var offset = since == null ? 0 : -1; offset < 14; offset++) {
       final day = DateTime(
         now.year,
         now.month,

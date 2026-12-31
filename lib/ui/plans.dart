@@ -836,7 +836,7 @@ Widget eventEditor({
       'linkedRecord': _linkLabel(context, entry?.data ?? initial),
       ...initial,
     },
-    description: 'Reminders are saved on this device only, so your partner sets their own. They follow your reminder settings and quiet hours.',
+    description: 'A shared plan takes its first reminder to your partner too. More reminders stay on this device. Each phone follows its own reminder settings and quiet hours.',
     visibility: true,
     media: true,
     fields: const [

@@ -233,6 +233,15 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
     }
   }
 
+  Future<void> _setPush(CloudAccount account, bool enabled) async {
+    setState(() => _pushing = true);
+    try {
+      await _run(() => account.alerts.setDevicePush(enabled));
+    } finally {
+      if (mounted) setState(() => _pushing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = CloudScope.maybeOf(context);
@@ -469,6 +478,34 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
               'An invite is for one person only. A couple space holds just the two of you, and the code stops working once your partner joins.',
             ),
           ] else if (ledger != null) ...[
+            if (account.alerts.available &&
+                account.alerts.known &&
+                !account.alerts.enabled) ...[
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LocalizedText(
+                      'Hear from your partner',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    const LocalizedText(
+                      'Notifications are off on this phone. Turn them on to get Love Pings, moods and answers while Miyori is closed.',
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _busy || account.alerts.busy
+                          ? null
+                          : () => _setPush(account, true),
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: const LocalizedText('Turn on notifications'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             CloudCounterCard(account),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -592,14 +629,7 @@ class _CloudSpaceViewState extends State<CloudSpaceView> {
               value: account.alerts.enabled,
               onChanged: _busy || account.alerts.busy
                   ? null
-                  : (enabled) async {
-                      setState(() => _pushing = true);
-                      try {
-                        await _run(() => account.alerts.setDevicePush(enabled));
-                      } finally {
-                        if (mounted) setState(() => _pushing = false);
-                      }
-                    },
+                  : (enabled) => _setPush(account, enabled),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,

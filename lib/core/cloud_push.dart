@@ -17,7 +17,9 @@ class CloudPush {
     required this.onToken,
   });
   final void Function() onMessage;
-  final void Function() onOpen;
+
+  /// A push was tapped. The id is the notice's, null when Android lost it.
+  final void Function(String? notice) onOpen;
   final void Function(String) onToken;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   FirebaseMessaging? _messaging;
@@ -51,12 +53,12 @@ class CloudPush {
           if (handles(message)) onMessage();
         }),
         FirebaseMessaging.onMessageOpenedApp.listen((message) {
-          if (handles(message)) onOpen();
+          if (handles(message)) onOpen(_notice(message));
         }),
       ]);
     }
     final launch = await messaging.getInitialMessage();
-    if (launch != null && handles(launch)) onOpen();
+    if (launch != null && handles(launch)) onOpen(_notice(launch));
     final native = FlutterLocalNotificationsPlugin()
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -83,6 +85,17 @@ class CloudPush {
     // ignore: deprecated_member_use
     final token = await messaging.getToken();
     return token == null || token.isEmpty ? null : token;
+  }
+
+  /// The dispatcher tags every push with its notice's id.
+  static String? _notice(RemoteMessage message) =>
+      message.notification?.android?.tag;
+
+  /// Takes a notice that was read, or that belongs to a space or account this
+  /// phone has left, out of the notification shade.
+  static Future<void> withdraw(String notice) async {
+    if (!available) return;
+    await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: notice);
   }
 
   Future<void> stop({bool revoke = false}) async {

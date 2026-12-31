@@ -145,7 +145,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
         const SizedBox(height: 8),
         LocalizedText(
           prefs.safePreview
-              ? 'Names the kind of update, such as a Love Ping. Never shows messages, answers, moods, places or private entries.'
+              ? 'Names the kind of update, such as a Love Ping. A shared mood is named too. Never shows messages, answers, places or private entries.'
               : 'Shows only that your shared space has an update.',
         ),
         const Section('Quiet hours', localize: true),
