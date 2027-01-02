@@ -1259,35 +1259,37 @@ class _WelcomeState extends State<Welcome>
                   left: 0,
                   right: 0,
                   bottom: 14,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      LivelyChibi(
-                        Chibi.of(_myLook, mood: ChibiMood.love, size: 120),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 54),
-                        child: Burst(
-                          trigger: chosen,
-                          kind: BurstKind.hearts,
-                          child: Icon(switch (chosen) {
-                            'cloud' => Icons.cloud_rounded,
-                            'nearby' => Icons.sync_alt_rounded,
-                            _ => Icons.favorite_rounded,
-                          }, color: KeoBong.heart),
+                  child: ChibiCouple(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        LivelyChibi(
+                          Chibi.of(_myLook, mood: ChibiMood.love, size: 120),
                         ),
-                      ),
-                      LivelyChibi(
-                        Chibi.of(
-                          _partnerLook,
-                          partner: true,
-                          mood: ChibiMood.happy,
-                          size: 120,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 54),
+                          child: Burst(
+                            trigger: chosen,
+                            kind: BurstKind.hearts,
+                            child: Icon(switch (chosen) {
+                              'cloud' => Icons.cloud_rounded,
+                              'nearby' => Icons.sync_alt_rounded,
+                              _ => Icons.favorite_rounded,
+                            }, color: KeoBong.heart),
+                          ),
                         ),
-                        delay: const Duration(milliseconds: 600),
-                      ),
-                    ],
+                        LivelyChibi(
+                          Chibi.of(
+                            _partnerLook,
+                            partner: true,
+                            mood: ChibiMood.happy,
+                            size: 120,
+                          ),
+                          delay: const Duration(milliseconds: 600),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

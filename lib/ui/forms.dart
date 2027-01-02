@@ -11,6 +11,7 @@ import '../core/letters_capsules.dart' show timeZoneLabel;
 import '../core/model.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'moments.dart';
 import 'field_dialog.dart';
 import 'memory_comments.dart' show shareMemoryBody, shareMemoryTitle;
 import 'photo_picker.dart';
@@ -483,8 +484,10 @@ class _EntryEditorState extends State<EntryEditor> with WidgetsBindingObserver {
         await offerCloudShare(context, entry);
       }
       if (mounted) {
-        // A little shower of hearts as the saved page closes.
-        flyHearts(context, count: 5);
+        // A little scene of its own as the saved page closes.
+        if (widget.existing == null || widget.onSave != null) {
+          savedMoment(context, widget.kind, entry.data);
+        }
         Navigator.pop(context, entry);
         if (widget.existing == null) {
           unawaited(ReviewPrompt.moment(world.vault));

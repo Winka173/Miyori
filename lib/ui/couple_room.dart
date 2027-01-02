@@ -176,77 +176,82 @@ class _CoupleRoomState extends State<CoupleRoom> {
     );
     final avatars = [myAvatar(world), partnerAvatar(world)];
     final hour = DateTime.now().hour;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: Image.asset(
-            'assets/illustrations/keobong/room/room.webp',
-            fit: BoxFit.fill,
-            excludeFromSemantics: true,
-          ),
-        ),
-        for (var i = 0; i < room.frames.length; i++)
-          Positioned.fromRect(
-            rect: Rect.fromLTWH(
-              room.frames[i].left * k,
-              room.frames[i].top * k,
-              room.frames[i].width * k,
-              room.frames[i].height * k,
+    return ChibiCouple(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/illustrations/keobong/room/room.webp',
+              fit: BoxFit.fill,
+              excludeFromSemantics: true,
             ),
-            child: Semantics(
-              button: true,
-              label: '${labels('Photo frame')} ${i + 1}',
-              hint: labels('Choose a photo'),
-              child: GestureDetector(
-                onTap: () => _choose(i, pool),
-                child: photos[i] == null
-                    ? ColoredBox(
-                        color: const Color(0xfff6efe6),
-                        child: Icon(
-                          Icons.add_photo_alternate_outlined,
-                          size: min(28, room.frames[i].shortestSide * k * .6),
-                          color: const Color(0xffb98a6a),
-                        ),
-                      )
-                    : Image.file(
-                        world.vault.file(photos[i]!),
-                        fit: BoxFit.cover,
-                        cacheWidth: 360,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+          ),
+          for (var i = 0; i < room.frames.length; i++)
+            Positioned.fromRect(
+              rect: Rect.fromLTWH(
+                room.frames[i].left * k,
+                room.frames[i].top * k,
+                room.frames[i].width * k,
+                room.frames[i].height * k,
               ),
-            ),
-          ),
-        // Mochi naps on the rug at night and sits there by day.
-        Positioned(
-          left: 250 * k,
-          top: (room.floorTop + 150) * k - 141 * k,
-          child: PetMochi(
-            size: 141 * k,
-            pose: hour >= 22 || hour < 6 ? PetPose.sleep : PetPose.sit,
-          ),
-        ),
-        for (var i = 0; i < 2; i++)
-          Positioned(
-            left: (i == 0 ? 380 : 710) * k,
-            top: (room.floorTop + 130 - 270) * k,
-            child: Semantics(
-              button: true,
-              label: labels(i == 0 ? 'Your chibi' : 'Your partner’s chibi'),
-              child: LivelyChibi(
-                Chibi.of(
-                  avatars[i],
-                  partner: i == 1,
-                  full: true,
-                  size: 270 * k * 600 / 850,
+              child: Semantics(
+                button: true,
+                label: '${labels('Photo frame')} ${i + 1}',
+                hint: labels('Choose a photo'),
+                child: GestureDetector(
+                  onTap: () => _choose(i, pool),
+                  child: photos[i] == null
+                      ? ColoredBox(
+                          color: const Color(0xfff6efe6),
+                          child: Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: min(28, room.frames[i].shortestSide * k * .6),
+                            color: const Color(0xffb98a6a),
+                          ),
+                        )
+                      : Image.file(
+                          world.vault.file(photos[i]!),
+                          fit: BoxFit.cover,
+                          cacheWidth: 360,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
                 ),
               ),
             ),
+          // Mochi naps on the rug at night and sits there by day.
+          Positioned(
+            left: 250 * k,
+            top: (room.floorTop + 150) * k - 141 * k,
+            child: PetMochi(
+              size: 141 * k,
+              pose: hour >= 22 || hour < 6 ? PetPose.sleep : PetPose.sit,
+            ),
           ),
-      ],
+          for (var i = 0; i < 2; i++)
+            Positioned(
+              left: (i == 0 ? 372 : 636) * k,
+              top: (room.floorTop + 150 - _tall) * k,
+              child: Semantics(
+                button: true,
+                label: labels(i == 0 ? 'Your chibi' : 'Your partner’s chibi'),
+                child: LivelyChibi(
+                  Chibi.of(
+                    avatars[i],
+                    partner: i == 1,
+                    full: true,
+                    size: _tall * k * 600 / 850,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
+
+  /// Height of a chibi in the picture of the room.
+  static const _tall = 350.0;
 }
 
 class _PhotoPicker extends StatelessWidget {

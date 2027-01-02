@@ -4,12 +4,15 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/cloud_sealed.dart';
+import '../core/cloud_love.dart' show LoveSignal;
 import '../core/domain.dart';
 import '../core/letters_capsules.dart';
 import '../core/model.dart' show World;
 import 'cloud_love_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'love_signal_art.dart';
+import 'moments.dart';
 import 'e2ee_settings.dart' show SealedSyncButton;
 import 'kept.dart';
 import 'memory_library.dart' show memoryEditor;
@@ -206,7 +209,7 @@ class _LettersState extends State<Letters> with RefreshAtUnlock {
     if (!mounted) return;
     await _loadPending(world);
     if (result != null && context.mounted) {
-      heartRain(context);
+      letterMoment(context);
       await page(context, LetterDetail(result.id));
     }
   }
@@ -1392,6 +1395,15 @@ const pings = <String, String>{
   'You are special': '✧',
 };
 
+/// The painting and little scene that go with a ping saved here.
+LoveSignal? _signalOf(String title) => switch (title) {
+  'A hug back' => LoveSignal.hug,
+  'Call me' => LoveSignal.call,
+  'Come here' => LoveSignal.coming,
+  'You are special' => LoveSignal.proud,
+  _ => LoveSignal.values.where((s) => s.action == title).firstOrNull,
+};
+
 class LovePing extends StatefulWidget {
   const LovePing({
     super.key,
@@ -1421,7 +1433,12 @@ class _LovePingState extends State<LovePing> {
     await protect(context, () async {
       tapFeedback();
       final origin = from ?? context;
-      if (origin.mounted) flyHearts(origin, count: 6);
+      final signal = _signalOf(title);
+      if (signal != null) {
+        signalMoment(context, signal);
+      } else if (origin.mounted) {
+        flyHearts(origin, count: 6);
+      }
       await world.save('ping', {
         'title': title,
         'symbol': symbol,
@@ -1517,10 +1534,13 @@ class _LovePingState extends State<LovePing> {
         for (final ping in pings.entries)
           Builder(
             builder: (tileContext) => ListTile(
-              leading: Text(
-                ping.value,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
+              leading: switch (_signalOf(ping.key)) {
+                final signal? => LoveSignalArt(signal, size: 46),
+                null => Text(
+                  ping.value,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              },
               title: LocalizedText(ping.key),
               onTap: () => send(ping.key, ping.value, from: tileContext),
               trailing: IconButton(

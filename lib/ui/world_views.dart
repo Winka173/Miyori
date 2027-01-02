@@ -20,6 +20,7 @@ import 'avatar_art.dart';
 import 'cloud_distance_card.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'love_tree.dart';
 import 'strings.dart';
 import 'forms.dart';
 import 'home.dart' show MilestoneDetail;
@@ -343,27 +344,7 @@ class TreeView extends StatelessWidget {
           borderRadius: BorderRadius.circular(26),
           child: SizedBox(
             height: 320,
-            // Moments added since the last visit fall on the tree as drops
-            // of water, and the tree shakes them off.
-            child: _WateredTree(
-              count: count,
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(stage),
-                tween: Tween(begin: 0, end: 1),
-                duration: KeoBong.still(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 1900),
-                builder: (context, grow, _) => CustomPaint(
-                  painter: TreePainter(
-                    stage,
-                    data,
-                    grow: grow,
-                    dark: Theme.of(context).brightness == Brightness.dark,
-                  ),
-                  size: Size.infinite,
-                ),
-              ),
-            ),
+            child: LoveTree(count: count, data: data),
           ),
         ),
         if (next != null) ...[
@@ -402,7 +383,10 @@ class TreeView extends StatelessWidget {
         if (stage > 0) const Section('Stages reached', localize: true),
         for (var level = stage; level > 0; level--)
           ListTile(
-            leading: const Icon(Icons.park_outlined),
+            leading: SizedBox(
+              width: 44,
+              child: Center(child: TreeArt(level, data: data, height: 40)),
+            ),
             title: LocalizedText(growthStages[level]),
             subtitle: Text(
               '${context.miyoriLabel(growthStageNotes[level])}\n'
@@ -451,7 +435,16 @@ Future<void> showGrowthRules(
           ListTile(
             contentPadding: EdgeInsets.zero,
             selected: level == current,
-            leading: CircleAvatar(child: Text('${growthThresholds[level]}')),
+            leading: SizedBox(
+              width: 48,
+              child: Center(
+                child: TreeArt(level, height: level == 0 ? 26 : 44),
+              ),
+            ),
+            trailing: Text(
+              '${growthThresholds[level]}',
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
             title: LocalizedText(growthStages[level]),
             subtitle: LocalizedText(growthStageNotes[level]),
           ),
@@ -489,298 +482,6 @@ class _GrowthTile extends StatelessWidget {
       onTap: target == null ? null : () => page(context, target),
     );
   }
-}
-
-/// Kẹo bông relationship tree: outlined trunk, puffy candy canopy, hearts
-/// for decorations. [grow] (0→1) plays the sprout → branches → leaves →
-/// blossoms growth on screen open.
-class TreePainter extends CustomPainter {
-  TreePainter(this.stage, this.data, {this.grow = 1, this.dark = false});
-  final int stage;
-  final Json data;
-  final double grow;
-  final bool dark;
-
-  static double _span(double t, double a, double b) =>
-      ((t - a) / (b - a)).clamp(0.0, 1.0);
-
-  @override
-  void paint(Canvas c, Size s) {
-    final paint = Paint();
-    final line = Paint()
-      ..color = KeoBong.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    final season = data['season'] ?? 'Spring';
-    final area = Offset.zero & s;
-    c.drawRect(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xff2b1d3d), Color(0xff4a2f52)]
-              : season == 'Winter'
-              ? const [Color(0xffe3e4f7), Color(0xfff6f1ff)]
-              : season == 'Autumn'
-              ? const [Color(0xffffe1c9), Color(0xfffff3e6)]
-              : const [Color(0xffffdbe6), Color(0xfffff4f1)],
-        ).createShader(area),
-    );
-    final leaves = switch (data['species']) {
-      'Cherry blossom' => const Color(0xfff7a8c4),
-      'Golden maple' => const Color(0xfff2b54d),
-      _ => switch (season) {
-        'Autumn' => const Color(0xfff09a5d),
-        'Winter' => const Color(0xffc9c3e3),
-        _ => const Color(0xff8fd3a0),
-      },
-    };
-    final leavesShade = Color.lerp(leaves, KeoBong.line, .18)!;
-    final sun = Offset(s.width * .82, s.height * .2);
-    c.drawCircle(
-      sun,
-      34,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xffffe08a).withValues(alpha: .9),
-            const Color(0xffffe08a).withValues(alpha: 0),
-          ],
-        ).createShader(Rect.fromCircle(center: sun, radius: 34)),
-    );
-    c.drawCircle(sun, 16, paint..color = const Color(0xffffd36b));
-    c.drawCircle(sun, 16, line);
-    for (final (x, y, k) in const [(.18, .18, 1.0), (.55, .1, .7)]) {
-      final at = Offset(s.width * x + 6 * grow, s.height * y);
-      final cloud = Path();
-      for (final (dx, dy, r) in const [
-        (-18.0, 4.0, 12.0),
-        (0.0, -4.0, 16.0),
-        (18.0, 4.0, 12.0),
-      ]) {
-        cloud.addOval(
-          Rect.fromCircle(center: at + Offset(dx * k, dy * k), radius: r * k),
-        );
-      }
-      c.drawPath(
-        cloud,
-        paint..color = Colors.white.withValues(alpha: dark ? .15 : .9),
-      );
-    }
-    final middle = s.width / 2, floor = s.height * .84;
-    final ground = Path()
-      ..moveTo(0, floor)
-      ..quadraticBezierTo(
-        s.width * .3,
-        data['yard'] == 'Hills' ? floor - 70 : floor - 30,
-        s.width,
-        floor - 14,
-      )
-      ..lineTo(s.width, s.height)
-      ..lineTo(0, s.height)
-      ..close();
-    c.drawPath(
-      ground,
-      paint
-        ..color = season == 'Winter'
-            ? const Color(0xfff4f2ff)
-            : data['yard'] == 'Lakeside'
-            ? const Color(0xff9ccdf5)
-            : KeoBong.grass,
-    );
-    c.drawPath(ground, line);
-    final flowers = Random(9);
-    for (var i = 0; i < 9; i++) {
-      final at = Offset(
-        flowers.nextDouble() * s.width,
-        floor + 10 + flowers.nextDouble() * (s.height - floor - 18),
-      );
-      final pop = _span(grow, .55 + i * .03, .75 + i * .03);
-      if (pop == 0) continue;
-      for (var p = 0; p < 5; p++) {
-        final a = p * 2 * pi / 5;
-        c.drawCircle(
-          at + Offset(cos(a), sin(a)) * 3.2 * pop,
-          2.6 * pop,
-          paint..color = i.isEven ? Colors.white : const Color(0xffffc2d1),
-        );
-      }
-      c.drawCircle(at, 1.8 * pop, paint..color = KeoBong.sparkle);
-    }
-    final sprout = Curves.easeOutBack.transform(_span(grow, 0, .25));
-    if (stage == 0) {
-      final top = Offset(middle, floor - 22 * sprout);
-      c.drawLine(Offset(middle, floor), top, line..strokeWidth = 3);
-      for (final side in [-1.0, 1.0]) {
-        final leaf = Path()
-          ..moveTo(top.dx, top.dy)
-          ..quadraticBezierTo(
-            top.dx + side * 16 * sprout,
-            top.dy - 14 * sprout,
-            top.dx + side * 22 * sprout,
-            top.dy + 2,
-          )
-          ..quadraticBezierTo(
-            top.dx + side * 10 * sprout,
-            top.dy + 6,
-            top.dx,
-            top.dy,
-          );
-        c.drawPath(leaf, paint..color = leaves);
-        c.drawPath(leaf, line..strokeWidth = 2.2);
-      }
-      return;
-    }
-    final random = Random(631);
-    final twigs = <(Offset, double)>[];
-    final branchGrow = Curves.easeOutCubic.transform(_span(grow, .08, .6));
-    final bark = const Color(0xffa8724f);
-    void branch(
-      Offset root,
-      double angle,
-      double length,
-      int levels,
-      int depth,
-    ) {
-      final local = _span(branchGrow, depth * .12, depth * .12 + .5);
-      final end = root + Offset(cos(angle), sin(angle)) * length * local;
-      final width = 2.5 + levels * 2.6;
-      c.drawLine(
-        root,
-        end,
-        Paint()
-          ..color = KeoBong.line
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = width + 4,
-      );
-      c.drawLine(
-        root,
-        end,
-        Paint()
-          ..color = bark
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = width,
-      );
-      if (levels > 0) {
-        for (var j = 0; j < 2; j++) {
-          final sway = data['species'] == 'Willow' ? .65 : .44;
-          branch(
-            end,
-            angle + (j == 0 ? -sway : sway) + random.nextDouble() * .21,
-            length * (.57 + random.nextDouble() * .17),
-            levels - 1,
-            depth + 1,
-          );
-        }
-      } else {
-        twigs.add((end, random.nextDouble()));
-      }
-    }
-
-    branch(
-      Offset(middle, floor),
-      -pi / 2,
-      min(18 + stage * 9.0, s.height * .2),
-      min(stage - 1, 5),
-      0,
-    );
-    if (season != 'Winter' || stage > 4) {
-      // Outline every puff first, then fill them, so the canopy reads as
-      // one fluffy cotton-candy cloud.
-      final puffs = <(Offset, double)>[];
-      final hearts = <Offset>[];
-      final rand = Random(77);
-      for (var i = 0; i < twigs.length; i++) {
-        final (end, jitter) = twigs[i];
-        final pop = Curves.easeOutBack.transform(
-          _span(grow, .45 + jitter * .25, .7 + jitter * .25),
-        );
-        if (pop == 0) continue;
-        final r = (10 + stage * 1.2) * pop;
-        for (final d in const [
-          Offset(0, -.7),
-          Offset(-.75, .15),
-          Offset(.75, .15),
-        ]) {
-          puffs.add((end + d * r + Offset(rand.nextDouble() * 4 - 2, 0), r));
-        }
-        if (stage >= 5 && i % 2 == 0) hearts.add(end + Offset(r * .3, -r * .5));
-      }
-      for (final (at, r) in puffs) {
-        c.drawCircle(at, r + 2.6, paint..color = KeoBong.line);
-      }
-      for (final (at, r) in puffs) {
-        c.drawCircle(at, r, paint..color = leaves);
-      }
-      for (final (at, r) in puffs) {
-        c.drawCircle(
-          at + Offset(r * .3, r * .35),
-          r * .5,
-          paint..color = leavesShade.withValues(alpha: .22),
-        );
-      }
-      for (final (at, r) in puffs.take(puffs.length)) {
-        if (at.dy.round().isEven) {
-          c.drawCircle(
-            at - Offset(r * .35, r * .4),
-            r * .2,
-            paint..color = Colors.white.withValues(alpha: .55),
-          );
-        }
-      }
-      final bloom = _span(grow, .8, 1);
-      for (final at in hearts) {
-        paintHeart(
-          c,
-          at,
-          5.5 * bloom,
-          stage == 6 ? KeoBong.heart : const Color(0xffff8fab),
-        );
-      }
-    }
-    if (data['decor'] == 'Lanterns' ||
-        data['decor'] == 'Birdhouse' ||
-        data['decor'] == 'Ribbon') {
-      final swing = _span(grow, .85, 1);
-      final at = Offset(middle + 40, floor - 40 - stage * 6);
-      if (swing > 0) {
-        c.drawLine(at - const Offset(0, 16), at, line..strokeWidth = 1.8);
-        paintHeart(
-          c,
-          at + const Offset(0, 8),
-          10 * swing,
-          data['decor'] == 'Ribbon' ? const Color(0xffb9a4f0) : KeoBong.sparkle,
-        );
-      }
-    }
-    if (data['weather'] == 'Rain' || data['weather'] == 'Snow') {
-      paint.color = Colors.white.withValues(alpha: .8);
-      paint.strokeWidth = 1.6;
-      paint.strokeCap = StrokeCap.round;
-      for (var i = 0; i < 60; i++) {
-        final at = Offset(
-          random.nextDouble() * s.width,
-          (random.nextDouble() * s.height + grow * 40) % s.height,
-        );
-        if (data['weather'] == 'Snow') {
-          c.drawCircle(at, 2, paint);
-        } else {
-          c.drawLine(at, at + const Offset(-3, 9), paint);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant TreePainter oldDelegate) =>
-      oldDelegate.stage != stage ||
-      oldDelegate.data != data ||
-      oldDelegate.grow != grow ||
-      oldDelegate.dark != dark;
 }
 
 class Avatars extends StatefulWidget {
@@ -1017,16 +718,18 @@ class _AvatarsState extends State<Avatars> {
               builder: (context, box) {
                 // Side by side on a 360 dp phone, too.
                 final size = min(150.0, box.maxWidth / 2);
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    LivelyChibi(Chibi.of(config, full: true, size: size)),
-                    LivelyChibi(
-                      Chibi.of(other, partner: true, full: true, size: size),
-                      delay: const Duration(milliseconds: 900),
-                    ),
-                  ],
+                return ChibiCouple(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      LivelyChibi(Chibi.of(config, full: true, size: size)),
+                      LivelyChibi(
+                        Chibi.of(other, partner: true, full: true, size: size),
+                        delay: const Duration(milliseconds: 900),
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -1370,96 +1073,4 @@ class DistanceView extends StatelessWidget {
       ],
     );
   }
-}
-
-class _WateredTree extends StatefulWidget {
-  const _WateredTree({required this.count, required this.child});
-  final int count;
-  final Widget child;
-  @override
-  State<_WateredTree> createState() => _WateredTreeState();
-}
-
-class _WateredTreeState extends State<_WateredTree>
-    with SingleTickerProviderStateMixin {
-  late final _rain = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  );
-  int _drops = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final world = WorldScope.of(context);
-      final seen = world.preferences['treeSeen'];
-      if (seen != widget.count) {
-        unawaited(world.setting('treeSeen', widget.count));
-      }
-      // First visit: nothing to water yet.
-      if (seen is! int || widget.count <= seen || KeoBong.still(context)) {
-        return;
-      }
-      setState(() => _drops = min(6, widget.count - seen));
-      _rain.forward(from: 0);
-    });
-  }
-
-  @override
-  void dispose() {
-    _rain.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _rain,
-    child: widget.child,
-    builder: (context, child) {
-      if (!_rain.isAnimating || _drops == 0) return child!;
-      final t = _rain.value;
-      // The tree sways after the last drop lands.
-      final landed = .25 + (_drops - 1) * .08 + .3;
-      final sway = t > landed
-          ? .025 * sin((t - landed) * pi * 8) * (1 - t)
-          : 0.0;
-      return LayoutBuilder(
-        builder: (context, box) => Stack(
-          children: [
-            Positioned.fill(
-              child: Transform.rotate(
-                angle: sway,
-                alignment: Alignment.bottomCenter,
-                child: child,
-              ),
-            ),
-            for (var i = 0; i < _drops; i++)
-              Builder(
-                builder: (context) {
-                  final start = i * .08;
-                  final p = ((t - start) / .45).clamp(0.0, 1.0);
-                  if (p <= 0 || p >= 1) return const SizedBox.shrink();
-                  final x = box.maxWidth * (.36 + .28 * ((i * 37 % 10) / 10));
-                  return Positioned(
-                    left: x,
-                    top:
-                        box.maxHeight * (.02 + .5 * Curves.easeIn.transform(p)),
-                    child: Opacity(
-                      opacity: p < .85 ? 1 : (1 - p) / .15,
-                      child: const Icon(
-                        Icons.water_drop_rounded,
-                        size: 22,
-                        color: Color(0xff6fb6f0),
-                      ),
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
-      );
-    },
-  );
 }

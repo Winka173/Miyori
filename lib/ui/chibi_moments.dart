@@ -114,19 +114,21 @@ class AnsweredTogether extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final world = WorldScope.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final partner in [false, true])
-          LivelyChibi(
-            Chibi.of(
-              partner ? partnerAvatar(world) : myAvatar(world),
-              partner: partner,
-              mood: ChibiMood.happy,
-              size: 64,
+    return ChibiCouple(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final partner in [false, true])
+            LivelyChibi(
+              Chibi.of(
+                partner ? partnerAvatar(world) : myAvatar(world),
+                partner: partner,
+                mood: ChibiMood.happy,
+                size: 84,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -169,12 +171,14 @@ class AnswerPair extends StatelessWidget {
         );
     return Semantics(
       container: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          side(world.myName, myAvatar(world), mine),
-          side(world.partnerName, partnerAvatar(world), partner, other: true),
-        ],
+      child: ChibiCouple(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            side(world.myName, myAvatar(world), mine),
+            side(world.partnerName, partnerAvatar(world), partner, other: true),
+          ],
+        ),
       ),
     );
   }

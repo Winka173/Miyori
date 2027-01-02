@@ -8,6 +8,7 @@ import 'cloud_space.dart';
 import 'design.dart';
 import 'forms.dart';
 import 'kept.dart';
+import 'moments.dart';
 import 'strings.dart';
 import 'transfer.dart';
 
@@ -255,7 +256,7 @@ class _LoveCouponDetailState extends State<LoveCouponDetail> {
         expectedOperation: item.operation,
       );
       if (next == CouponStatus.redeemed && context.mounted) {
-        celebrate(context, text: 'Coupon used!');
+        couponMoment(context, used: true, text: 'Coupon used!');
       }
     });
 

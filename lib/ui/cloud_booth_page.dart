@@ -15,6 +15,7 @@ import '../core/domain.dart';
 import 'booth.dart' show CameraFrame, PartnerSide, savePrintToGallery;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'moments.dart';
 import 'forms.dart';
 import 'memory_library.dart' show MemoryDetail;
 import 'photo_picker.dart';
@@ -318,6 +319,7 @@ class _CloudBoothPageState extends State<CloudBoothPage> {
       if (path == null || !_sameSession) return;
       final photo = await prepareCloudPhoto(path);
       if (!_sameSession) return;
+      if (mounted && capture != null) photoMoment(context, File(path));
       await _booth.enqueue(session, slot, photo);
     } finally {
       if (capture != null && await capture.exists()) await capture.delete();

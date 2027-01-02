@@ -11,6 +11,7 @@ import 'daily_question.dart' show QuestionLibrary;
 import 'design.dart';
 import 'field_dialog.dart';
 import 'forms.dart';
+import 'moments.dart';
 import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
 
@@ -53,7 +54,10 @@ class _CloudQuestionPageState extends State<CloudQuestionPage> {
     final vault = WorldScope.of(context).vault;
     await protect(context, () async {
       await questions.save(day, choice.answer, submit: choice.submit);
-      if (choice.submit) unawaited(ReviewPrompt.moment(vault));
+      if (choice.submit) {
+        if (mounted) letterMoment(context);
+        unawaited(ReviewPrompt.moment(vault));
+      }
     });
   }
 

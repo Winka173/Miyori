@@ -1,8 +1,6 @@
-import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math';
 
-import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +10,8 @@ import 'haptics.dart';
 import 'motion.dart';
 import 'painted.dart';
 import 'wardrobe.dart';
+
+export 'lively_chibi.dart';
 
 /// Kẹo bông (cotton candy) visual tokens. See V2 prompt §10.
 abstract final class KeoBong {
@@ -1133,7 +1133,7 @@ class Chibi extends StatelessWidget {
     this.full = false,
     this.size = 120,
     this.blink = false,
-    this.tiltFrame = 0,
+    this.step = 0,
   });
 
   /// Builds a chibi from a stored avatar map: an avatar entry's wardrobe
@@ -1173,20 +1173,26 @@ class Chibi extends StatelessWidget {
   /// Draws closed eyes for one blink frame (see [LivelyChibi]).
   final bool blink;
 
-  // Hold the neutral endpoints and use the drawings with a stable hem.
-  static const tiltFrames = [1, 3, 4, 5, 5, 4, 7, 9, 1];
-  final int tiltFrame;
+  /// The second drawing of a pose that has two (wave, heart, cheer).
+  final int step;
 
-  Chibi copyWith({ChibiMood? mood, bool? blink, int? tiltFrame}) => Chibi(
+  Chibi copyWith({
+    Json? config,
+    bool? longHair,
+    ChibiMood? mood,
+    ChibiPose? pose,
+    bool? blink,
+    int? step,
+  }) => Chibi(
     key: key,
-    config: config,
-    longHair: longHair,
+    config: config ?? this.config,
+    longHair: longHair ?? this.longHair,
     mood: mood ?? this.mood,
-    pose: pose,
+    pose: pose ?? this.pose,
     full: full,
     size: size,
     blink: blink ?? this.blink,
-    tiltFrame: tiltFrame ?? this.tiltFrame,
+    step: step ?? this.step,
   );
 
   /// Hand-drawn costume (wardrobe), which replaces the outfit, its colour
@@ -1249,9 +1255,7 @@ class Chibi extends StatelessWidget {
     }
     if (full) {
       final name = pose != ChibiPose.none
-          ? pose.name
-          : tiltFrame > 0
-          ? 'head-tilt-$tiltFrame'
+          ? '${pose.name}${step == 1 && _twoSteps.contains(pose) ? '-2' : ''}'
           : blink
           ? 'stand-2'
           : 'stand';
@@ -1262,6 +1266,8 @@ class Chibi extends StatelessWidget {
         : mood.name;
     return 'assets/illustrations/keobong/chibi-$who-bust-$face';
   }
+
+  static const _twoSteps = {ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer};
 
   int? _choice(String key, int length) {
     return (config[key] as num?)?.toInt().clamp(0, length - 1);
@@ -1516,63 +1522,6 @@ class Chibi extends StatelessWidget {
   }
 }
 
-/// Chibis doze off after [after] without a touch anywhere on screen: eyes
-/// close, a "z" floats up every 6 s and their breathing stops, so a screen
-/// nobody is touching stops redrawing at display rate. Any touch wakes them
-/// in place. Watching starts with the first [LivelyChibi] when
-/// [KeoBong.loops] is on (never under `flutter test`; tests set [dozing]).
-abstract final class ChibiDoze {
-  static const after = Duration(seconds: 40);
-  static final dozing = ValueNotifier<bool>(false);
-  static Timer? _timer;
-  static bool _listening = false;
-
-  static void watch() {
-    if (!_listening) {
-      _listening = true;
-      GestureBinding.instance.pointerRouter.addGlobalRoute((event) {
-        if (event is PointerDownEvent) poke();
-      });
-    }
-    if (_timer == null && !dozing.value) _arm();
-  }
-
-  /// A touch: wake up and start counting again.
-  static void poke() {
-    if (dozing.value) dozing.value = false;
-    if (_listening) _arm();
-  }
-
-  static void _arm() {
-    _timer?.cancel();
-    _timer = Timer(after, () {
-      _timer = null;
-      dozing.value = true;
-    });
-  }
-}
-
-/// Small in-place reactions on the original painting.
-class LivelyChibi extends StatefulWidget {
-  /// Drive the same ambient timers at their minimum intervals in frame tests.
-  static bool debugPlayIdle = false;
-  const LivelyChibi(
-    this.chibi, {
-    super.key,
-    this.delay = Duration.zero,
-    this.acts = true,
-    this.boop = 0,
-    this.onTap,
-  });
-  final Chibi chibi;
-  final Duration delay;
-  final bool acts;
-  final int boop;
-  final VoidCallback? onTap;
-  @override
-  State<LivelyChibi> createState() => _LivelyChibiState();
-}
-
 /// Clips only below the bottom edge.
 class _ClipBelow extends CustomClipper<Rect> {
   const _ClipBelow();
@@ -1581,387 +1530,6 @@ class _ClipBelow extends CustomClipper<Rect> {
       Rect.fromLTRB(-size.width, -size.height, size.width * 2, size.height);
   @override
   bool shouldReclip(_ClipBelow oldClipper) => false;
-}
-
-/// A fixed centre keeps arrival and departure in the same layout slot.
-class ChibiArrival extends StatelessWidget {
-  const ChibiArrival({super.key, required this.progress, required this.child});
-  final double progress;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (KeoBong.still(context)) return child;
-    final p = Curves.easeOut.transform(progress);
-    return Opacity(
-      opacity: p,
-      child: Transform.scale(scale: .94 + .06 * p, child: child),
-    );
-  }
-}
-
-class _LivelyChibiState extends State<LivelyChibi>
-    with TickerProviderStateMixin {
-  late final _boop = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 250),
-  );
-  late final _puff = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
-  );
-  late final _arrival = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-  );
-  final _random = Random();
-  Timer? _blinkTimer, _tiltTimer, _emotionTimer;
-  bool _blink = false;
-  bool _running = false;
-  bool _dozing = false;
-  _PuffKind _kind = _PuffKind.heart;
-  late final _tilt = AnimationController(
-    vsync: this,
-    duration: Duration(microseconds: 62500 * Chibi.tiltFrames.length),
-  );
-
-  Chibi get _base => widget.chibi;
-  bool get _stand =>
-      _base.full && (_base.pose == ChibiPose.none || _base.costume != null);
-  bool get _canTilt => _stand && _base.costume == null && widget.acts;
-  bool get _canBlink =>
-      _stand || (!_base.full && _base.mood == ChibiMood.smile);
-  _PuffKind? get _emotion => _dozing
-      ? _PuffKind.zzz
-      : switch (_base.mood) {
-          ChibiMood.love => _PuffKind.heart,
-          ChibiMood.happy => _PuffKind.sparkle,
-          ChibiMood.sleep => _PuffKind.zzz,
-          _ => null,
-        };
-
-  @override
-  void initState() {
-    super.initState();
-    ChibiDoze.dozing.addListener(_rest);
-    _dozing = ChibiDoze.dozing.value;
-    if (KeoBong.loops) ChibiDoze.watch();
-  }
-
-  void _rest() {
-    setState(() {
-      _dozing = ChibiDoze.dozing.value;
-      _schedule();
-    });
-  }
-
-  bool? _enabled;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final enabled =
-        !KeoBong.still(context) && TickerMode.valuesOf(context).enabled;
-    if (_enabled == enabled) return;
-    if (_enabled == null && enabled) {
-      _arrival.forward();
-    } else {
-      _arrival.value = 1;
-    }
-    _enabled = enabled;
-    _running = enabled && (KeoBong.loops || LivelyChibi.debugPlayIdle);
-    _schedule();
-  }
-
-  @override
-  void didUpdateWidget(LivelyChibi old) {
-    super.didUpdateWidget(old);
-    if (old.chibi.sprite != _base.sprite ||
-        old.chibi.mood != _base.mood ||
-        old.acts != widget.acts ||
-        old.chibi.size != _base.size ||
-        old.chibi.config['skin'] != _base.config['skin'] ||
-        old.chibi.config['clothes'] != _base.config['clothes'] ||
-        old.chibi.config['pattern'] != _base.config['pattern']) {
-      _schedule();
-    }
-    if (old.boop != widget.boop) _react();
-  }
-
-  void _schedule() {
-    _blinkTimer?.cancel();
-    _tiltTimer?.cancel();
-    _emotionTimer?.cancel();
-    _blink = false;
-    _tilt.reset();
-    _puff.reset();
-    _boop.reset();
-    if (!_running) return;
-    if (!_dozing) {
-      if (_canBlink) _nextBlink();
-      if (_canTilt) _nextTilt();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_running || _dozing) return;
-        final width = Chibi.decodeWidth(context, _base.size);
-        for (final frame in [
-          if (_canBlink) _base.copyWith(blink: true),
-          if (_canTilt)
-            for (final i in Chibi.tiltFrames.toSet())
-              _base.copyWith(tiltFrame: i),
-        ]) {
-          for (final path in frame.files()) {
-            precacheImage(
-              ResizeImage.resizeIfNeeded(width, null, AssetImage(path)),
-              context,
-              onError: (_, _) {},
-            );
-          }
-        }
-      });
-    }
-    final kind = _emotion;
-    if (kind != null && (widget.acts || _dozing)) {
-      _emotionTimer = Timer.periodic(
-        const Duration(seconds: 6) + widget.delay,
-        (_) {
-          if (!_puff.isAnimating) _show(kind);
-        },
-      );
-    }
-  }
-
-  void _nextBlink() {
-    _blinkTimer = Timer(
-      Duration(
-        milliseconds:
-            4000 + (LivelyChibi.debugPlayIdle ? 0 : _random.nextInt(2881)),
-      ),
-      () {
-        if (!_tilt.isAnimating) setState(() => _blink = true);
-        _blinkTimer = Timer(const Duration(milliseconds: 120), () {
-          if (_blink) setState(() => _blink = false);
-          _nextBlink();
-        });
-      },
-    );
-  }
-
-  void _nextTilt() {
-    _tiltTimer = Timer(
-      Duration(
-        milliseconds:
-            8000 + (LivelyChibi.debugPlayIdle ? 0 : _random.nextInt(4001)),
-      ),
-      () {
-        if (!_blink && !_boop.isAnimating) _tilt.forward(from: 0);
-        _nextTilt();
-      },
-    );
-  }
-
-  void _show(_PuffKind kind) {
-    _kind = kind;
-    _puff.forward(from: 0);
-  }
-
-  void _react() {
-    if (_enabled != true) return;
-    _boop.forward(from: 0);
-    _show(_PuffKind.heart);
-  }
-
-  @override
-  void dispose() {
-    ChibiDoze.dozing.removeListener(_rest);
-    _blinkTimer?.cancel();
-    _tiltTimer?.cancel();
-    _emotionTimer?.cancel();
-    _boop.dispose();
-    _tilt.dispose();
-    _puff.dispose();
-    _arrival.dispose();
-    super.dispose();
-  }
-
-  // Opacity changes on both layers. Only the incoming painting pops.
-  static Widget _expression(Widget child, Animation<double> animation) =>
-      AnimatedBuilder(
-        animation: animation,
-        child: child,
-        builder: (context, child) {
-          final t = animation.value;
-          return Opacity(
-            opacity: Curves.easeOutCubic.transform(t),
-            child: Transform.scale(
-              scale: animation.status == AnimationStatus.forward
-                  ? 1 + .04 * sin(pi * t)
-                  : 1,
-              child: child,
-            ),
-          );
-        },
-      );
-
-  Widget _painting() {
-    final face = _dozing && !_base.full ? ChibiMood.sleep : _base.mood;
-    final actor = _base.copyWith(
-      mood: face,
-      blink: _blink || (_dozing && _stand),
-    );
-    // A bow and a hug put the face in different places. Blending the
-    // full paintings would show two faces for part of the transition.
-    if (_base.full) {
-      if (!_canTilt) return actor;
-      return AnimatedBuilder(
-        animation: _tilt,
-        builder: (context, _) {
-          if (!_tilt.isAnimating || _tilt.value >= 1) return actor;
-          final frames = Chibi.tiltFrames;
-          return actor.copyWith(
-            tiltFrame: frames[(_tilt.value * frames.length).floor()],
-          );
-        },
-      );
-    }
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      transitionBuilder: _expression,
-      child: KeyedSubtree(key: ValueKey(face), child: actor),
-    );
-  }
-
-  Widget _animated(BuildContext context) {
-    Widget body = RepaintBoundary(child: _painting());
-    if (!_dozing && !MiyoriFeedback.effectsLight(context)) {
-      body = AmbientPulse(
-        every: const Duration(milliseconds: 3600),
-        length: const Duration(milliseconds: 3600),
-        delay: widget.delay,
-        jitter: 0,
-        child: body,
-        builder: (context, t, child) => Transform.scale(
-          alignment: Alignment.bottomCenter,
-          scaleX: 1,
-          scaleY: 1 + .006 * (1 - cos(2 * pi * t)),
-          child: child,
-        ),
-      );
-    }
-    return AnimatedBuilder(
-      animation: _arrival,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          AnimatedBuilder(
-            animation: _boop,
-            child: body,
-            builder: (context, child) {
-              final t = _boop.value;
-              final d = t < .36
-                  ? .03 * Curves.easeOut.transform(t / .36)
-                  : .03 * (1 - Curves.easeOutBack.transform((t - .36) / .64));
-              return Transform.scale(
-                scaleX: 1 + d,
-                scaleY: 1 - d,
-                child: child,
-              );
-            },
-          ),
-          AnimatedBuilder(
-            animation: _puff,
-            builder: (context, _) => _puff.isAnimating
-                ? _Puff(_puff.value, _base.size, _kind)
-                : const SizedBox.shrink(),
-          ),
-        ],
-      ),
-      builder: (context, child) =>
-          ChibiArrival(progress: _arrival.value, child: child!),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () {
-      if (_dozing) ChibiDoze.poke();
-      MiyoriFeedback.light(context);
-      _react();
-      widget.onTap?.call();
-    },
-    child: KeoBong.still(context)
-        ? _base
-        : RepaintBoundary(child: _animated(context)),
-  );
-}
-
-enum _PuffKind { heart, sparkle, zzz }
-
-/// Three small hearts, sparkles or z's rising out of the top of a chibi.
-class _Puff extends StatelessWidget {
-  const _Puff(this.t, this.size, this.kind);
-  final double t, size;
-  final _PuffKind kind;
-  @override
-  Widget build(BuildContext context) {
-    final heart = size * .15;
-    return IgnorePointer(
-      child: SizedBox(
-        width: size,
-        height: heart,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            for (var i = 0; i < 3; i++)
-              if (t > i * .14)
-                Builder(
-                  builder: (context) {
-                    final p = ((t - i * .14) / (1 - i * .14)).clamp(0.0, 1.0);
-                    final x = size / 2 - heart / 2 + (i - 1) * size * .22;
-                    return Positioned(
-                      left: x + sin(p * pi + i) * size * .025,
-                      top: size * .05 - p * size * .26,
-                      child: Opacity(
-                        opacity: (p < .7 ? 1.0 : 1 - (p - .7) / .3).clamp(
-                          0.0,
-                          1.0,
-                        ),
-                        child: Transform.scale(
-                          scale: .8 + .2 * sin(pi * p),
-                          child: kind == _PuffKind.zzz
-                              ? Text(
-                                  'z',
-                                  textScaler: TextScaler.noScaling,
-                                  style: TextStyle(
-                                    inherit: false,
-                                    fontFamily: KeoBong.body,
-                                    height: 1,
-                                    fontSize: heart * (.8 + i * .2),
-                                    fontWeight: FontWeight.w900,
-                                    color: const Color(0xff8a8fb8),
-                                  ),
-                                )
-                              : Image.asset(
-                                  kind == _PuffKind.heart
-                                      ? 'assets/illustrations/keobong/stickers/sticker-heart.webp'
-                                      : 'assets/illustrations/keobong/stickers/sticker-sparkle.webp',
-                                  width: heart,
-                                  height: heart,
-                                  cacheWidth:
-                                      (heart *
-                                              MediaQuery.devicePixelRatioOf(
-                                                context,
-                                              ))
-                                          .round(),
-                                ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// One destination in [FloatingNavBar].

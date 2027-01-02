@@ -1,17 +1,21 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../core/review_prompt.dart';
 import '../core/cloud_account.dart';
+import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 import '../core/domain.dart';
 import '../core/model.dart';
 import '../core/question_bank.dart';
+import 'chibi_moments.dart' show AnsweredTogether;
 import 'cloud_question_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
 import 'strings.dart';
 import 'forms.dart';
+import 'moments.dart';
 
 /// The civil UTC day. Kept for older callers; the local page uses
 /// [localQuestionDay] so the question changes at the device's midnight.
@@ -56,6 +60,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
         'date': day,
         'body': answer,
       }, id: world.singleton('daily_answer', '${world.me}/$day'));
+      if (mounted) letterMoment(context);
       unawaited(ReviewPrompt.moment(world.vault));
     });
   }
@@ -76,6 +81,7 @@ class _DailyQuestionState extends State<DailyQuestion> {
         'partnerBody': answers.partner,
         'sameDevice': true,
       }, id: world.singleton('daily_answer', '${world.me}/$day'));
+      if (mounted) letterMoment(context, letters: 2);
       unawaited(ReviewPrompt.moment(world.vault));
     });
   }
@@ -493,6 +499,53 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
   int _step =
       0; // 0 intro, 1 me, 2 hand over, 3 partner, 4 reveal ready, 5 shown
   String _mine = '', _partner = '';
+  bool _opening = false;
+
+  static const _pink = Color(0xffffd3dc), _lilac = Color(0xffe6dcff);
+
+  void _reveal() {
+    if (KeoBong.still(context)) return _next();
+    setState(() => _opening = true);
+  }
+
+  /// A person's sealed answer, with their chibi peeping over it.
+  Widget _sealed(
+    World world, {
+    required bool partner,
+    VoidCallback? onOpened,
+  }) => Expanded(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final w = min(190.0, box.maxWidth - 8);
+        return Column(
+          children: [
+            LivelyChibi(
+              Chibi.of(
+                partner ? partnerAvatar(world) : myAvatar(world),
+                partner: partner,
+                mood: _opening ? ChibiMood.happy : ChibiMood.smile,
+                size: w * .62,
+              ),
+              delay: Duration(milliseconds: partner ? 1200 : 0),
+            ),
+            Envelope(
+              width: w,
+              color: partner ? _lilac : _pink,
+              opening: _opening,
+              onOpened: onOpened,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              partner ? world.partnerName : world.myName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w900),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 
   @override
   void dispose() {
@@ -501,6 +554,7 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
   }
 
   void _next() => setState(() {
+    _opening = false;
     if (_step == 1) {
       _mine = _answer.text.trim();
       _answer.clear();
@@ -565,7 +619,10 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
           ),
         ],
         if (_step == 2) ...[
-          const Icon(Icons.swap_horiz_rounded, size: 48),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [_sealed(world, partner: false)],
+          ),
           const SizedBox(height: 8),
           const LocalizedText('Answer hidden. Pass the phone to your partner.'),
           const SizedBox(height: 16),
@@ -575,18 +632,39 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
           ),
         ],
         if (_step == 4) ...[
+          ChibiCouple(
+            child: Row(
+              children: [
+                _sealed(world, partner: false),
+                _sealed(world, partner: true, onOpened: _next),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           const LocalizedText('Both answers are in. Reveal them together?'),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _next,
+            onPressed: _opening ? null : _reveal,
             child: const LocalizedText('Reveal both answers'),
           ),
         ],
         if (_step == 5) ...[
-          Section(world.myName, localize: false),
-          Panel(child: Text(_mine)),
-          Section(world.partnerName, localize: false),
-          Panel(tone: CandyTone.lavender, child: Text(_partner)),
+          const AnsweredTogether(),
+          for (final (i, (name, text, tone)) in [
+            (world.myName, _mine, CandyTone.rose),
+            (world.partnerName, _partner, CandyTone.lavender),
+          ].indexed)
+            StaggerIn(
+              index: 1 + i * 7,
+              flip: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Section(name, localize: false),
+                  Panel(tone: tone, child: Text(text)),
+                ],
+              ),
+            ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () =>

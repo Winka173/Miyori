@@ -1,41 +1,63 @@
-# Painted chibi motion contract
+# Painted chibi and moments: motion contract
 
-21 December 2026 · See [the animation audit](MIYORI_ANIMATION_AUDIT.md) for the previous behaviour and decisions.
+2 January 2027, second version. The owner asked for far livelier motion inside the app after the 2 January clips. It replaces the contract of 21 December 2026 (a still painting with 0.6% breathing and a frame-by-frame tilt). See [the animation audit](MIYORI_ANIMATION_AUDIT.md) for what came before both.
 
-## Fixed composition
+**Job:** the two chibis and Mochi are somebody, not a picture of somebody; every action ends in a small scene of its own. **Primary action:** none is added. Motion never takes a touch, moves the layout or delays a save.
 
-Use the painted webp, its skin and outfit masks and the wardrobe anchors from the same drawing. The layout owns the slot. Keep the body upright, with no animated translation, rotation, mirror, perspective or travelling overlay. A static reflection may face a partner. The rendered centre must stay within 2% of the unscaled height of the slot and rotation must stay within 1.5°. The current effects apply zero rotation. The head can change angle **inside** a painting.
+**Still true:** 2D paintings only. Nobody walks, hops, jumps, roams or leaves their slot. Feet, and the cut edge of a bust, never move. Two faces are never drawn at once.
 
-Use `Chibi` for still art and `LivelyChibi` for idle and touch feedback. No whole-body action sheets. Selected tabs place their own indicator directly. The room has fixed positions. Love Ping keeps its notice. A pull shows a balloon progress indicator. A completed answer changes the face. A daily duo scene displays one painting.
+## The puppet (`lib/ui/puppet.dart`)
 
-## Timing and fallback
+`Puppet` takes one picture of its child (sprite, tints, pattern and accessories together) and draws it on a 16 x 20 mesh. Moving it repaints the mesh only; the child is painted again only when it changes. `PuppetRig` finds the face, chin and head width from the generated anchors, so every pose and costume works without new art. `PuppetRig.map` holds the whole deformation and is tested as plain maths.
 
-All durations below refer to the active effect. With system Reduce Motion or Effects Off (`KeoBong.still`), show the requested painting immediately at its normal size. No ambient or reaction frames, fades or moving particles. Static labels and mood indicators stay readable. A pairing still can be dismissed. The decorative celebration is skipped.
+| Channel | What it does |
+|---|---|
+| breath | head and shoulders rise 2.1% (bust 3.4%), the chest widens, feet still; 3.3 s, in quicker than out |
+| turn, nod | the middle of the face moves further than its rim, so the head seems to turn |
+| tilt | about the neck; hair beside the body follows and trails |
+| lean | the body bends from the feet up, toward the partner |
+| sway | hem and hair tips swing after the head |
+| squash | about the bottom edge, volume kept |
 
-| Trigger | Duration and curve | Visible change |
+`LivingArt` gives other paintings (Mochi, the two in one picture) the same breath. The love tree uses the same mesh for wind.
+
+## What a chibi does (`lib/ui/lively_chibi.dart`)
+
+| Trigger | Change |
+|---|---|
+| Awake | breath, a blink every 2.6 to 5.2 s (a quarter of them double), every 3 to 6.2 s a look aside, a tilt with a smile, a look up or a peep |
+| A touch anywhere else | eyes and head turn to the finger for 1.1 s |
+| Tap | squash, hearts and one of three answers in turn: waves, nuzzles the finger holding a heart, or turns away shyly. The default clothes have the painted wave and heart; costumes smile |
+| Stroke | the head follows the finger, eyes shut, a heart every 110 px |
+| `ChibiCouple`, every 7 to 11.5 s | heads together, or one looks over and the other feels it and looks back |
+| One is touched or dressed | the other turns to see and smiles |
+| New mood | a blink, then the new face with a small bounce |
+| New hair, costume or accessory | painted clouds gather from the feet, hide the change at 46% of 980 ms, burst into stars; the chibi looks down at the clothes, then up |
+| New skin, cloth colour or pattern | the new paint runs up the figure in 620 ms |
+| 40 s untouched | the head sinks, eyes shut, "z"; the ticker stops |
+
+## What each action ends in (`lib/ui/moments.dart`)
+
+| Action | Scene | Length |
 |---|---|---|
-| Awake idle, full effects | 3.6 s per cycle, raised cosine | X stays 1. Y goes 1 → 1.012 → 1 about bottom centre. No translation. |
-| Awake standing or smiling bust | 120 ms step, random 4–7 s interval | Swap stand to stand-2, or bust-smile to bust-sleep, then back. The closed-eye drawings match the base art. Skip incompatible poses and active tilt. |
-| Bust expression changes | 180 ms, ease-out cubic opacity on each layer, sine pop | Crossfade existing faces including smile, happy, love and sleep. Only the incoming face scales 1 → 1.04 → 1 around its centre. |
-| Full pose changes | Immediate | Swap the complete painting in the same slot. A bow and a hug have different face positions and must never overlap. |
-| An or Minh standing in default clothing, acts enabled | 16 fps for nine beats (562.5 ms), random 8–12 s interval | Drawings 1, 3, 4, 5, 5, 4, 7, 9, 1 ease into a held peak and return to neutral. No sprite rotation. Skip while blinking or reacting. Costumes, busts and special poses never tilt. |
-| Tap or live boop | 250 ms, 90 ms ease-out then 160 ms ease-out-back | X to 1.03, Y to .97, soft return. Three staggered hearts last 700 ms. |
-| Love, happy or sleep with acts enabled | 700 ms every 6 s plus the character delay | Three hearts, sparkles or z marks. Linear rise .26 width, sinusoidal drift .025 width, fade over final 30% of each particle. |
-| No touch for 40 s, then next touch | Instant rest and wake | Closed eyes where available, breathing paused, periodic z marks. No nod or startle. |
-| Mount or departure | 240 ms ease-out, reversed on exit | Opacity 0–1 and centred uniform scale .94–1. Ordinary navigation owns page removal. Onboarding step and mini preview fades last 240 ms. |
-| Partner presence | 240 ms opacity only | Thumb kiss .35–1 and onboarding .45–1. Waiting invitation holds at .40. No gap tween. |
-| Pairing once per space | 2.8 s, 224 ms in and 280 ms out | Linear scene opacity with .94–1 ease-out on each fixed actor, five hearts after 672 ms. Costumes use their standing art. |
-| Celebration | 2.3 s, 230 ms ease-out at each end | Happy bust, centred .94–1 fade and six sparkles behind it. Ease-out cubic spread over 920 ms with a 68 px nominal radius. |
+| Love Ping | the chibi of that ping acts it out in its own weather (squeezing hearts, kisses landing one by one, sunrise, moon and stars, thought clouds, a rosette), then folds into a paper plane and flies off | 2.7 s |
+| Answer kept, letter written | the letter slips into an envelope, the flap folds, a wax seal is pressed on; two letters for two answers | 2.4 s |
+| Answers opened together | two sealed envelopes with a chibi over each open at once, then the answers unfold one after the other | 1.2 s |
+| Mood picked | the face flies from the row to your chibi, which then takes the mood | 0.76 s |
+| Gift kept | the gift drops into its box, the lid lands | 2.3 s |
+| Coupon made, used | a ticket tumbles in and is sealed; a ticket is torn in two | 2.2 s |
+| Photo taken | the print slides out, develops and drops to the frames | 2.3 s |
+| Goal, challenge, Plus | the two cheer on a cloud, a rosette swings in, streamers fall; centred, clear of the snackbar | 3 s |
+| Moment added to the tree | the page brings the tree into view, a can waters it, it grows into its next painting and the two cheer | 3 s |
 
-## Decorations
+## Limits
 
-- A sulk cloud rises 3 logical pixels on a half sine over 1.8 s. The rain cloud moves ±3 pixels in 2.4 s with five linear falling drops and no lightning. A static cloud remains in reduced motion.
-- Three cheek puffs travel up to 26 pixels and fade in 900 ms every 2.6–3.2 s. The mood bubble is always static.
-- Forgiveness or pairing opens five hearts with ease-out spread up to 58 pixels per side and a sine lift of 14 pixels over 1.9 s. No burst in reduced motion.
-- Only an actual painted camera gets a lens sparkle. Its 650 ms ease-out cubic expansion stays within .3 character widths and fades out. Repeat interval is 4.2–6 s. No glint in reduced motion.
+- **Reduce Motion or Effects Off** (`KeoBong.still`): the requested painting at once, no scene, no ticker. The mood, the save and the reveal happen without waiting.
+- **Effects: Light:** no breathing, no shared moments, no wind; blinks and answers to a touch stay; a scene becomes a few hearts.
+- Loops run only with `KeoBong.loops`. Under `flutter test` a reaction plays and comes to rest, so `pumpAndSettle` ends. Hidden tabs (TickerMode) stop.
+- Painted pieces only; a drawn shape appears solely while a picture is not decoded yet.
+- **Rejected:** moving whole sprites with Transform, cross-fading two faces, frame-by-frame action sheets, the same heart burst for everything, effects that cover a notice.
 
 ## Checks
 
-Ambient breathing and decorations use timer-started `AmbientPulse` cycles. Idle timers stop under disabled ticker mode. Normal widget tests leave ambient scheduling off. `LivelyChibi.debugPlayIdle` selects minimum intervals for deterministic captures. Precache matching sprite and mask files at display resolution.
-
-Run the focused motion and wardrobe tests. In particular, `test/chibi_simple_test.dart` measures the rendered image against the layout slot through arrival, tap and breathing, checks the tilt and blink timing, and guards against retired widgets. For visual review set `SHOTS_DIR` and run `flutter test --no-pub tool/simple_motion_test.dart`. Optional `SHOTS_ONLY` takes comma-separated effect names. Check both backgrounds, both defaults, Minh’s wedding dress and An’s hoodie. Reject lifted feet, double faces on full poses, rigid tilts and particles that hide expressions.
+`test/chibi_simple_test.dart`, `test/print_names_test.dart`, `test/shipped_art_test.dart`. To look at frames set `SHOTS_DIR` and run `flutter test --no-pub` on `tool/chibi_film_test.dart`, `tool/tree_film_test.dart` or `tool/moments_film_test.dart` (`ONLY` narrows them). Tree and effect art is cut by `tool/chibi/tree_art.py`.

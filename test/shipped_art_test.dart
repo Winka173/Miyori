@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miyori/ui/duo_scene.dart';
 import 'package:miyori/ui/keobong.dart';
+import 'package:miyori/ui/love_tree.dart' show treePainting;
 import 'package:miyori/ui/wardrobe.dart';
 
 const _dir = 'assets/illustrations/keobong';
@@ -39,14 +40,23 @@ void main() {
             }
           }
         }
-        for (final tilt in Chibi.tiltFrames) {
+        // The second drawing of the poses that have two.
+        for (final pose in ChibiPose.values) {
           Chibi(
             config: config,
             longHair: long,
+            pose: pose,
             full: true,
-            tiltFrame: tilt,
+            step: 1,
           ).files().forEach(check);
         }
+      }
+    }
+    for (var stage = 0; stage < 7; stage++) {
+      for (final species in ['Orchard', 'Willow']) {
+        final path = treePainting(stage, species);
+        check(path);
+        if (stage > 0) check(path.replaceFirst('.webp', '-leaf.webp'));
       }
     }
     for (final scene in duoScenes) {

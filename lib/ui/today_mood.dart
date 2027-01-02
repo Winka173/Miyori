@@ -10,6 +10,7 @@ import '../core/today_mood.dart';
 import 'chibi_moments.dart' show Huff, MoodBubble;
 import 'cloud_space.dart' show CloudScope;
 import 'design.dart';
+import 'moments.dart';
 import '../core/pet.dart';
 import 'duo_scene.dart';
 import 'forms.dart' show confirm;
@@ -99,6 +100,45 @@ class TodayMoodCard extends StatefulWidget {
 
 class _TodayMoodCardState extends State<TodayMoodCard> {
   String? _lastAnswer;
+  final _stage = GlobalKey();
+  bool _flying = false;
+
+  /// The face picked in the row flies up to your chibi before the mood
+  /// changes, so the chibi visibly takes it over.
+  Future<void> _take(
+    World world,
+    TodayMoods? hub,
+    String mood,
+    BuildContext face,
+  ) async {
+    final from = face.findRenderObject(),
+        stage = _stage.currentContext?.findRenderObject();
+    if (from is RenderBox &&
+        stage is RenderBox &&
+        from.hasSize &&
+        stage.hasSize &&
+        !_flying &&
+        (hub == null || world.preferences[moodShareOkKey] == true)) {
+      _flying = true;
+      final landed = Completer<void>();
+      final top = stage.localToGlobal(Offset(stage.size.width / 2 - 92, 14));
+      carry(
+        context,
+        picture: moodFaceOf(mood)!,
+        from: Rect.fromCenter(
+          center: from.localToGlobal(Offset(from.size.width / 2, 24)),
+          width: 48,
+          height: 48,
+        ),
+        to: Rect.fromCenter(center: top, width: 26, height: 26),
+        onLand: landed.complete,
+      );
+      await landed.future;
+      _flying = false;
+      if (!mounted) return;
+    }
+    await _pick(world, hub, mood);
+  }
 
   Future<void> _pick(World world, TodayMoods? hub, String mood) async {
     if (hub == null) {
@@ -210,6 +250,7 @@ class _TodayMoodCardState extends State<TodayMoodCard> {
         children: [
           if (scene) ...[
             _MoodStage(
+              key: _stage,
               me: myAvatar(world),
               partner: partnerAvatar(world),
               mine: mine,
@@ -249,7 +290,7 @@ class _TodayMoodCardState extends State<TodayMoodCard> {
           _MoodRow(
             picked: myMood,
             busy: hub?.busy ?? false,
-            onPick: (mood) => _pick(world, hub, mood),
+            onPick: (mood, face) => _take(world, hub, mood, face),
           ),
           if (hub?.problem ?? false)
             Padding(
@@ -361,7 +402,7 @@ class _MoodRow extends StatelessWidget {
   });
   final String? picked;
   final bool busy;
-  final ValueChanged<String> onPick;
+  final void Function(String mood, BuildContext face) onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -389,39 +430,45 @@ class _MoodRow extends StatelessWidget {
               Semantics(
                 button: true,
                 selected: picked == mood,
-                child: InkResponse(
-                  radius: size / 2 + 4,
-                  onTap: busy || picked == mood ? null : () => onPick(mood),
-                  child: SizedBox(
-                    width: width,
-                    child: Column(
-                      children: [
-                        AnimatedScale(
-                          scale: picked == mood ? 1.18 : 1,
-                          duration: still
-                              ? Duration.zero
-                              : const Duration(milliseconds: 320),
-                          curve: Curves.elasticOut,
-                          child: AnimatedOpacity(
-                            opacity: picked == null || picked == mood ? 1 : .55,
+                child: Builder(
+                  builder: (face) => InkResponse(
+                    radius: size / 2 + 4,
+                    onTap: busy || picked == mood
+                        ? null
+                        : () => onPick(mood, face),
+                    child: SizedBox(
+                      width: width,
+                      child: Column(
+                        children: [
+                          AnimatedScale(
+                            scale: picked == mood ? 1.18 : 1,
                             duration: still
                                 ? Duration.zero
-                                : const Duration(milliseconds: 200),
-                            child: Image.asset(
-                              moodFaceOf(mood)!,
-                              width: size,
-                              height: size,
+                                : const Duration(milliseconds: 320),
+                            curve: Curves.elasticOut,
+                            child: AnimatedOpacity(
+                              opacity: picked == null || picked == mood
+                                  ? 1
+                                  : .55,
+                              duration: still
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
+                              child: Image.asset(
+                                moodFaceOf(mood)!,
+                                width: size,
+                                height: size,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          context.miyoriLabel(moodLabel(mood)),
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: style,
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            context.miyoriLabel(moodLabel(mood)),
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            style: style,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -437,6 +484,7 @@ class _MoodRow extends StatelessWidget {
 /// a peace offering, a hug once forgiven.
 class _MoodStage extends StatelessWidget {
   const _MoodStage({
+    super.key,
     required this.me,
     required this.partner,
     required this.mine,
@@ -581,68 +629,70 @@ class _MoodStage extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      height: _size * 170 / 120 + 24,
-      child: LayoutBuilder(
-        builder: (context, box) => Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: duo != null
-                  ? duoStage(duo)
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        actor(
-                          avatar: me,
-                          pose: myPose,
-                          sulk: sulkMe,
-                          left: true,
-                          mood: (mine?.low ?? false) && mine!.settled
-                              ? null
-                              : myMood,
-                          step: mine?.step ?? 0,
-                        ),
-                        const SizedBox(width: 12),
-                        actor(
-                          avatar: partner,
-                          pose: theirPose,
-                          sulk: sulkThem,
-                          left: false,
-                          mood: (theirs?.low ?? false) && theirs!.settled
-                              ? null
-                              : theirs?.mood,
-                          step: theirs?.step ?? 0,
-                        ),
-                      ],
+    return ChibiCouple(
+      child: SizedBox(
+        height: _size * 170 / 120 + 24,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: duo != null
+                    ? duoStage(duo)
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          actor(
+                            avatar: me,
+                            pose: myPose,
+                            sulk: sulkMe,
+                            left: true,
+                            mood: (mine?.low ?? false) && mine!.settled
+                                ? null
+                                : myMood,
+                            step: mine?.step ?? 0,
+                          ),
+                          const SizedBox(width: 12),
+                          actor(
+                            avatar: partner,
+                            pose: theirPose,
+                            sulk: sulkThem,
+                            left: false,
+                            mood: (theirs?.low ?? false) && theirs!.settled
+                                ? null
+                                : theirs?.mood,
+                            step: theirs?.step ?? 0,
+                          ),
+                        ],
+                      ),
+              ),
+              if (pet)
+                Positioned(
+                  // Just beside the two, never past the card's edge.
+                  left: min(
+                    box.maxWidth / 2 + (duo != null ? _size * .78 : _size + 18),
+                    box.maxWidth - 62,
+                  ),
+                  bottom: 0,
+                  child: PetMochi(
+                    size: 62,
+                    pose: petPose(
+                      fed: myMood != null || theirs != null,
+                      upset: upset,
+                      low:
+                          ((mine?.low ?? false) && !mine!.settled) ||
+                          ((theirs?.low ?? false) && !theirs!.settled),
+                      forgiven: forgiven,
+                      hour: DateTime.now().hour,
                     ),
-            ),
-            if (pet)
-              Positioned(
-                // Just beside the two, never past the card's edge.
-                left: min(
-                  box.maxWidth / 2 + (duo != null ? _size * .78 : _size + 18),
-                  box.maxWidth - 62,
-                ),
-                bottom: 0,
-                child: PetMochi(
-                  size: 62,
-                  pose: petPose(
-                    fed: myMood != null || theirs != null,
-                    upset: upset,
-                    low:
-                        ((mine?.low ?? false) && !mine!.settled) ||
-                        ((theirs?.low ?? false) && !theirs!.settled),
-                    forgiven: forgiven,
-                    hour: DateTime.now().hour,
                   ),
                 ),
-              ),
-            Positioned.fill(child: MakeUpBurst(token: hugToken)),
-          ],
+              Positioned.fill(child: MakeUpBurst(token: hugToken)),
+            ],
+          ),
         ),
       ),
     );

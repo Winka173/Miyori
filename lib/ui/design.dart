@@ -1215,33 +1215,35 @@ class Empty extends StatelessWidget {
           );
     final chibi = FittedBox(
       fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          LivelyChibi(
-            Chibi.of(
-              (world == null ? null : myAvatar(world)),
-              mood: moods[seed % 3],
-              pose: poses[seed % 3],
-              size: vignette == null ? 84 : 72,
+      child: ChibiCouple(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            LivelyChibi(
+              Chibi.of(
+                (world == null ? null : myAvatar(world)),
+                mood: moods[seed % 3],
+                pose: poses[seed % 3],
+                size: vignette == null ? 84 : 72,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
-            child: Wiggle(trigger: seed, child: prop),
-          ),
-          LivelyChibi(
-            Chibi.of(
-              world == null ? null : partnerAvatar(world),
-              partner: true,
-              mood: ChibiMood.happy,
-              pose: poses[(seed + 1) % 3],
-              size: vignette == null ? 84 : 72,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
+              child: Wiggle(trigger: seed, child: prop),
             ),
-            delay: const Duration(milliseconds: 900),
-          ),
-        ],
+            LivelyChibi(
+              Chibi.of(
+                world == null ? null : partnerAvatar(world),
+                partner: true,
+                mood: ChibiMood.happy,
+                pose: poses[(seed + 1) % 3],
+                size: vignette == null ? 84 : 72,
+              ),
+              delay: const Duration(milliseconds: 900),
+            ),
+          ],
+        ),
       ),
     );
     final pair = art?.startsWith('duo/') ?? false;
@@ -1385,34 +1387,37 @@ class SceneImage extends StatelessWidget {
                 Positioned(
                   right: 6,
                   bottom: -chibi * .08,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          LivelyChibi(me),
-                          // The camera sits at (60, 110) of the 120×170 art.
-                          if (mePose == ChibiPose.camera && me.costume == null)
-                            Positioned(
-                              left: chibi * .5 - chibi * .3,
-                              top: chibi * 110 / 120 - chibi * .3,
-                              child: FlashPop(size: chibi * .6),
-                            ),
-                        ],
-                      ),
-                      LivelyChibi(
-                        Chibi.of(
-                          (world == null ? null : partnerAvatar(world)),
-                          partner: true,
-                          mood: ChibiMood.happy,
-                          pose: partnerPose,
-                          full: true,
-                          size: chibi,
+                  child: ChibiCouple(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            LivelyChibi(me),
+                            // The camera sits at (60, 110) of the 120×170 art.
+                            if (mePose == ChibiPose.camera &&
+                                me.costume == null)
+                              Positioned(
+                                left: chibi * .5 - chibi * .3,
+                                top: chibi * 110 / 120 - chibi * .3,
+                                child: FlashPop(size: chibi * .6),
+                              ),
+                          ],
                         ),
-                        delay: const Duration(milliseconds: 1700),
-                      ),
-                    ],
+                        LivelyChibi(
+                          Chibi.of(
+                            (world == null ? null : partnerAvatar(world)),
+                            partner: true,
+                            mood: ChibiMood.happy,
+                            pose: partnerPose,
+                            full: true,
+                            size: chibi,
+                          ),
+                          delay: const Duration(milliseconds: 1700),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],

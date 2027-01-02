@@ -18,7 +18,42 @@ abstract final class Painted {
     'daisy': 'stickers/sticker-daisy',
     'balloons': 'stickers/sticker-balloons',
     'cloud': 'scene/cloud-1',
+    'puff': 'scene/cloud-4',
+    'puff-2': 'scene/cloud-9',
     'coin': 'parts/coin',
+    'sun': 'stickers/sticker-sun',
+    'moon': 'stickers/sticker-moon',
+    'snowflake': 'stickers/sticker-snowflake',
+    'butterfly': 'stickers/sticker-butterfly',
+    'petal': 'fx/petal-1',
+    'petal-2': 'fx/petal-2',
+    'leaf': 'fx/leaf-1',
+    'drop': 'fx/drop',
+    'firefly': 'fx/firefly',
+    'can': 'fx/can',
+    'kiss': 'fx/kiss',
+    'plane': 'fx/plane',
+    'rosette': 'fx/rosette',
+    'streamer': 'fx/confetti-pink',
+    'streamer-2': 'fx/confetti-mint',
+    'streamer-3': 'fx/confetti-gold',
+    'bow': 'fx/bow',
+    'letter': 'treasure/letter',
+    'seal': 'treasure/seal',
+    'env-back': 'treasure/env-back',
+    'env-pocket': 'treasure/env-pocket',
+    'env-flap': 'treasure/env-flap',
+    'gift-base': 'treasure/gift-base',
+    'gift-lid': 'treasure/gift-lid',
+    'coupon': 'parts/coupon-base',
+    'coupon-2': 'parts/coupon-part',
+  };
+
+  /// Drawn large on the screen.
+  static const _large = {
+    'balloons', 'cloud', 'puff', 'puff-2', 'sun', 'moon', 'can', 'kiss',
+    'plane', 'rosette', 'bow', 'letter', 'seal', 'env-back', 'env-pocket',
+    'env-flap', 'gift-base', 'gift-lid', 'coupon', 'coupon-2', //
   };
 
   /// What a burst of confetti is made of.
@@ -37,8 +72,9 @@ abstract final class Painted {
         final buffer = await rootBundle.loadBuffer('$_art$value.webp');
         final codec = await ui.instantiateImageCodecWithSize(
           buffer,
-          getTargetSize: (w, h) =>
-              ui.TargetImageSize(height: min(h, key == 'balloons' ? 256 : 128)),
+          getTargetSize: (w, h) => ui.TargetImageSize(
+            height: min(h, _large.contains(key) ? 384 : 128),
+          ),
         );
         _images[key] = (await codec.getNextFrame()).image;
         codec.dispose();
@@ -59,6 +95,9 @@ abstract final class Painted {
 
     /// Washes the picture toward white (0 none, 1 white), for paler ones.
     double pale = 0,
+
+    /// Multiplies the paper colour of a picture drawn in white.
+    Color? tint,
   }) {
     final image = _images[name];
     if (image == null) return false;
@@ -66,7 +105,9 @@ abstract final class Painted {
     final paint = Paint()
       ..filterQuality = FilterQuality.medium
       ..color = Colors.black.withValues(alpha: alpha.clamp(0.0, 1.0));
-    if (pale > 0) {
+    if (tint != null) {
+      paint.colorFilter = ColorFilter.mode(tint, BlendMode.modulate);
+    } else if (pale > 0) {
       paint.colorFilter = ColorFilter.mode(
         Colors.white.withValues(alpha: pale),
         BlendMode.srcATop,

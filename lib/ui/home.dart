@@ -643,212 +643,214 @@ class _LoveHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final still = KeoBong.still(context);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        const Positioned(
-          left: -20,
-          right: -20,
-          top: 0,
-          height: 150,
-          child: SkyDecor([
-            CloudDeco(Offset(-.04, .1), 120),
-            CloudDeco(Offset(.7, .02), 130),
-            CloudDeco(Offset(.4, .28), 70),
-            SparkleDeco(Offset(.9, .72), 9),
-            SparkleDeco(Offset(.12, .78), 6),
-            SparkleDeco(Offset(.36, .12), 5, white: true),
-          ]),
-        ),
-        // A sun by day, a moon by night, floating over the couple.
-        Positioned(
-          left: 0,
-          right: 0,
-          top: -6,
-          child: Center(
-            child: ExcludeSemantics(
-              child: AmbientPulse(
-                every: const Duration(seconds: 4),
-                length: const Duration(seconds: 4),
-                child: Image.asset(
-                  DateTime.now().hour >= 6 && DateTime.now().hour < 18
-                      ? 'assets/illustrations/keobong/stickers/sticker-sun.webp'
-                      : 'assets/illustrations/keobong/stickers/sticker-moon.webp',
-                  width: 30,
-                  height: 30,
-                ),
-                builder: (context, t, child) => Transform.translate(
-                  offset: Offset(0, -4 * sin(pi * t)),
-                  child: child,
-                ),
-              ),
-            ),
+    return ChibiCouple(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Positioned(
+            left: -20,
+            right: -20,
+            top: 0,
+            height: 150,
+            child: SkyDecor([
+              CloudDeco(Offset(-.04, .1), 120),
+              CloudDeco(Offset(.7, .02), 130),
+              CloudDeco(Offset(.4, .28), 70),
+              SparkleDeco(Offset(.9, .72), 9),
+              SparkleDeco(Offset(.12, .78), 6),
+              SparkleDeco(Offset(.36, .12), 5, white: true),
+            ]),
           ),
-        ),
-        Positioned(
-          left: 14,
-          top: 0,
-          child: Tooltip(
-            message: context.miyoriLabel('Couple avatars'),
-            child: _MoodDecor(
-              left: true,
-              cloud: sulk == _Sulk.me,
-              mood: together ? null : moodFaceOf(meMood),
-              child: SelfTouch(
-                touch: touch,
-                hold: hold,
-                partnerName: partnerName,
-                builder: (reaction) => LivelyChibi(
-                  boop: reaction,
-                  // Late at night the two of you doze off.
-                  // Sulking: eyes shut, "hmph", no idle tricks.
-                  Chibi.of(
-                    me,
-                    size: _peek,
-                    mood: together
-                        ? ChibiMood.happy
-                        : sulk == _Sulk.me
-                        ? ChibiMood.angry
-                        : _sleepy
-                        ? ChibiMood.sleep
-                        : chibiMoodOf(meMood) ?? ChibiMood.smile,
+          // A sun by day, a moon by night, floating over the couple.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -6,
+            child: Center(
+              child: ExcludeSemantics(
+                child: AmbientPulse(
+                  every: const Duration(seconds: 4),
+                  length: const Duration(seconds: 4),
+                  child: Image.asset(
+                    DateTime.now().hour >= 6 && DateTime.now().hour < 18
+                        ? 'assets/illustrations/keobong/stickers/sticker-sun.webp'
+                        : 'assets/illustrations/keobong/stickers/sticker-moon.webp',
+                    width: 30,
+                    height: 30,
                   ),
-                  acts: sulk != _Sulk.me,
-                  onTap: onAvatars,
+                  builder: (context, t, child) => Transform.translate(
+                    offset: Offset(0, -4 * sin(pi * t)),
+                    child: child,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          right: 14,
-          top: 0,
-          child: _MoodDecor(
-            left: false,
-            cloud: sulk == _Sulk.partner,
-            mood: together ? null : moodFaceOf(partnerMood),
-            // Tap the partner's chibi to touch it on their phone.
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                PartnerTouch(
+          Positioned(
+            left: 14,
+            top: 0,
+            child: Tooltip(
+              message: context.miyoriLabel('Couple avatars'),
+              child: _MoodDecor(
+                left: true,
+                cloud: sulk == _Sulk.me,
+                mood: together ? null : moodFaceOf(meMood),
+                child: SelfTouch(
                   touch: touch,
                   hold: hold,
-                  child: LivelyChibi(
+                  partnerName: partnerName,
+                  builder: (reaction) => LivelyChibi(
+                    boop: reaction,
+                    // Late at night the two of you doze off.
+                    // Sulking: eyes shut, "hmph", no idle tricks.
                     Chibi.of(
-                      partner,
-                      partner: true,
+                      me,
+                      size: _peek,
                       mood: together
                           ? ChibiMood.happy
-                          : sulk == _Sulk.partner
+                          : sulk == _Sulk.me
                           ? ChibiMood.angry
-                          : partnerAsleep
+                          : _sleepy
                           ? ChibiMood.sleep
-                          : chibiMoodOf(partnerMood) ?? ChibiMood.happy,
-                      size: _peek,
+                          : chibiMoodOf(meMood) ?? ChibiMood.smile,
                     ),
-                    acts: sulk != _Sulk.partner,
-                    delay: const Duration(milliseconds: 1300),
+                    acts: sulk != _Sulk.me,
+                    onTap: onAvatars,
                   ),
                 ),
-                if (weather != null)
-                  Positioned(left: 0, right: 0, top: -30, child: weather!),
-              ],
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: together ? 18 : 34,
-          height: 40,
-          child: together
-              ? Semantics(
-                  label: context.miyoriLabel('You are both here right now'),
-                  child: const Center(child: PulsingHeart(size: 30)),
-                )
-              : sulk != null
-              ? const SizedBox.shrink()
-              : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: _peek - _overlap),
-          child: CandyCard(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
-            child: Column(
-              children: [
-                Text(
-                  names,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Semantics(
-                  label: semantic,
-                  excludeSemantics: true,
-                  child: AnimatedSwitcher(
-                    duration: still
-                        ? Duration.zero
-                        : const Duration(milliseconds: 350),
-                    child: Shine(
-                      key: ValueKey(valueKey),
-                      child: RollingNumber(value, size: big ? 76 : 34),
+          Positioned(
+            right: 14,
+            top: 0,
+            child: _MoodDecor(
+              left: false,
+              cloud: sulk == _Sulk.partner,
+              mood: together ? null : moodFaceOf(partnerMood),
+              // Tap the partner's chibi to touch it on their phone.
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PartnerTouch(
+                    touch: touch,
+                    hold: hold,
+                    child: LivelyChibi(
+                      Chibi.of(
+                        partner,
+                        partner: true,
+                        mood: together
+                            ? ChibiMood.happy
+                            : sulk == _Sulk.partner
+                            ? ChibiMood.angry
+                            : partnerAsleep
+                            ? ChibiMood.sleep
+                            : chibiMoodOf(partnerMood) ?? ChibiMood.smile,
+                        size: _peek,
+                      ),
+                      acts: sulk != _Sulk.partner,
+                      delay: const Duration(milliseconds: 1300),
                     ),
                   ),
-                ),
-                ExcludeSemantics(
-                  child: Text(
-                    unit,
-                    style: Theme.of(context).textTheme.titleLarge,
+                  if (weather != null)
+                    Positioned(left: 0, right: 0, top: -30, child: weather!),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: together ? 18 : 34,
+            height: 40,
+            child: together
+                ? Semantics(
+                    label: context.miyoriLabel('You are both here right now'),
+                    child: const Center(child: PulsingHeart(size: 30)),
+                  )
+                : sulk != null
+                ? const SizedBox.shrink()
+                : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: _peek - _overlap),
+            child: CandyCard(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+              child: Column(
+                children: [
+                  Text(
+                    names,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Semantics(
-                  button: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: onTimeline,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  countdown,
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: scheme.primary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          ExcludeSemantics(child: _HeartProgress(progress)),
-                        ],
+                  const SizedBox(height: 4),
+                  Semantics(
+                    label: semantic,
+                    excludeSemantics: true,
+                    child: AnimatedSwitcher(
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 350),
+                      child: Shine(
+                        key: ValueKey(valueKey),
+                        child: RollingNumber(value, size: big ? 76 : 34),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  ExcludeSemantics(
+                    child: Text(
+                      unit,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Semantics(
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: onTimeline,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    countdown,
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: scheme.primary,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ExcludeSemantics(child: _HeartProgress(progress)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        _paw(me, left: 36),
-        _paw(me, left: 82),
-        _paw(partner, right: 82),
-        _paw(partner, right: 36),
-      ],
+          _paw(me, left: 36),
+          _paw(me, left: 82),
+          _paw(partner, right: 82),
+          _paw(partner, right: 36),
+        ],
+      ),
     );
   }
 }
@@ -1336,31 +1338,33 @@ class WorldDirectory extends StatelessWidget {
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  LivelyChibi(
-                    Chibi.of(
-                      myAvatar(world),
-                      mood: ChibiMood.happy,
-                      pose: ChibiPose.wave,
-                      full: true,
-                      size: 108,
+              ChibiCouple(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    LivelyChibi(
+                      Chibi.of(
+                        myAvatar(world),
+                        mood: ChibiMood.happy,
+                        pose: ChibiPose.wave,
+                        full: true,
+                        size: 108,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  LivelyChibi(
-                    Chibi.of(
-                      partnerAvatar(world),
-                      partner: true,
-                      mood: ChibiMood.happy,
-                      full: true,
-                      size: 108,
+                    const SizedBox(width: 6),
+                    LivelyChibi(
+                      Chibi.of(
+                        partnerAvatar(world),
+                        partner: true,
+                        mood: ChibiMood.happy,
+                        full: true,
+                        size: 108,
+                      ),
+                      delay: const Duration(milliseconds: 1500),
                     ),
-                    delay: const Duration(milliseconds: 1500),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

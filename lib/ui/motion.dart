@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/cloud_avatar.dart' show myAvatar;
+import '../core/cloud_avatar.dart' show myAvatar, partnerAvatar;
 
 import '../core/domain.dart';
 import 'design.dart' show WorldScope;
@@ -943,7 +943,7 @@ class _FlipCardState extends State<FlipCard> {
   );
 }
 
-/// A Polaroid that slides out of the camera slot and develops from white.
+/// An instant photo that slides out of the camera slot and develops from white.
 class Develop extends StatefulWidget {
   const Develop({super.key, required this.child});
   final Widget child;
@@ -1128,8 +1128,9 @@ class HeartRainPainter extends CustomPainter {
   bool shouldRepaint(HeartRainPainter old) => old.t != t;
 }
 
-/// A few sparkles appear behind the user's
-/// smiling portrait with a [text] sticker. Pass [overlay] when
+/// The two of them cheer on a painted cloud under falling streamers, a
+/// rosette drops in and a [text] sticker names it. It plays in the middle of
+/// the screen, clear of a notice at the bottom. Pass [overlay] when
 /// [context] sits above the overlay (e.g. a Navigator's own context).
 void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   MiyoriFeedback.medium(context);
@@ -1142,10 +1143,16 @@ void celebrate(BuildContext context, {String? text, OverlayState? overlay}) {
   }
   final world = context.getInheritedWidgetOfExactType<WorldScope>()?.notifier;
   final avatar = (world == null ? null : myAvatar(world));
+  final partner = world == null ? null : partnerAvatar(world);
   final label = text == null ? null : context.miyoriLabel(text);
   _overlay(
     context,
-    (done) => ChibiCelebration(avatar: avatar, text: label, onDone: done),
+    (done) => ChibiCelebration(
+      avatar: avatar,
+      partner: partner,
+      text: label,
+      onDone: done,
+    ),
     into: overlay,
   );
 }
@@ -1297,10 +1304,11 @@ class ChibiCelebration extends StatefulWidget {
   const ChibiCelebration({
     super.key,
     this.avatar,
+    this.partner,
     this.text,
     required this.onDone,
   });
-  final Json? avatar;
+  final Json? avatar, partner;
   final String? text;
   final VoidCallback onDone;
   @override
@@ -1311,7 +1319,7 @@ class _CelebrationState extends State<ChibiCelebration>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2300),
+    duration: const Duration(milliseconds: 3000),
   );
   @override
   void initState() {
@@ -1325,47 +1333,161 @@ class _CelebrationState extends State<ChibiCelebration>
     super.dispose();
   }
 
+  late final _pair = ChibiCouple(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final other in [false, true])
+          LivelyChibi(
+            Chibi.of(
+              other ? widget.partner : widget.avatar,
+              partner: other,
+              mood: ChibiMood.happy,
+              size: 118,
+            ),
+            delay: Duration(milliseconds: other ? 900 : 0),
+          ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final chibi = Chibi.of(widget.avatar, mood: ChibiMood.happy, size: 104);
+    if (KeoBong.still(context)) return const SizedBox.shrink();
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) {
-        if (KeoBong.still(context)) return const SizedBox.shrink();
+      child: _pair,
+      builder: (context, pair) {
         final t = _controller.value;
-        final fade = min(_span(t, 0, .10), 1 - _span(t, .90, 1));
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 30),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.text != null) ...[
-                  Opacity(
-                    opacity: fade,
-                    child: Sticker(widget.text!, angle: -.06),
-                  ),
-                  const SizedBox(height: 6),
-                ],
-                ChibiArrival(
-                  progress: fade,
-                  child: CustomPaint(
-                    painter: BurstPainter(
-                      _span(t, 0, .4),
-                      count: 6,
-                      radius: 68,
-                    ),
-                    child: chibi,
+        final fade = min(_span(t, 0, .08), 1 - _span(t, .9, 1));
+        final text = widget.text;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(painter: _PartyPainter(t, dark: dark, back: true)),
+            Align(
+              alignment: const Alignment(0, -.12),
+              child: ChibiArrival(
+                progress: fade.clamp(0.0, 1.0),
+                child: SizedBox(
+                  width: 300,
+                  height: 250,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned(top: 74, child: pair!),
+                      Positioned.fill(
+                        child: CustomPaint(painter: _PodiumPainter(t)),
+                      ),
+                      if (text != null)
+                        Positioned(
+                          top: 226,
+                          child: Transform.scale(
+                            scale: Curves.easeOutBack.transform(
+                              _span(t, .16, .3),
+                            ),
+                            child: Sticker(text, angle: -.05),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            CustomPaint(painter: _PartyPainter(t, dark: dark, back: false)),
+          ],
         );
       },
     );
   }
+}
+
+/// The cloud the two lean on, and the rosette that swings in over them.
+class _PodiumPainter extends CustomPainter {
+  const _PodiumPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final up = Curves.easeOutBack.transform(_span(t, 0, .16));
+    for (final (x, y, k, name) in const [
+      (.16, .86, .44, 'puff-2'),
+      (.84, .86, .44, 'puff-2'),
+      (.5, .9, .56, 'cloud'),
+    ]) {
+      Painted.draw(
+        canvas,
+        name,
+        Offset(size.width * x, size.height * y + 2.5 * sin(t * 16 + x * 9)),
+        size.width * k * up,
+      );
+    }
+    final drop = Curves.bounceOut.transform(_span(t, .14, .38));
+    if (drop == 0) return;
+    Painted.draw(
+      canvas,
+      'rosette',
+      Offset(size.width / 2, -150 + 186 * drop),
+      74,
+      angle: .22 * sin(t * 24) * (1 - _span(t, .2, .75)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PodiumPainter old) => old.t != t;
+}
+
+/// Streamers and stars over the whole screen, half of them behind the pair.
+class _PartyPainter extends CustomPainter {
+  const _PartyPainter(this.t, {required this.dark, required this.back});
+  final double t;
+  final bool dark, back;
+  static const _names = [
+    'streamer', 'star', 'streamer-2', 'heart', //
+    'streamer-3', 'blossom',
+  ];
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (back) {
+      final glow = min(_span(t, 0, .12), 1 - _span(t, .84, 1));
+      final at = Offset(size.width / 2, size.height * .44);
+      final light = dark ? const Color(0xff4a2f52) : const Color(0xfffff3f0);
+      canvas.drawCircle(
+        at,
+        270,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              light.withValues(alpha: .95 * glow),
+              light.withValues(alpha: .8 * glow),
+              light.withValues(alpha: 0),
+            ],
+            stops: const [0, .6, 1],
+          ).createShader(Rect.fromCircle(center: at, radius: 270)),
+      );
+    }
+    for (var i = back ? 0 : 1; i < 34; i += 2) {
+      final start = .06 + (i * i * 7 + i * 5) % 34 / 34 * .36;
+      final p = _span(t, start, start + .5);
+      if (p <= 0 || p >= 1) continue;
+      final x = (i * 29 % 34 + .5) / 34;
+      Painted.draw(
+        canvas,
+        _names[i % _names.length],
+        Offset(
+          size.width * x + 20 * sin(p * 7 + i * 2),
+          -30 + (size.height * .96) * p,
+        ),
+        (back ? 22 : 30) + 5.0 * (i % 3),
+        alpha: 1 - _span(p, .82, 1),
+        angle: p * (i % 4 < 2 ? 5 : -5) + i,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PartyPainter old) => old.t != t;
 }
 
 /// Page transition layered over the platform one: the new page lands with a

@@ -11,6 +11,7 @@ import 'field_dialog.dart';
 import 'love_gestures.dart';
 import 'love_signal_art.dart';
 import 'design.dart';
+import 'moments.dart';
 import 'forms.dart';
 import 'plans.dart' show pickCalendarZone;
 import 'strings.dart';
@@ -93,8 +94,8 @@ class _CloudLovePageState extends State<CloudLovePage> {
     if (!mounted) return;
     if (reply == null) _note.clear();
     tapFeedback();
-    // Sent now: hearts rise over the whole screen.
-    if (when == null) heartRain(context);
+    // Sent now: the chibi acts the ping out and flies off with it.
+    if (when == null) signalMoment(context, signal);
     setState(() {
       _last = signal;
       _chosen = null;

@@ -65,13 +65,6 @@ void main() {
     expect(wears.length, greaterThanOrEqualTo(45));
     for (final who in ['an', 'minh']) {
       final frames = ['', '-2'];
-      for (final frame in Chibi.tiltFrames.toSet()) {
-        final path = '$_dir/chibi-$who-head-tilt-$frame';
-        expect(chibiAnchors['$who-head-tilt-$frame'], isNotNull);
-        for (final suffix in ['', '-skin', '-outfit']) {
-          expect(File('$path$suffix.webp').existsSync(), isTrue);
-        }
-      }
       final sprites = [
         for (final pose in ['stand', 'wave', 'cheer', 'camera', 'heart'])
           for (final f in frames) '$who-$pose$f',
@@ -117,7 +110,6 @@ void main() {
                 'wearNeck': 'scarf',
               },
               full: true,
-              tiltFrame: 3,
             ),
             const Chibi(
               config: {'costume': 'hoodie', 'wearHead': 'crown'},
@@ -129,11 +121,11 @@ void main() {
       ),
     );
     final assets = _assets(tester).toList();
-    expect(assets, contains('$_dir/chibi-an-head-tilt-3.webp'));
-    expect(assets, contains('$_dir/chibi-an-head-tilt-3-skin.webp'));
+    expect(assets, contains('$_dir/chibi-an-stand.webp'));
+    expect(assets, contains('$_dir/chibi-an-stand-skin.webp'));
     // Colour layer and pattern layer both read the outfit mask.
     expect(
-      assets.where((a) => a == '$_dir/chibi-an-head-tilt-3-outfit.webp'),
+      assets.where((a) => a == '$_dir/chibi-an-stand-outfit.webp'),
       hasLength(2),
     );
     expect(find.byType(OutfitPattern), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
 import 'keobong.dart';
+import 'puppet.dart';
 
 /// Scenes drawn with both chibis in one picture (assets/illustrations/
 /// keobong/duo, 900x850, up to four drawings each). The first is the make-up hug.
@@ -44,7 +45,7 @@ bool? duoFlip(Json? left, Json? right) {
   return a;
 }
 
-/// Keep the original painted pair still.
+/// The painted pair, breathing together in place.
 class DuoScene extends StatelessWidget {
   const DuoScene(this.scene, {super.key, this.height = 130, this.flip = false});
   final String scene;
@@ -61,12 +62,20 @@ class DuoScene extends StatelessWidget {
       height: height,
       child: Transform.flip(
         flipX: flip,
-        child: Image.asset(
-          frame(scene, 0),
-          cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
-          gaplessPlayback: true,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        child: LivingArt(
+          size: Size(height * 900 / 850, height),
+          face: const Offset(.5, .38),
+          faceWidth: 1,
+          chin: .62,
+          depth: .9,
+          looks: false,
+          child: Image.asset(
+            frame(scene, 0),
+            cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
+            gaplessPlayback: true,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
         ),
       ),
     );

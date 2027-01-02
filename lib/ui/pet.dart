@@ -7,6 +7,7 @@ import 'chibi_poses.dart';
 import 'haptics.dart';
 import 'keobong.dart';
 import 'motion.dart' show flyHearts;
+import 'puppet.dart';
 import 'strings.dart';
 
 /// Mochi, drawn facing left. Tap to stroke it: it purrs and hearts rise.
@@ -26,6 +27,7 @@ class _PetMochiState extends State<PetMochi> {
   Timer? _beat, _purr;
   int _frame = 0;
   bool _purring = false;
+  int _pokes = 0;
   MochiMotion? _motion;
   Set<MochiMotion> _available = {};
   Object? _assetBundle;
@@ -132,7 +134,10 @@ class _PetMochiState extends State<PetMochi> {
       );
     }
     _purr?.cancel();
-    setState(() => _purring = true);
+    setState(() {
+      _purring = true;
+      _pokes++;
+    });
     _restart();
     _purr = Timer(const Duration(milliseconds: 2400), () {
       if (!mounted) return;
@@ -184,7 +189,18 @@ class _PetMochiState extends State<PetMochi> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _stroke,
-        child: SizedBox.square(dimension: widget.size, child: art),
+        child: LivingArt(
+          size: Size.square(widget.size),
+          face: const Offset(.42, .42),
+          faceWidth: .6,
+          chin: .6,
+          // Quick small breaths; slow deep ones asleep.
+          seconds: _pose == PetPose.sleep ? 3.8 : 2.2,
+          depth: _pose == PetPose.sleep ? 1.5 : 1.1,
+          looks: _pose != PetPose.sleep && _motion == null,
+          poke: _pokes,
+          child: art,
+        ),
       ),
     );
   }
