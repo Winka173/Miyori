@@ -541,7 +541,8 @@ class _MoodStage extends StatelessWidget {
         ? null
         : forgiven
         ? duoScenes.first
-        : easy
+        // A picked mood is acted out by your own chibi instead.
+        : easy && myMood == null && theirs?.mood == null
         ? duoOfDay(DateTime.now())
         : null;
     Widget duoStage(String scene) {
@@ -639,46 +640,70 @@ class _MoodStage extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 24),
-                child: duo != null
-                    ? duoStage(duo)
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          actor(
-                            avatar: me,
-                            pose: myPose,
-                            sulk: sulkMe,
-                            left: true,
-                            mood: (mine?.low ?? false) && mine!.settled
-                                ? null
-                                : myMood,
-                            step: mine?.step ?? 0,
-                          ),
-                          const SizedBox(width: 12),
-                          actor(
-                            avatar: partner,
-                            pose: theirPose,
-                            sulk: sulkThem,
-                            left: false,
-                            mood: (theirs?.low ?? false) && theirs!.settled
-                                ? null
-                                : theirs?.mood,
-                            step: theirs?.step ?? 0,
-                          ),
-                        ],
+                child: AnimatedSwitcher(
+                  duration: KeoBong.still(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: animation,
+                      curve: const Interval(0, .6),
+                    ),
+                    child: ScaleTransition(
+                      scale: Tween(begin: .8, end: 1.0).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutBack,
+                        ),
                       ),
+                      alignment: Alignment.bottomCenter,
+                      child: child,
+                    ),
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(duo != null),
+                    child: duo != null
+                        ? duoStage(duo)
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              actor(
+                                avatar: me,
+                                pose: myPose,
+                                sulk: sulkMe,
+                                left: true,
+                                mood: (mine?.low ?? false) && mine!.settled
+                                    ? null
+                                    : myMood,
+                                step: mine?.step ?? 0,
+                              ),
+                              const SizedBox(width: 12),
+                              actor(
+                                avatar: partner,
+                                pose: theirPose,
+                                sulk: sulkThem,
+                                left: false,
+                                mood: (theirs?.low ?? false) && theirs!.settled
+                                    ? null
+                                    : theirs?.mood,
+                                step: theirs?.step ?? 0,
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
               ),
               if (pet)
                 Positioned(
                   // Just beside the two, never past the card's edge.
                   left: min(
-                    box.maxWidth / 2 + (duo != null ? _size * .78 : _size + 18),
-                    box.maxWidth - 62,
+                    box.maxWidth / 2 + (duo != null ? _size * .78 : _size + 12),
+                    box.maxWidth - 76,
                   ),
                   bottom: 0,
                   child: PetMochi(
-                    size: 62,
+                    size: 76,
                     pose: petPose(
                       fed: myMood != null || theirs != null,
                       upset: upset,

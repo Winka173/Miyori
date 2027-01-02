@@ -231,7 +231,12 @@ class _LivelyChibiState extends State<LivelyChibi>
   Chibi get _base => widget.chibi;
   bool get _stand =>
       _base.full && (_base.pose == ChibiPose.none || _base.costume != null);
-  bool get _canBlink => _stand || (!_base.full && _mood == ChibiMood.smile);
+  bool get _canBlink =>
+      _stand ||
+      (!_base.full && const {ChibiMood.smile, ChibiMood.happy}.contains(_mood));
+
+  /// Whether the painting shown now has open eyes to shut.
+  bool get _eyesOpen => _base.full || (_face ?? _mood) == ChibiMood.smile;
   bool get _breathes =>
       _running && !_dozing && !MiyoriFeedback.effectsLight(context);
 
@@ -311,7 +316,8 @@ class _LivelyChibiState extends State<LivelyChibi>
       _schedule();
     }
     if (old.chibi.pose != _base.pose || old.chibi.full != _base.full) {
-      _bounce(.9);
+      _bounce(1.5);
+      if (_twoStep) _play();
     }
     if (mood != _base.mood) {
       _mood = mood;
@@ -409,6 +415,22 @@ class _LivelyChibiState extends State<LivelyChibi>
       setState(() => _face = mood);
       _later(hold, () => setState(() => _face = null));
     }
+  }
+
+  /// Nobody laughs all day: between laughs a happy face looks at you.
+  void _calm() {
+    final calm = switch (_mood) {
+      ChibiMood.happy => ChibiMood.smile,
+      ChibiMood.love => ChibiMood.happy,
+      _ => null,
+    };
+    if (_base.full || calm == null || _face != null) return;
+    setState(() => _face = ChibiMood.sleep);
+    _later(95, () => setState(() => _face = calm));
+    _later(2600, () {
+      setState(() => _face = null);
+      _bounce(.7);
+    });
   }
 
   // ---- moving ------------------------------------------------------------
@@ -575,6 +597,7 @@ class _LivelyChibiState extends State<LivelyChibi>
     _closed = false;
     _face = null;
     _act = null;
+    _step = 0;
     _mood = _base.mood;
     // A cancelled change of clothes still ends in the new ones.
     _changed = true;
@@ -606,7 +629,9 @@ class _LivelyChibiState extends State<LivelyChibi>
           if (!_base.full) ...[
             now.copyWith(mood: ChibiMood.sleep),
             now.copyWith(mood: ChibiMood.happy),
+            now.copyWith(mood: ChibiMood.smile),
           ],
+          if (_twoStep) now.copyWith(step: 1),
           if (_poses)
             for (final pose in const [ChibiPose.wave, ChibiPose.heart])
               for (final step in const [0, 1])
@@ -623,6 +648,23 @@ class _LivelyChibiState extends State<LivelyChibi>
         },
       );
     }
+  }
+
+  /// A wave, a heart or a cheer that is painted twice plays both.
+  bool get _twoStep =>
+      _base.full &&
+      _base.costume == null &&
+      Chibi.twoSteps.contains(_base.pose);
+
+  void _play() {
+    if (!_running || _dozing) return;
+    var beats = 0;
+    _actTimer?.cancel();
+    _actTimer = Timer.periodic(const Duration(milliseconds: 260), (timer) {
+      beats++;
+      if (beats >= 6) timer.cancel();
+      setState(() => _step = beats % 2);
+    });
   }
 
   /// The default clothes are also painted waving and holding a heart.
@@ -649,7 +691,9 @@ class _LivelyChibiState extends State<LivelyChibi>
 
   void _nextBlink() {
     _blinkTimer = Timer(Duration(milliseconds: 2600 + _spread(2600)), () {
-      if (_closed || _act != null || _cloud.isAnimating) return _nextBlink();
+      if (_closed || !_eyesOpen || _act != null || _cloud.isAnimating) {
+        return _nextBlink();
+      }
       final twice = _spread(4) == 1;
       setState(() => _closed = true);
       _blinkTimer = Timer(const Duration(milliseconds: 120), () {
@@ -670,6 +714,8 @@ class _LivelyChibiState extends State<LivelyChibi>
     _idleTimer = Timer(Duration(milliseconds: 3000 + _spread(3200)), () {
       if (_free && _restTimer?.isActive != true) {
         final side = _idle.isEven ? 1.0 : -1.0;
+        if (_twoStep && _idle.isEven) _play();
+        _calm();
         switch (_idle++ % 4) {
           case 0:
             _look(side * .9, hold: 1300);

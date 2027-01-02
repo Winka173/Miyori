@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
 import 'keobong.dart';
+import 'motion.dart' show flyHearts;
 import 'puppet.dart';
 
 /// Scenes drawn with both chibis in one picture (assets/illustrations/
@@ -46,7 +47,7 @@ bool? duoFlip(Json? left, Json? right) {
 }
 
 /// The painted pair, breathing together in place.
-class DuoScene extends StatelessWidget {
+class DuoScene extends StatefulWidget {
   const DuoScene(this.scene, {super.key, this.height = 130, this.flip = false});
   final String scene;
   final double height;
@@ -56,25 +57,48 @@ class DuoScene extends StatelessWidget {
       'assets/illustrations/keobong/duo/duo-$scene${i == 0 ? '' : '-$i'}.webp';
 
   @override
+  State<DuoScene> createState() => _DuoSceneState();
+}
+
+class _DuoSceneState extends State<DuoScene> {
+  int _pokes = 0;
+
+  void _touch() {
+    setState(() => _pokes++);
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      flyHearts(
+        context,
+        from: box.localToGlobal(box.size.topCenter(const Offset(0, 24))),
+        count: 4,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final DuoScene(:scene, :height, :flip) = widget;
     return SizedBox(
       width: height * 900 / 850,
       height: height,
-      child: Transform.flip(
-        flipX: flip,
-        child: LivingArt(
-          size: Size(height * 900 / 850, height),
-          face: const Offset(.5, .38),
-          faceWidth: 1,
-          chin: .62,
-          depth: .9,
-          looks: false,
-          child: Image.asset(
-            frame(scene, 0),
-            cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
-            gaplessPlayback: true,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      child: GestureDetector(
+        onTap: _touch,
+        child: Transform.flip(
+          flipX: flip,
+          child: LivingArt(
+            size: Size(height * 900 / 850, height),
+            face: const Offset(.5, .38),
+            faceWidth: 1,
+            chin: .62,
+            depth: 1.5,
+            poke: _pokes,
+            child: Image.asset(
+              DuoScene.frame(scene, 0),
+              cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
+              gaplessPlayback: true,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
           ),
         ),
       ),

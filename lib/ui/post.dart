@@ -1489,20 +1489,27 @@ class _LovePingState extends State<LovePing> {
                 style: Theme.of(context).textTheme.headlineLarge!
                     .copyWith(color: paper),
               ),
-              AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 320),
-                transitionBuilder: (child, movement) =>
-                    ScaleTransition(scale: movement, child: child),
-                child: KineticText(
-                  animation?.split('/').first ??
-                      context.miyoriLabel('Keep a little thought or share it.'),
-                  key: ValueKey(animation),
-                  effect: Kinetic.pop,
-                  style: TextStyle(
-                    color: apricot,
-                    fontSize: animation == null ? 15 : 42,
+              // As high as the sign that replaces the sentence, so the list
+              // below stays where it is.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 62),
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 320),
+                  transitionBuilder: (child, movement) =>
+                      ScaleTransition(scale: movement, child: child),
+                  child: KineticText(
+                    animation?.split('/').first ??
+                        context.miyoriLabel(
+                          'Keep a little thought or share it.',
+                        ),
+                    key: ValueKey(animation),
+                    effect: Kinetic.pop,
+                    style: TextStyle(
+                      color: apricot,
+                      fontSize: animation == null ? 15 : 42,
+                    ),
                   ),
                 ),
               ),

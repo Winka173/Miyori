@@ -53,6 +53,18 @@ void main() {
       expect(left.left, greaterThanOrEqualTo(panel.left));
       expect(right.right, lessThanOrEqualTo(panel.right));
       expect(left.right, lessThanOrEqualTo(right.left + .01));
+      // The couple stay in view, smaller, while the clothes scroll under them,
+      // and a drag that starts on their card scrolls the page too.
+      for (var i = 0; i < 2; i++) {
+        await tester.dragFrom(panel.center, const Offset(0, -260));
+        await tester.pumpAndSettle();
+      }
+      final kept = tester.getRect(chibis.first);
+      expect(kept.top, greaterThanOrEqualTo(panel.top));
+      expect(kept.height, lessThan(left.height));
+      expect(chibis.hitTestable(), findsNWidgets(2));
+      expect(find.text('Save avatar').hitTestable(), findsNothing);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

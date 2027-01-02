@@ -69,8 +69,10 @@ class PuppetRig {
       final up = (y - face.dy) / (faceWidth * .62);
       final round = (1 - side * side * .8).clamp(0.0, 1.0);
       final bulge = round * (1 - up * up * .7).clamp(0.0, 1.0);
-      x += pose.turn * faceWidth * head * (.034 + .1 * bulge);
-      y += pose.nod * faceWidth * head * (.02 + .078 * bulge);
+      // A bust has only its head to speak with, so it turns further.
+      final reach = faceWidth * head * (full ? 1 : 1.3);
+      x += pose.turn * reach * (.034 + .1 * bulge);
+      y += pose.nod * reach * (.02 + .078 * bulge);
       // Tilt about the neck.
       final angle = pose.tilt * head;
       final dx = x - face.dx, dy = y - chin;
@@ -82,7 +84,7 @@ class PuppetRig {
     // Everything above the hips rises with a breath and the chest widens.
     final base = h * (full ? .93 : 1);
     final rise = _smooth((base - p.dy) / (base - chin));
-    y -= pose.breath * h * (full ? .021 : .034) * rise;
+    y -= pose.breath * h * (full ? .021 : .04) * rise;
     final chest = (p.dy - (chin + h * .1)) / (h * .13);
     x += (p.dx - face.dx) * pose.breath * .05 * exp(-chest * chest);
 

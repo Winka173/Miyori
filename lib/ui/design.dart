@@ -4,7 +4,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/gestures.dart' show GestureBinding;
+import 'package:flutter/gestures.dart' show Drag, GestureBinding;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:image_picker/image_picker.dart';
@@ -593,6 +593,7 @@ class Frame extends StatelessWidget {
     required this.children,
     this.beside = const [],
     this.pinned = false,
+    this.preview,
     this.actions = const [],
     this.fab,
     this.localizeTitle = true,
@@ -608,6 +609,9 @@ class Frame extends StatelessWidget {
 
   /// The first column stays in view while [beside] scrolls.
   final bool pinned;
+
+  /// See [Content.preview].
+  final PreviewCard? preview;
   final List<Widget> actions;
   final Widget? fab;
   @override
@@ -640,12 +644,18 @@ class Frame extends StatelessWidget {
     ),
     bottomNavigationBar: FabDock.of(fab),
     body: fab == null
-        ? Content(beside: beside, pinned: pinned, children: children)
+        ? Content(
+            beside: beside,
+            pinned: pinned,
+            preview: preview,
+            children: children,
+          )
         : FabDock.fade(
             Content(
               bottomInset: FabDock.contentInset,
               beside: beside,
               pinned: pinned,
+              preview: preview,
               children: children,
             ),
           ),
@@ -693,6 +703,18 @@ class FabDock extends StatelessWidget {
   );
 }
 
+/// What a page is changing, shown at the top in a card of its own. [child] is
+/// laid out at [height] and only scaled when the card gets smaller.
+class PreviewCard {
+  const PreviewCard({
+    required this.child,
+    required this.height,
+    required this.least,
+  });
+  final Widget child;
+  final double height, least;
+}
+
 /// How wide the page itself must be for two columns.
 const deskColumnsWidth = 820.0;
 
@@ -702,6 +724,7 @@ class Content extends StatefulWidget {
     required this.children,
     this.beside = const [],
     this.pinned = false,
+    this.preview,
     this.bottomInset = 96,
   }) : _slivers = null,
        _controller = null,
@@ -718,6 +741,7 @@ class Content extends StatefulWidget {
     this.bottomInset = 96,
   }) : children = const [],
        beside = const [],
+       preview = null,
        pinned = false;
 
   final List<Widget> children;
@@ -727,6 +751,11 @@ class Content extends StatefulWidget {
 
   /// The first column stays in view while [beside] scrolls.
   final bool pinned;
+
+  /// Stands above [children]. On a tall enough phone it stays in view and gets
+  /// smaller while the rest scrolls under it, so a choice made further down is
+  /// seen at once.
+  final PreviewCard? preview;
   final double bottomInset;
   final List<Widget>? _slivers;
   final ScrollController? _controller;
@@ -755,6 +784,79 @@ class Content extends StatefulWidget {
 }
 
 class _ContentState extends State<Content> {
+  final _scroll = ScrollController();
+  Drag? _drag;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget _preview(PreviewCard card) => Panel(
+    child: SizedBox(height: card.height, child: card.child),
+  );
+
+  Widget _underPreview(PreviewCard card, double gutter) {
+    const top = 12.0;
+    // The panel's own padding, above and below.
+    const frame = 36.0;
+    double height() {
+      final gone = _scroll.hasClients ? max(0.0, _scroll.offset) : 0.0;
+      return max(card.least, card.height - gone);
+    }
+
+    return Stack(
+      children: [
+        ClipRect(
+          clipper: _BelowPreview(_scroll, () => top + frame + height() - 28),
+          child: ListView(
+            controller: _scroll,
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              top + frame + card.height + Content.blockSpacing,
+              gutter,
+              widget.bottomInset,
+            ),
+            children: _rows([...widget.children, ...widget.beside]),
+          ),
+        ),
+        Positioned(
+          left: gutter,
+          right: gutter,
+          top: top,
+          // A drag that starts on the card scrolls the page as well.
+          child: GestureDetector(
+            onVerticalDragStart: (details) =>
+                _drag = _scroll.position.drag(details, () => _drag = null),
+            onVerticalDragUpdate: (details) => _drag?.update(details),
+            onVerticalDragEnd: (details) => _drag?.end(details),
+            onVerticalDragCancel: () => _drag?.cancel(),
+            child: StaggerIn(
+              index: 0,
+              child: LayoutBuilder(
+                builder: (context, box) => AnimatedBuilder(
+                  animation: _scroll,
+                  builder: (context, child) => Panel(
+                    child: SizedBox(
+                      height: height(),
+                      child: FittedBox(child: child),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: box.maxWidth - frame,
+                    height: card.height,
+                    child: card.child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   final _kept = KeptDiff<Kept>();
 
   /// The children, with the [Kept] one that is leaving still among them.
@@ -818,6 +920,11 @@ class _ContentState extends State<Content> {
           ],
         );
       }
+      final preview = widget.preview;
+      if (preview != null && !columns && constraints.maxHeight >= 560) {
+        return _underPreview(preview, gutter);
+      }
+      final top = [if (preview != null) _preview(preview), ...widget.children];
       if (columns && widget.pinned) {
         Widget column(List<Widget> children) => Expanded(
           child: ListView(
@@ -831,7 +938,7 @@ class _ContentState extends State<Content> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              column(widget.children),
+              column(top),
               const SizedBox(width: 32),
               column(widget.beside),
             ],
@@ -844,10 +951,7 @@ class _ContentState extends State<Content> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (i, column) in [
-                widget.children,
-                widget.beside,
-              ].indexed) ...[
+              for (final (i, column) in [top, widget.beside].indexed) ...[
                 if (i > 0) const SizedBox(width: 32),
                 Expanded(
                   child: Column(
@@ -866,7 +970,10 @@ class _ContentState extends State<Content> {
         ...widget.beside,
       ].indexWhere((c) => c is Kept);
       if (first >= 0) _place = first;
-      return ListView(padding: padding, children: _rows(children));
+      return ListView(
+        padding: padding,
+        children: _rows([if (preview != null) _preview(preview), ...children]),
+      );
     },
   );
 
@@ -900,6 +1007,16 @@ class _ContentState extends State<Content> {
           onDone: () => setState(() => _kept.done(child.id)),
           child: row,
         );
+}
+
+/// Hides what has scrolled behind the preview card.
+class _BelowPreview extends CustomClipper<Rect> {
+  _BelowPreview(Listenable scroll, this.top) : super(reclip: scroll);
+  final double Function() top;
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, top(), size.width, size.height);
+  @override
+  bool shouldReclip(_BelowPreview old) => true;
 }
 
 class Section extends StatelessWidget {

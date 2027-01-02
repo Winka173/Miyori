@@ -514,38 +514,56 @@ class _SameDeviceAnswersState extends State<_SameDeviceAnswers> {
     required bool partner,
     VoidCallback? onOpened,
   }) => Expanded(
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final w = min(190.0, box.maxWidth - 8);
-        return Column(
-          children: [
-            LivelyChibi(
-              Chibi.of(
-                partner ? partnerAvatar(world) : myAvatar(world),
-                partner: partner,
-                mood: _opening ? ChibiMood.happy : ChibiMood.smile,
-                size: w * .62,
+    child: StaggerIn(
+      index: partner ? 4 : 0,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = min(190.0, box.maxWidth - 8);
+          return Column(
+            children: [
+              LivelyChibi(
+                Chibi.of(
+                  partner ? partnerAvatar(world) : myAvatar(world),
+                  partner: partner,
+                  mood: _opening ? ChibiMood.happy : ChibiMood.smile,
+                  size: w * .62,
+                ),
+                delay: Duration(milliseconds: partner ? 1200 : 0),
               ),
-              delay: Duration(milliseconds: partner ? 1200 : 0),
-            ),
-            Envelope(
-              width: w,
-              color: partner ? _lilac : _pink,
-              opening: _opening,
-              onOpened: onOpened,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              partner ? world.partnerName : world.myName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-          ],
-        );
-      },
+              // Room for the letter to rise without hiding the smile.
+              SizedBox(height: w * .1),
+              Envelope(
+                width: w,
+                color: partner ? _lilac : _pink,
+                opening: _opening,
+                onOpened: onOpened,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                partner ? world.partnerName : world.myName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The envelopes are there the moment an answer is hidden.
+    for (final part in const ['env-back', 'env-pocket', 'env-flap', 'seal']) {
+      precacheImage(
+        AssetImage('assets/illustrations/keobong/treasure/$part.webp'),
+        context,
+        onError: (_, _) {},
+      );
+    }
+  }
 
   @override
   void dispose() {

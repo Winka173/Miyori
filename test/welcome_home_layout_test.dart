@@ -40,6 +40,35 @@ void main() {
     }))!;
   }
 
+  testWidgets('a touch in the middle of either face on Home reaches it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(392, 808);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final world = await openWorld(tester);
+    await tester.runAsync(
+      () => world.localSpace('Lan', 'Minh', DateTime(2024, 2, 14)),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WorldScope(
+          world: world,
+          child: Scaffold(body: Home(device: DeviceServices())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final faces = find.byType(LivelyChibi);
+    for (final height in [-.6, 0.0, .3]) {
+      expect(
+        faces.hitTestable(at: Alignment(0, height)),
+        findsAtLeastNWidgets(2),
+        reason: '$height',
+      );
+    }
+  });
+
   testWidgets('all eight moods have readable labels at 2x text', (
     tester,
   ) async {

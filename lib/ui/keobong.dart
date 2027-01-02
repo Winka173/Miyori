@@ -1255,7 +1255,7 @@ class Chibi extends StatelessWidget {
     }
     if (full) {
       final name = pose != ChibiPose.none
-          ? '${pose.name}${step == 1 && _twoSteps.contains(pose) ? '-2' : ''}'
+          ? '${pose.name}${step == 1 && twoSteps.contains(pose) ? '-2' : ''}'
           : blink
           ? 'stand-2'
           : 'stand';
@@ -1267,7 +1267,8 @@ class Chibi extends StatelessWidget {
     return 'assets/illustrations/keobong/chibi-$who-bust-$face';
   }
 
-  static const _twoSteps = {ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer};
+  /// Poses painted twice, so that a wave can wave.
+  static const twoSteps = {ChibiPose.wave, ChibiPose.heart, ChibiPose.cheer};
 
   int? _choice(String key, int length) {
     return (config[key] as num?)?.toInt().clamp(0, length - 1);

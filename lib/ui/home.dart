@@ -446,20 +446,28 @@ class Home extends StatelessWidget {
             ),
             // Gestures are invisible until someone tells you; the hint goes
             // away after the first double-tap.
-            if (world.preferences['heartHintSeen'] != true)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  context.miyoriLabel(
-                    'Double-tap us for a heart, or hold for a shower of them',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
+            AnimatedSize(
+              duration: KeoBong.still(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 320),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: world.preferences['heartHintSeen'] == true
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        context.miyoriLabel(
+                          'Double-tap us for a heart, or hold for a shower of them',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+            ),
             if (deskWide(context))
               for (final card in shown)
                 if (_underCouple.contains(card)) ...shelf(card),
@@ -691,6 +699,8 @@ class _LoveHero extends StatelessWidget {
             top: 0,
             child: Tooltip(
               message: context.miyoriLabel('Couple avatars'),
+              // A long press here means a shower of hearts.
+              triggerMode: TooltipTriggerMode.manual,
               child: _MoodDecor(
                 left: true,
                 cloud: sulk == _Sulk.me,
@@ -763,14 +773,17 @@ class _LoveHero extends StatelessWidget {
             right: 0,
             top: together ? 18 : 34,
             height: 40,
-            child: together
-                ? Semantics(
-                    label: context.miyoriLabel('You are both here right now'),
-                    child: const Center(child: PulsingHeart(size: 30)),
-                  )
-                : sulk != null
-                ? const SizedBox.shrink()
-                : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
+            // Lies over both faces: touches are for them.
+            child: IgnorePointer(
+              child: together
+                  ? Semantics(
+                      label: context.miyoriLabel('You are both here right now'),
+                      child: const Center(child: PulsingHeart(size: 30)),
+                    )
+                  : sulk != null
+                  ? const SizedBox.shrink()
+                  : const SkyDecor([HeartDeco(Offset(.5, .5), 15)]),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: _peek - _overlap),
