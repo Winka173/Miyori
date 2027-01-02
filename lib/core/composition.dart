@@ -53,7 +53,7 @@ const templates = [
     Color(0xff412c54),
   ),
   PrintTemplate(
-    'Sunday Polaroid',
+    'Sunday Snapshot',
     PrintLayout.polaroid,
     Color(0xffffecd0),
     Color(0xff563b43),
@@ -271,6 +271,17 @@ bool nearAnniversary(String start, DateTime now, {int days = 3}) {
 
 /// Plus templates need Plus, except the Anniversary Edition, which is free
 /// for everyone around the couple's anniversary.
+/// Names a template had before, still found in saved prints and favourites.
+const _formerTemplateNames = {'Sunday Polaroid': 'Sunday Snapshot'};
+
+/// The name used today for a stored template [name].
+String currentTemplateName(String name) => _formerTemplateNames[name] ?? name;
+
+/// The template stored as [name], under its name of today or an older one.
+PrintTemplate? templateNamed(Object? name) => name is! String
+    ? null
+    : templates.where((t) => t.name == currentTemplateName(name)).firstOrNull;
+
 bool templateUnlocked(
   PrintTemplate template, {
   required bool premium,

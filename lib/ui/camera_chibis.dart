@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,23 @@ class CameraChibiPlacement {
   final Offset center;
   final double width;
   final String pose;
+
+  /// A print's frame keeps the middle of a tall photo: this share of its
+  /// height, for a photo [aspect] wide to one high (the widest frame is
+  /// about 1.17 wide to one high).
+  static double printed(double aspect) => min(1, aspect / 1.17);
+
+  /// Standing on the lower edge of what a print shows.
+  factory CameraChibiPlacement.forPrint(double aspect) {
+    const plain = CameraChibiPlacement();
+    final half = plain.width * aspect / 2;
+    return plain.copyWith(
+      center: Offset(
+        plain.center.dx,
+        min(plain.center.dy, .5 + printed(aspect) / 2 - half - .012),
+      ),
+    );
+  }
 
   CameraChibiPlacement copyWith({
     Offset? center,

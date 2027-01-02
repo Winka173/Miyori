@@ -15,6 +15,7 @@ import '../core/desk.dart';
 import '../core/domain.dart';
 import 'camera_chibis.dart';
 import 'design.dart';
+import 'moments.dart';
 import 'cloud_booth_page.dart';
 import 'cloud_space.dart' show CloudScope;
 import 'field_dialog.dart';
@@ -523,6 +524,7 @@ class _BoothSessionState extends State<BoothSession> {
         } else {
           nextFrames.add(photo);
         }
+        if (context.mounted) photoMoment(context, world.vault.file(photo));
         await world.update(latest, {
           isSecond ? 'second' : 'first': nextFrames,
           'media': isSecond
@@ -883,6 +885,34 @@ class CameraFrame extends StatefulWidget {
   State<CameraFrame> createState() => _CameraFrameState();
 }
 
+/// Shades what a print leaves out while the chibis are being placed.
+class _PrintEdges extends StatelessWidget {
+  const _PrintEdges(this.aspect);
+  final double aspect;
+  @override
+  Widget build(BuildContext context) {
+    final cut = (1 - CameraChibiPlacement.printed(aspect)) / 2;
+    return IgnorePointer(
+      child: Column(
+        children: [
+          for (final top in [true, false]) ...[
+            if (!top)
+              Spacer(flex: ((1 - 2 * cut) * 1000).round().clamp(1, 1000)),
+            if (cut > 0)
+              Expanded(
+                flex: (cut * 1000).round().clamp(1, 1000),
+                child: const ColoredBox(
+                  color: Color(0x52161122),
+                  child: SizedBox.expand(),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
   CameraController? camera;
   List<CameraDescription> cameras = [];
@@ -1065,6 +1095,14 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
     ),
   );
 
+  /// Width to height of the photo as it is held now.
+  double get _photoAspect {
+    final wide = camera?.value.aspectRatio ?? 16 / 9;
+    return MediaQuery.orientationOf(context) == Orientation.portrait
+        ? 1 / wide
+        : wide;
+  }
+
   Future<void> shoot() async {
     final world = WorldScope.of(context);
     final controller = camera;
@@ -1164,9 +1202,12 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
             onPressed: busy
                 ? null
                 : () => setState(
-                    () => chibis = chibis == null
+                    () => chibis = chibis != null
+                        ? null
+                        : widget.returnTemporary || controller == null
                         ? const CameraChibiPlacement()
-                        : null,
+                        // Inside the part of the photo the print shows.
+                        : CameraChibiPlacement.forPrint(_photoAspect),
                   ),
           ),
           IconButton(
@@ -1218,9 +1259,17 @@ class _CameraFrameState extends State<CameraFrame> with WidgetsBindingObserver {
                           controller,
                           child: chibis == null
                               ? null
-                              : CameraChibis(
-                                  placement: chibis!,
-                                  onChanged: (p) => setState(() => chibis = p),
+                              : Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (!widget.returnTemporary)
+                                      _PrintEdges(_photoAspect),
+                                    CameraChibis(
+                                      placement: chibis!,
+                                      onChanged: (p) =>
+                                          setState(() => chibis = p),
+                                    ),
+                                  ],
                                 ),
                         ),
                       ),

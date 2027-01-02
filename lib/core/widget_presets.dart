@@ -403,7 +403,7 @@ const widgetTemplates = [
   ),
   WidgetTemplate(
     'polaroid',
-    'Polaroid',
+    'Instant photo',
     WidgetStyle(palette: .paper, layout: .centered, photo: .memory),
   ),
   WidgetTemplate(

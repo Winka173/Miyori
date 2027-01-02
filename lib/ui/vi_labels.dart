@@ -2525,7 +2525,7 @@ const miyoriViLabels = <String, String>{
   'The page moves to the trash. Photos stay in your memories.':
       'Trang sẽ được chuyển vào thùng rác. Ảnh vẫn còn trong kỷ niệm.',
   'No frame': 'Không khung',
-  'Polaroid': 'Polaroid',
+  'Instant photo': 'Ảnh lấy liền',
   'White border': 'Viền trắng',
   'Rounded': 'Bo góc',
   'Crop': 'Cắt ảnh',
@@ -3472,7 +3472,7 @@ const miyoriViLabels = <String, String>{
   'Deep ocean': 'Biển sâu',
   'Silver Reel': 'Cuộn phim bạc',
   'Seoul Studio': 'Studio Seoul',
-  'Sunday Polaroid': 'Polaroid Chủ nhật',
+  'Sunday Snapshot': 'Ảnh Chủ nhật',
   'Quiet Monochrome': 'Đen trắng dịu êm',
   'Apricot Split': 'Nửa sắc mơ',
   'Two of a Kind': 'Một cặp trời sinh',

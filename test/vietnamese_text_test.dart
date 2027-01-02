@@ -51,6 +51,8 @@ import 'support/source_strings.dart';
 /// Names, fonts, protocol text and values no one reads on a screen. Add here
 /// only what is right in English on a Vietnamese phone.
 const _sameInVietnamese = {
+  // A name kept only to find older prints (lib/core/composition.dart).
+  'Sunday Polaroid',
   'Miyori',
   'Miyori ♡',
   'Miyori · {}',

@@ -45,7 +45,7 @@ const scrapbookPatterns = <String, String>{
 
 const scrapbookFrames = <String, String>{
   'none': 'No frame',
-  'polaroid': 'Polaroid',
+  'polaroid': 'Instant photo',
   'border': 'White border',
   'round': 'Rounded',
 };

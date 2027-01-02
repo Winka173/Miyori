@@ -123,9 +123,7 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
   };
 
   void _load(Json recipe, {bool includeFrames = true}) {
-    _template =
-        templates.where((e) => e.name == recipe['template']).firstOrNull ??
-        templates.first;
+    _template = templateNamed(recipe['template']) ?? templates.first;
     final caption = recipe['caption'];
     _caption.text = caption is String
         ? caption.characters.take(100).toString()
@@ -483,9 +481,11 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
       );
     }
     final edit = _frames[_selected] ?? const PrintFrameEdit();
-    final favorites = List<String>.from(
-      world.preferences['printFavorites'] as List? ?? const [],
-    );
+    final favorites = [
+      for (final name
+          in world.preferences['printFavorites'] as List? ?? const [])
+        currentTemplateName('$name'),
+    ];
     final saved = world.list('booth_template');
     final advancedLocked = !premium && _filters.indexOf(_filter) >= 3;
 
@@ -712,9 +712,9 @@ class _PrintEditorState extends State<PrintEditor> with WidgetsBindingObserver {
                     onPressed: _busy
                         ? null
                         : () {
-                            final template = templates
-                                .where((e) => e.name == recipe.data['template'])
-                                .firstOrNull;
+                            final template = templateNamed(
+                              recipe.data['template'],
+                            );
                             if (template != null &&
                                 !_unlocked(template, premium)) {
                               page(context, const Paywall());
