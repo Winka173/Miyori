@@ -121,7 +121,7 @@ void main() {
     }
   });
 
-  testWidgets('new clothes appear behind the cloud, new paint at once', (
+  testWidgets('new clothes run up in front of the clouds, paint at once', (
     tester,
   ) async {
     Chibi actor() => tester.widget<Chibi>(find.byType(Chibi));
@@ -131,10 +131,19 @@ void main() {
       _host(const Chibi(full: true, config: {'costume': 'hoodie'})),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(actor().costume, isNull);
-    expect(_clouds, findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 300));
+    // The old clothes stay until the new ones are decoded (at most 1.2 s).
+    for (var i = 0; i < 24 && actor().costume == null; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
     expect(actor().costume?.id, 'hoodie');
+    expect(_clouds, findsOneWidget);
+    // Painted before the figure, so they can never cover it.
+    final stack = tester.widget<Stack>(
+      find
+          .ancestor(of: find.byType(Puppet), matching: find.byType(Stack))
+          .first,
+    );
+    expect(stack.children[1], isA<Puppet>());
     await tester.pumpAndSettle();
     expect(_clouds, findsNothing);
     // A skin tone keeps the shape: no cloud.

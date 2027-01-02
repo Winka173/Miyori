@@ -84,7 +84,7 @@ class PuppetRig {
     // Everything above the hips rises with a breath and the chest widens.
     final base = h * (full ? .93 : 1);
     final rise = _smooth((base - p.dy) / (base - chin));
-    y -= pose.breath * h * (full ? .021 : .04) * rise;
+    y -= pose.breath * h * (full ? .026 : .04) * rise;
     final chest = (p.dy - (chin + h * .1)) / (h * .13);
     x += (p.dx - face.dx) * pose.breath * .05 * exp(-chest * chest);
 
@@ -128,11 +128,13 @@ class PuppetDriver extends ChangeNotifier {
   /// 0 shows the picture kept by [keep], 1 the picture painted now. Between
   /// them the new paint runs up the figure from the feet.
   double wipe = 1;
-  bool _keep = false;
+  bool _keep = false, _shape = false;
 
-  /// Keeps the picture drawn now for the coming wipe.
-  void keep() {
+  /// Keeps the picture drawn now for the coming wipe. With [shape] the two
+  /// pictures have different outlines, so the old one leaves as the new comes.
+  void keep({bool shape = false}) {
     _keep = true;
+    _shape = shape;
     wipe = 0;
     notifyListeners();
   }
@@ -316,19 +318,30 @@ class RenderPuppet extends RenderProxyBox {
       _draw(context.canvas, _image!);
       return;
     }
-    _draw(context.canvas, before);
-    // The new paint fades in over a fifth of the height, feet first.
-    final colors = Int32List((_columns + 1) * (_rows + 1));
-    for (var r = 0; r <= _rows; r++) {
-      final up = 1 - r / _rows;
-      final a = (((wipe * 1.25 - up) / .25).clamp(0.0, 1.0) * 255).round();
-      colors.fillRange(
-        r * (_columns + 1),
-        (r + 1) * (_columns + 1),
-        a << 24 | 0xffffff,
-      );
+    // The new paint fades in over a fifth of the height, feet first. Two
+    // outlines meet on a narrow edge, or a face would show twice.
+    final band = _driver._shape ? .1 : .25;
+    Int32List fade(double Function(double come) alpha) {
+      final colors = Int32List((_columns + 1) * (_rows + 1));
+      for (var r = 0; r <= _rows; r++) {
+        final up = 1 - r / _rows;
+        final come = ((wipe * (1 + band) - up) / band).clamp(0.0, 1.0);
+        colors.fillRange(
+          r * (_columns + 1),
+          (r + 1) * (_columns + 1),
+          (alpha(come) * 255).round() << 24 | 0xffffff,
+        );
+      }
+      return colors;
     }
-    _draw(context.canvas, _image!, colors);
+
+    // An old outline stays whole until the new one is half there.
+    _draw(
+      context.canvas,
+      before,
+      _driver._shape ? fade((come) => min(1, 2 - 2 * come)) : null,
+    );
+    _draw(context.canvas, _image!, fade((come) => come));
   }
 
   void _draw(Canvas canvas, ui.Image image, [Int32List? colors]) {
@@ -385,6 +398,8 @@ class LivingArt extends StatefulWidget {
     this.seconds = 3.4,
     this.depth = 1,
     this.looks = true,
+    this.rock = 0,
+    this.rubs = false,
     this.poke = 0,
   });
   final Size size;
@@ -394,6 +409,13 @@ class LivingArt extends StatefulWidget {
 
   /// Whether the head also turns and tilts now and then.
   final bool looks;
+
+  /// How far the figure rocks from side to side all the time (1 is a slow
+  /// dance), for paintings shown small.
+  final double rock;
+
+  /// Being petted: the head rubs against the hand.
+  final bool rubs;
   final int poke;
 
   @override
@@ -411,7 +433,7 @@ class _LivingArtState extends State<LivingArt>
   final _random = Random();
   Timer? _look, _back;
   Duration? _last;
-  double _clock = 0;
+  double _clock = 0, _rub = 0;
   bool _on = false;
 
   bool get _breathes => _on && KeoBong.loops && !ChibiDoze.dozing.value;
@@ -437,10 +459,10 @@ class _LivingArtState extends State<LivingArt>
   }
 
   void _next() {
-    _look = Timer(Duration(milliseconds: 2600 + _random.nextInt(3400)), () {
+    _look = Timer(Duration(milliseconds: 1700 + _random.nextInt(2300)), () {
       if (!mounted) return;
       final side = _random.nextBool() ? 1.0 : -1.0;
-      _tilt.target = side * (.08 + .08 * _random.nextDouble());
+      _tilt.target = side * (.1 + .1 * _random.nextDouble());
       _turn.target = side * _random.nextDouble();
       _wake();
       _back = Timer(const Duration(milliseconds: 1300), () {
@@ -485,9 +507,17 @@ class _LivingArtState extends State<LivingArt>
     } else {
       pose.breath *= 1 - (dt * 4).clamp(0.0, 1.0);
     }
+    _rub += ((widget.rubs ? 1 : 0) - _rub) * (dt * 7).clamp(0.0, 1.0);
+    final live = _breathes ? 1.0 : 0.0;
+    final swing = sin(2 * pi * _clock / (widget.seconds * 1.35));
+    final rub = sin(_clock * 8.5) * _rub * live;
+    final rock = widget.rock * live;
     pose
-      ..tilt = _tilt.value
-      ..turn = _turn.value
+      ..tilt = _tilt.value + swing * .05 * rock + rub * .2
+      ..turn = _turn.value + rub * .7
+      ..nod = _rub * live * (.35 + .35 * cos(_clock * 8.5))
+      ..lean = swing * .035 * rock + rub * .025
+      ..sway = sin(_clock * 3.1) * .5 * rock + rub
       ..squash = _squash.value.clamp(-.14, .16);
     if (!_breathes && pose.breath < .01 && _springs.every((s) => s.rests)) {
       pose.breath = 0;

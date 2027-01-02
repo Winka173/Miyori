@@ -221,17 +221,17 @@ class _CoupleRoomState extends State<CoupleRoom> {
             ),
           // Mochi naps on the rug at night and sits there by day.
           Positioned(
-            left: 250 * k,
-            top: (room.floorTop + 150) * k - 141 * k,
+            left: 160 * k,
+            top: (room.floorTop + 205 - 270) * k,
             child: PetMochi(
-              size: 141 * k,
+              size: 270 * k,
               pose: hour >= 22 || hour < 6 ? PetPose.sleep : PetPose.sit,
             ),
           ),
           for (var i = 0; i < 2; i++)
             Positioned(
-              left: (i == 0 ? 372 : 636) * k,
-              top: (room.floorTop + 150 - _tall) * k,
+              left: (i == 0 ? 348 : 622) * k,
+              top: (room.floorTop + 185 - _tall) * k,
               child: Semantics(
                 button: true,
                 label: labels(i == 0 ? 'Your chibi' : 'Your partner’s chibi'),
@@ -251,7 +251,7 @@ class _CoupleRoomState extends State<CoupleRoom> {
   }
 
   /// Height of a chibi in the picture of the room.
-  static const _tall = 350.0;
+  static const _tall = 440.0;
 }
 
 class _PhotoPicker extends StatelessWidget {

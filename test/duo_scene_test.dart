@@ -13,6 +13,13 @@ void main() {
         isTrue,
         reason: scene,
       );
+      if (DuoScene.second.contains(scene)) {
+        expect(
+          File(DuoScene.frame(scene, 1)).existsSync(),
+          isTrue,
+          reason: '$scene, second drawing',
+        );
+      }
     }
   });
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:app_links/app_links.dart';
 import 'package:cryptography/cryptography.dart';
@@ -806,22 +807,92 @@ class _ShellState extends State<Shell>
     with RestorationMixin, SingleTickerProviderStateMixin {
   final selected = RestorableInt(0);
 
-  // Material "fade through" between tabs: the new tab fades in while growing
-  // from 97 %. The IndexedStack keeps every tab's state and scroll position.
+  // The tab left and the tab opened pass each other a few pixels sideways, so
+  // the page is never empty between them. Every tab stays built: it keeps its
+  // state and scroll position.
   late final _tabIn = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: const Duration(milliseconds: 260),
     value: 1,
   );
-  late final _tabCurve = CurvedAnimation(
-    parent: _tabIn,
-    curve: Curves.easeOutCubic,
-  );
+  int? _leaving;
 
-  void _select(int index) {
-    if (index == selected.value) return;
-    setState(() => selected.value = index);
-    if (!MediaQuery.disableAnimationsOf(context)) _tabIn.forward(from: 0);
+  Future<void> _select(int index) async {
+    final from = selected.value;
+    if (index == from) return;
+    final still = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      selected.value = index;
+      _leaving = still ? null : from;
+    });
+    if (still) {
+      _tabIn.value = 1;
+      return;
+    }
+    _tabIn.value = 0;
+    // The first picture of the new tab can take long: draw it, all but
+    // invisible, before the time runs.
+    for (var i = 0; i < 3; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || selected.value != index) return;
+    }
+    await _tabIn.forward().orCancel.catchError((_) {});
+    if (mounted && selected.value == index && _tabIn.isCompleted) {
+      setState(() => _leaving = null);
+    }
+  }
+
+  /// One of the four tabs, [child], while it is open, leaving or put away.
+  Widget _tab(int index, int open, Widget child) {
+    final leaving = _leaving == index && index != open;
+    final shown = index == open || leaving;
+    return Offstage(
+      key: ValueKey(index),
+      offstage: !shown,
+      child: IgnorePointer(
+        ignoring: index != open,
+        child: ExcludeSemantics(
+          excluding: index != open,
+          child: ExcludeFocus(
+            excluding: index != open,
+            // Tabs put away stop ticking: chibis stop blinking, skies stop
+            // twinkling until the tab is shown again.
+            child: TickerMode(
+              enabled: shown,
+              child: AnimatedBuilder(
+                animation: _tabIn,
+                child: RepaintBoundary(child: child),
+                builder: (context, child) {
+                  final t = _tabIn.value;
+                  final side = open >= (_leaving ?? open) ? 1.0 : -1.0;
+                  final (opacity, dx) = !shown
+                      ? (1.0, 0.0)
+                      : leaving
+                      ? (
+                          1 - Curves.easeIn.transform((t / .5).clamp(0.0, 1.0)),
+                          -side * 28 * Curves.easeOutCubic.transform(t),
+                        )
+                      : (
+                          max(
+                            .01,
+                            Curves.easeOut.transform((t / .7).clamp(0.0, 1.0)),
+                          ),
+                          side * 28 * (1 - Curves.easeOutCubic.transform(t)),
+                        );
+                  return Opacity(
+                    opacity: opacity,
+                    child: Transform.translate(
+                      offset: Offset(dx, 0),
+                      child: child,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -833,7 +904,6 @@ class _ShellState extends State<Shell>
 
   @override
   void dispose() {
-    _tabCurve.dispose();
     _tabIn.dispose();
     selected.dispose();
     super.dispose();
@@ -845,34 +915,17 @@ class _ShellState extends State<Shell>
     final items = _items(context);
     final wide = deskWide(context);
     final tabs = Stack(
+      fit: StackFit.expand,
       children: [
-        Positioned.fill(
-          child: FadeTransition(
-            opacity: _tabCurve,
-            child: ScaleTransition(
-              scale: Tween(begin: .97, end: 1.0).animate(_tabCurve),
-              child: IndexedStack(
-                index: selected.value.clamp(0, 3),
-                children: [
-                  // Four tabs: today, what we write, what we do together, and us
-                  // (keepsakes, profile, widgets and settings).
-                  for (final (i, tab) in [
-                    Home(device: widget.device, openLink: widget.openLink),
-                    const CoupleJournal(),
-                    const TogetherDirectory(),
-                    WorldDirectory(device: widget.device),
-                  ].indexed)
-                    // Offscreen tabs stop ticking: chibis stop blinking, skies stop
-                    // twinkling until the tab is shown again.
-                    TickerMode(
-                      enabled: i == selected.value.clamp(0, 3),
-                      child: tab,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        // Four tabs: today, what we write, what we do together, and us
+        // (keepsakes, profile, widgets and settings).
+        for (final (i, tab) in [
+          Home(device: widget.device, openLink: widget.openLink),
+          const CoupleJournal(),
+          const TogetherDirectory(),
+          WorldDirectory(device: widget.device),
+        ].indexed)
+          _tab(i, selected.value.clamp(0, 3), tab),
       ],
     );
     if (!wide) {

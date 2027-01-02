@@ -76,6 +76,20 @@ class ChibiArrival extends StatelessWidget {
 class ChibiCouple extends StatefulWidget {
   const ChibiCouple({super.key, required this.child});
   final Widget child;
+
+  static _ChibiCoupleState? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CoupleScope>()?.couple;
+
+  /// Counts the happy things that happen beside the two, for a picture that
+  /// shows both of them.
+  static ValueNotifier<int>? joyOf(BuildContext context) => _of(context)?._joy;
+
+  /// Something at [global] is lovely (Mochi is petted): both turn to it.
+  static void delight(BuildContext context, Offset global) => context
+      .getInheritedWidgetOfExactType<_CoupleScope>()
+      ?.couple
+      ._delight(global);
+
   @override
   State<ChibiCouple> createState() => _ChibiCoupleState();
 }
@@ -90,20 +104,21 @@ class _CoupleScope extends InheritedWidget {
 class _ChibiCoupleState extends State<ChibiCouple> {
   final _members = <_LivelyChibiState>[];
   final _random = Random();
+  final _joy = ValueNotifier(0);
   Timer? _beat;
   int _turn = 0;
 
   @override
   void initState() {
     super.initState();
-    if (KeoBong.loops) _next(const Duration(milliseconds: 2600));
+    if (KeoBong.loops) _next(const Duration(milliseconds: 1800));
   }
 
   void _next(Duration after) {
     _beat = Timer(after, () {
       if (!mounted) return;
       play();
-      _next(Duration(milliseconds: 7000 + _random.nextInt(4500)));
+      _next(Duration(milliseconds: 4200 + _random.nextInt(2600)));
     });
   }
 
@@ -115,9 +130,9 @@ class _ChibiCoupleState extends State<ChibiCouple> {
     ];
     if (two.length != 2) return;
     final (a, b) = (two[0], two[1]);
-    final toB = a._sideOf(b);
+    final toB = a._sideOf(b._centre);
     if (toB == 0) return;
-    switch (_turn++ % 3) {
+    switch (_turn++ % 4) {
       case 0:
         // Heads together.
         a._meet(toB, heart: true);
@@ -126,6 +141,10 @@ class _ChibiCoupleState extends State<ChibiCouple> {
         // One looks over, the other feels it and looks back.
         a._look(toB, hold: 2100, nod: .1);
         b._later(620, () => b._meet(-toB, hold: 1300, heart: true));
+      case 2:
+        // A wave, and one back. Busts and costumes nod and smile instead.
+        a._greet(toB);
+        b._later(700, () => b._greet(-toB));
       default:
         b._look(-toB, hold: 2100, nod: .1);
         a._later(620, () => a._meet(toB, hold: 1300, heart: true));
@@ -136,7 +155,7 @@ class _ChibiCoupleState extends State<ChibiCouple> {
   void _notice(_LivelyChibiState who, {bool admire = false}) {
     for (final other in _members) {
       if (other == who || !other._free) continue;
-      final side = other._sideOf(who);
+      final side = other._sideOf(who._centre);
       if (side == 0) continue;
       other._later(
         admire ? 160 : 240,
@@ -145,9 +164,23 @@ class _ChibiCoupleState extends State<ChibiCouple> {
     }
   }
 
+  void _delight(Offset global) {
+    _joy.value++;
+    for (final (i, one) in _members.indexed) {
+      if (!one._free) continue;
+      final side = one._sideOf(global);
+      one._later(140 + 160 * i, () {
+        one._meet(side, hold: 2100, heart: true, lean: .09);
+        one._aim(nod: .7);
+        one._bounce(.8);
+      });
+    }
+  }
+
   @override
   void dispose() {
     _beat?.cancel();
+    _joy.dispose();
     super.dispose();
   }
 
@@ -195,7 +228,7 @@ class _LivelyChibiState extends State<LivelyChibi>
   )..addListener(_dressing);
   late final AnimationController _wipe = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 620),
+    duration: const Duration(milliseconds: 680),
   )..addListener(() => _driver.wipe = _wipe.value);
   late final Ticker _ticker = createTicker(_tick);
 
@@ -213,13 +246,13 @@ class _LivelyChibiState extends State<LivelyChibi>
   Timer? _blinkTimer, _idleTimer, _emotionTimer, _restTimer, _actTimer;
   _ChibiCoupleState? _couple;
 
-  // What is worn now. A change of clothes swaps it behind the cloud.
+  // What is worn now. New clothes are decoded first, then run up the figure.
   late Json _config = _base.config;
   late bool _long = _base.longHair;
   late ChibiMood _mood = _base.mood;
   ChibiMood? _face;
   ChibiPose? _act;
-  int _step = 0, _idle = 0, _taps = 0;
+  int _step = 0, _idle = 0, _taps = 0, _change = 0;
   bool _closed = false, _changed = true;
   bool _running = false, _dozing = false;
   bool? _enabled;
@@ -240,6 +273,9 @@ class _LivelyChibiState extends State<LivelyChibi>
   bool get _breathes =>
       _running && !_dozing && !MiyoriFeedback.effectsLight(context);
 
+  /// The smaller a chibi is shown, the wider it moves, or nobody sees it.
+  double get _life => (130 / _base.size).clamp(.7, 1.5);
+
   /// Ready for a shared moment.
   bool get _free =>
       mounted &&
@@ -247,6 +283,7 @@ class _LivelyChibiState extends State<LivelyChibi>
       !_dozing &&
       widget.acts &&
       _act == null &&
+      _changed &&
       !_cloud.isAnimating;
 
   _PuffKind? get _emotion => _dozing
@@ -284,9 +321,7 @@ class _LivelyChibiState extends State<LivelyChibi>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final couple = context
-        .dependOnInheritedWidgetOfExactType<_CoupleScope>()
-        ?.couple;
+    final couple = ChibiCouple._of(context);
     if (_couple != couple) {
       _couple?._members.remove(this);
       _couple = couple?.._members.add(this);
@@ -357,33 +392,48 @@ class _LivelyChibiState extends State<LivelyChibi>
       _couple?._notice(this, admire: true);
       return;
     }
-    // Another shape changes hands inside a cloud.
+    // Another shape: a small dip, then the new one runs up the figure too.
+    // The old one stays until the new one is decoded.
     _changed = false;
-    _precache([_wear(_base)]);
-    _closed = true;
+    final change = ++_change;
+    void go() {
+      if (!mounted || _changed || change != _change) return;
+      _cloud.forward(from: _cloud.isAnimating ? min(_cloud.value, .1) : 0);
+    }
+
+    final late = _later(1200, go);
+    unawaited(
+      _precache([_wear(_base)]).then((_) {
+        if (!late.isActive) return;
+        late.cancel();
+        _pending.remove(late);
+        go();
+      }),
+    );
     _act = null;
-    _squash.target = .07;
-    _aim(tilt: 0, turn: 0, nod: .5);
-    _cloud.forward(from: _cloud.isAnimating ? min(_cloud.value, .3) : 0);
+    _squash.target = .09;
+    _aim(tilt: 0, turn: 0, nod: .8);
   }
 
   void _dressing() {
-    if (_changed || _cloud.value < .46) return;
+    if (_changed || _cloud.value < .12) return;
     _changed = true;
+    _driver.keep(shape: true);
     setState(() {
       _config = _base.config;
       _long = _base.longHair;
     });
+    _wipe.forward(from: 0);
     _squash
       ..target = 0
       ..speed = -2.6;
     MiyoriFeedback.light(context);
     _couple?._notice(this, admire: true);
-    // Eyes open on the new clothes, then up again, pleased.
-    _later(260, () {
-      setState(() => _closed = false);
-      _look(0, nod: 1, hold: 620);
-      _later(700, () => _meet(_taps.isEven ? 1 : -1, hold: 900, lean: 0));
+    // Looks down at the new clothes, then up again, pleased.
+    _look(0, nod: .8, hold: 800);
+    _later(760, () {
+      _bounce(1);
+      _meet(_taps.isEven ? 1 : -1, hold: 1000, lean: 0);
     });
   }
 
@@ -467,15 +517,23 @@ class _LivelyChibiState extends State<LivelyChibi>
     double side, {
     int hold = 1700,
     bool heart = false,
-    double lean = .05,
+    double lean = .07,
   }) {
     if (_enabled != true) return;
-    _aim(turn: side * .95, tilt: side * .15, nod: .15, lean: side * lean);
+    _aim(turn: side * .95, tilt: side * .18, nod: .15, lean: side * lean);
     _later(240, () {
       _smile(hold - 420);
       if (heart) _show(_PuffKind.heart, drift: side.sign.toInt());
     });
     _release(hold);
+  }
+
+  void _greet(double side) {
+    if (!_free) return;
+    _aim(turn: side * .6, tilt: side * .14, nod: 0, lean: 0);
+    _perform(ChibiPose.wave, 1300);
+    _bounce(.6);
+    _release(1400);
   }
 
   void _bounce(double strength) {
@@ -484,14 +542,18 @@ class _LivelyChibiState extends State<LivelyChibi>
     _wake();
   }
 
-  double _sideOf(_LivelyChibiState other) {
-    final a = context.findRenderObject(), b = other.context.findRenderObject();
-    if (a is! RenderBox || b is! RenderBox || !a.hasSize || !b.hasSize) {
-      return 0;
-    }
-    final dx =
-        b.localToGlobal(b.size.center(Offset.zero)).dx -
-        a.localToGlobal(a.size.center(Offset.zero)).dx;
+  Offset? get _centre {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize
+        ? box.localToGlobal(box.size.center(Offset.zero))
+        : null;
+  }
+
+  /// -1 or 1: where [other] is, as this chibi sees it.
+  double _sideOf(Offset? other) {
+    final a = context.findRenderObject(), own = _centre;
+    if (a == null || own == null || other == null) return 0;
+    final dx = other.dx - own.dx;
     // A mirrored chibi sees left as right.
     final mirror = a.getTransformTo(null).entry(0, 0).sign;
     return dx.abs() < 4 ? 0 : dx.sign * mirror;
@@ -545,10 +607,12 @@ class _LivelyChibiState extends State<LivelyChibi>
       ..breath = breathes
           ? target
           : pose.breath * (1 - (dt * 4).clamp(0.0, 1.0))
-      ..tilt = _tilt.value + (breathes ? .02 * sin(_clock * .9) : 0)
+      ..tilt = _tilt.value + (breathes ? .028 * _life * sin(_clock * 1.3) : 0)
       ..turn = _turn.value
       ..nod = _nod.value
-      ..lean = _lean.value + (breathes ? .003 * sin(_clock * .63) : 0)
+      ..lean =
+          _lean.value +
+          (breathes ? (_base.full ? .02 : .006) * _life * sin(_clock * .95) : 0)
       ..squash = _squash.value.clamp(-.14, .16)
       ..sway = (_trail.value - _trail.target).clamp(-1.2, 1.2);
     final busy =
@@ -674,24 +738,24 @@ class _LivelyChibiState extends State<LivelyChibi>
   Chibi _wear(Chibi chibi) =>
       chibi.copyWith(config: _base.config, longHair: _base.longHair);
 
-  void _precache(List<Chibi> frames) {
+  Future<void> _precache(List<Chibi> frames) {
     final width = Chibi.decodeWidth(context, _base.size);
-    for (final frame in frames) {
-      for (final path in frame.files()) {
-        precacheImage(
-          ResizeImage.resizeIfNeeded(width, null, AssetImage(path)),
-          context,
-          onError: (_, _) {},
-        );
-      }
-    }
+    return Future.wait([
+      for (final frame in frames)
+        for (final path in frame.files())
+          precacheImage(
+            ResizeImage.resizeIfNeeded(width, null, AssetImage(path)),
+            context,
+            onError: (_, _) {},
+          ),
+    ]);
   }
 
   int _spread(int ms) => LivelyChibi.debugPlayIdle ? 0 : _random.nextInt(ms);
 
   void _nextBlink() {
     _blinkTimer = Timer(Duration(milliseconds: 2600 + _spread(2600)), () {
-      if (_closed || !_eyesOpen || _act != null || _cloud.isAnimating) {
+      if (_closed || !_eyesOpen || _act != null || !_changed) {
         return _nextBlink();
       }
       final twice = _spread(4) == 1;
@@ -711,12 +775,12 @@ class _LivelyChibiState extends State<LivelyChibi>
   }
 
   void _nextIdle() {
-    _idleTimer = Timer(Duration(milliseconds: 3000 + _spread(3200)), () {
+    _idleTimer = Timer(Duration(milliseconds: 2200 + _spread(2000)), () {
       if (_free && _restTimer?.isActive != true) {
         final side = _idle.isEven ? 1.0 : -1.0;
         if (_twoStep && _idle.isEven) _play();
         _calm();
-        switch (_idle++ % 4) {
+        switch (_idle++ % 5) {
           case 0:
             _look(side * .9, hold: 1300);
           case 1:
@@ -724,6 +788,8 @@ class _LivelyChibiState extends State<LivelyChibi>
             _later(350, () => _smile(1000));
           case 2:
             _look(side * .5, nod: -.9, hold: 1200);
+          case 3 when _poses && _couple == null:
+            _greet(side);
           default:
             _look(side * .8, tilt: -side * .09, nod: .4, hold: 1100);
         }
@@ -870,6 +936,15 @@ class _LivelyChibiState extends State<LivelyChibi>
     );
   }
 
+  Widget _dressLayer(CustomPainter Function() painter) => Positioned.fill(
+    child: AnimatedBuilder(
+      animation: _cloud,
+      builder: (context, _) => _cloud.isAnimating
+          ? IgnorePointer(child: CustomPaint(painter: painter()))
+          : const SizedBox.shrink(),
+    ),
+  );
+
   Widget _animated() {
     final actor = _actor;
     return AnimatedBuilder(
@@ -878,22 +953,15 @@ class _LivelyChibiState extends State<LivelyChibi>
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          Puppet(rig: _rig(actor), driver: _driver, child: actor),
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _cloud,
-              builder: (context, _) => _cloud.isAnimating
-                  ? IgnorePointer(
-                      child: CustomPaint(
-                        painter: DressCloudPainter(
-                          _cloud.value,
-                          full: _base.full,
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+          _dressLayer(
+            () => DressCloudPainter(
+              _cloud.value,
+              _changed ? _wipe.value : 0,
+              full: _base.full,
             ),
           ),
+          Puppet(rig: _rig(actor), driver: _driver, child: actor),
+          _dressLayer(() => _DressStarPainter(_changed ? _wipe.value : 0)),
           AnimatedBuilder(
             animation: _puff,
             builder: (context, _) => _puff.isAnimating
@@ -927,107 +995,94 @@ class _LivelyChibiState extends State<LivelyChibi>
   }
 }
 
-/// Painted clouds that gather from the feet up, hide a change of clothes and
-/// burst apart with a few stars.
+/// Small painted clouds behind a change of clothes: they puff out at the feet
+/// and climb beside the figure with the new clothes, never in front of it.
 class DressCloudPainter extends CustomPainter {
-  const DressCloudPainter(this.t, {required this.full});
-  final double t;
-  final bool full;
+  const DressCloudPainter(this.t, this.front, {required this.full});
 
-  // Across, height from the bottom, width, when it comes. All of the width.
-  static const _tall = [
-    (.20, .10, .62, .00),
-    (.80, .12, .62, .03),
-    (.50, .05, .70, .05),
-    (.24, .40, .64, .08),
-    (.78, .44, .64, .10),
-    (.50, .34, .72, .12),
-    (.22, .74, .66, .14),
-    (.80, .78, .66, .16),
-    (.50, .66, .78, .18),
-    (.26, 1.08, .66, .20),
-    (.76, 1.12, .66, .22),
-    (.50, 1.00, .84, .22),
-    (.50, 1.30, .62, .24),
-  ];
-  static const _bust = [
-    (.18, .12, .60, .00),
-    (.82, .14, .60, .03),
-    (.50, .08, .70, .05),
-    (.20, .46, .62, .09),
-    (.80, .50, .62, .11),
-    (.50, .40, .80, .13),
-    (.28, .80, .60, .17),
-    (.74, .84, .60, .19),
-    (.50, .74, .74, .21),
-  ];
+  /// The whole change, and how far up the new clothes have come.
+  final double t, front;
+  final bool full;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final puffs = full ? _tall : _bust;
-    final middle = Offset(w / 2, size.height - w * (full ? .66 : .45));
-    void cloud(int i) {
-      final (x, y, k, start) = puffs[i];
-      final home = Offset(w * x, size.height - w * y);
-      final come = ((t - start) / .2).clamp(0.0, 1.0);
-      if (come == 0) return;
-      final go = Curves.easeOutCubic.transform(
-        ((t - .5 - (i % 4) * .02) / .44).clamp(0.0, 1.0),
-      );
-      if (go >= 1) return;
-      final grow = Curves.easeOutBack.transform(come);
-      final away = (home - middle) * (.85 * go) + Offset(0, -w * .12 * go);
-      final drift = Offset(0, -w * .02 * sin(t * 14 + i));
-      final at = home + away + drift;
-      final wide = w * k * grow * (1 - .45 * go) * 1.06;
-      final alpha = 1 - Curves.easeIn.transform(go);
-      final name = const ['cloud', 'puff', 'puff-2'][i % 3];
-      if (Painted.draw(
+    final w = size.width, h = size.height;
+    void cloud(int i, Offset at, double wide, double alpha) {
+      if (alpha <= 0 || wide <= 0) return;
+      Painted.draw(
         canvas,
-        name,
+        const ['cloud', 'puff', 'puff-2'][i % 3],
         at,
         wide,
-        alpha: alpha,
-        angle: (i.isEven ? 1 : -1) * (.08 + .3 * go),
-      )) {
-        return;
-      }
-      canvas.drawCircle(
-        at,
-        wide * .42,
-        Paint()..color = Colors.white.withValues(alpha: alpha),
+        alpha: alpha.clamp(0.0, 1.0),
+        angle: (i.isEven ? 1 : -1) * .1,
       );
     }
 
-    for (var i = 0; i < puffs.length; i++) {
-      cloud(i);
+    final grow = Curves.easeOutBack.transform((t / .22).clamp(0.0, 1.0));
+    final go = Curves.easeOut.transform(((t - .3) / .6).clamp(0.0, 1.0));
+    for (var i = 0; i < 4; i++) {
+      final side = i.isEven ? -1 : 1;
+      final x = w * (.5 + side * ((i < 2 ? .24 : .4) + .2 * go));
+      cloud(
+        i,
+        Offset(x, h - w * (i < 2 ? .1 : .05)),
+        w * (i < 2 ? .44 : .32) * grow * (1 - .3 * go),
+        1 - go,
+      );
     }
-    // Stars and hearts fly out of it.
-    final out = ((t - .46) / .54).clamp(0.0, 1.0);
-    if (out <= 0 || out >= 1) return;
-    const names = ['sparkle', 'heart', 'star', 'sparkle', 'blossom', 'star'];
-    for (var i = 0; i < 12; i++) {
-      final angle = i * 2 * pi / 12 + .3;
-      final far =
-          w * (.55 + .22 * ((i * 5) % 3)) * Curves.easeOut.transform(out);
-      final at =
-          middle +
-          Offset(cos(angle) * far, sin(angle) * far * (full ? 1.25 : .95)) +
-          Offset(0, w * .18 * out * out);
-      Painted.draw(
-        canvas,
-        names[i % names.length],
-        at,
-        w * (.11 + .04 * (i % 3)) * sin(pi * min(1, out * 1.15 + .12)),
-        alpha: 1 - Curves.easeIn.transform(out),
-        angle: out * (i.isEven ? 1.6 : -1.6),
+    if (front <= 0 || front >= 1) return;
+    final high = full ? h * .92 : h;
+    for (var i = 0; i < 4; i++) {
+      final up = front - (i < 2 ? 0 : .16);
+      if (up <= 0) continue;
+      final side = i.isEven ? -1 : 1;
+      cloud(
+        i + 1,
+        Offset(w * (.5 + side * (.36 + .06 * sin(up * pi))), h - high * up),
+        w * (i < 2 ? .3 : .2),
+        sin(pi * front) * 1.4,
       );
     }
   }
 
   @override
-  bool shouldRepaint(DressCloudPainter old) => old.t != t || old.full != full;
+  bool shouldRepaint(DressCloudPainter old) =>
+      old.t != t || old.front != front || old.full != full;
+}
+
+/// Stars that fly off the figure when the new clothes are on.
+class _DressStarPainter extends CustomPainter {
+  const _DressStarPainter(this.front);
+  final double front;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (front <= 0 || front >= 1) return;
+    const names = ['sparkle', 'heart', 'star', 'sparkle', 'blossom', 'star'];
+    final w = size.width, h = size.height;
+    for (var i = 0; i < 10; i++) {
+      // Each leaves the outline as the new clothes pass it.
+      final from = .08 + i * .075;
+      final p = ((front - from) / .3).clamp(0.0, 1.0);
+      if (p <= 0 || p >= 1) continue;
+      final side = i.isEven ? -1 : 1;
+      Painted.draw(
+        canvas,
+        names[i % names.length],
+        Offset(
+          w * (.5 + side * (.3 + .26 * Curves.easeOut.transform(p))),
+          h * (1 - from) - w * .1 * p,
+        ),
+        w * (.12 + .03 * (i % 3)) * sin(pi * p),
+        alpha: 1 - p * p,
+        angle: p * side * 1.2,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DressStarPainter old) => old.front != front;
 }
 
 enum _PuffKind { heart, sparkle, zzz }

@@ -499,7 +499,7 @@ class _MoodStage extends StatelessWidget {
   /// Whether Mochi sits beside the two.
   final bool pet;
 
-  static const _size = 92.0;
+  static const _size = 100.0, _cat = 112.0;
 
   @override
   Widget build(BuildContext context) {
@@ -697,13 +697,16 @@ class _MoodStage extends StatelessWidget {
               if (pet)
                 Positioned(
                   // Just beside the two, never past the card's edge.
+                  // (The kitten fills the middle half of its picture.)
                   left: min(
-                    box.maxWidth / 2 + (duo != null ? _size * .78 : _size + 12),
-                    box.maxWidth - 76,
+                    box.maxWidth / 2 +
+                        (duo != null ? _size * .78 : _size + 6) -
+                        _cat * .22,
+                    box.maxWidth - _cat * .8,
                   ),
                   bottom: 0,
                   child: PetMochi(
-                    size: 76,
+                    size: _cat,
                     pose: petPose(
                       fed: myMood != null || theirs != null,
                       upset: upset,

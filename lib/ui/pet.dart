@@ -129,8 +129,14 @@ class _PetMochiState extends State<PetMochi> {
     if (box != null && box.hasSize) {
       flyHearts(
         context,
-        from: box.localToGlobal(box.size.topCenter(Offset.zero)),
-        count: 3,
+        from: box.localToGlobal(
+          Offset(box.size.width * .45, box.size.height * .4),
+        ),
+        count: 5,
+      );
+      ChibiCouple.delight(
+        context,
+        box.localToGlobal(box.size.center(Offset.zero)),
       );
     }
     _purr?.cancel();
@@ -196,8 +202,10 @@ class _PetMochiState extends State<PetMochi> {
           chin: .6,
           // Quick small breaths; slow deep ones asleep.
           seconds: _pose == PetPose.sleep ? 3.8 : 2.2,
-          depth: _pose == PetPose.sleep ? 1.5 : 1.1,
+          depth: _pose == PetPose.sleep ? 2.2 : 1.6,
           looks: _pose != PetPose.sleep && _motion == null,
+          rock: _pose == PetPose.sleep ? 0 : 1.2,
+          rubs: _purring,
           poke: _pokes,
           child: art,
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/domain.dart' show Json;
@@ -46,12 +48,24 @@ bool? duoFlip(Json? left, Json? right) {
   return a;
 }
 
-/// The painted pair, breathing together in place.
+/// The painted pair, rocking together in place. Now and then, and when they
+/// are touched, the second drawing of the scene plays.
 class DuoScene extends StatefulWidget {
   const DuoScene(this.scene, {super.key, this.height = 130, this.flip = false});
   final String scene;
   final double height;
   final bool flip;
+
+  /// Scenes whose second drawing keeps both of them on the ground.
+  static const second = {
+    'dance',
+    'headpat',
+    'piggyback',
+    'selfie',
+    'umbrella',
+    'cheekkiss',
+    'boba',
+  };
 
   static String frame(String scene, int i) =>
       'assets/illustrations/keobong/duo/duo-$scene${i == 0 ? '' : '-$i'}.webp';
@@ -62,9 +76,70 @@ class DuoScene extends StatefulWidget {
 
 class _DuoSceneState extends State<DuoScene> {
   int _pokes = 0;
+  ValueNotifier<int>? _joy;
+  Timer? _beat;
+  int _step = 0;
+
+  bool get _acts =>
+      KeoBong.loops &&
+      DuoScene.second.contains(widget.scene) &&
+      !KeoBong.still(context) &&
+      TickerMode.valuesOf(context).enabled;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _beat?.cancel();
+    _step = 0;
+    if (_acts) {
+      precacheImage(_art(1), context, onError: (_, _) {});
+      _wait();
+    }
+    final joy = ChibiCouple.joyOf(context);
+    if (joy == _joy) return;
+    _joy?.removeListener(_cheer);
+    _joy = joy?..addListener(_cheer);
+  }
+
+  ImageProvider _art(int step) => ResizeImage.resizeIfNeeded(
+    Chibi.decodeWidth(context, widget.height * 900 / 850),
+    null,
+    AssetImage(DuoScene.frame(widget.scene, step)),
+  );
+
+  void _wait() => _beat = Timer(const Duration(milliseconds: 2400), () {
+    if (!mounted) return;
+    ChibiDoze.dozing.value ? _wait() : _play(4);
+  });
+
+  /// Swaps the two drawings [beats] times and ends on the first.
+  void _play(int beats) {
+    _beat?.cancel();
+    _beat = Timer.periodic(const Duration(milliseconds: 420), (timer) {
+      if (!mounted) return;
+      beats--;
+      setState(() => _step = beats.isOdd ? 1 : 0);
+      if (beats > 0) return;
+      timer.cancel();
+      _wait();
+    });
+  }
+
+  @override
+  void dispose() {
+    _beat?.cancel();
+    _joy?.removeListener(_cheer);
+    super.dispose();
+  }
+
+  /// Mochi is being petted beside them.
+  void _cheer() {
+    setState(() => _pokes++);
+    if (_acts) _play(6);
+  }
 
   void _touch() {
-    setState(() => _pokes++);
+    _cheer();
     final box = context.findRenderObject();
     if (box is RenderBox && box.hasSize) {
       flyHearts(
@@ -77,7 +152,7 @@ class _DuoSceneState extends State<DuoScene> {
 
   @override
   Widget build(BuildContext context) {
-    final DuoScene(:scene, :height, :flip) = widget;
+    final DuoScene(:height, :flip) = widget;
     return SizedBox(
       width: height * 900 / 850,
       height: height,
@@ -90,11 +165,11 @@ class _DuoSceneState extends State<DuoScene> {
             face: const Offset(.5, .38),
             faceWidth: 1,
             chin: .62,
-            depth: 1.5,
+            depth: 1.6,
+            rock: 1,
             poke: _pokes,
-            child: Image.asset(
-              DuoScene.frame(scene, 0),
-              cacheWidth: Chibi.decodeWidth(context, height * 900 / 850),
+            child: Image(
+              image: _art(_step),
               gaplessPlayback: true,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
